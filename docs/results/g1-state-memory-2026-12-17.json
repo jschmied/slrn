@@ -1,0 +1,283 @@
+{
+ "torch": "2.15.0+cu132",
+ "device": "NVIDIA GB10",
+ "revision": "56c17ceb1592c2c5a171a8b1bc4fcef38593ec97",
+ "dirty": false,
+ "seed": 11,
+ "batch": 64,
+ "context": 512,
+ "rows": [
+  {
+   "task": "A-K",
+   "variant": "T0",
+   "permutation": "P1",
+   "state_bytes_per_block": [
+    0,
+    0
+   ],
+   "kv_and_position_bytes_per_block": [
+    528384,
+    528384
+   ],
+   "logical_bytes_per_sequence": 1056768,
+   "allocator_bytes_per_sequence": 1056768.0,
+   "batch": 64
+  },
+  {
+   "task": "A-K",
+   "variant": "T1",
+   "permutation": "P1",
+   "state_bytes_per_block": [
+    0,
+    0
+   ],
+   "kv_and_position_bytes_per_block": [
+    33024,
+    33024
+   ],
+   "logical_bytes_per_sequence": 66048,
+   "allocator_bytes_per_sequence": 66048.0,
+   "batch": 64
+  },
+  {
+   "task": "A-K",
+   "variant": "A0",
+   "permutation": "P1",
+   "state_bytes_per_block": [
+    1024,
+    1024
+   ],
+   "kv_and_position_bytes_per_block": [
+    33024,
+    33024
+   ],
+   "logical_bytes_per_sequence": 68096,
+   "allocator_bytes_per_sequence": 68096.0,
+   "batch": 64
+  },
+  {
+   "task": "A-K",
+   "variant": "D0",
+   "permutation": "P1",
+   "state_bytes_per_block": [
+    1024,
+    1024
+   ],
+   "kv_and_position_bytes_per_block": [
+    33024,
+    33024
+   ],
+   "logical_bytes_per_sequence": 68096,
+   "allocator_bytes_per_sequence": 68096.0,
+   "batch": 64
+  },
+  {
+   "task": "A-K",
+   "variant": "D1",
+   "permutation": "P1",
+   "state_bytes_per_block": [
+    1024,
+    1024
+   ],
+   "kv_and_position_bytes_per_block": [
+    33024,
+    33024
+   ],
+   "logical_bytes_per_sequence": 68096,
+   "allocator_bytes_per_sequence": 68096.0,
+   "batch": 64
+  },
+  {
+   "task": "A-K",
+   "variant": "M0",
+   "permutation": "P1",
+   "state_bytes_per_block": [
+    1024,
+    1024
+   ],
+   "kv_and_position_bytes_per_block": [
+    33024,
+    33024
+   ],
+   "logical_bytes_per_sequence": 68096,
+   "allocator_bytes_per_sequence": 68096.0,
+   "batch": 64
+  },
+  {
+   "task": "A-K",
+   "variant": "M0-d",
+   "permutation": "P1",
+   "state_bytes_per_block": [
+    1024,
+    1024
+   ],
+   "kv_and_position_bytes_per_block": [
+    33024,
+    33024
+   ],
+   "logical_bytes_per_sequence": 68096,
+   "allocator_bytes_per_sequence": 68096.0,
+   "batch": 64
+  },
+  {
+   "task": "A-T",
+   "variant": "T0",
+   "permutation": "P1",
+   "state_bytes_per_block": [
+    0,
+    0
+   ],
+   "kv_and_position_bytes_per_block": [
+    528384,
+    528384
+   ],
+   "logical_bytes_per_sequence": 1056768,
+   "allocator_bytes_per_sequence": 1056768.0,
+   "batch": 64
+  },
+  {
+   "task": "A-T",
+   "variant": "T1",
+   "permutation": "P1",
+   "state_bytes_per_block": [
+    0,
+    0
+   ],
+   "kv_and_position_bytes_per_block": [
+    33024,
+    33024
+   ],
+   "logical_bytes_per_sequence": 66048,
+   "allocator_bytes_per_sequence": 66048.0,
+   "batch": 64
+  },
+  {
+   "task": "A-T",
+   "variant": "A0",
+   "permutation": "P1",
+   "state_bytes_per_block": [
+    1024,
+    1024
+   ],
+   "kv_and_position_bytes_per_block": [
+    33024,
+    33024
+   ],
+   "logical_bytes_per_sequence": 68096,
+   "allocator_bytes_per_sequence": 68096.0,
+   "batch": 64
+  },
+  {
+   "task": "A-T",
+   "variant": "D0",
+   "permutation": "P1",
+   "state_bytes_per_block": [
+    1024,
+    1024
+   ],
+   "kv_and_position_bytes_per_block": [
+    33024,
+    33024
+   ],
+   "logical_bytes_per_sequence": 68096,
+   "allocator_bytes_per_sequence": 68096.0,
+   "batch": 64
+  },
+  {
+   "task": "A-T",
+   "variant": "D0-L",
+   "permutation": "P1",
+   "state_bytes_per_block": [
+    1024,
+    1024
+   ],
+   "kv_and_position_bytes_per_block": [
+    33024,
+    33024
+   ],
+   "logical_bytes_per_sequence": 68096,
+   "allocator_bytes_per_sequence": 68096.0,
+   "batch": 64
+  },
+  {
+   "task": "A-T",
+   "variant": "D1-L",
+   "permutation": "P1",
+   "state_bytes_per_block": [
+    1024,
+    1024
+   ],
+   "kv_and_position_bytes_per_block": [
+    33024,
+    33024
+   ],
+   "logical_bytes_per_sequence": 68096,
+   "allocator_bytes_per_sequence": 68096.0,
+   "batch": 64
+  },
+  {
+   "task": "A-T",
+   "variant": "D1-L",
+   "permutation": "P2",
+   "state_bytes_per_block": [
+    1024,
+    1024
+   ],
+   "kv_and_position_bytes_per_block": [
+    33024,
+    33024
+   ],
+   "logical_bytes_per_sequence": 68096,
+   "allocator_bytes_per_sequence": 68096.0,
+   "batch": 64
+  },
+  {
+   "task": "A-T",
+   "variant": "L16-L",
+   "permutation": "P1",
+   "state_bytes_per_block": [
+    1024,
+    1024
+   ],
+   "kv_and_position_bytes_per_block": [
+    33024,
+    33024
+   ],
+   "logical_bytes_per_sequence": 68096,
+   "allocator_bytes_per_sequence": 68096.0,
+   "batch": 64
+  },
+  {
+   "task": "A-T",
+   "variant": "M0",
+   "permutation": "P1",
+   "state_bytes_per_block": [
+    1024,
+    1024
+   ],
+   "kv_and_position_bytes_per_block": [
+    33024,
+    33024
+   ],
+   "logical_bytes_per_sequence": 68096,
+   "allocator_bytes_per_sequence": 68096.0,
+   "batch": 64
+  },
+  {
+   "task": "A-T",
+   "variant": "M0-d",
+   "permutation": "P1",
+   "state_bytes_per_block": [
+    1024,
+    1024
+   ],
+   "kv_and_position_bytes_per_block": [
+    33024,
+    33024
+   ],
+   "logical_bytes_per_sequence": 68096,
+   "allocator_bytes_per_sequence": 68096.0,
+   "batch": 64
+  }
+ ]
+}
