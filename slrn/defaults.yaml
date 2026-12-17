@@ -1,0 +1,72 @@
+experiment: slrn_toy_v011
+stage: A
+task: A-K # second separate run: A-T
+variant: D1
+seed: 11
+model:
+  d_model: 256
+  n_blocks: 2
+  heads: 4
+  kv_heads: 2
+  ffn_dim: 768
+  rope: true
+memory:
+  window: 32
+  modes: 16
+  complex_channels_per_mode: 8
+  projection_rank: 32
+  decay: fixed_logspaced
+  half_life_range: [4, 4096]
+  phase: fixed_logspaced_permuted  # D0/D0-L/A0: zero
+  period_range: [4, 4096]
+  frequency_permutation_seed: 314159
+  readout: tied_key_hadamard_then_query_gated
+  public_lag_alignment: false # A-T: true, A0/D0 theta=0
+  offset_feature_dim: 3
+  lag_decoder: none # A-T D0-L/D1-L/L16-L: shared_ridge_rule
+  legendre_order: 16 # L16-L only
+  legendre_window: 512
+  legendre_payload_channels: 16
+  legendre_discretization: zoh
+  legendre_normalize_impulse: true
+  lag_ridge_trace_fraction: 0.001
+  lag_grid: [0, 511]
+  lag_weight_norm: rms_abs_one
+  permutation_algorithm: numpy_default_rng_PCG64
+  time_phase_permutation_seeds: [314159, 271828]
+  state_dtype: float32
+  write_dtype: float32
+  iterations: 1
+  matrix_state_shape: [16, 16]   # M0, instead of vector state
+  vector_write: multiplicative_tanh_product   # A0: separable_additive
+  vector_write_max_norm: 1.0
+  feature_interface_A: direct_shared_key_value
+  feature_interface_B: post_local_context
+  matrix_decay: none      # M0-d: matched_mode_rows
+  key_normalize_eps: 1.0e-6
+data:
+  sequence_length: 512
+  key_vocab: 4096
+  value_classes: 256
+  queries_per_sequence_max: 8    # A-K: min(8, n_pairs); A-T: exactly 1
+  time_key: reserved_TIME
+  time_primary_offsets: [128, 160, 192, 224] # train/val/seen
+  time_heldout_offsets: [144, 176, 208] # test only, same context
+  time_primary_write_counts: [2, 4] # N8/16+ secondary stress, all sweep points trained
+  time_near_offsets: [8, 16, 24, 31]
+  time_query_position_range: [384, 511]
+  pair_counts: [1, 2, 4, 8, 16, 32, 64, 128]
+  primary_lag_bin: [128, 255]
+  answer_loss_only: true
+  answer_tokens_in_input: false
+train:
+  effective_batch_positions: 4096
+  total_positions: 4001792       # v0.11: 977 full updates (screening)
+  smoke_checkpoint_positions: 1003520 # v0.11: logging threshold after full update 245, no split batch
+  escalation_limit_positions: 10002432 # v0.11: 2442 full updates
+  optimizer: adamw
+  peak_lr: 0.0003
+  weight_decay: 0.1
+  grad_clip: 1.0
+  warmup_fraction: 0.05       # v0.11: of escalation_limit_positions (10M) = 122 updates
+  lr_schedule: warmup_then_constant # v0.11: no decay; 4M = prefix of 10M

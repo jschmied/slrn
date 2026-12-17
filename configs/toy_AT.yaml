@@ -1,0 +1,6 @@
+experiment: slrn_toy_v011
+stage: A
+task: A-T
+variant: D1-L
+seed: 11
+permutation: P1

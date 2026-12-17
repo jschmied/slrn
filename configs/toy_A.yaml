@@ -1,0 +1,5 @@
+experiment: slrn_toy_v011
+stage: A
+task: A-K
+variant: D1
+seed: 11
