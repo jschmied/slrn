@@ -1,11 +1,13 @@
 """Fixed frequency assignments, plain phase, and frozen FP64 curves."""
 
+from io import BytesIO
 from pathlib import Path
 
 import numpy as np
 import pytest
 from numpy.testing import assert_allclose, assert_array_equal
 
+from eval.filter_fixture import fixture_bytes
 from eval.filters import FILTERS, archive, responses
 from slrn.filters import angles, basis, decays, mode_table
 
@@ -110,3 +112,24 @@ def test_entire_archived_curves_and_metrics():
             assert_array_equal(data[prefix + "recent"], h[targets, 1:32])
             for group in ("seen", "holdout", "near", "spacing", "at_spacing"):
                 assert np.isfinite(data[f"{name}/{group}/ratio"]).all()
+
+
+def test_compact_fixture_provenance():
+    # ZIP and BLAS implementations can differ across hosts. Check the full
+    # schema and every value, leaving byte identity to the CLI's --check.
+    with (
+        np.load(BytesIO(fixture_bytes()), allow_pickle=False) as generated,
+        np.load(FIXTURE, allow_pickle=False) as frozen,
+    ):
+        assert generated.files == frozen.files
+        for key in frozen.files:
+            actual, expected = generated[key], frozen[key]
+            assert actual.shape == expected.shape, key
+            assert actual.dtype == expected.dtype, key
+            if key in ("targets", "samples"):
+                assert_array_equal(actual, expected, err_msg=key)
+            elif key.endswith("/cond_regularized"):
+                assert_allclose(actual, expected, rtol=1e-11, atol=0, err_msg=key)
+            else:
+                atol = 1e-12 if key.endswith("/samples") else 2e-11
+                assert_allclose(actual, expected, rtol=0, atol=atol, err_msg=key)
