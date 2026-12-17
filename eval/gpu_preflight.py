@@ -2,12 +2,16 @@
 
 Run alone on the GPU: python -m eval.gpu_preflight --output preflight.json
 Parity: one fixed training batch, FP32 with TF32 off, CPU logits vs CUDA logits.
-Throughput: AdamW with the v0.11 settings, gradient clipping, batch 8 x 512 positions.
+Throughput: AdamW, the v0.11 warmup scheduler, gradient clipping, batch 8 x 512 positions, cycling
+four GPU-resident batches (data generation and transfer are not timed). Precision "fp32", or "bf16":
+autocast BF16 matmuls with the FP32 recurrent state kept by the model. Peak memory covers the whole
+training step, not the state alone.
 """
 
 import argparse
 import json
 import platform
+import subprocess
 import time
 
 import math
@@ -15,7 +19,7 @@ import math
 import torch
 
 from data.manifests import training_samples
-from slrn.budget import BATCH_SEQUENCES, GRAD_CLIP, PEAK_LR, WEIGHT_DECAY
+from slrn.budget import BATCH_SEQUENCES, GRAD_CLIP, PEAK_LR, WEIGHT_DECAY, make_scheduler
 from slrn.model import ToyModel, configurations, query_loss
 
 PARITY_MAX_ABS = 1e-4  # FP32 with TF32 off; observed 1.4-1.8e-6
@@ -69,25 +73,33 @@ def parity(task, variant, perm, seed):
     }
 
 
-def throughput(task, variant, perm, seed, warm, steps):
+def throughput(task, variant, perm, seed, warm, steps, precision):
     torch.manual_seed(seed)
     model = ToyModel(variant, task, perm).cuda().train()
     opt = torch.optim.AdamW(model.parameters(), lr=PEAK_LR, weight_decay=WEIGHT_DECAY)
+    sched = make_scheduler(opt)
+    amp = precision == "bf16"
     data = [batch(task, seed, i * BATCH_SEQUENCES) for i in range(4)]
+    counts = [int((y != -100).sum()) for _, y in data]
     data = [({k: v.cuda() for k, v in x.items()}, y.cuda()) for x, y in data]
     torch.cuda.reset_peak_memory_stats()
     norms = []
+    queries = 0
     for i in range(warm + steps):
         if i == warm:
             torch.cuda.synchronize()
             t0 = time.perf_counter()
         x, y = data[i % len(data)]
-        logits, _ = model(**x)
-        loss = query_loss(logits, y)
+        if i >= warm:
+            queries += counts[i % len(data)]
+        with torch.autocast("cuda", dtype=torch.bfloat16, enabled=amp):
+            logits, _ = model(**x)
+        loss = query_loss(logits.float(), y)
         opt.zero_grad(set_to_none=True)
         loss.backward()
         norms.append(torch.nn.utils.clip_grad_norm_(model.parameters(), GRAD_CLIP).detach())
         opt.step()
+        sched.step()
     torch.cuda.synchronize()
     dt = time.perf_counter() - t0
     # Checks run after timing so no host sync enters the measured loop.
@@ -97,6 +109,9 @@ def throughput(task, variant, perm, seed, warm, steps):
     max_norm = float(torch.stack(norms).max())
     positions = steps * BATCH_SEQUENCES * 512
     return {
+        "precision": precision,
+        "elapsed_s": dt,
+        "queries_per_s": queries / dt,
         "updates_per_s": steps / dt,
         "positions_per_s": positions / dt,
         "peak_mem_mib": torch.cuda.max_memory_allocated() / 2**20,
@@ -113,6 +128,7 @@ def main():
     ap.add_argument("--seed", type=int, default=11)
     ap.add_argument("--warm", type=int, default=5)
     ap.add_argument("--steps", type=int, default=20)
+    ap.add_argument("--precision", nargs="+", choices=("fp32", "bf16"), default=["fp32", "bf16"])
     args = ap.parse_args()
     if args.warm < 0 or args.steps < 1:
         ap.error("need --warm >= 0 and --steps >= 1")
@@ -123,6 +139,13 @@ def main():
         "cuda": torch.version.cuda,
         "device": torch.cuda.get_device_name(),
         "python": platform.python_version(),
+        "revision": subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip(),
+        "dirty": bool(subprocess.run(["git", "status", "--porcelain"], capture_output=True, text=True).stdout.strip()),
+        "seed": args.seed,
+        "warm": args.warm,
+        "steps": args.steps,
+        "batch_positions": BATCH_SEQUENCES * 512,
+        "data": "data.manifests.training_samples(task, seed, count), first 4 batches",
         "rows": [],
     }
     for task in ("A-K", "A-T"):
@@ -130,8 +153,11 @@ def main():
             row = {"task": task, "variant": variant, "permutation": perm}
             row["parity"] = parity(task, variant, perm, args.seed)
             check_parity(row["parity"])
-            row["throughput"] = throughput(task, variant, perm, args.seed, args.warm, args.steps)
-            check_training(row["throughput"])
+            row["throughput"] = {}
+            for prec in args.precision:
+                t = throughput(task, variant, perm, args.seed, args.warm, args.steps, prec)
+                check_training(t)
+                row["throughput"][prec] = t
             out["rows"].append(row)
             print(json.dumps(row), flush=True)
     with open(args.output, "w") as f:
