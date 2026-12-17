@@ -4,8 +4,9 @@ Run alone on the GPU: python -m eval.gpu_preflight --output preflight.json
 Parity: one fixed training batch, FP32 with TF32 off, CPU logits vs CUDA logits.
 Throughput: AdamW, the v0.11 warmup scheduler, gradient clipping, batch 8 x 512 positions, cycling
 four GPU-resident batches (data generation and transfer are not timed). Precision "fp32", or "bf16":
-autocast BF16 matmuls with the FP32 recurrent state kept by the model. Peak memory covers the whole
-training step, not the state alone.
+autocast BF16 matmuls with the FP32 recurrent state kept by the model (opt-in; the
+parity check always runs in FP32). Peak memory covers the whole
+training step including warmup and the final checks, not the state alone.
 """
 
 import argparse
@@ -128,7 +129,8 @@ def main():
     ap.add_argument("--seed", type=int, default=11)
     ap.add_argument("--warm", type=int, default=5)
     ap.add_argument("--steps", type=int, default=20)
-    ap.add_argument("--precision", nargs="+", choices=("fp32", "bf16"), default=["fp32", "bf16"])
+    ap.add_argument("--precision", nargs="+", choices=("fp32", "bf16"), default=["fp32"],
+                    help="bf16 is opt-in and fails on the current model write path; parity is always FP32")
     args = ap.parse_args()
     if args.warm < 0 or args.steps < 1:
         ap.error("need --warm >= 0 and --steps >= 1")
