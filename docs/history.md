@@ -91,25 +91,30 @@ the known basis functions, no model training).
 - Commits: `36ba4e5`, `e226f26`, `ad74f88`, `a236778`, `9ac0f17`, `2e2c62b`, `7c5de08`, `36e0db6`, merge
   `fd3b433`.
 
-## 2026-12-17: G1 on the GB10 – first GPU preflight
+## 2026-12-17: G1 on the GB10 – GPU preflight
 
-- **What:** a small script (`eval/gpu_preflight.py`) that runs every one of the 17 screening configurations on the
-  GB10 GPU (PyTorch 2.15.0, CUDA 13.2). For each it checks the GPU against the CPU reference on one fixed training
-  batch (32-bit floats, fast reduced-precision mode off) and measures training speed with the real optimizer
-  settings (batch 8 × 512 positions, 5 warm-up + 20 timed updates). Raw numbers:
-  `docs/results/g1-gpu-preflight-2026-12-17.json`.
+- **What:** a script (`eval/gpu_preflight.py`) that runs every one of the 17 screening configurations on the GB10
+  GPU (PyTorch 2.15.0, CUDA 13.2). For each it first checks the GPU against the CPU reference on one fixed training
+  batch (32-bit floats, fast reduced-precision mode off), then measures training speed with the v0.11 optimizer
+  settings: AdamW, the warmup schedule, gradient clipping, batch 8 × 512 positions, 5 warm-up + 20 timed updates.
+  Four batches stay on the GPU and are reused, so data generation is not timed. The script stops on any mismatch
+  or non-finite number. Raw numbers: `docs/results/g1-gpu-preflight-2026-12-17.json`.
 - **Result, GPU vs CPU:** largest difference 1.4–1.8 × 10⁻⁶ in every configuration; all scored answers identical
   (51 of 51 in the key arm, 8 of 8 in the time arm). That is ordinary float rounding.
-- **Result, speed:** the attention-only models (T0, T1) run at about 80 updates per second. The memory models are
-  much slower, 2.6 to 10 updates per second, because the reference memory runs step by step in Python. One
-  screening run (977 updates) takes 0.2 minutes for T0/T1 and 1.7–6.2 minutes for the memory models; **all 17
-  configurations together about 45 minutes**, far below the plan's rough estimate. Memory use is about 350 MB
-  per run.
-- **Caveat:** a large CPU build ran at the same time, so the speeds are indicative only (for example A0 ran at
-  5.3 updates per second in one arm and 2.6 in the other). The run will be repeated with the GPU and CPU to
-  itself before any timing is reported as final.
+- **Result, speed** (GPU and CPU otherwise idle): the attention-only models (T0, T1) run at about 80 updates per
+  second, the memory models at 5.2–10.5, because the reference memory runs step by step in Python (A0, D0, D1,
+  D0-L, D1-L about 5.3; L16-L 8.3; M0 and M0-d about 10.4). One screening run (977 updates) takes 0.2 minutes for
+  T0/T1 and 1.6–3.1 minutes for the memory models: **all 17 configurations together about 34 minutes** of
+  training, plus evaluation. Peak memory is about 350 MB per run (the whole training step, not the state alone).
+- **What went wrong on the way:**
+  - a first run shared the machine with a large CPU build and was up to twice as slow for some models; it is not
+    used;
+  - the first script version recorded errors without stopping (found in review) and used a constant learning
+    rate instead of the warmup schedule; both fixed;
+  - training in BF16 fails in the model code (a BF16 write into the 32-bit state). The screening therefore runs in
+    32-bit, as the plan intends; BF16 stays a separate ablation and gets its own fix.
 - **Consequence:** the G2a screening fits easily into one evening. A faster memory scan is not needed for the
-  pilot.
+  pilot. Next: the training script.
 
 ---
 

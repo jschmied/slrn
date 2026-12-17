@@ -3,6 +3,13 @@
  "cuda": "13.2",
  "device": "NVIDIA GB10",
  "python": "3.12.3",
+ "revision": "9cb2a61d5420f718669c476b9a18ba8f7a4b1f17",
+ "dirty": false,
+ "seed": 11,
+ "warm": 5,
+ "steps": 20,
+ "batch_positions": 4096,
+ "data": "data.manifests.training_samples(task, seed, count), first 4 batches",
  "rows": [
   {
    "task": "A-K",
@@ -14,14 +21,22 @@
     "rel_l2": 3.7249324691401853e-07,
     "argmax_equal_scored": 51,
     "scored": 51,
-    "finite": true
+    "finite_cpu": true,
+    "finite_gpu": true
    },
    "throughput": {
-    "updates_per_s": 82.8377290114448,
-    "positions_per_s": 339303.3380308779,
-    "peak_mem_mib": 353.35009765625,
-    "final_loss": 2.3357062339782715,
-    "screening_minutes_977": 0.1965690456227215
+    "fp32": {
+     "precision": "fp32",
+     "elapsed_s": 0.24937295701238327,
+     "queries_per_s": 3769.454439894707,
+     "updates_per_s": 80.20115829563207,
+     "positions_per_s": 328503.94437890896,
+     "peak_mem_mib": 353.36181640625,
+     "final_loss": 5.245851516723633,
+     "max_grad_norm": 4.950220108032227,
+     "finite_weights": true,
+     "screening_minutes_977": 0.20303114916758203
+    }
    }
   },
   {
@@ -34,14 +49,22 @@
     "rel_l2": 3.3989542203016754e-07,
     "argmax_equal_scored": 51,
     "scored": 51,
-    "finite": true
+    "finite_cpu": true,
+    "finite_gpu": true
    },
    "throughput": {
-    "updates_per_s": 80.2282191166534,
-    "positions_per_s": 328614.78550181235,
-    "peak_mem_mib": 336.58837890625,
-    "final_loss": 2.2311716079711914,
-    "screening_minutes_977": 0.20296266715900854
+    "fp32": {
+     "precision": "fp32",
+     "elapsed_s": 0.24011196399806067,
+     "queries_per_s": 3914.8403284377455,
+     "updates_per_s": 83.29447507314353,
+     "positions_per_s": 341174.1698995959,
+     "peak_mem_mib": 336.59033203125,
+     "final_loss": 5.232885360717773,
+     "max_grad_norm": 4.912283420562744,
+     "finite_weights": true,
+     "screening_minutes_977": 0.1954911573550877
+    }
    }
   },
   {
@@ -54,14 +77,22 @@
     "rel_l2": 3.4002320603576663e-07,
     "argmax_equal_scored": 51,
     "scored": 51,
-    "finite": true
+    "finite_cpu": true,
+    "finite_gpu": true
    },
    "throughput": {
-    "updates_per_s": 5.254194755637282,
-    "positions_per_s": 21521.181719090306,
-    "peak_mem_mib": 352.23779296875,
-    "final_loss": 2.212317943572998,
-    "screening_minutes_977": 3.0991111084838967
+    "fp32": {
+     "precision": "fp32",
+     "elapsed_s": 3.6604974049841985,
+     "queries_per_s": 256.79570178634174,
+     "updates_per_s": 5.463738335879611,
+     "positions_per_s": 22379.47222376289,
+     "peak_mem_mib": 352.24853515625,
+     "final_loss": 5.232797622680664,
+     "max_grad_norm": 4.91212272644043,
+     "finite_weights": true,
+     "screening_minutes_977": 2.980254970557968
+    }
    }
   },
   {
@@ -74,14 +105,22 @@
     "rel_l2": 3.4001919857473695e-07,
     "argmax_equal_scored": 51,
     "scored": 51,
-    "finite": true
+    "finite_cpu": true,
+    "finite_gpu": true
    },
    "throughput": {
-    "updates_per_s": 3.4533619717948474,
-    "positions_per_s": 14144.970636471695,
-    "peak_mem_mib": 352.23779296875,
-    "final_loss": 2.214841604232788,
-    "screening_minutes_977": 4.715211862042439
+    "fp32": {
+     "precision": "fp32",
+     "elapsed_s": 3.7908390989759937,
+     "queries_per_s": 247.9662089203203,
+     "updates_per_s": 5.275876785538729,
+     "positions_per_s": 21609.991313566636,
+     "peak_mem_mib": 352.24853515625,
+     "final_loss": 5.232888221740723,
+     "max_grad_norm": 4.912386417388916,
+     "finite_weights": true,
+     "screening_minutes_977": 3.0863748330829552
+    }
    }
   },
   {
@@ -94,14 +133,22 @@
     "rel_l2": 3.4027186757157324e-07,
     "argmax_equal_scored": 51,
     "scored": 51,
-    "finite": true
+    "finite_cpu": true,
+    "finite_gpu": true
    },
    "throughput": {
-    "updates_per_s": 3.6244330472621105,
-    "positions_per_s": 14845.677761585604,
-    "peak_mem_mib": 352.23779296875,
-    "final_loss": 2.2123022079467773,
-    "screening_minutes_977": 4.49265667788614
+    "fp32": {
+     "precision": "fp32",
+     "elapsed_s": 3.788734122994356,
+     "queries_per_s": 248.10397602064734,
+     "updates_per_s": 5.278808000439305,
+     "positions_per_s": 21621.997569799394,
+     "peak_mem_mib": 352.24853515625,
+     "final_loss": 5.2324042320251465,
+     "max_grad_norm": 4.912332057952881,
+     "finite_weights": true,
+     "screening_minutes_977": 3.0846610318045715
+    }
    }
   },
   {
@@ -114,14 +161,22 @@
     "rel_l2": 3.408662792026007e-07,
     "argmax_equal_scored": 51,
     "scored": 51,
-    "finite": true
+    "finite_cpu": true,
+    "finite_gpu": true
    },
    "throughput": {
-    "updates_per_s": 3.506577147199429,
-    "positions_per_s": 14362.939994928862,
-    "peak_mem_mib": 348.03955078125,
-    "final_loss": 2.0670180320739746,
-    "screening_minutes_977": 4.64365466658511
+    "fp32": {
+     "precision": "fp32",
+     "elapsed_s": 1.9669392039941158,
+     "queries_per_s": 477.8998751416478,
+     "updates_per_s": 10.168082449822293,
+     "positions_per_s": 41648.46571447211,
+     "peak_mem_mib": 348.05029296875,
+     "final_loss": 5.233665466308594,
+     "max_grad_norm": 4.9249491691589355,
+     "finite_weights": true,
+     "screening_minutes_977": 1.601416335251876
+    }
    }
   },
   {
@@ -134,14 +189,22 @@
     "rel_l2": 3.4032331086564227e-07,
     "argmax_equal_scored": 51,
     "scored": 51,
-    "finite": true
+    "finite_cpu": true,
+    "finite_gpu": true
    },
    "throughput": {
-    "updates_per_s": 9.546652713495853,
-    "positions_per_s": 39103.08951447901,
-    "peak_mem_mib": 348.03955078125,
-    "final_loss": 2.087869644165039,
-    "screening_minutes_977": 1.7056589175297026
+    "fp32": {
+     "precision": "fp32",
+     "elapsed_s": 1.910618052992504,
+     "queries_per_s": 491.98739566378833,
+     "updates_per_s": 10.467816929016774,
+     "positions_per_s": 42876.178141252705,
+     "peak_mem_mib": 348.05029296875,
+     "final_loss": 5.231225967407227,
+     "max_grad_norm": 4.921603202819824,
+     "finite_weights": true,
+     "screening_minutes_977": 1.5555615314780635
+    }
    }
   },
   {
@@ -154,14 +217,22 @@
     "rel_l2": 3.825551289082796e-07,
     "argmax_equal_scored": 8,
     "scored": 8,
-    "finite": true
+    "finite_cpu": true,
+    "finite_gpu": true
    },
    "throughput": {
-    "updates_per_s": 78.10406444475984,
-    "positions_per_s": 319914.2479657363,
-    "peak_mem_mib": 353.35009765625,
-    "final_loss": 3.426539421081543,
-    "screening_minutes_977": 0.20848253479625176
+    "fp32": {
+     "precision": "fp32",
+     "elapsed_s": 0.24242162800510414,
+     "queries_per_s": 660.0071178328661,
+     "updates_per_s": 82.50088972910827,
+     "positions_per_s": 337923.64433042746,
+     "peak_mem_mib": 353.36181640625,
+     "final_loss": 4.931357383728027,
+     "max_grad_norm": 7.272487640380859,
+     "finite_weights": true,
+     "screening_minutes_977": 0.19737160880082227
+    }
    }
   },
   {
@@ -174,14 +245,22 @@
     "rel_l2": 3.467248461674899e-07,
     "argmax_equal_scored": 8,
     "scored": 8,
-    "finite": true
+    "finite_cpu": true,
+    "finite_gpu": true
    },
    "throughput": {
-    "updates_per_s": 78.19255470335376,
-    "positions_per_s": 320276.704064937,
-    "peak_mem_mib": 336.58837890625,
-    "final_loss": 3.2561187744140625,
-    "screening_minutes_977": 0.20824659579302535
+    "fp32": {
+     "precision": "fp32",
+     "elapsed_s": 0.24172380499658175,
+     "queries_per_s": 661.912466594933,
+     "updates_per_s": 82.73905832436662,
+     "positions_per_s": 338899.1828966057,
+     "peak_mem_mib": 336.59033203125,
+     "final_loss": 4.942863941192627,
+     "max_grad_norm": 7.215566158294678,
+     "finite_weights": true,
+     "screening_minutes_977": 0.19680346456805028
+    }
    }
   },
   {
@@ -194,14 +273,22 @@
     "rel_l2": 3.4678276961130905e-07,
     "argmax_equal_scored": 8,
     "scored": 8,
-    "finite": true
+    "finite_cpu": true,
+    "finite_gpu": true
    },
    "throughput": {
-    "updates_per_s": 2.6391802490390397,
-    "positions_per_s": 10810.082300063907,
-    "peak_mem_mib": 350.79541015625,
-    "final_loss": 3.18681263923645,
-    "screening_minutes_977": 6.169845102191223
+    "fp32": {
+     "precision": "fp32",
+     "elapsed_s": 3.799346298997989,
+     "queries_per_s": 42.112507628535255,
+     "updates_per_s": 5.264063453566907,
+     "positions_per_s": 21561.60390581005,
+     "peak_mem_mib": 350.8056640625,
+     "final_loss": 4.947596549987793,
+     "max_grad_norm": 7.207638740539551,
+     "finite_weights": true,
+     "screening_minutes_977": 3.0933011117675293
+    }
    }
   },
   {
@@ -214,14 +301,22 @@
     "rel_l2": 3.4696637385422946e-07,
     "argmax_equal_scored": 8,
     "scored": 8,
-    "finite": true
+    "finite_cpu": true,
+    "finite_gpu": true
    },
    "throughput": {
-    "updates_per_s": 4.7495848939567065,
-    "positions_per_s": 19454.29972564667,
-    "peak_mem_mib": 350.79541015625,
-    "final_loss": 3.2138869762420654,
-    "screening_minutes_977": 3.4283697832313678
+    "fp32": {
+     "precision": "fp32",
+     "elapsed_s": 3.84228466602508,
+     "queries_per_s": 41.641891194262605,
+     "updates_per_s": 5.205236399282826,
+     "positions_per_s": 21320.648291462454,
+     "peak_mem_mib": 350.8056640625,
+     "final_loss": 4.938832759857178,
+     "max_grad_norm": 7.215735912322998,
+     "finite_weights": true,
+     "screening_minutes_977": 3.1282600989220857
+    }
    }
   },
   {
@@ -234,14 +329,22 @@
     "rel_l2": 3.4684026672948676e-07,
     "argmax_equal_scored": 8,
     "scored": 8,
-    "finite": true
+    "finite_cpu": true,
+    "finite_gpu": true
    },
    "throughput": {
-    "updates_per_s": 4.890093059415552,
-    "positions_per_s": 20029.8211713661,
-    "peak_mem_mib": 350.92333984375,
-    "final_loss": 3.2504987716674805,
-    "screening_minutes_977": 3.329861647925257
+    "fp32": {
+     "precision": "fp32",
+     "elapsed_s": 3.81263361099991,
+     "queries_per_s": 41.965742403985686,
+     "updates_per_s": 5.245717800498211,
+     "positions_per_s": 21486.46011084067,
+     "peak_mem_mib": 350.93359375,
+     "final_loss": 4.942971229553223,
+     "max_grad_norm": 7.215335369110107,
+     "finite_weights": true,
+     "screening_minutes_977": 3.1041191982890934
+    }
    }
   },
   {
@@ -254,14 +357,22 @@
     "rel_l2": 3.467912108590099e-07,
     "argmax_equal_scored": 8,
     "scored": 8,
-    "finite": true
+    "finite_cpu": true,
+    "finite_gpu": true
    },
    "throughput": {
-    "updates_per_s": 4.990625621331403,
-    "positions_per_s": 20441.602544973426,
-    "peak_mem_mib": 350.92333984375,
-    "final_loss": 3.2461137771606445,
-    "screening_minutes_977": 3.2627839811773445
+    "fp32": {
+     "precision": "fp32",
+     "elapsed_s": 3.825996394996764,
+     "queries_per_s": 41.81917165662549,
+     "updates_per_s": 5.227396457078187,
+     "positions_per_s": 21411.415888192252,
+     "peak_mem_mib": 350.93359375,
+     "final_loss": 4.942080497741699,
+     "max_grad_norm": 7.21566104888916,
+     "finite_weights": true,
+     "screening_minutes_977": 3.114998731593199
+    }
    }
   },
   {
@@ -274,14 +385,22 @@
     "rel_l2": 3.4685280070334557e-07,
     "argmax_equal_scored": 8,
     "scored": 8,
-    "finite": true
+    "finite_cpu": true,
+    "finite_gpu": true
    },
    "throughput": {
-    "updates_per_s": 5.0018586957095925,
-    "positions_per_s": 20487.61321762649,
-    "peak_mem_mib": 350.92333984375,
-    "final_loss": 3.2484188079833984,
-    "screening_minutes_977": 3.255456486065983
+    "fp32": {
+     "precision": "fp32",
+     "elapsed_s": 3.7923608109995257,
+     "queries_per_s": 42.19007841657079,
+     "updates_per_s": 5.273759802071349,
+     "positions_per_s": 21601.320149284245,
+     "peak_mem_mib": 350.93359375,
+     "final_loss": 4.942366123199463,
+     "max_grad_norm": 7.215465068817139,
+     "finite_weights": true,
+     "screening_minutes_977": 3.0876137602887805
+    }
    }
   },
   {
@@ -294,14 +413,22 @@
     "rel_l2": 3.4668786952352093e-07,
     "argmax_equal_scored": 8,
     "scored": 8,
-    "finite": true
+    "finite_cpu": true,
+    "finite_gpu": true
    },
    "throughput": {
-    "updates_per_s": 7.973197643188447,
-    "positions_per_s": 32658.21754649988,
-    "peak_mem_mib": 348.20068359375,
-    "final_loss": 3.2430033683776855,
-    "screening_minutes_977": 2.042258835417718
+    "fp32": {
+     "precision": "fp32",
+     "elapsed_s": 2.4085226059833076,
+     "queries_per_s": 66.4307653175122,
+     "updates_per_s": 8.303845664689025,
+     "positions_per_s": 34012.551842566245,
+     "peak_mem_mib": 348.2109375,
+     "final_loss": 4.941827297210693,
+     "max_grad_norm": 7.215381622314453,
+     "finite_weights": true,
+     "screening_minutes_977": 1.960938821704743
+    }
    }
   },
   {
@@ -314,14 +441,22 @@
     "rel_l2": 3.4684782690419524e-07,
     "argmax_equal_scored": 8,
     "scored": 8,
-    "finite": true
+    "finite_cpu": true,
+    "finite_gpu": true
    },
    "throughput": {
-    "updates_per_s": 9.718634127409612,
-    "positions_per_s": 39807.52538586977,
-    "peak_mem_mib": 347.22900390625,
-    "final_loss": 2.042747974395752,
-    "screening_minutes_977": 1.6754754958219078
+    "fp32": {
+     "precision": "fp32",
+     "elapsed_s": 1.923415829980513,
+     "queries_per_s": 83.18534011525787,
+     "updates_per_s": 10.398167514407234,
+     "positions_per_s": 42590.89413901203,
+     "peak_mem_mib": 347.2392578125,
+     "final_loss": 4.978466033935547,
+     "max_grad_norm": 7.1019606590271,
+     "finite_weights": true,
+     "screening_minutes_977": 1.5659810549091344
+    }
    }
   },
   {
@@ -334,14 +469,22 @@
     "rel_l2": 3.468387319571775e-07,
     "argmax_equal_scored": 8,
     "scored": 8,
-    "finite": true
+    "finite_cpu": true,
+    "finite_gpu": true
    },
    "throughput": {
-    "updates_per_s": 9.49907450371532,
-    "positions_per_s": 38908.20916721795,
-    "peak_mem_mib": 347.22900390625,
-    "final_loss": 2.3932766914367676,
-    "screening_minutes_977": 1.7142020864205796
+    "fp32": {
+     "precision": "fp32",
+     "elapsed_s": 1.9185191090218723,
+     "queries_per_s": 83.39765772860795,
+     "updates_per_s": 10.424707216075994,
+     "positions_per_s": 42699.60075704727,
+     "peak_mem_mib": 347.2392578125,
+     "final_loss": 4.9550371170043945,
+     "max_grad_norm": 7.180305480957031,
+     "finite_weights": true,
+     "screening_minutes_977": 1.561994307928641
+    }
    }
   }
  ]
