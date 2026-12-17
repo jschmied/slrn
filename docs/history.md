@@ -163,7 +163,19 @@ for G2a, so G2a stays in FP32.
 
 ---
 
+## 2026-12-17 – G2a training and screening driver
+
+- Added resumable FP32 training, the seed-11 manifest hashes, paired evaluation,
+  validation-based budget selection and a separate decision command in `07dc0d3`.
+  See [Running the screening](screening.md).
+- CPU checks passed for all 390 tests. A full T0 A-T run to update 978 matched
+  a restart at 977 bit for bit, including the optimizer, scheduler, sampler and RNG.
+  A one-update exercise ran the complete 17-configuration matrix with four
+  histories per cell. These checks test the code. They do not measure G2a quality.
+- The full GB10 screening and its evaluation throughput remain unmeasured.
+
+---
+
 ## Next
 
-- G1 on the GB10: the training script with a real training-step resume test (codex is writing it).
-- Then G2: the screening runs (seed 11), with the pass/fail rules from chapter 6.
+- Run the seed-11 screening on the GB10 and inspect the chapter 6 controls for each arm.
