@@ -5,7 +5,8 @@ and recall independent relations, and does a spectral rotation (a complex diagon
 real-valued time bases?
 
 > **Status:** planning stage. There is no implementation and no measurement yet. The experiment plan is final at
-> version 0.10 (2026-12-17): [`docs/experiment-plan-v0.10.de.md`](docs/experiment-plan-v0.10.de.md) (German).
+> version 0.10 (2026-12-17): English, split into chapters, in [`docs/plan/`](docs/plan/README.md); the German
+> original is [`docs/experiment-plan-v0.10.de.md`](docs/experiment-plan-v0.10.de.md).
 > All numbers in it are FP64 algebra on known basis functions, not model results.
 
 ## Questions
@@ -79,7 +80,7 @@ P1 and P2).
 
 ## Prior art
 
-The individual mechanisms are not new. The plan (section 1.3) positions SLRN against holographic reduced
+The individual mechanisms are not new. The plan ([section 1.3](docs/plan/01-research-question.md)) positions SLRN against holographic reduced
 representations and VSA (Plate 1995), Associative LSTM (Danihelka et al. 2016), sequence indexing with a Wiener read
 (Frady, Kleyko and Sommer 2018), H3 (Fu et al. 2023), Hrrformer (Alam et al. 2023), Phase-Associative Memory and its
 real-matrix counterpart SAM (Vishwakarma and Agostino 2026), Echo (Sridhar and Johansen 2026) and MIRA (Luo et al.
