@@ -172,10 +172,117 @@ for G2a, so G2a stays in FP32.
   a restart at 977 bit for bit, including the optimizer, scheduler, sampler and RNG.
   A one-update exercise ran the complete 17-configuration matrix with four
   histories per cell. These checks test the code. They do not measure G2a quality.
-- The full GB10 screening and its evaluation throughput remain unmeasured.
+- The GB10 screening was still pending at this point.
+
+---
+
+## 2026-12-17 – G2a on the GB10
+
+The [screening driver](screening.md) ran the frozen v0.11 protocol at `802468a`
+in FP32 with seed 11, 8 × 512 positions per update and 1,000 histories per
+evaluation cell. **A-K passed the control checks. A-T stopped after both
+controls missed the validation threshold.** This single-seed screen gives
+descriptive results only.
+
+### A-K – controls passed, spectral models near chance
+
+At 977 updates, validation at N=16 gave 98.675% for T0 far and 99.875% for
+T1 near. All seven configurations ran at that budget. On A-Near at N=16,
+T0 scored 96.7125% and T1 scored 98.9625%. The largest upper 95% bound
+for T1 across the far control cells was 0.80%, below the 1.391% limit.
+
+| A1 far, N=16 | Accuracy | Memory reads disabled |
+| --- | ---: | ---: |
+| T0 | 98.5125% | — |
+| T1 | 0.5500% | — |
+| A0 | 0.4750% | 0.4750% |
+| D0 | 0.5625% | 0.5625% |
+| D1 | 0.5375% | 0.5500% |
+| M0 | 92.5375% | 0.3250% |
+| M0-d | 64.4625% | 0.4375% |
+
+Each A1 column uses the same 8,000 queries in 1,000 histories. Disabling
+reads means replaying from position zero with both memory reads suppressed.
+M0 reached K90=16 and K50=32. The H1 difference (D1 minus T0) was
+−97.975 percentage points. Both H2-K cells (N=4 and 16) triggered the
+floor flag, so the small D1–D0 differences cannot establish a rotation benefit.
+
+### A-T – stopped at validation
+
+| N=4 control | 977 updates | 2,442 updates | Required |
+| --- | ---: | ---: | ---: |
+| T0 seen | 16.8% | 34.3% | 90% |
+| T1 near | 13.0% | 39.1% | 90% |
+
+Both controls reached 100% at N=1 in those respective splits at 2,442
+updates. At N=2 they scored 51.1% and 53.5%. At N=4 each history has three
+candidate timestamps and a fourth write outside the offset grid. The driver
+stopped before training the eight A-T memory configurations. The holdout
+remains untouched and there is no H2-T result.
+
+### Exploratory follow-up – A-K signal strength
+
+On CPU, all five memory variants produced exactly 2,040 nonzero writes per
+block over the first eight training batches, including 11 writes of value zero.
+Gradients reached the write projections, query states and read projections.
+At initialization on eight far N=1 histories, the RMS of the read relative
+to the local stream was 0.109% and 0.075% in D0's two blocks, compared with
+14.4% and 14.2% in M0.
+
+A separate CPU test trained on 1,960 fresh far N=1 histories (245 updates,
+seed 11, 256 labels) and evaluated 256 histories with unseen keys. The table
+shows how much disabling memory raised the negative log-likelihood (NLL),
+in nats per query. N=16 tests transfer to a higher load without retraining.
+
+| Exploratory condition | N=1 | N=16 |
+| --- | ---: | ---: |
+| D0 | 0.00022 | 0.00026 |
+| D0 with 16× read gain | 0.00397 | 0.00453 |
+| D0 with matched read gain | 0.12438 | 0.13577 |
+| D0 with decay set to one and gain rematched | 0.12249 | 0.12693 |
+| D0 with uniform mode weights and gain rematched | 0.64407 | 0.46358 |
+| M0 | 0.62666 | 0.55810 |
+
+Each matched condition used 64 separate N=1 histories to match M0's initial
+read/local RMS ratio in each block. Gains stayed fixed across training and
+loads. Raising the gain made the stored value more influential. Uniform
+weights with rematched gain helped further at N=1, yet only 8 of 256
+predictions were correct. These comparisons do not isolate a unique cause
+or establish reliable retrieval.
+
+### Exploratory follow-up – A-T timestamp selection
+
+Regenerating all 19,536 training histories and 16,000 validation histories
+reproduced the reported hashes at both budgets. Every query targeted the
+write at the public offset. Each N=4 validation split had exactly 250 queries
+per offset. Lag 31 is inside T1's window. With no use of the requested offset,
+choosing the most frequent of the three candidate values would give 33.7%
+expected accuracy on seen and 33.8% on near, accounting for duplicate values.
+
+A CPU replay of the frozen 2,442-update checkpoints reproduced all four
+N=4 validation accuracies exactly and the NLLs within 0.000001 nat. For the
+intervention we kept histories with three distinct candidate values, reused
+each causal prefix and changed only the requested offset Δ. We asked for
+each candidate once.
+
+| Control | Top prediction among candidates | Histories where the prediction changed | All three answers correct |
+| --- | ---: | ---: | ---: |
+| T0 seen | 94.31% | 172/990 | 0/990 |
+| T1 near | 97.09% | 205/986 | 1/986 |
+
+The correct offset raised the target value's log probability relative to
+the other two offsets by 0.216 ± 0.011 nat for T0 seen and 0.337 ± 0.009
+for T1 near (mean ± standard error across histories). The models usually
+ranked a candidate first, yet the three candidates together received only
+38.1% and 29.0% of the probability mass on average. The requested offset
+influenced the scores but rarely changed the winner. This test cannot
+attribute the failure to the offset projection, attention or final readout.
 
 ---
 
 ## Next
 
-- Run the seed-11 screening on the GB10 and inspect the chapter 6 controls for each arm.
+- Keep A-T stopped under chapter 6. Review timestamp selection before proposing
+  a new experiment. Preserve the untouched offset split.
+- Review A-K read scaling and mode weighting before changing the design.
+  Any protocol change needs a documented plan amendment and a fresh run.
