@@ -130,7 +130,7 @@ def main():
     ap.add_argument("--warm", type=int, default=5)
     ap.add_argument("--steps", type=int, default=20)
     ap.add_argument("--precision", nargs="+", choices=("fp32", "bf16"), default=["fp32"],
-                    help="bf16 is opt-in and fails on the current model write path; parity is always FP32")
+                    help="bf16 is opt-in for training throughput only. Parity is always FP32.")
     args = ap.parse_args()
     if args.warm < 0 or args.steps < 1:
         ap.error("need --warm >= 0 and --steps >= 1")

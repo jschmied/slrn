@@ -99,12 +99,16 @@ class Block(nn.Module):
             # Only project actual WRITE events. Decay still runs at every valid position.
             writes = initial.new_zeros(*write.shape, *m.state_shape)
             if write.any():
-                writes[write] = m.write(f.keys[write], f.values[write], write[write])
-            states = scan(m.advance, initial, writes, valid, reset)
+                payload = m.write(f.keys[write], f.values[write], write[write])
+                writes[write] = payload.to(writes.dtype)
+            # Even with FP32 inputs, autocast would round the L16-L transition matmul.
+            with torch.autocast(initial.device.type, enabled=False):
+                states = scan(m.advance, initial, writes, valid, reset)
             state = states[:, -1].clone()
             read = torch.zeros_like(local)
             if not memory_off and query.any():
-                read[query] = m.read(states[query], f.queries[query], f.ell[query], f.lag[query])
+                output = m.read(states[query], f.queries[query], f.ell[query], f.lag[query])
+                read[query] = output.to(read.dtype)
             if traces is not None:
                 traces.append(Trace(writes, states, f, local, read))
             local = local + read
