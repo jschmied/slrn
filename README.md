@@ -1,78 +1,77 @@
 # SLRN – Spectral Latent Reasoning Network
 
-Forschungsprojekt zu kompakten latenten Gedächtniszuständen: Kann ein fester, kleiner Zustand mit explizitem
-Key-Value-Binding unabhängige Beziehungen speichern und wieder auslesen, und hilft dabei eine spektrale Rotation
-(komplexe Diagonal-Rekurrenz) gegenüber reellen Zeitbasen?
+A research project on compact latent memory states: can a small, fixed state with explicit key-value binding store
+and recall independent relations, and does a spectral rotation (a complex diagonal recurrence) help compared with
+real-valued time bases?
 
-> **Status:** Planungsphase. Es gibt noch keine Implementierung und keine Messung. Der aktuelle Experimentplan ist
-> Version 0.8 (17.12.2026). Alle Zahlen unten sind Vorab-Algebra auf bekannten Basisfunktionen, keine
-> Modellergebnisse.
+> **Status:** planning stage. There is no implementation and no measurement yet. The current experiment plan is
+> version 0.8 (2026-12-17). All numbers below are algebra on known basis functions, not model results.
 
-## Fragestellung
+## Questions
 
-1. Reduziert lokale Attention plus ein fester latenter Gedächtniszustand den persistenten Kontextspeicher gegenüber
-   globaler Attention bei weitgehend gleicher Retrieval-Qualität (innerhalb der Trainingslänge)?
-2. Bringt eine rotierende spektrale Basis einen Vorteil beim **zeitadressierten** Abruf, und welchen Preis hat sie
-   beim reinen **Key-adressierten** Abruf ohne bekannten Lag?
-3. Wie schneiden die Varianten gegenüber additivem Binding, einem Matrixgedächtnis mit und ohne Zerfall und einem
-   etablierten Legendre-/LMU-Zeitgedächtnis bei gleichem Zustandsbudget ab?
+1. Does local attention plus a fixed latent memory state reduce persistent context memory compared with global
+   attention, at mostly the same retrieval quality (within the training length)?
+2. Does a rotating spectral basis help **time-addressed** retrieval, and what does it cost for purely
+   **key-addressed** retrieval without a known lag?
+3. How do the variants compare with additive binding, a matrix memory with and without decay, and an established
+   Legendre/LMU time memory at the same state budget?
 
-## Erster Pilot: Toy-Experimente
+## First pilot: toy experiments
 
-Der erste Pilot ist bewusst klein: synthetische Aufgaben, Kontext 512, kleine Modelle, ein exklusives Zeitfenster
-auf einer NVIDIA DGX Spark (GB10). Kein Sprachmodell-Training, keine adaptiven latenten Iterationen, kein Routing.
+The first pilot is deliberately small: synthetic tasks, context 512, small models, one exclusive time window on an
+NVIDIA DGX Spark (GB10). No language-model training, no adaptive latent iterations, no routing.
 
-Zwei getrennte Aufgabenarme mit eigenen Modellen, Daten und Checkpoints:
+Two separate task arms, each with its own models, data and checkpoints:
 
-| Arm | Aufgabe | Primärer Test |
+| Arm | Task | Primary test |
 |---|---|---|
-| **A-K** | Key-adressierter Abruf: Key-Value-Paare, später Abfrage per Key, Lag unbekannt | H1 (Speicher vs. Qualität), H2-K (kein Phasenvorteil erwartet) |
-| **A-T** | Zeitadressierter Abruf: mehrere Writes mit demselben Key, Abfrage mit öffentlichem Offset Δ | H2-T (rotierende vs. nichtrotierende Exponentialbasis), Legendre-Vergleich |
+| **A-K** | Key-addressed retrieval: key-value pairs, later queried by key, lag unknown | H1 (memory vs. quality), H2-K (no phase advantage expected) |
+| **A-T** | Time-addressed retrieval: several writes with the same key, queried with a public offset Δ | H2-T (rotating vs. non-rotating exponential basis), Legendre comparison |
 
-### Hypothesen
+### Hypotheses
 
-| ID | Kurzfassung | Vergleich |
+| ID | Summary | Comparison |
 |---|---|---|
-| H1 | Festes latentes Gedächtnis spart Kontextspeicher bei weitgehend gleicher Qualität | D1 − T0, 16 Paare, Kontext 512 |
-| H2-K | Ohne bekannten Lag kein praktischer Phasenvorteil (Erwartung ≤ 0) | D1 − D0, 4 und 16 Paare |
-| H2-T-seen / -holdout | Rotierende Exponentialbasis trennt zulässige Zeitkandidaten besser als nichtrotierende, unter derselben Ridge-Dekodierung | D1-L − D0-L, 2/4 Writes, gesehene bzw. ungesehene Offsets, beide Frequenzpermutationen |
-| H-T-Leg | Konkurrenzfähigkeit gegenüber einem Legendre-/LMU-Zeitgedächtnis gleicher Größe (keine vorab behauptete Überlegenheit) | D1-L − L16-L |
-| H-Bind | Multiplikatives Binding speichert mehr abrufbare Beziehungen als additiver Write | D0 − A0, M0-d vs. D0/D1 |
-| H-Decay | Zerfall erklärt einen Teil des Matrixvorteils | M0-d − M0 |
+| H1 | A fixed latent memory saves context memory at mostly the same quality | D1 − T0, 16 pairs, context 512 |
+| H2-K | Without a known lag, no practical phase advantage (expected ≤ 0) | D1 − D0, 4 and 16 pairs |
+| H2-T-seen / -holdout | A rotating exponential basis separates the admissible time candidates better than a non-rotating one, under the same ridge decoding | D1-L − D0-L, 2/4 writes, seen and unseen offsets, both frequency permutations |
+| H-T-Leg | Competitiveness against a Legendre/LMU time memory of the same size (no superiority claimed in advance) | D1-L − L16-L |
+| H-Bind | Multiplicative binding stores more retrievable relations than an additive write | D0 − A0, M0-d vs. D0/D1 |
+| H-Decay | Decay explains part of the matrix advantage | M0-d − M0 |
 
-H2-T ist ausdrücklich eng gefasst: ein positiver Befund wäre eine erwartete Replikation bekannter
-Basisunterschiede, kein allgemeiner Befund „komplex schlägt reell". Beide Implementierungen sind reell darstellbar.
+H2-T is deliberately narrow: a positive result would be an expected replication of known basis differences, not a
+general finding that "complex beats real". Both implementations can be written in real arithmetic.
 
-### Modelle
+### Models
 
-Alle Gedächtnisvarianten haben **exakt 1024 Byte dynamischen Zustand pro Block** (FP32).
+Every memory variant has **exactly 1024 bytes of dynamic state per block** (FP32).
 
-| Kürzel | Beschreibung |
+| Name | Description |
 |---|---|
-| T0 | Globale Attention (Qualitätsreferenz) |
-| T1 | Nur lokale Attention (Fenster ohne Gedächtnis) |
-| A0 | Additiver Write, gleiche Faktoren wie D0/D1 |
-| D0 | Reelle Diagonal-Rekurrenz (θ = 0), multiplikatives Binding |
-| D1 | Komplexe Diagonal-Rekurrenz (16 Modi, feste permutierte Frequenzen) |
-| D0-L / D1-L | D0 bzw. D1 mit identischem analytischem Ridge-Lag-Decoder (nur A-T) |
-| L16-L | Legendre Delay Network (LMU-Memory), Ordnung 16, Fenster 512, gleicher Ridge-Decoder (nur A-T) |
-| M0 / M0-d | 16×16-Matrixgedächtnis ohne bzw. mit gematchtem Zerfall |
+| T0 | Global attention (quality reference) |
+| T1 | Local attention only (window, no memory) |
+| A0 | Additive write, same factors as D0/D1 |
+| D0 | Real diagonal recurrence (θ = 0), multiplicative binding |
+| D1 | Complex diagonal recurrence (16 modes, fixed permuted frequencies) |
+| D0-L / D1-L | D0 or D1 with the same analytic ridge lag decoder (A-T only) |
+| L16-L | Legendre Delay Network (LMU memory), order 16, window 512, same ridge decoder (A-T only) |
+| M0 / M0-d | 16×16 matrix memory without / with matched decay |
 
-A-K screent sieben Varianten, A-T zehn Trainingskonfigurationen (D1-L mit zwei fest vorgegebenen
-Frequenzpermutationen P1/P2).
+A-K screens seven variants; A-T screens ten training configurations (D1-L with two fixed frequency permutations,
+P1 and P2).
 
-### Methodische Leitplanken
+### Methodological guardrails
 
-- Hypothesen, Effektmaße, Schwellen (±3 pp praktisch, Äquivalenz [−2, +2] pp) und Multiplizitätskorrektur
-  (Bonferroni über die drei H2-Effekte) sind **vor** dem Training festgelegt.
-- Gepaarter Cluster-Bootstrap über Sequenzen; drei Bestätigungsseeds; keine Auswahl von Kurvenpunkten,
-  Permutationen, Offsets oder Regularisierung nach Testergebnissen.
-- Gleiche Trainingsbudgets je Konfiguration (Screening 4M, gemeinsame Eskalation auf 10M Positionen),
-  Leckage- und Feature-Paritätskontrollen, Interventionstest für die Offset-Nutzung.
-- Filterdiagnostik (Zielgain, Nachbar- und Cross-Candidate-Antworten) wird vor dem Training algebraisch
-  vorhergesagt und nach dem Training am Modell gemessen.
+- Hypotheses, effect measures, thresholds (±3 pp practical, equivalence [−2, +2] pp) and the multiplicity
+  correction (Bonferroni over the three H2 effects) are fixed **before** training.
+- Paired cluster bootstrap over sequences; three confirmation seeds; no picking of curve points, permutations,
+  offsets or regularisation after seeing test results.
+- Equal training budgets per configuration (screening 4M positions, a shared step-up to 10M), leakage and
+  feature-parity checks, and an intervention test for offset use.
+- Filter diagnostics (target gain, neighbour and cross-candidate responses) are predicted algebraically before
+  training and measured on the trained models afterwards.
 
-## Geplante Struktur
+## Planned layout
 
 ```text
 slrn/
@@ -81,19 +80,19 @@ slrn/
   configs/          # toy_A.yaml (A-K), toy_AT.yaml (A-T), toy_B.yaml
   slrn/             # model, attention, spectral_state, matrix_state, scan_ref, scan_chunked, train
   data/             # synthetic.py, manifests/
-  tests/            # Recurrence, Binding, Write-Formel, Matched Read, Lag-Decoder, Legendre, Leckage, ...
+  tests/            # recurrence, binding, write formula, matched read, lag decoder, Legendre, leakage, ...
 ```
 
-Zuerst entstehen sequentieller Referenz-Scan, Datengenerator und die verbindlichen Unit-Tests; Training erst danach.
+The sequential reference scan, the data generator and the required unit tests come first; training only after that.
 
 ## Roadmap
 
-1. **G1:** Referenzimplementierung, Datengenerator, Unit-Tests, Prefill/Decode-Parität.
-2. **G2a:** Seed-11-Screening beider Arme bei gleichem Budget; Plausibilität (T0 löst, T1 fern auf Zufallsniveau).
-3. **G2b:** Bestätigung mit drei Seeds, gepaarte Auswertung der Hypothesen, Kapazitätskurven 1–128.
-4. Erst danach: Längenextrapolation (E1), Mode-Gating (H2a), weitere Baselines (HiPPO-LegT, FouT/S4, Griffin,
-   Gated DeltaNet), latente Iterationen (H3).
+1. **G1:** reference implementation, data generator, unit tests, prefill/decode parity.
+2. **G2a:** seed-11 screening of both arms at the same budget; plausibility (T0 solves, T1 at chance for far queries).
+3. **G2b:** confirmation with three seeds, paired evaluation of the hypotheses, capacity curves 1–128.
+4. Only then: length extrapolation (E1), mode gating (H2a), further baselines (HiPPO-LegT, FouT/S4, Griffin,
+   Gated DeltaNet), latent iterations (H3).
 
-## Lizenz
+## License
 
-Noch nicht festgelegt.
+Not decided yet.
