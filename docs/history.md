@@ -155,7 +155,8 @@ for G2a, so G2a stays in FP32.
   attention cache is 33,024 bytes per block for the windowed models (32 positions) and 528,384 bytes for the
   full-context baseline T0 (512 positions). Per sequence that is **68,096 bytes** for every memory model,
   66,048 for T1 and 1,056,768 for T0. The allocator count matches the logical size exactly.
-  Data: `docs/results/g1-state-memory-2026-12-17.json`.
+  Data: `docs/results/g1-state-memory-2026-12-17.json` (clean rerun on the committed script `56c17ce`, seed 11,
+  batch 64, not dirty; a first run with the script still uncommitted gave identical numbers).
 - **Consequence:** the memory adds 2,048 bytes per sequence (3%) on top of the windowed attention, and the
   whole cache is 1/15.5 of the full-context cache. The byte budget the comparison depends on holds on the
   real GPU. G1 is complete except the training script.

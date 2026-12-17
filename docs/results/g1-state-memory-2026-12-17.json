@@ -1,7 +1,10 @@
 {
  "torch": "2.15.0+cu132",
  "device": "NVIDIA GB10",
- "revision": "8a4f4ea261ff82f45985bf0f40d6cd9e265faac7",
+ "revision": "56c17ceb1592c2c5a171a8b1bc4fcef38593ec97",
+ "dirty": false,
+ "seed": 11,
+ "batch": 64,
  "context": 512,
  "rows": [
   {
