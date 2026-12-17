@@ -1,0 +1,136 @@
+{
+  "A-K": {
+    "validation": {
+      "recipe": {
+        "name": "A-K",
+        "seed": 11,
+        "phase": "validation",
+        "count": 1000
+      },
+      "histories": 16000,
+      "sha256": "7699af627b67c221f77566010bc3a2c4bf031e3a903ad5a57072a5934a34f3e8"
+    },
+    "A-Near": {
+      "recipe": {
+        "name": "A-Near",
+        "seed": 11,
+        "phase": "screening",
+        "count": 1000
+      },
+      "histories": 8000,
+      "sha256": "9c9956b248aa818b5344fac74744c9d6a9c06a46ab4b9061e808bb3429132f72"
+    },
+    "A1": {
+      "recipe": {
+        "name": "A1",
+        "seed": 11,
+        "phase": "screening",
+        "count": 1000
+      },
+      "histories": 8000,
+      "sha256": "c57c82c83e9b8de3e09313121ff223a94b3c01b5b67c37f422b54482d8815066"
+    },
+    "A2-H2-K": {
+      "recipe": {
+        "name": "A2-H2-K",
+        "seed": 11,
+        "phase": "screening",
+        "count": 1000
+      },
+      "histories": 2000,
+      "sha256": "0c828adb64e41014151923c11ad47bfa53af4ffea1ba8c46fa7f3c83f0f09716"
+    },
+    "A-Boundary": {
+      "recipe": {
+        "name": "A-Boundary",
+        "seed": 11,
+        "phase": "screening",
+        "count": 1000
+      },
+      "histories": 4000,
+      "sha256": "8a90c95553b47fdb812bc796be52246c14b975a9ec774c4c9eb3a2d5a65e3e29"
+    },
+    "A1-sequence": {
+      "recipe": {
+        "name": "A1-sequence",
+        "seed": 11,
+        "phase": "screening",
+        "count": 1000
+      },
+      "histories": 8000,
+      "sha256": "789f6ba507c768d70d5e662bf30953b85ca6b9376f03b1065c84ca85c226bb52"
+    }
+  },
+  "A-T": {
+    "validation": {
+      "recipe": {
+        "name": "A-T",
+        "seed": 11,
+        "phase": "validation",
+        "count": 1000
+      },
+      "histories": 16000,
+      "sha256": "5a177b1fcb12cda46f55ac046584417b4fba943a261107ad365fd44ab765759d"
+    },
+    "AT-Near": {
+      "recipe": {
+        "name": "AT-Near",
+        "seed": 11,
+        "phase": "screening",
+        "count": 1000
+      },
+      "histories": 8000,
+      "sha256": "5412516a56f4150db93a32c900831e8fbd0c9c9e40de3d1b0ec882b26df691a6"
+    },
+    "AT1-seen": {
+      "recipe": {
+        "name": "AT1-seen",
+        "seed": 11,
+        "phase": "screening",
+        "count": 1000
+      },
+      "histories": 8000,
+      "sha256": "1abbadff0124256620272df117a4bfb5ad115b1829d45557aa01ed1a6dfda84d"
+    },
+    "AT1-holdout": {
+      "recipe": {
+        "name": "AT1-holdout",
+        "seed": 11,
+        "phase": "screening",
+        "count": 1000
+      },
+      "histories": 8000,
+      "sha256": "cbfed720508bc4085346927dd9ec05c491bc174466eae729923b8b100621f92e"
+    },
+    "AT2-seen": {
+      "recipe": {
+        "name": "AT2-seen",
+        "seed": 11,
+        "phase": "screening",
+        "count": 1000
+      },
+      "histories": 2000,
+      "sha256": "7c90e768e1e183cc2853bee2fafffb5f99603b2bfd0a3ed1250e6e6be103e94b"
+    },
+    "AT2-holdout": {
+      "recipe": {
+        "name": "AT2-holdout",
+        "seed": 11,
+        "phase": "screening",
+        "count": 1000
+      },
+      "histories": 2000,
+      "sha256": "99cf227d9c6517200ab414476e18c79e22b6ecaf9e598d1e66109b7af5dde81d"
+    },
+    "AT-Spacing": {
+      "recipe": {
+        "name": "AT-Spacing",
+        "seed": 11,
+        "phase": "screening",
+        "count": 1000
+      },
+      "histories": 3000,
+      "sha256": "de2ec4df9bfca39835d82303ed55db0456b2412bba01526b8b3ae95b38ae6645"
+    }
+  }
+}

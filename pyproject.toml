@@ -20,6 +20,7 @@ testpaths = ["tests"]
 
 [tool.setuptools.package-data]
 slrn = ["defaults.yaml"]
+eval = ["screening-v011.json"]
 
 [tool.ruff]
 line-length = 100

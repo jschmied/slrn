@@ -19,7 +19,7 @@ def _validate(supplied, fixed, path=""):
             raise ValueError(f"{key} conflicts with the v0.11 configuration")
 
 
-def _resolve(task, variant, permutation, seed, phase):
+def resolve_config(task, variant, permutation, seed, phase):
     if (variant, permutation) not in configurations(task, phase=phase):
         raise ValueError("configuration outside the requested v0.11 phase")
     if type(seed) is not int or not 0 <= seed < 2**63:
@@ -56,7 +56,7 @@ def load_config(path, *, variant=None, permutation=None, seed=None, phase=None):
     if not isinstance(raw, dict) or not {"task", "variant", "seed"} <= raw.keys():
         raise ValueError("expected task, variant and seed")
     task = raw["task"]
-    base = _resolve(
+    base = resolve_config(
         task,
         raw["variant"],
         raw.get("permutation", "P1"),
@@ -68,7 +68,7 @@ def load_config(path, *, variant=None, permutation=None, seed=None, phase=None):
         permutation = (
             "P1" if variant is not None and variant != base["variant"] else base["permutation"]
         )
-    return _resolve(
+    return resolve_config(
         task,
         base["variant"] if variant is None else variant,
         permutation,

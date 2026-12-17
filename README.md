@@ -25,7 +25,7 @@ The longer-term goal is reasoning in that state: a small compute core that works
 before answering, compared with models that think out loud in text. That comes only after this memory pilot passes,
 because a reasoning loop needs a memory it can rely on.
 
-> **Status:** planning stage. There is no implementation and no measurement yet. The experiment plan is final at
+> **Status:** G1 preflight measurements are available. See the [G2a screening guide](docs/screening.md). The experiment plan is final at
 > version 0.11 (2026-12-17): English, split into chapters, in [`docs/plan/`](docs/plan/README.md); the German
 > original is [`docs/experiment-plan-v0.11.de.md`](docs/experiment-plan-v0.11.de.md).
 > All numbers in it are FP64 algebra on known basis functions, not model results.
@@ -124,7 +124,7 @@ slrn/
   tests/            # recurrence, binding, write formula, matched read, lag decoder, Legendre, leakage, ...
 ```
 
-The sequential reference scan, the data generator and the required unit tests come first; training only after that.
+See the [screening guide](docs/screening.md) for the training driver, evaluation costs and resume checks.
 
 ## Roadmap
 

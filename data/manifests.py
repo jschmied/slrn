@@ -36,6 +36,7 @@ from .synthetic import (
 AK_CELLS = {
     "A-Near": (LOADS, ("near",)),
     "A1": (LOADS, ("far",)),
+    "A1-sequence": (LOADS, ("far",)),
     "A1-H1": ((16,), ("far",)),
     "A2-H2-K": ((4, 16), ("far",)),
     "A-Boundary": ((4, 16), ("boundary1", "boundary2")),
@@ -142,7 +143,10 @@ def iter_cases(name: str, *, seed: int, phase: str, count: int = 1000) -> Iterat
         for n, b in product(loads, bins):
             for i in range(count):
                 history = _id(seed, phase, base, n, b, i)
-                sample = generate_ak(n, seed=int(history, 16), lag_bin=b, extrapolation=extension)
+                sample = generate_ak(
+                    n, seed=int(history, 16), lag_bin=b, extrapolation=extension,
+                    full_load=name != "A1-sequence",
+                )
                 case_id = _id(history, extension) if extension else history
                 yield Case(case_id, sample, source=name, phase=phase)
     elif name in AT_CELLS:
@@ -228,6 +232,24 @@ def check_sample(sample: Sample, *, full_load: bool = True) -> None:
         raise ValueError("incorrect random writes")
 
 
+def fingerprint(case: Case) -> bytes:
+    """Hash the paired history in the same order during freezing and evaluation."""
+    fingerprint = sha256(case.case_id.encode())
+    for sample in (case.sample, case.intervention):
+        if sample is None:
+            continue
+        for tensor in (*sample.public().values(), sample.targets):
+            fingerprint.update(tensor.numpy().astype("<i8", copy=False).tobytes())
+        metadata = (
+            sample.split,
+            sample.candidate_lags,
+            sample.random_lags,
+            [asdict(q) for q in sample.queries],
+        )
+        fingerprint.update(json.dumps(metadata, sort_keys=True).encode())
+    return fingerprint.digest()
+
+
 def manifest(name: str, *, seed: int, phase: str, count: int = 1000) -> dict:
     """Hash realized events, labels, pairing and metadata in generation order."""
     recipe = {"name": name, "seed": seed, "phase": phase, "count": count}
@@ -237,30 +259,21 @@ def manifest(name: str, *, seed: int, phase: str, count: int = 1000) -> dict:
     histories = 0
     for case in iter_cases(**recipe):
         histories += 1
-        fingerprint = sha256(case.case_id.encode())
         for sample in (case.sample, case.intervention):
-            if sample is None:
-                continue
-            check_sample(
-                sample,
-                full_load=phase != "train" and (phase != "validation" or sample.split == "far"),
-            )
-            for tensor in (*sample.public().values(), sample.targets):
-                fingerprint.update(tensor.numpy().astype("<i8", copy=False).tobytes())
-            metadata = (
-                sample.split,
-                sample.candidate_lags,
-                sample.random_lags,
-                [asdict(q) for q in sample.queries],
-            )
-            fingerprint.update(json.dumps(metadata, sort_keys=True).encode())
+            if sample is not None:
+                check_sample(
+                    sample,
+                    full_load=name != "A1-sequence" and phase != "train"
+                    and (phase != "validation" or sample.split == "far"),
+                )
+        key = fingerprint(case)
         sample = case.sample
         cell = f"{sample.split}/{sample.n_writes}"
         if sample.split == "spacing":
             a, b = sample.candidate_lags
             cell += f"/{b - a}"
-        digest.update(fingerprint.digest())
-        fingerprints.setdefault(cell, sha256()).update(fingerprint.digest())
+        digest.update(key)
+        fingerprints.setdefault(cell, sha256()).update(key)
         counts = cells.setdefault(cell, Counter())
         counts["histories"] += 1
         counts["writes"] += sample.n_writes
