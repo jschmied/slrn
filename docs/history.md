@@ -146,8 +146,23 @@ for G2a, so G2a stays in FP32.
 
 ---
 
+## 2026-12-17: G1 on the GB10 – memory per sequence
+
+- **What:** a new script, `eval/state_memory.py`, prefills 64 sequences of length 512 on the GPU for each of
+  the 17 configurations and measures what stays in memory afterwards: the memory state per block, the
+  attention cache (keys, values, positions) per block, and the allocator's own count while the cache is held.
+- **Result:** every memory model holds exactly **1024 bytes of state per block**, as the plan budgets. The
+  attention cache is 33,024 bytes per block for the windowed models (32 positions) and 528,384 bytes for the
+  full-context baseline T0 (512 positions). Per sequence that is **68,096 bytes** for every memory model,
+  66,048 for T1 and 1,056,768 for T0. The allocator count matches the logical size exactly.
+  Data: `docs/results/g1-state-memory-2026-12-17.json`.
+- **Consequence:** the memory adds 2,048 bytes per sequence (3%) on top of the windowed attention, and the
+  whole cache is 1/15.5 of the full-context cache. The byte budget the comparison depends on holds on the
+  real GPU. G1 is complete except the training script.
+
+---
+
 ## Next
 
-- G1 on the GB10: the training script, the actual memory use of the state, and a real training-step
-  resume test.
+- G1 on the GB10: the training script with a real training-step resume test (codex is writing it).
 - Then G2: the screening runs (seed 11), with the pass/fail rules from chapter 6.
