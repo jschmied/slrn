@@ -59,7 +59,7 @@ All variants share data order, embedding/head definition, query positions, loss 
 Proposed config (must be implemented):
 
 ```yaml
-experiment: slrn_toy_v010
+experiment: slrn_toy_v011
 stage: A
 task: A-K # second separate run: A-T
 variant: D1
@@ -122,9 +122,9 @@ data:
   answer_tokens_in_input: false
 train:
   effective_batch_positions: 4096
-  total_positions: 4000000       # screening as planned
+  total_positions: 4001792       # v0.11: 977 full updates (screening)
   smoke_checkpoint_positions: 1000000
-  escalation_limit_positions: 10000000
+  escalation_limit_positions: 10002432 # v0.11: 2442 full updates
   optimizer: adamw
   peak_lr: 0.0003
   weight_decay: 0.1

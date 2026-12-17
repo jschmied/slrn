@@ -12,7 +12,10 @@
 **Run report schema (example A-K, all values pending; separate run per task arm):**
 
 ```yaml
-run_id: D1_AK_s11_v010
+run_id: D1_AK_s11_v011
+load_policy: full_load # A-K primary cells; sequence_load secondary
+load_at_query_counts: null # per scored query
+precision_status: null # reached / not_reached (7.1)
 git_commit: "<hash>"
 dataset_manifest: "<hash>"
 seed: 11
