@@ -20,6 +20,10 @@ Everything is a small, controlled toy experiment: synthetic data, small models, 
 against normal attention and against simpler notepads of the same size. Pass and fail rules are fixed before
 any run.
 
+The longer-term goal is reasoning in that state: a small compute core that works on the notepad several times
+before answering, compared with models that think out loud in text. That comes only after this memory pilot passes,
+because a reasoning loop needs a memory it can rely on.
+
 > **Status:** planning stage. There is no implementation and no measurement yet. The experiment plan is final at
 > version 0.11 (2026-12-17): English, split into chapters, in [`docs/plan/`](docs/plan/README.md); the German
 > original is [`docs/experiment-plan-v0.11.de.md`](docs/experiment-plan-v0.11.de.md).
