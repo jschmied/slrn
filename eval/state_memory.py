@@ -60,6 +60,10 @@ def main():
         "torch": torch.__version__,
         "device": torch.cuda.get_device_name(),
         "revision": subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip(),
+        "dirty": bool(subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"],
+                                     capture_output=True, text=True).stdout.strip()),
+        "seed": args.seed,
+        "batch": args.batch,
         "context": 512,
         "rows": [],
     }
