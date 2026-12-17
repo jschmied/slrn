@@ -1,7 +1,7 @@
 # SLRN experiment plan (English)
 
-English translation of the research and experiment plan, version 0.10 (2026-12-17), split into chapters.
-The German original [`../experiment-plan-v0.10.de.md`](../experiment-plan-v0.10.de.md) is the reference text; if the
+English translation of the research and experiment plan, version 0.11 (2026-12-17), split into chapters.
+The German original [`../experiment-plan-v0.11.de.md`](../experiment-plan-v0.11.de.md) is the reference text; if the
 two differ, the German version wins. Section numbers and model names are kept as in the original, so cross-references
 such as "see 2.4a" point to the same sections.
 

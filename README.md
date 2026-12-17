@@ -5,8 +5,8 @@ and recall independent relations, and does a spectral rotation (a complex diagon
 real-valued time bases?
 
 > **Status:** planning stage. There is no implementation and no measurement yet. The experiment plan is final at
-> version 0.10 (2026-12-17): English, split into chapters, in [`docs/plan/`](docs/plan/README.md); the German
-> original is [`docs/experiment-plan-v0.10.de.md`](docs/experiment-plan-v0.10.de.md).
+> version 0.11 (2026-12-17): English, split into chapters, in [`docs/plan/`](docs/plan/README.md); the German
+> original is [`docs/experiment-plan-v0.11.de.md`](docs/experiment-plan-v0.11.de.md).
 > All numbers in it are FP64 algebra on known basis functions, not model results.
 
 ## Questions

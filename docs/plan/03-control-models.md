@@ -129,7 +129,8 @@ train:
   peak_lr: 0.0003
   weight_decay: 0.1
   grad_clip: 1.0
-  warmup_fraction: 0.05
+  warmup_fraction: 0.05       # v0.11: of escalation_limit_positions (10M) = 122 updates
+  lr_schedule: warmup_then_constant # v0.11: no decay; 4M = prefix of 10M
 ```
 
 One million positions at 4096 positions per effective batch are only about 244 updates, spread over eight pair counts and several lag bins. 1M is exclusively a smoke/learning-curve checkpoint. The screening is planned from the start with 4M positions per variant (about 977 updates); if the reference is insufficiently learned, increase jointly up to 10M (about 2442 updates). At 4M positions, A-T has only about 7812 training sequences and thus about 7812 query targets; at 10M about 19531. Despite the extended screening, this is a weak signal and not a reason for rejection if T0/T1 learnability is missing. Distribute training sequences stratified over every pair count and lag group; log the actual sequence, query and update budgets per bin. Do not reject any architecture on the basis of an undertrained 1M checkpoint.
