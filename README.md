@@ -4,8 +4,9 @@ A research project on compact latent memory states: can a small, fixed state wit
 and recall independent relations, and does a spectral rotation (a complex diagonal recurrence) help compared with
 real-valued time bases?
 
-> **Status:** planning stage. There is no implementation and no measurement yet. The current experiment plan is
-> version 0.8 (2026-12-17). All numbers below are algebra on known basis functions, not model results.
+> **Status:** planning stage. There is no implementation and no measurement yet. The experiment plan is final at
+> version 0.10 (2026-12-17): [`docs/experiment-plan-v0.10.de.md`](docs/experiment-plan-v0.10.de.md) (German).
+> All numbers in it are FP64 algebra on known basis functions, not model results.
 
 ## Questions
 
@@ -40,7 +41,12 @@ Two separate task arms, each with its own models, data and checkpoints:
 | H-Decay | Decay explains part of the matrix advantage | M0-d − M0 |
 
 H2-T is deliberately narrow: a positive result would be an expected replication of known basis differences, not a
-general finding that "complex beats real". Both implementations can be written in real arithmetic.
+general finding that "complex beats real". Both implementations can be written in real arithmetic, and the ridge lag
+read is the known Wiener/MMSE read of Frady, Kleyko and Sommer (2018).
+
+The predicted ranking of L16-L against D1-L depends on candidate spacing: at the registered 32-step grid the Legendre
+basis separates candidates better; at 8–16 steps both rotating bases do. A secondary, evaluation-only resolution test
+(AT-Spacing, spacings 8/16/32) and an analysis by distance to the nearest random write (AT-RandomNear) cover this.
 
 ### Models
 
@@ -68,8 +74,17 @@ P1 and P2).
   offsets or regularisation after seeing test results.
 - Equal training budgets per configuration (screening 4M positions, a shared step-up to 10M), leakage and
   feature-parity checks, and an intervention test for offset use.
-- Filter diagnostics (target gain, neighbour and cross-candidate responses) are predicted algebraically before
-  training and measured on the trained models afterwards.
+- Filter diagnostics (target gain, neighbour, cross-candidate and spacing responses) are predicted algebraically
+  before training and measured on the trained models afterwards.
+
+## Prior art
+
+The individual mechanisms are not new. The plan (section 1.3) positions SLRN against holographic reduced
+representations and VSA (Plate 1995), Associative LSTM (Danihelka et al. 2016), sequence indexing with a Wiener read
+(Frady, Kleyko and Sommer 2018), H3 (Fu et al. 2023), Hrrformer (Alam et al. 2023), Phase-Associative Memory and its
+real-matrix counterpart SAM (Vishwakarma and Agostino 2026), Echo (Sridhar and Johansen 2026) and MIRA (Luo et al.
+2026). A possible contribution is a quality / state-bytes / FLOP / latency Pareto comparison of a small,
+multiply-addressable state, not a positive H2-T on its own.
 
 ## Planned layout
 
@@ -91,7 +106,7 @@ The sequential reference scan, the data generator and the required unit tests co
 2. **G2a:** seed-11 screening of both arms at the same budget; plausibility (T0 solves, T1 at chance for far queries).
 3. **G2b:** confirmation with three seeds, paired evaluation of the hypotheses, capacity curves 1–128.
 4. Only then: length extrapolation (E1), mode gating (H2a), further baselines (HiPPO-LegT, FouT/S4, Griffin,
-   Gated DeltaNet), latent iterations (H3).
+   Gated DeltaNet, HRR/VSA, PAM/SAM-style matrix), joint key-and-time retrieval (G2-Joint), latent iterations (H3).
 
 ## License
 
