@@ -135,8 +135,8 @@ even when training throughput is measured with BF16.
 Each configuration also completed one CPU BF16 AdamW update on the first seed-11 batch of 8 × 512
 positions. Loss, gradient norm, updated weights and the subsequent FP32 loss were finite.
 
-G2a stays in FP32. The separate BF16 experiment still needs GPU validation and a numerical comparison
-against the FP32 model.
+G2a stays in FP32. BF16 training was only smoke-checked (finite loss, gradients and weights; it is not a
+numerical comparison against the FP32 model). The CUDA-vs-CPU parity test always runs in FP32.
 
 **GB10 check (after review):** the GPU preflight with both precisions passed all checks in all 17 configurations
 (`99469e9`). BF16 makes the attention-only models T0/T1 about 1.5× faster (about 120 instead of 80 updates per
