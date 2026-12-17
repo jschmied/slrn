@@ -12,7 +12,8 @@ of fixed size (1 KB per layer) where it writes down facts as it reads. The quest
 recall a specific fact from far back as reliably as full memory can.
 
 The twist is how the notepad is written. Each entry turns slowly like a clock hand, each at its own speed, and fades
-over time. The hand positions then tell how long ago something was written. We test whether this helps for
+at its own rate: some entries fade within a few words, others still hold most of their content after
+thousands of words, far longer than the texts in this pilot. The hand positions then tell how long ago something was written. We test whether this helps for
 questions like "what came 128 steps ago?", and whether it costs anything for questions like "what was stored under
 key X?", where timing does not matter.
 
