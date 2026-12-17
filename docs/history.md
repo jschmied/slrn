@@ -113,10 +113,30 @@ the known basis functions, no model training).
     used;
   - the first script version recorded errors without stopping (found in review) and used a constant learning
     rate instead of the warmup schedule; both fixed;
-  - training in BF16 fails in the model code (a BF16 write into the 32-bit state). The screening therefore runs in
-    32-bit, as the plan intends; BF16 stays a separate ablation and gets its own fix.
+  - the first BF16 attempt failed on a write into the FP32 state. The screening uses FP32 as planned.
+    The separate BF16 fix follows below.
 - **Consequence:** the G2a screening fits easily into one evening. A faster memory scan is not needed for the
   pilot. Next: the training script.
+
+---
+
+## 2026-12-17 – BF16 projections with FP32 memory
+
+The GB10 preflight exposed a dtype mismatch when a BF16 projection wrote into the FP32 memory buffer.
+On the CPU all 13 memory configurations failed. Casting only the writes exposed the same error on query
+reads. Casting both made the model run, but L16-L still rounded its matrix product inside the recurrence.
+
+Commit `16038f2` converts each projected result to its destination dtype and disables autocast during the
+scan. All 17 configurations passed the CPU BF16 forward and backward checks. For every memory model,
+replaying the same writes in FP32 reproduced every state exactly. All 331 CPU tests passed after
+integrating the GPU preflight from #2. The CLI keeps FP32 as its default and checks parity in FP32
+even when training throughput is measured with BF16.
+
+Each configuration also completed one CPU BF16 AdamW update on the first seed-11 batch of 8 × 512
+positions. Loss, gradient norm, updated weights and the subsequent FP32 loss were finite.
+
+G2a stays in FP32. The separate BF16 experiment still needs GPU validation and a numerical comparison
+against the FP32 model.
 
 ---
 
