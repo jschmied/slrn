@@ -138,6 +138,12 @@ positions. Loss, gradient norm, updated weights and the subsequent FP32 loss wer
 G2a stays in FP32. The separate BF16 experiment still needs GPU validation and a numerical comparison
 against the FP32 model.
 
+**GB10 check (after review):** the GPU preflight with both precisions passed all checks in all 17 configurations
+(`99469e9`). BF16 makes the attention-only models T0/T1 about 1.5× faster (about 120 instead of 80 updates per
+second), but the memory models gain at most 5% (5.3–10.8 updates per second), because their step-by-step memory
+scan stays in FP32 and dominates. Since the memory models set the screening time, BF16 would save almost nothing
+for G2a, so G2a stays in FP32.
+
 ---
 
 ## Next
