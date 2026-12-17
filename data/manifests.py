@@ -95,7 +95,16 @@ def _mixed(task, seed, phase, total):
         for n, b in product(LOADS, bins)
         if task == "A-T"
     }
+    # Section 2.2 specifies a supplement without assigning a weight. Preserve
+    # 1:1 near/far and reserve one of every four far draws per N for 256..511.
+    far_bins = {
+        n: _balanced(("far", "far", "far", "long"), total, _id(stream, n, "far_bins"))
+        for n in LOADS
+        if task == "A-K" and phase == "train"
+    }
     for i, (n, b) in enumerate(_balanced(product(LOADS, bins), total, stream)):
+        if b == "far" and far_bins:
+            b = next(far_bins[n])
         case_id = _id(stream, i, n, b)
         if task == "A-T":
             yield _time_case(case_id, n, b, next(offsets[n, b]), task, phase)

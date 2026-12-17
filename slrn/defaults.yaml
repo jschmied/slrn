@@ -57,6 +57,8 @@ data:
   time_query_position_range: [384, 511]
   pair_counts: [1, 2, 4, 8, 16, 32, 64, 128]
   primary_lag_bin: [128, 255]
+  ak_training_supplement: [256, 511]
+  ak_supplement_fraction_of_far: 0.25
   answer_loss_only: true
   answer_tokens_in_input: false
 train:

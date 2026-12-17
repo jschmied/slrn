@@ -9,8 +9,15 @@ FILLER, WRITE, QUERY = range(3)
 TIME = 4095
 IGNORE = -100
 LOADS = (1, 2, 4, 8, 16, 32, 64, 128)
-LAG_BINS = {"near": (1, 31), "boundary1": (32, 62), "boundary2": (63, 127), "far": (128, 255)}
+LAG_BINS = {
+    "near": (1, 31),
+    "boundary1": (32, 62),
+    "boundary2": (63, 127),
+    "far": (128, 255),
+    "long": (256, 511),
+}
 OFFSETS = {"near": (8, 16, 24, 31), "seen": (128, 160, 192, 224), "holdout": (144, 176, 208)}
+TIME_QUERY_RANGE = (384, 511)
 ANCHOR = 177
 SPACINGS = (8, 16, 32)
 SPACING_OFFSETS = frozenset({ANCHOR, *(ANCHOR + d * s for s in SPACINGS for d in (-1, 1))})
@@ -154,7 +161,7 @@ def generate_at(
     if target_offset is not None and target_offset not in grid:
         raise ValueError("offset outside split")
     rng = Random(seed)
-    t = rng.randint(384, 511)
+    t = rng.randint(*TIME_QUERY_RANGE)
     m = min(n, 3)
     # Rejection conditions on the public lag only, never on a value or a
     # write's rank in time. Keep no private ordering of the chosen candidate.
@@ -177,7 +184,7 @@ def generate_spacing(
     if s not in SPACINGS or sign not in (None, -1, 1):
         raise ValueError("invalid spacing or sign")
     rng = Random(seed)
-    t = rng.randint(384, 511)
+    t = rng.randint(*TIME_QUERY_RANGE)
     if sign is None:
         sign = rng.choice((-1, 1))
     other = ANCHOR + sign * s

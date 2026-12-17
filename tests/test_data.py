@@ -69,7 +69,7 @@ def test_full_load_and_no_answer_channel(n, lag_bin):
 def test_interleaved_load_and_training_prefix():
     samples = list(training_samples("A-K", seed=3, count=64))
     assert Counter((s.n_writes, s.split) for s in samples) == {
-        (n, b): 4 for n in LOADS for b in ("near", "far")
+        (n, b): count for n in LOADS for b, count in (("near", 4), ("far", 3), ("long", 1))
     }
     assert any(q.load_at_query < s.n_writes for s in samples for q in s.queries)
     for s in samples:
@@ -145,3 +145,14 @@ def test_t0_far_validation_gate_uses_full_load():
     assert sum(x.n_writes == 16 for x in far) == 4
     for sample in far:
         check_sample(sample, full_load=True)
+
+
+def test_long_supplement_is_training_only():
+    records = manifest("A-K", seed=11, phase="train", count=4)["cells"]
+    for n in LOADS:
+        cell = records[f"long/{n}"]
+        assert cell["histories"] == 1
+        assert sum(cell.get(f"lag/{d}", 0) for d in range(256, 512)) == min(n, 8)
+    for name, phase in (("A-K", "validation"), ("A1", "screening"), ("A2-H2-K", "confirmation")):
+        for x in iter_samples(name, seed=11, phase=phase, count=4):
+            assert all(q.lag <= 255 for q in x.queries)
