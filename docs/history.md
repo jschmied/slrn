@@ -184,6 +184,8 @@ evaluation cell. **A-K passed the control checks. A-T stopped after both
 controls missed the validation threshold.** This single-seed screen gives
 descriptive results only.
 
+Receipts: `docs/results/g2a-2026-12-17/` (decision output and per-run summary).
+
 ### A-K – controls passed, spectral models near chance
 
 At 977 updates, validation at N=16 gave 98.675% for T0 far and 99.875% for

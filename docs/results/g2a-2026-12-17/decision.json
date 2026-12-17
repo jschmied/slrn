@@ -1,0 +1,206 @@
+{
+  "confirmatory": false,
+  "stage": "G2a",
+  "tasks": {
+    "A-K": {
+      "controls": {
+        "T0_far": 0.985125,
+        "T0_near": 0.967125,
+        "T1_far": [
+          {
+            "accuracy": 0.004,
+            "n": 1,
+            "name": "A1",
+            "queries": 1000,
+            "sequences": 1000,
+            "split": "far",
+            "upper95": 0.008
+          },
+          {
+            "accuracy": 0.005,
+            "n": 2,
+            "name": "A1",
+            "queries": 2000,
+            "sequences": 1000,
+            "split": "far",
+            "upper95": 0.008
+          },
+          {
+            "accuracy": 0.00175,
+            "n": 4,
+            "name": "A1",
+            "queries": 4000,
+            "sequences": 1000,
+            "split": "far",
+            "upper95": 0.003
+          },
+          {
+            "accuracy": 0.003875,
+            "n": 8,
+            "name": "A1",
+            "queries": 8000,
+            "sequences": 1000,
+            "split": "far",
+            "upper95": 0.005375
+          },
+          {
+            "accuracy": 0.0055,
+            "n": 16,
+            "name": "A1",
+            "queries": 8000,
+            "sequences": 1000,
+            "split": "far",
+            "upper95": 0.00725
+          },
+          {
+            "accuracy": 0.0055,
+            "n": 32,
+            "name": "A1",
+            "queries": 8000,
+            "sequences": 1000,
+            "split": "far",
+            "upper95": 0.007125
+          },
+          {
+            "accuracy": 0.003125,
+            "n": 64,
+            "name": "A1",
+            "queries": 8000,
+            "sequences": 1000,
+            "split": "far",
+            "upper95": 0.004375
+          },
+          {
+            "accuracy": 0.004,
+            "n": 128,
+            "name": "A1",
+            "queries": 8000,
+            "sequences": 1000,
+            "split": "far",
+            "upper95": 0.005375
+          },
+          {
+            "accuracy": 0.00375,
+            "n": 4,
+            "name": "A2-H2-K",
+            "queries": 4000,
+            "sequences": 1000,
+            "split": "far",
+            "upper95": 0.00575
+          },
+          {
+            "accuracy": 0.0035,
+            "n": 16,
+            "name": "A2-H2-K",
+            "queries": 8000,
+            "sequences": 1000,
+            "split": "far",
+            "upper95": 0.00475
+          }
+        ],
+        "T1_near": 0.989625,
+        "chance_limit": 0.01390625,
+        "issues": [],
+        "leakage_failures": []
+      },
+      "decision": "screen_pass",
+      "descriptive": {
+        "H1": {
+          "ceiling": false,
+          "cells": [
+            {
+              "ceiling": false,
+              "delta_pp": -97.975,
+              "floor": false,
+              "left": 0.005375,
+              "n": 16,
+              "right": 0.985125
+            }
+          ],
+          "floor": false,
+          "left": "D1",
+          "mean_pp": -97.975,
+          "right": "T0"
+        },
+        "H2-K": {
+          "ceiling": false,
+          "cells": [
+            {
+              "ceiling": false,
+              "delta_pp": 0.02499999999999998,
+              "floor": true,
+              "left": 0.00375,
+              "n": 4,
+              "right": 0.0035
+            },
+            {
+              "ceiling": false,
+              "delta_pp": 0.012500000000000011,
+              "floor": true,
+              "left": 0.003625,
+              "n": 16,
+              "right": 0.0035
+            }
+          ],
+          "floor": true,
+          "left": "D1",
+          "mean_pp": 0.018749999999999996,
+          "right": "D0"
+        }
+      },
+      "diagnostics": [
+        "H2-K floor or ceiling, inspect capacity and binding"
+      ],
+      "escalate": false,
+      "eval_count": 1000,
+      "missing": [],
+      "optimizer_updates": 977,
+      "validation": {
+        "T0": {
+          "accuracy": 0.98675,
+          "n": 16,
+          "passed": true,
+          "split": "far"
+        },
+        "T1": {
+          "accuracy": 0.99875,
+          "n": 16,
+          "passed": true,
+          "split": "near"
+        }
+      }
+    },
+    "A-T": {
+      "decision": "stop",
+      "descriptive": {},
+      "diagnostics": [],
+      "escalate": false,
+      "eval_count": 1000,
+      "missing": [
+        "A0",
+        "D0",
+        "D0-L",
+        "D1-L-P1",
+        "D1-L-P2",
+        "L16-L",
+        "M0",
+        "M0-d"
+      ],
+      "optimizer_updates": 2442,
+      "validation": {
+        "T0": {
+          "accuracy": 0.343,
+          "n": 4,
+          "passed": false,
+          "split": "seen"
+        },
+        "T1": {
+          "accuracy": 0.391,
+          "n": 4,
+          "passed": false,
+          "split": "near"
+        }
+      }
+    }
+  }
+}
