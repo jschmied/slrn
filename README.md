@@ -4,6 +4,22 @@ A research project on compact latent memory states: can a small, fixed state wit
 and recall independent relations, and does a spectral rotation (a complex diagonal recurrence) help compared with
 real-valued time bases?
 
+## In plain words
+
+A language model remembers what it has read in a memory that grows with the text: twice the text, twice the
+memory. We test a cheaper alternative: a model that only looks at the last few words directly, plus a small notepad
+of fixed size (1 KB per layer) where it writes down facts as it reads. The question is whether that notepad can
+recall a specific fact from far back as reliably as full memory can.
+
+The twist is how the notepad is written. Each entry turns slowly like a clock hand, each at its own speed, and fades
+over time. The hand positions then tell how long ago something was written. We test whether this helps for
+questions like "what came 128 steps ago?", and whether it costs anything for questions like "what was stored under
+key X?", where timing does not matter.
+
+Everything is a small, controlled toy experiment: synthetic data, small models, one GPU. Each variant is compared
+against normal attention and against simpler notepads of the same size. Pass and fail rules are fixed before
+any run.
+
 > **Status:** planning stage. There is no implementation and no measurement yet. The experiment plan is final at
 > version 0.11 (2026-12-17): English, split into chapters, in [`docs/plan/`](docs/plan/README.md); the German
 > original is [`docs/experiment-plan-v0.11.de.md`](docs/experiment-plan-v0.11.de.md).
