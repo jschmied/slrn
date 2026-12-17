@@ -1,4 +1,4 @@
-"""CPU checkpoints at full-update boundaries for the v0.11 toy streams."""
+"""Checkpoints at full-update boundaries for the v0.11 toy streams."""
 
 import random
 from collections.abc import Iterator
@@ -88,6 +88,8 @@ def save_checkpoint(path, model, optimizer, scheduler, state: ResumeState) -> No
             "python_rng": random.getstate(),
             "numpy_rng": (name, keys.tolist(), pos, cached, gaussian),
             "torch_rng": torch.get_rng_state(),
+            # Do not initialize CUDA for a CPU-only run.
+            "cuda_rng": torch.cuda.get_rng_state_all() if torch.cuda.is_initialized() else None,
         },
         path,
     )
@@ -104,10 +106,17 @@ def load_checkpoint(path, model, optimizer, scheduler) -> ResumeState:
     _check_progress(state, saved["optimizer"], saved["scheduler"])
     if saved["identity"] != _identity(model, state):
         raise ValueError("model variant or permutation mismatch")
+    cuda_rng = saved.get("cuda_rng")
+    if cuda_rng is not None and len(cuda_rng) != torch.cuda.device_count():
+        raise ValueError("CUDA device count differs from checkpoint")
+    if cuda_rng is None and any(p.is_cuda for p in model.parameters()):
+        raise ValueError("CUDA resume requires a checkpoint with CUDA RNG state")
     model.load_state_dict(saved["model"])
     optimizer.load_state_dict(saved["optimizer"])
     scheduler.load_state_dict(saved["scheduler"])
     random.setstate(saved["python_rng"])
     np.random.set_state(saved["numpy_rng"])
     torch.set_rng_state(saved["torch_rng"])
+    if cuda_rng is not None:
+        torch.cuda.set_rng_state_all(cuda_rng)
     return state

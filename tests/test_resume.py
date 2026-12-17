@@ -83,6 +83,12 @@ def _step(params, opt, scheduler, update):
     assert scheduler.last_epoch == update - 1
     assert lr == budget.lr_for_update(update)
     params[0].grad = torch.tensor([0.125, -0.25, 0.5])
+    if update == 978:
+        params[0].grad.mul_(4)  # exercise clipping at the resume boundary
+    norm = torch.nn.utils.clip_grad_norm_(params, budget.GRAD_CLIP, error_if_nonfinite=True)
+    if update == 978:
+        assert norm > budget.GRAD_CLIP
+        assert params[0].grad.norm().item() == pytest.approx(budget.GRAD_CLIP, abs=1e-6)
     opt.step()
     scheduler.step()
     opt.zero_grad(set_to_none=True)
@@ -167,3 +173,30 @@ def test_direct_resume_rejects_different_fixed_basis():
     checkpoint.seek(0)
     with pytest.raises(ValueError, match="permutation"):
         load_checkpoint(checkpoint, *objects("P2"))
+
+
+def test_cuda_rng_roundtrip_and_device_count_on_cpu(monkeypatch):
+    objects = _objects()
+    checkpoint = BytesIO()
+    states = [torch.tensor([i, 42], dtype=torch.uint8) for i in range(2)]
+    restored = []
+    monkeypatch.setattr(torch.cuda, "is_initialized", lambda: True)
+    monkeypatch.setattr(torch.cuda, "get_rng_state_all", lambda: states)
+    monkeypatch.setattr(torch.cuda, "set_rng_state_all", restored.extend)
+    save_checkpoint(checkpoint, *objects, ResumeState("A-T", 11))
+    monkeypatch.setattr(torch.cuda, "device_count", lambda: 1)
+    checkpoint.seek(0)
+    with pytest.raises(ValueError, match="device count"):
+        load_checkpoint(checkpoint, *objects)
+    assert not restored
+    monkeypatch.setattr(torch.cuda, "device_count", lambda: 2)
+    checkpoint.seek(0)
+    load_checkpoint(checkpoint, *objects)
+    _assert_equal(restored, states)
+
+
+def test_cpu_checkpoint_does_not_initialize_cuda(monkeypatch):
+    objects = _objects()
+    monkeypatch.setattr(torch.cuda, "is_initialized", lambda: False)
+    monkeypatch.setattr(torch.cuda, "get_rng_state_all", lambda: pytest.fail("unexpected CUDA"))
+    save_checkpoint(BytesIO(), *objects, ResumeState("A-K", 11))
