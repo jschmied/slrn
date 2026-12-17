@@ -92,3 +92,24 @@ def test_chunked_recurrence(variant):
     expected = scan(m.advance, initial, writes, valid, resets)
     for size in (1, 8, 32, 40):
         close(chunk_scan(m.advance, initial, writes, valid, resets, size), expected)
+
+
+def test_nonfinite_padding_is_cleared_before_projection(monkeypatch):
+    from slrn import attention
+
+    sdpa = attention.scaled_dot_product_attention
+
+    def masked_backend(*args, **kwargs):
+        out = sdpa(*args, **kwargs)
+        return out.masked_fill(~kwargs["attn_mask"].any(-1, keepdim=True), float("nan"))
+
+    monkeypatch.setattr(attention, "scaled_dot_product_attention", masked_backend)
+    model = ToyModel("T1")
+    kind = torch.zeros(2, 4, dtype=torch.long)
+    valid = torch.tensor([[False] * 4, [False, True, True, True]])
+    scores, cache = model(kind, kind, kind, kind, valid=valid)
+    assert torch.isfinite(scores).all() and not scores[~valid].any()
+    assert all(torch.isfinite(c.kv.keys).all() for c in cache)
+    scores.square().sum().backward()
+    for block in model.blocks:
+        assert torch.isfinite(block.attention.out.weight.grad).all()

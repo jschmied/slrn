@@ -53,6 +53,9 @@ class Attention(nn.Module):
         if self.window is not None:
             allowed &= distance < self.window
         y = scaled_dot_product_attention(q, k, v, attn_mask=allowed[:, None], enable_gqa=True)
+        # Fully masked queries may yield NaN on some backends. Clear them
+        # before projection so they cannot poison the weight gradient.
+        y = y.masked_fill(~valid[:, None, :, None], 0)
         y = self.out(y.transpose(1, 2).reshape(batch, length, 256))
 
         # Retain only the last live document, including its absolute rotary positions.
@@ -67,4 +70,4 @@ class Attention(nn.Module):
         def compact(t):
             return t.gather(2, idx).masked_fill(positions[:, None, :, None] < 0, 0)
 
-        return y * valid.unsqueeze(-1), KV(compact(k), compact(v), positions)
+        return y, KV(compact(k), compact(v), positions)

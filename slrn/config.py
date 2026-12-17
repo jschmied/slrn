@@ -19,13 +19,13 @@ def _validate(supplied, fixed, path=""):
             raise ValueError(f"{key} conflicts with the v0.11 configuration")
 
 
-def _resolve(task, variant, permutation, seed):
-    if (variant, permutation) not in configurations(task):
-        raise ValueError("configuration outside the v0.11 screening matrix")
+def _resolve(task, variant, permutation, seed, phase):
+    if (variant, permutation) not in configurations(task, phase=phase):
+        raise ValueError("configuration outside the requested v0.11 phase")
     if type(seed) is not int or not 0 <= seed < 2**63:
         raise ValueError("invalid seed")
     cfg = yaml.safe_load(files("slrn").joinpath("defaults.yaml").read_text())
-    cfg.update(task=task, variant=variant, permutation=permutation, seed=seed)
+    cfg.update(phase=phase, task=task, variant=variant, permutation=permutation, seed=seed)
     if task == "A-T":
         cfg["data"]["queries_per_sequence_max"] = 1
     m = cfg["memory"]
@@ -50,13 +50,19 @@ def _resolve(task, variant, permutation, seed):
     return cfg
 
 
-def load_config(path, *, variant=None, permutation=None, seed=None):
+def load_config(path, *, variant=None, permutation=None, seed=None, phase=None):
     """Allow explicit frozen fields in YAML. Recompute dependent settings on override."""
     raw = yaml.safe_load(Path(path).read_text())
     if not isinstance(raw, dict) or not {"task", "variant", "seed"} <= raw.keys():
         raise ValueError("expected task, variant and seed")
     task = raw["task"]
-    base = _resolve(task, raw["variant"], raw.get("permutation", "P1"), raw["seed"])
+    base = _resolve(
+        task,
+        raw["variant"],
+        raw.get("permutation", "P1"),
+        raw["seed"],
+        raw.get("phase", "screening"),
+    )
     _validate(raw, base)
     if permutation is None:
         permutation = (
@@ -67,4 +73,5 @@ def load_config(path, *, variant=None, permutation=None, seed=None):
         base["variant"] if variant is None else variant,
         permutation,
         base["seed"] if seed is None else seed,
+        base["phase"] if phase is None else phase,
     )

@@ -71,10 +71,15 @@ def main():
     parser.add_argument("--config", required=True)
     parser.add_argument("--variant")
     parser.add_argument("--seed", type=int)
+    parser.add_argument("--phase", choices=("screening", "confirmation"))
     parser.add_argument("--permutation", choices=("P1", "P2"))
     args = parser.parse_args()
     cfg = load_config(
-        args.config, variant=args.variant, seed=args.seed, permutation=args.permutation
+        args.config,
+        variant=args.variant,
+        seed=args.seed,
+        permutation=args.permutation,
+        phase=args.phase,
     )
     with torch.device("cpu"):
         print(json.dumps(check(cfg), allow_nan=False, sort_keys=True))

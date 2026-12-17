@@ -44,4 +44,5 @@ def test_bounded_long_recurrence(variant):
     assert 0 < stats["peak_write"] <= 1.000001
     assert 0 < stats["final_state"] <= stats["peak_state"]
     if not variant.startswith("M"):
-        assert 0 <= stats["fraction_max_ge_099"] <= 1
+        # A saturated softmax is a regression for this fixed seed and input cycle.
+        assert stats["fraction_max_ge_099"] == 0, stats

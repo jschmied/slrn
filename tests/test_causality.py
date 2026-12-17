@@ -92,3 +92,40 @@ def test_ak_cannot_use_an_oracle_lag():
     lag[:, 384] = 128
     oracle, _ = model(kind, key, value, lag)
     assert torch.equal(oracle, initial)
+
+
+@pytest.mark.parametrize(
+    "task,variant",
+    [("A-K", v) for v in ("A0", "D0", "D1", "M0", "M0-d")]
+    + [("A-T", v) for v in ("D0-L", "D1-L", "L16-L")],
+)
+@torch.no_grad()
+def test_memory_off_replays_both_blocks_from_start(task, variant):
+    torch.manual_seed(11)
+    model = ToyModel(variant, task).eval()
+    kind, key, value, lag = event_batch(task)
+    if task == "A-K":
+        # The previous query could carry a memory read into block two's KV.
+        kind[0, 380], key[0, 380] = QUERY, key[0, 224]
+    fields = kind, key, value, lag
+    traces = []
+    off, cache = model(*fields, memory_off=True, traces=traces)
+    active = []
+    _, normal = model(*fields, traces=active)
+    assert len(traces) == len(active) == 2
+    for masked, original in zip(traces, active, strict=True):
+        assert not masked.reads.any()
+        assert original.reads[0, 384].any()
+        assert torch.equal(masked.states, original.states)
+    # Changing a far value must not affect the control, even through the earlier query.
+    value[0, 256] += 1
+    altered, _ = model(*fields, memory_off=True)
+    torch.testing.assert_close(off[0, 384], altered[0, 384], atol=1e-5, rtol=0)
+    # Local attention remains active.
+    kind[0, 383], value[0, 383] = WRITE, 21
+    local, _ = model(*fields, memory_off=True)
+    assert (local[0, 384] - altered[0, 384]).abs().max() > 1e-5
+    with pytest.raises(ValueError, match="fresh replay"):
+        model(*fields, cache=normal, memory_off=True)
+    with pytest.raises(ValueError, match="fresh replay"):
+        model(*fields, cache=cache)

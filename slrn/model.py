@@ -16,13 +16,15 @@ KEY_MODELS = ("T0", "T1", "A0", "D0", "D1", "M0", "M0-d")
 TIME_MODELS = ("T0", "T1", "A0", "D0", "D0-L", "D1-L", "L16-L", "M0", "M0-d")
 
 
-def configurations(task: str):
-    """Fixed screening factors. The second permutation is a separate configuration."""
+def configurations(task: str, *, phase: str = "screening"):
+    """D1-P2 is an A-K robustness check only during confirmation."""
+    if phase not in ("screening", "confirmation"):
+        raise ValueError(phase)
     if task not in ("A-K", "A-T"):
         raise ValueError(task)
     for variant in KEY_MODELS if task == "A-K" else TIME_MODELS:
         yield variant, "P1"
-        if variant == "D1-L":
+        if variant == "D1-L" or (variant == "D1" and phase == "confirmation"):
             yield variant, "P2"
 
 
@@ -63,6 +65,7 @@ def features(stage, keys, values, u, write, query, lag):
 class Cache:
     kv: KV
     state: Tensor | None
+    memory_off: bool
 
 
 @dataclass
@@ -86,7 +89,7 @@ class Block(nn.Module):
         self.down = nn.Linear(768, 256, bias=False)
         self.memory = None
 
-    def forward(self, x, f, write, query, valid, reset, past, traces):
+    def forward(self, x, f, write, query, valid, reset, past, traces, memory_off):
         attended, kv = self.attention(self.norm(x), valid, reset, past.kv if past else None)
         local = x + attended
         state = None
@@ -100,13 +103,13 @@ class Block(nn.Module):
             states = scan(m.advance, initial, writes, valid, reset)
             state = states[:, -1].clone()
             read = torch.zeros_like(local)
-            if query.any():
+            if not memory_off and query.any():
                 read[query] = m.read(states[query], f.queries[query], f.ell[query], f.lag[query])
             if traces is not None:
                 traces.append(Trace(writes, states, f, local, read))
             local = local + read
         a, b = self.up(self.ff_norm(local)).chunk(2, -1)
-        return local + self.down(F.silu(a) * b), Cache(kv, state)
+        return local + self.down(F.silu(a) * b), Cache(kv, state, memory_off)
 
 
 class ToyModel(nn.Module):
@@ -130,8 +133,26 @@ class ToyModel(nn.Module):
             for block in self.blocks:
                 block.memory = make_memory(variant, permutation)
 
-    def forward(self, kind, key, value, lag, *, valid=None, reset=None, cache=None, traces=None):
-        """Return per-event scores and the state to carry across a decode boundary."""
+    def forward(
+        self,
+        kind,
+        key,
+        value,
+        lag,
+        *,
+        valid=None,
+        reset=None,
+        cache=None,
+        traces=None,
+        memory_off=False,
+    ):
+        """Return scores and cache. For the memory-off control, replay from token zero.
+
+        Keep all writes and transitions, suppressing the read in every block.
+        A prior read could otherwise reach a later query via block two's KV.
+        """
+        if cache is not None and any(c.memory_off != memory_off for c in cache):
+            raise ValueError("changing memory_off requires a fresh replay from position zero")
         if (
             kind.ndim != 2
             or not kind.size(1)
@@ -151,6 +172,8 @@ class ToyModel(nn.Module):
         x = x + self.fields(torch.cat((f.keys + f.queries, f.values), dim=-1)) + self.offset(f.ell)
         next_cache = []
         for i, block in enumerate(self.blocks):
-            x, saved = block(x, f, write, query, valid, reset, cache[i] if cache else None, traces)
+            x, saved = block(
+                x, f, write, query, valid, reset, cache[i] if cache else None, traces, memory_off
+            )
             next_cache.append(saved)
-        return self.head(x) * valid[..., None], next_cache
+        return self.head(x).masked_fill(~valid[..., None], 0), next_cache
