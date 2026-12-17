@@ -108,6 +108,10 @@ real-matrix counterpart SAM (Vishwakarma and Agostino 2026), Echo (Sridhar and J
 2026). A possible contribution is a quality / state-bytes / FLOP / latency Pareto comparison of a small,
 multiply-addressable state, not a positive H2-T on its own.
 
+## History
+
+What was done so far, step by step, with results: [`docs/history.md`](docs/history.md).
+
 ## Planned layout
 
 ```text
