@@ -123,7 +123,7 @@ data:
 train:
   effective_batch_positions: 4096
   total_positions: 4001792       # v0.11: 977 full updates (screening)
-  smoke_checkpoint_positions: 1000000
+  smoke_checkpoint_positions: 1003520 # v0.11: logging threshold after full update 245, no split batch
   escalation_limit_positions: 10002432 # v0.11: 2442 full updates
   optimizer: adamw
   peak_lr: 0.0003
@@ -133,6 +133,6 @@ train:
   lr_schedule: warmup_then_constant # v0.11: no decay; 4M = prefix of 10M
 ```
 
-One million positions at 4096 positions per effective batch are only about 244 updates, spread over eight pair counts and several lag bins. 1M is exclusively a smoke/learning-curve checkpoint. The screening is planned from the start with 4M positions per variant (about 977 updates); if the reference is insufficiently learned, increase jointly up to 10M (about 2442 updates). At 4M positions, A-T has only about 7812 training sequences and thus about 7812 query targets; at 10M about 19531. Despite the extended screening, this is a weak signal and not a reason for rejection if T0/T1 learnability is missing. Distribute training sequences stratified over every pair count and lag group; log the actual sequence, query and update budgets per bin. Do not reject any architecture on the basis of an undertrained 1M checkpoint.
+One million positions at 4096 positions per effective batch are only about 244 updates, spread over eight pair counts and several lag bins. 1M is exclusively a smoke/learning-curve checkpoint. The screening is planned from the start with 4M positions per variant (about 977 updates); if the reference is insufficiently learned, increase jointly up to 10M (about 2442 updates). At 4M positions, A-T has only 7816 training sequences and thus 7816 query targets (977 full updates); at 10M, 19536 (2442 updates). Despite the extended screening, this is a weak signal and not a reason for rejection if T0/T1 learnability is missing. Distribute training sequences stratified over every pair count and lag group; log the actual sequence, query and update budgets per bin. Do not reject any architecture on the basis of an undertrained 1M checkpoint.
 
 ---
