@@ -64,7 +64,7 @@ def toy(monkeypatch):
         "A1-sequence": 8,
     }
     streams = {}
-    for seed in (11, 12):
+    for seed in (11, 12, 22):
         for j, (name, size) in enumerate(sizes.items()):
             streams[seed, name] = [
                 manifests.Case(f"{seed}-{name}-{i}", _toy(seed, 100 * j + i)) for i in range(size)
@@ -97,7 +97,8 @@ def test_single_pass_commitments(toy):
     streams[12, "train"][0] = streams[11, "train"][8]
     streams[12, "train"][1] = manifests.Case("excluded", samples[11_200_000])
     result = json.loads(json.dumps(gain.audit(), allow_nan=False))
-    assert sorted(calls) == sorted(streams)
+    assert result["data_seed"] == 12
+    assert sorted(calls) == sorted(k for k in streams if k[0] != 22)
     assert result["histories"]["seed 11 train"] == 8
     assert result["train_sha256"] == {
         "1": _digest(streams[12, "train"][:8]),
@@ -112,6 +113,61 @@ def test_single_pass_commitments(toy):
     assert result["manifests"] == expected
     raw = b"".join(pack("<8q", WRITE, QUERY, 7, 7, 13_000_000 + i, 0, 0, 0) for i in range(64))
     assert result["calibration_input_sha256"] == sha256(raw).hexdigest()
+
+
+@pytest.fixture
+def replication(toy, monkeypatch):
+    _, _, calls = toy
+    original = gain.AuditedStreams().receipt()
+    assert original.pop("data_seed") == 12
+    raw = json.dumps(original, sort_keys=True, allow_nan=False).encode()
+    monkeypatch.setattr(gain, "_SEED12_RECEIPT_SHA256", sha256(raw).hexdigest())
+    calls.clear()
+    return toy
+
+
+def test_replication_commitments(replication):
+    _, streams, calls = replication
+    result = gain.AuditedStreams(data_seed=22).receipt()
+    assert result["data_seed"] == 22
+    assert calls == list(streams)
+    assert result["histories"]["seed 12 train"] == 16
+    assert result["histories"]["seed 22 train"] == 16
+    assert result["train_sha256"] == {
+        "1": _digest(streams[22, "train"][:8]),
+        "2": _digest(streams[22, "train"]),
+    }
+    for recipe in frozen.recipes("A-K", 22, 1):
+        name = "validation" if recipe["phase"] == "validation" else recipe["name"]
+        assert result["manifests"][name]["recipe"] == recipe
+        assert result["manifests"][name]["sha256"] == _digest(streams[22, name])
+
+
+def test_replication_checks_original_receipt_before_seed_22(replication):
+    _, streams, calls = replication
+    streams[12, "train"][-1] = manifests.Case("changed", _toy(42, 42))
+    with pytest.raises(ValueError, match="seed 12 audit receipt mismatch"):
+        gain.audit(22)
+    assert all(seed != 22 for seed, _ in calls)
+
+
+@pytest.mark.parametrize(
+    "prior", [(11, "validation"), (12, "train"), (12, "validation"), (12, "A1-sequence"), None]
+)
+def test_replication_overlap(replication, prior):
+    samples, streams, _ = replication
+    sample = samples[13_000_063] if prior is None else streams[prior][-1].sample
+    streams[22, "train"][0] = manifests.Case("different ID", sample)
+    with pytest.raises(ValueError, match="overlap: seed 22 train"):
+        gain.audit(22)
+
+
+@pytest.mark.parametrize("seed", [11, 21, 12.0, 22.0, "22", True, None])
+def test_invalid_data_seed(toy, seed):
+    for entry in (gain.audit, gain.AuditedStreams):
+        with pytest.raises(ValueError, match="data_seed"):
+            entry(seed)
+    assert not toy[2]
 
 
 @pytest.mark.parametrize(

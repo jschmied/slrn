@@ -22,18 +22,27 @@ def _paired(path):
     return path.parent / _read(path)["evaluation"]["paired_file"]
 
 
-def matrix(root: Path, device="cuda", batch_size=32):
+def matrix(
+    root: Path, device="cuda", batch_size=32, *, init_seed=gain.INIT_SEED, data_seed=gain.DATA_SEED
+):
+    gain.check_seeds(init_seed, data_seed)
     if batch_size < 1:
         raise ValueError("expected positive evaluation batch size")
     root.mkdir(exist_ok=True, parents=True)
     metadata = {
         "experiment": gain.VERSION,
-        "data_seed": gain.DATA_SEED,
-        "init_seed": gain.INIT_SEED,
+        "data_seed": data_seed,
+        "init_seed": init_seed,
         "calibration_sha256": gain.RECORD_SHA256,
-        "confirmatory": False,
+        "confirmatory": False,  # Chapter 6 G2b has a separate multi-seed protocol.
+        "d0_replication": (init_seed, data_seed) == gain.REPLICATION,
     }
     summary = root / "gain-summary.json"
+
+    if summary.exists():
+        previous = _read(summary)
+        if (previous["init_seed"], previous["data_seed"]) != (init_seed, data_seed):
+            raise ValueError("use a separate root for each seed pair")
 
     def report(status, **results):
         row = dict(metadata, status=status, **results)
@@ -43,29 +52,32 @@ def matrix(root: Path, device="cuda", batch_size=32):
     report("auditing")
     try:
         record = gain.load_record()
-        streams = AuditedStreams()
+        streams = AuditedStreams(data_seed)
         receipt = streams.receipt()
+        if receipt["data_seed"] != data_seed:
+            raise ValueError("audited data seed mismatch")
         if receipt["calibration_input_sha256"] != record["input_sha256"]:
             raise ValueError("calibration history digest mismatch")
         write_json(root / "gain-audit.json", receipt)
         report("preflight")
-        metadata["preflight"] = check_device(device)
+        metadata["preflight"] = check_device(device, init_seed, data_seed)
         report("running")
-        return _run_matrix(root, device, batch_size, streams, report)
+        return _run_matrix(root, device, batch_size, streams, report, init_seed)
     except (Exception, KeyboardInterrupt) as exc:
         report("stopped", reason=str(exc) or type(exc).__name__)
         raise
 
 
-def _run_matrix(root, device, batch_size, streams, report):
+def _run_matrix(root, device, batch_size, streams, report, init_seed):
     receipt = streams.receipt()
+    data_seed = receipt["data_seed"]
 
     def launch(variant, updates, *, validation_only=False, unscaled=False):
         return run(
             root,
             "A-K",
             variant,
-            seed=gain.INIT_SEED,
+            seed=init_seed,
             updates=updates,
             device=device,
             count=gain.COUNT,
@@ -91,11 +103,13 @@ def _run_matrix(root, device, batch_size, streams, report):
     paths["D0-unit"] = launch("D0", updates, unscaled=True)
     for label, path in paths.items():
         row = _read(path)
-        options = gain.settings(row["variant"], unscaled=label == "D0-unit")
+        options = gain.settings(
+            row["variant"], unscaled=label == "D0-unit", init_seed=init_seed, data_seed=data_seed
+        )
         if (
             row["train_data_hash"] != receipt["train_sha256"][str(updates)]
             or any(row[k] != value for k, value in options.items())
-            or row["training"]["seed"] != gain.DATA_SEED
+            or row["training"]["seed"] != data_seed
         ):
             raise ValueError(f"inconsistent A-K run for {label}")
         ev = row["evaluation"]
@@ -118,6 +132,11 @@ def _run_matrix(root, device, batch_size, streams, report):
         if main["clear_improvement"]
         else "no clear improvement at load"
     )
+    if (init_seed, data_seed) == gain.REPLICATION:
+        if chapter6["decision"] == "review":
+            main["conclusion"] = "controls require review before interpreting replication"
+        elif main["clear_improvement"]:
+            main["conclusion"] = "D0 improvement reproduced in one independent seed pair"
     return report(
         "complete",
         optimizer_updates=updates,
@@ -133,8 +152,23 @@ def main():
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--device", choices=("cuda", "cpu"), default="cuda")
     parser.add_argument("--eval-batch", type=int, default=32)
+    parser.add_argument("--init-seed", type=int, default=gain.INIT_SEED)
+    parser.add_argument("--data-seed", type=int, default=gain.DATA_SEED)
     args = parser.parse_args()
-    print(json.dumps(matrix(args.root, args.device, args.eval_batch), allow_nan=False))
+    if (args.init_seed, args.data_seed) not in (gain.ORIGINAL, gain.REPLICATION):
+        parser.error("use --init-seed 11 --data-seed 12 or --init-seed 21 --data-seed 22")
+    print(
+        json.dumps(
+            matrix(
+                args.root,
+                args.device,
+                args.eval_batch,
+                init_seed=args.init_seed,
+                data_seed=args.data_seed,
+            ),
+            allow_nan=False,
+        )
+    )
 
 
 if __name__ == "__main__":

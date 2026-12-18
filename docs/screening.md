@@ -14,16 +14,25 @@ environment and run `python -m slrn.calibrate_gain /tmp/ak-replay.json`
 with a new destination. Compare the public input hash, ratios and gain bits.
 The reproduction uses the 64 calibration histories only.
 
-The following command opens the new screen. Run it only when ready to
-generate the new histories. To resume, repeat it with the same root.
+For the [single D0 replication](ak-read-gain-replication.md) use the
+fixed 21/22 pair and a separate output root.
+
+```sh
+python -m slrn.gain_screen --root runs/ak-gain-v1-init21-data22 --device cuda --eval-batch 32 --init-seed 21 --data-seed 22
+```
+
+The following command selects the original 11/12 screen, which is complete.
+Only those two seed pairs are accepted. To resume an interrupted run,
+repeat its exact command on the same revision and root.
 
 ```sh
 python -m slrn.gain_screen --root runs/ak-read-gain-v1 --device cuda --eval-batch 32
 ```
 
-The runner uses initialization seed 11 and data seed 12. It audits both
+The runner audits both
 training budgets, validation and evaluation against the calibration set,
-the original seed-11 A-K streams and the exploratory A-K probes. The audit
+the original seed-11 A-K streams and the exploratory A-K probes. The
+replication also checks every history in the seed-12 audit. The audit
 compares complete public histories, allowing key reuse. On overlap it
 records the two sources and stops. Preserve the receipt and review the
 amendment before changing any stream. The device preflight uses handcrafted
