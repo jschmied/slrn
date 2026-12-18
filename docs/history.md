@@ -587,10 +587,26 @@ configurations and budget remain unchanged.
 
 ---
 
+## 2026-12-18 — No D0 read change passed both stages
+
+The GB10 replay at `f3c954c` tested amplitude, allocation and a block 1
+cap. The [results](results/ak-d0-followup-2026-12-18/README.md) in
+`39981a6` cover both completed stages and the initial interruption
+before replay. Only uniform allocation at matched length (B) passed
+on 21/22 and advanced to 31/32.
+
+B reduced intact loss by 0.3330 nats on 31/32. The isolated gain was
+0.1029 nats with an adjusted interval of [0.0857, 0.1202]. Its lower
+bound had to exceed 0.10. The isolated criterion remains unresolved,
+so transfer was not demonstrated. All three rules stop here.
+
+---
+
 ## Next
 
-- Run A, B and C on 21/22. Review and freeze the report. Stop if none
-  pass. Replay only survivors on 31/32 with the same decoder.
+- Retain native D0, its learned gate and the fixed decoder. Keep G2b
+  unchanged and the 41/42 repeat ineligible. Any new training needs
+  a separate decision.
 - Keep A-T stopped under chapter 6. Review timestamp selection before proposing
   a new experiment. Preserve the untouched offset split.
 - Keep the single-write failures of A0 and D1 separate from D0's loss
