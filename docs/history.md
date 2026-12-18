@@ -465,10 +465,25 @@ The live audits, GPU checks and candidate outcomes remain pending.
 
 ---
 
+## 2026-12-18 — Neither A-K single-write candidate passed
+
+The [31/32 results](results/ak-single-write-screen-2026-12-18/README.md)
+in `40b2c28` cover ten arms trained at `f5f647a`. The controls passed
+at 977 updates. A0-abs answered 25 of 1,000 far single-write queries
+correctly against four for A0. The gain of 2.10 pp [1.10, 3.10] fell
+short of three points, and accuracy stayed below 10%. D1-relative
+and D1 each got six right, a difference of 0.00 pp [−0.30, 0.30].
+Both intervals use the frozen 97.5% paired history bootstrap.
+
+At 16 writes, A0-abs gained 1.00 pp on far A1 and lost 39.70 pp on
+A-Near. D0 retained a 23.35 pp advantage over D0-unit on far A1.
+The candidate pass list was empty. The frozen rule ends this screen
+without a 41/42 repeat or a change to the original arms.
+
+---
+
 ## Next
 
-- Run the [31/32 screen](screening.md#approved-a-k-single-write-v1).
-  Repeat at 41/42 only for candidates with a verified pass.
 - Keep A-T stopped under chapter 6. Review timestamp selection before proposing
   a new experiment. Preserve the untouched offset split.
 - Keep the single-write failures of A0 and D1 separate from D0's loss
