@@ -1,0 +1,202 @@
+{
+  "experiment": "ak-read-gain-v1",
+  "data_seed": 22,
+  "init_seed": 21,
+  "calibration_sha256": "e32ef77cb20a3fdb0e3dc0fd1c1423337ea51973a81ac46c9ab374cce83266da",
+  "confirmatory": false,
+  "d0_replication": true,
+  "preflight": {
+    "device": "cuda",
+    "fixture": "D0",
+    "unit_parity": true,
+    "nonquery_reads_zero": true,
+    "exact_restart": true,
+    "state_bytes_per_block": [
+      1024,
+      1024
+    ]
+  },
+  "status": "complete",
+  "optimizer_updates": 977,
+  "chapter6": {
+    "optimizer_updates": 977,
+    "eval_count": 1000,
+    "missing": [],
+    "validation": {
+      "T0": {
+        "split": "far",
+        "n": 16,
+        "accuracy": 0.996125,
+        "passed": true
+      },
+      "T1": {
+        "split": "near",
+        "n": 16,
+        "accuracy": 0.998875,
+        "passed": true
+      }
+    },
+    "escalate": false,
+    "diagnostics": [],
+    "descriptive": {
+      "H1": {
+        "left": "D1",
+        "right": "T0",
+        "cells": [
+          {
+            "n": 16,
+            "left": 0.00425,
+            "right": 0.99675,
+            "delta_pp": -99.25,
+            "floor": false,
+            "ceiling": false
+          }
+        ],
+        "mean_pp": -99.25,
+        "floor": false,
+        "ceiling": false
+      },
+      "H2-K": {
+        "left": "D1",
+        "right": "D0",
+        "cells": [
+          {
+            "n": 4,
+            "left": 0.005,
+            "right": 0.68975,
+            "delta_pp": -68.475,
+            "floor": false,
+            "ceiling": false
+          },
+          {
+            "n": 16,
+            "left": 0.0045,
+            "right": 0.241,
+            "delta_pp": -23.65,
+            "floor": false,
+            "ceiling": false
+          }
+        ],
+        "mean_pp": -46.0625,
+        "floor": false,
+        "ceiling": false
+      }
+    },
+    "controls": {
+      "T0_near": 0.993625,
+      "T1_near": 0.989125,
+      "T0_far": 0.99675,
+      "T1_far": [
+        {
+          "name": "A1",
+          "split": "far",
+          "n": 1,
+          "accuracy": 0.002,
+          "upper95": 0.005,
+          "sequences": 1000,
+          "queries": 1000
+        },
+        {
+          "name": "A1",
+          "split": "far",
+          "n": 2,
+          "accuracy": 0.0065,
+          "upper95": 0.01,
+          "sequences": 1000,
+          "queries": 2000
+        },
+        {
+          "name": "A1",
+          "split": "far",
+          "n": 4,
+          "accuracy": 0.0025,
+          "upper95": 0.004,
+          "sequences": 1000,
+          "queries": 4000
+        },
+        {
+          "name": "A1",
+          "split": "far",
+          "n": 8,
+          "accuracy": 0.004875,
+          "upper95": 0.0065,
+          "sequences": 1000,
+          "queries": 8000
+        },
+        {
+          "name": "A1",
+          "split": "far",
+          "n": 16,
+          "accuracy": 0.002875,
+          "upper95": 0.004125,
+          "sequences": 1000,
+          "queries": 8000
+        },
+        {
+          "name": "A1",
+          "split": "far",
+          "n": 32,
+          "accuracy": 0.00475,
+          "upper95": 0.00625,
+          "sequences": 1000,
+          "queries": 8000
+        },
+        {
+          "name": "A1",
+          "split": "far",
+          "n": 64,
+          "accuracy": 0.00525,
+          "upper95": 0.006875,
+          "sequences": 1000,
+          "queries": 8000
+        },
+        {
+          "name": "A1",
+          "split": "far",
+          "n": 128,
+          "accuracy": 0.004875,
+          "upper95": 0.0065,
+          "sequences": 1000,
+          "queries": 8000
+        },
+        {
+          "name": "A2-H2-K",
+          "split": "far",
+          "n": 4,
+          "accuracy": 0.005,
+          "upper95": 0.00725,
+          "sequences": 1000,
+          "queries": 4000
+        },
+        {
+          "name": "A2-H2-K",
+          "split": "far",
+          "n": 16,
+          "accuracy": 0.00275,
+          "upper95": 0.004,
+          "sequences": 1000,
+          "queries": 8000
+        }
+      ],
+      "chance_limit": 0.01390625,
+      "issues": [],
+      "leakage_failures": []
+    },
+    "decision": "screen_pass"
+  },
+  "paired_d0": {
+    "name": "A1",
+    "split": "far",
+    "n": 16,
+    "sequences": 1000,
+    "difference_pp": 23.5,
+    "ci95_pp": [
+      22.525,
+      24.4375
+    ],
+    "bootstrap_seed": 11,
+    "draws": 10000,
+    "clear_improvement": true,
+    "conclusion": "D0 improvement reproduced in one independent seed pair"
+  }
+}

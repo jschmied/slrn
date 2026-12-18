@@ -427,7 +427,24 @@ receipt before generating seed-22 histories.
 All 127 targeted CPU tests passed, including one-update eight-arm fixtures
 for 11/12 and 21/22 and tests for overlap, digest drift and mixed seeds.
 These fixtures used hand-built events and a test-only validation override.
-The live replication audit and GPU results remain pending.
+The live replication audit and GPU results were pending at that point.
+
+---
+
+## 2026-12-18 — D0 gain reproduced at 16 writes
+
+At initialization 21 and data 22, D0 got 1,904 of 8,000 far A1 queries
+right with the shared gain and 24 with unit gain. The paired improvement
+was **23.50 percentage points** with a 95% history bootstrap interval of
+**[22.525, 24.4375]**. Both validation gates passed at 977 updates.
+This meets the rule for one independent D0 replication. The broader G2b
+comparison remains open.
+
+The [results and checks](results/ak-read-gain-replication-2026-12-18/README.md)
+in `86ef69a` also show where D0 still falls short. Keeping only the
+target write in memory lowered its first-query loss by 2.2844 nats on
+average, compared with 0.5983 for M0. Even with the target isolated,
+D0's loss remained 1.2817 nats higher than M0's.
 
 ---
 
@@ -435,5 +452,5 @@ The live replication audit and GPU results remain pending.
 
 - Keep A-T stopped under chapter 6. Review timestamp selection before proposing
   a new experiment. Preserve the untouched offset split.
-- Review the independent 21/22 D0 result when available. Keep the single-write
-  failures of A0 and D1 separate from D0's multi-write interference.
+- Keep the single-write failures of A0 and D1 separate from D0's loss
+  on the isolated target and the additional cost of competing writes.
