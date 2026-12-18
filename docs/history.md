@@ -282,9 +282,67 @@ attribute the failure to the offset projection, attention or final readout.
 
 ---
 
+## 2026-12-18 – A-K read gain on the GB10 (exploratory)
+
+**A larger read gain was sufficient for D0 to learn single-key recall in this run.**
+At 977 updates it answered 249 of 256 queries correctly with calibrated gain,
+one with 16× gain and none with the original gain. With 16 keys the calibrated
+model scored 20.3%, compared with 86.0% for M0.
+
+We trained all six conditions **only at N=1** on the same 7,816 fresh far
+histories (seed 11, 256 labels, lags 128–255, FP32, 8 × 512 positions per
+update). Both checkpoints used the same 256 evaluation histories per load.
+At N=1 all query keys were absent from training. N=16 tested **load transfer**
+on new histories with eight queries each. Of 2,048 queries, 1,755 used a key
+ID that had appeared in training. This study did not test training at N=16.
+
+Each pair below gives **accuracy / memory advantage**. Advantage is negative
+log-likelihood (NLL) with memory reads disabled from the start minus ordinary
+NLL, in nats per query. Positive values mean memory helped. The last column
+measures interference at N=16 after 977 updates.
+
+| Condition | 245, N=1 | 245, N=16 | 977, N=1 | 977, N=16 | Interference (nats) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| D0 | 0.000 / 0.000 | 0.004 / 0.000 | 0.000 / 0.001 | 0.004 / 0.001 | 0.000 |
+| M0 | 0.035 / 0.602 | 0.035 / 0.558 | 1.000 / 6.020 | 0.860 / 5.166 | 0.885 |
+| x16 | 0.000 / 0.005 | 0.003 / 0.005 | 0.004 / 0.064 | 0.010 / 0.068 | 0.002 |
+| matched | 0.012 / 0.137 | 0.008 / 0.136 | 0.973 / 5.727 | 0.203 / 2.398 | 3.430 |
+| nodecay | 0.000 / 0.131 | 0.007 / 0.127 | 0.996 / 5.983 | 0.338 / 3.130 | 2.802 |
+| uniform | 0.062 / 0.672 | 0.030 / 0.464 | 1.000 / 6.152 | 0.408 / 3.203 | 3.110 |
+
+- **D0** and **M0** used the original architectures. **x16** multiplied
+  each D0 block's projected memory read by 16 before residual addition.
+- **matched** used fixed D0 gains of 168.537 and 145.000. Before training,
+  each block's read RMS divided by local residual RMS at the query was
+  matched to M0 on 64 separate N=1 histories. Calibration proceeded in
+  block order because the first read affects the second block's input.
+- **nodecay** set D0's decay factors to one. **uniform** replaced its learned
+  mode weights with 1/16. Each variant recalibrated its own gains once at
+  initialization. Gains stayed fixed across updates and evaluation loads.
+
+For **interference**, we subtracted the first query's NLL with only its
+target written to memory from its NLL with all 16 writes. The local input
+stayed intact. The first query has no earlier reads to affect its attention
+cache. The other 15 writes cost the three calibrated variants 2.80–3.43 nats,
+versus 0.88 for M0. The comparison measures interference across the whole
+memory path. It cannot isolate the write rule. Near-zero cost for the
+original D0 accompanies near-chance recall.
+
+This single-seed diagnostic leaves the v0.11 screening decisions unchanged.
+It motivates testing a shared gain under mixed loads. The calibrated variants
+differ in gain as well as mechanism, and neither A0 nor D1 was tested here.
+
+[Per-cell results](results/g2a-gain-2026-12-18.csv) include unrounded gains,
+memory-off replay, standard errors across histories and the first-query NLL
+cost of changing only the target write's value by one modulo 256. The GB10
+run used `802468a`, PyTorch 2.15.0+cu132 and the standalone `slrn_ablate.py`
+(SHA-256 `9d9d718e67cbdb31be22d5c7e2f5f5a41d78f35e31caba5ccfa5089b0e2f31b9`).
+
+---
+
 ## Next
 
 - Keep A-T stopped under chapter 6. Review timestamp selection before proposing
   a new experiment. Preserve the untouched offset split.
-- Review A-K read scaling and mode weighting before changing the design.
-  Any protocol change needs a documented plan amendment and a fresh run.
+- Review a common A-K read gain for A0, D0 and D1. Freeze any amendment and
+  its calibration procedure before a fresh screening run.
