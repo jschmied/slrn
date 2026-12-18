@@ -618,11 +618,23 @@ the holdout stays sealed and H2-T remains unanswered.
 
 ---
 
+## 2026-12-18 — Isolated A-T control runner
+
+The [runbook](at-shift-runbook.md) implements the query rotation proposal
+from `b813abb` as `at-shift-v1`. Native models retain their original
+coordinates. The new CPU stage checks the old failure, rotary geometry,
+isolation and stream commitments. A separate dispatcher entry point
+limits the two shifted controls to 360 seconds combined or the smaller
+remaining allocation. It stops before the scored screen if validation
+fails at the cap. This entry records implementation only.
+
+---
+
 ## Next
 
 - Retain native D0, its learned gate and the fixed decoder. Keep G2b
   unchanged and the 41/42 repeat ineligible. A-K training stays closed.
-- Review the proposed A-T control screen before implementation. Keep the
-  original chapter 6 stop in force and preserve the untouched offset split.
+- Check the shifted controls on CPU before dispatch. Preserve the native
+  A-T stop and keep the untouched offsets and spacing sealed.
 - Keep the single-write failures of A0 and D1 separate from D0's loss
   on the isolated target and the additional cost of competing writes.
