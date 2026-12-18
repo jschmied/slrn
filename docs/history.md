@@ -602,12 +602,27 @@ so transfer was not demonstrated. All three rules stop here.
 
 ---
 
+## 2026-12-18 — Proposed A-T controls for timestamp selection
+
+On the frozen N=4 replay, T0 seen and T1 near usually picked a stored
+candidate, yet answered all three requests correctly on just 0/990 and
+1/986 histories. The [control proposal](at-redesign-proposal.md) tests
+whether applying the public offset to the query's rotary position helps
+the model select a value. Keys, visibility and the task stay fixed.
+
+The proposal starts with CPU checks and reserves a new near/seen namespace.
+It keeps the 90% validation bar, adds tests that vary only the requested
+offset and caps the two proposed controls at 0.10 GPU hours combined.
+No training ran for this proposal. The original A-T screen remains stopped,
+the holdout stays sealed and H2-T remains unanswered.
+
+---
+
 ## Next
 
 - Retain native D0, its learned gate and the fixed decoder. Keep G2b
-  unchanged and the 41/42 repeat ineligible. Any new training needs
-  a separate decision.
-- Keep A-T stopped under chapter 6. Review timestamp selection before proposing
-  a new experiment. Preserve the untouched offset split.
+  unchanged and the 41/42 repeat ineligible. A-K training stays closed.
+- Review the proposed A-T control screen before implementation. Keep the
+  original chapter 6 stop in force and preserve the untouched offset split.
 - Keep the single-write failures of A0 and D1 separate from D0's loss
   on the isolated target and the additional cost of competing writes.
