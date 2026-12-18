@@ -30,6 +30,24 @@
 26. Sridhar and Johansen, *Echo: KV-Cache-Free Associative Recall with Spectral Koopman Operators* (2026-05-07): <https://arxiv.org/abs/2605.06997v1>.
 27. Luo, Ullah, Gagné, Li and Morrissey, *MIRA: Mitigating Pole Geometry Bias in Recurrent Language Models* (2026-11-06): <https://arxiv.org/abs/2611.09412> (abstract researched; no independent reproduction).
 
+**References 28–38 for G2-Clifford – possible addition, not approved, new decision after G2.**
+
+28. Aerts, Czachor and De Moor, *Geometric analogue of holographic reduced representation*, Journal of Mathematical Psychology (2009): <https://doi.org/10.1016/j.jmp.2009.02.005>. Preprint <https://arxiv.org/abs/0710.2611>.
+29. Parcollet et al., *Quaternion Recurrent Neural Networks* (2018): <https://arxiv.org/abs/1806.04418>.
+30. Tay et al., *Lightweight and Efficient Neural Natural Language Processing with Quaternion Networks* (ACL 2019): <https://aclanthology.org/P19-1145/>.
+31. Brandstetter, van den Berg, Welling and Gupta, *Clifford Neural Layers for PDE Modeling* (ICLR 2023): <https://arxiv.org/abs/2209.04934>. Code <https://microsoft.github.io/cliffordlayers/>.
+32. Ruhe, Gupta, De Keninck, Welling and Brandstetter, *Geometric Clifford Algebra Networks* (ICML 2023): <https://proceedings.mlr.press/v202/ruhe23a.html>.
+33. Brehmer, de Haan, Behrends and Cohen, *Geometric Algebra Transformer* (NeurIPS 2023): <https://arxiv.org/abs/2305.18415>; de Haan, Cohen and Brehmer, *Euclidean, Projective, Conformal: Choosing a Geometric Algebra for Equivariant Transformers* (2024): <https://arxiv.org/abs/2311.04744>.
+34. Truong Minh Huy and Edward Hirst, *Versor: A Geometric Sequence Architecture* (2026, Preprint): <https://arxiv.org/abs/2602.10195>, <https://arxiv.org/html/2602.10195v1>. Code <https://github.com/VersorAI/Versor>.
+35. Ignacio María Ozcáriz Arraiza, *Geometric Versor Memory and Geometric Attention: A Clifford-Algebra Substrate for One-Shot Binding, Editing, and Order Encoding* (2026, peer review unverified): <https://www.researchgate.net/publication/405454000_Geometric_Versor_Memory_and_Geometric_Attention_A_Clifford-Algebra_Substrate_for_One-Shot_Binding_Editing_and_Order_Encoding>.
+36. Zeyu Jia, *Beyond Diagonal State Space Models: Exact Non-Abelian Group Tracking, Solvability Barriers, and Geometric Physical Manifolds* (2026, preprint, abstract only in the draft): <https://arxiv.org/abs/2610.00329v1>.
+37. Anif N. Shikder, Ramit Dey, Jan Minac and Lyle E. Muller, *Symmetry in Time: A Representation Theory of Linear Recurrent Memory* (2026, HyperSSM, preprint, abstract only in the draft): <https://arxiv.org/abs/2611.17162>.
+38. state-spaces/mamba, *[Mamba-3] Quaternion States*, Issue `#959` (2026, community discussion, no peer review): <https://github.com/state-spaces/mamba/issues/959>.
+
+**Source for SIR at G3 – possible addition, not approved, new decision after G2.**
+
+39. Tianhao Chen, [*Why JEPA and LeJEPA Can Fail at Every Global Optimum*](https://github.com/jsmy-CTH/why-jepa-can-fail/blob/main/paper/WhyJEPA.pdf). We have not verified the [Lean proofs in the repository](https://github.com/jsmy-CTH/why-jepa-can-fail).
+
 Further foundations (from v0.1): RoPE <https://arxiv.org/abs/2104.09864>; Transformer gauge symmetries <https://proceedings.mlr.press/v282/wang26a.html>; Superposition <https://www.anthropic.com/research/toy-models-of-superposition>; Platonic Representation Hypothesis <https://arxiv.org/abs/2405.07987>.
 
 ---
@@ -56,3 +74,5 @@ Further foundations (from v0.1): RoPE <https://arxiv.org/abs/2104.09864>; Transf
 
 
 **Version note v0.11 (2026-12-17):** Five corrections from the G1 review, no new training configurations: (1) A-K: load per query logged, primary metrics on full-load cells, sequence-load curve secondary (4.1). (2) Memory-off control as a replay with memory reads masked from the start instead of a state reset before the query (4.3). (3) Swap test and structural ceiling of 50.1953125% for M0 in A-T at N=2, with an FP32 fixture (2.5). (4) H-Decay sign unified as M0-d−M0. (5) Confirmation CI across seeds and the outcome "precision not reached" fixed (7.1); learning-rate schedule over 10M with constant LR after warmup, 4M as a prefix (3.2, 6). Addendum after review: shared test manifest across seeds with joint resampling and a labelled precision estimate (7.1); budgets in full updates (4,001,792 / 10,002,432 positions), resume parity and a full-load T0 gate (3.2, 6); identifiers v011 and report fields for load policy and precision status (3.2, 8).
+
+**Version note v0.12 (2026-12-18).** G2-Clifford – possible addition, not approved, new decision after G2. Section 1.3, chapter 9 (C0–C5) and references [28–38] extend v0.11. The draft separates right binding with unit keys, fixed phases and noncommuting transitions at equal state budgets. The reported FP64 check covers algebraic identities only. SIR [39] is a second possible addition at G3, not approved, with a new decision after G2. Both proposals leave the pilot unchanged and add no training or budget.

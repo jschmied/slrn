@@ -1,11 +1,11 @@
 # Spectral Latent Reasoning Network (SLRN)
 
-**Forschungs- und Experimentplan | Version 0.11 | 17. Dezember 2026**
+**Forschungs- und Experimentplan | Version 0.12 | 18. Dezember 2026**
 
 **Zielplattform:** NVIDIA DGX Spark (GB10, 128 GB Unified Memory)  
-**Status:** Architekturvorschlag und Testprotokoll. Kein SLRN-Modell implementiert, kein SLRN-Lauf gemessen.  
-**Aktueller Umfang:** ausschließlich Toy-Pilot für Gedächtnis und spektrale Rekurrenz.  
-**Vorversion:** v0.10; v0.11 übernimmt fünf Korrekturen aus dem G1-Review: Last pro Query in A-K mit Volllast-Primärzellen, saubere Memory-off-Kontrolle, Swap-Test und strukturelle Obergrenze für M0 in A-T, einheitliches H-Decay-Vorzeichen, fixiertes Bestätigungs-CI über Seeds und fixierter Lernratenplan. Keine neuen Trainingskonfigurationen; Haupttests H1/H2, Budgets und State-Budget (1024 B/Block) unverändert.
+**Geltungsbereich.** Der Toy-Pilot für Gedächtnis und spektrale Rekurrenz bleibt auf dem Stand von v0.11 vom 17. Dezember 2026. Die Korrekturen aus dem G1-Review gelten unverändert. Den Verlauf der Experimente dokumentiert die [Projekthistorie](history.md).
+
+**Zwei Vorschläge in Abschnitt 9.** G2-Clifford und SIR bei G3 sind mögliche Zusätze. Beide sind nicht freigegeben und erfordern jeweils einen neuen Entscheid nach G2. Es kommt kein Training oder Budget hinzu. Die 17 Konfigurationen, Daten, Manifeste, Haupttests H1/H2, Schwellen, Statistik, Positionsbudgets und 1024 B Zustand pro Block bleiben unverändert.
 
 ---
 
@@ -74,6 +74,8 @@ Lineare Attention und Delta-Verfahren verwenden explizite Key-Value-Assoziations
 1. Bei Vektor-State-Floor trotz korrekt implementierter Einzelwrite-Fixtures und besserem M0/M0-d: state-byte-gematchte HRR/Associative-LSTM-artige Vektor-Kontrolle (einschließlich passendem Unbinding) und eine PAM-artige komplexe Matrix-Kontrolle M0-c prüfen. Beispiel für ein Budget: 8×16 komplexe FP32-Paare = 1024 B/Block; Key-/Value-Rang, Dämpfung und Kanalbreite transparent dokumentieren. Write als v kᴴ (bzw. transponierte Konvention), Read mit q; bei q=k Einzelwrite-Parität prüfen. Das ist eine eigene verkleinerte Kontrolle, keine exakte PAM-Reproduktion; reale gematchte Rechteck-/Mehrhead-Alternativen und Parameter-/Compute-Abgleich vor Experiment fixieren.
 2. Vor Neuheitsclaims zu Binding/State/Retrieval: HRR-/H3-artige sowie PAM/SAM-artige Vergleichsmodelle unter denselben Fällen und Byte-Budgets; bei größeren Kontexten Echo als datenabhängige spektrale Referenz. Für Zeitarchitektur bleiben Legendre, FouT/S4 und LRU-artige Kontrollen relevant. Für Sprachmodelle zusätzlich MIRA/Pole-Kontrolle und Gated DeltaNet.
 3. **Potentieller eigener Beitrag** ist ein belastbarer Qualitäts-/State-Bytes-/FLOP-/Latenz-Paretovergleich eines kleinen, mehrfach adressierbaren Zustands (einschließlich echter gemischter Abfragen in G2-Joint, Abschnitt 9). Nicht ein positives H2-T allein. Latente Iterationen werden nur nach einem separaten Reasoning-Test bewertet. Die konkrete Kombination aus festen Moden, matched Binding/Read, lokalen Fenstern und queryabhängiger Rank-32-Reduktion wurde in der bisherigen Recherche nicht identisch gefunden; Vollständigkeit oder Neuheit ist damit nicht bewiesen.
+
+**Ergänzende Forschungsrichtung (v0.12) – G2-Clifford, möglicher Zusatz, nicht freigegeben, neuer Entscheid nach G2.** D1s komplexe Rotation liegt bereits in Cl⁺(2,0). Unit-Quaternion-Binding in Cl⁺(3,0) und lernbare nichtkommutative Übergänge sind mathematisch mögliche Erweiterungen, aber aufgrund von geometrischem HRR, Geometric Versor Memory, Versor, NC-SSM und HyperSSM [28–38] keine bisher unbesetzten Forschungsfelder. Fairer Byte-Abgleich sowie die Trennung von Binding, fester Phase und inputabhängiger Dynamik sind zentral. Abschnitt 9 beschreibt die Optionen. Der Pilot erhält keinen zusätzlichen Pflichtlauf.
 
 ---
 
@@ -1191,7 +1193,7 @@ null bedeutet nicht gemessen und darf nicht als Nullwert ausgewertet werden. Feh
 
 ---
 
-## 9. Spätere Experimente aus v0.1 (nicht freigegeben)
+## 9. Spätere Experimente und Forschungszweige (nicht freigegeben)
 
 Die folgende Roadmap bewahrt die weiterführenden Architekturideen, ist aber **kein aktueller Coding- oder Trainingsauftrag**. Freigabe erst nach bestandenem oder klar ausgewertetem G2 und einer neuen Budgetentscheidung.
 
@@ -1201,11 +1203,173 @@ A-K und A-T beantworten unterschiedliche Fragen auf getrennten Checkpoints und b
 
 Möglicher analytischer Startpunkt: Ridge-Read für einen Zielbereich D aus derselben Basis mit b_D=sum_{d∈D}b(d) (oder vorab fixiertem Mittel; danach dieselbe RMS-Normierung), dann wie bisher tied-key Unbinding vor Rank-32-Read. Vergleich gegen Key-only / Time-only, Abfrageinterventionen bei gleicher History für beide Felder, T0 mit identischen öffentlichen Features, state-bytematched VSA-, Matrix-/PAM-/SAM-, Legendre- und geeignete Echo-/SSM-Kontrollen. Alle dynamischen Bytes (auch zusätzliche zeit-/keyabhängige States) zählen; neue Zielbereiche/Spacing und unabhängige Fälle vorab fixieren. H-Joint ist erst zu präregistrieren und zu budgetieren; kein freigegebener Coding-/Trainingsauftrag. Nur bei tatsächlich gemeinsamer Selektion folgt ein Multi-Hop-/Latent-Iteration-Test (G4). Diese Kombination bleibt eine Forschungsfrage, nicht behauptet neu: zeitlich strukturierte Bindungen sind auch in VSA/HDC untersucht worden.
 
+### G2-Clifford – Geometrische Algebra im latenten Zustand
+
+**Plan v0.12 – möglicher Zusatz, nicht freigegeben, neuer Entscheid nach G2.** Dieser Status gilt für C0–C5 einschließlich aller vorgeschlagenen Tests, Schwellen und Budgets. Der G0–G2-Pilot behält seine 17 Konfigurationen, Daten, Schwellen, Statistikfamilie und Manifeste einschließlich der eingefrorenen v0.10-Namensräume. Für das Screening gelten die vollen Updates aus Abschnitt 6 mit 68.030.464 bzw. 170.041.344 Positionen. Der Vorschlag setzt einen eigenen Versuchsentscheid mit neuen Manifesten und gesondertem Budget voraus. Literaturstand des Entwurfs vom 18. Dezember 2026.
+
+**Forschungsfrage.** Kann strukturierte Multiplikation in einer kleinen assoziativen Algebra die Bindung und den Abruf von Relationen sowie die Komposition von Operationen innerhalb eines festen latenten Gedächtnisses verbessern? Gibt es einen Vorteil gegenüber gleich großen reellen gekoppelten States, nicht lediglich gegenüber diagonalen Baselines? Dient die Algebra als nützlicher induktiver Bias für wenige Parameter und/oder besseres Lernen pro Rechenzeit? Kein Anspruch, dass ATG, Primzahlen, Plasma oder die Physik bereits ein Sprachmodellprinzip beweisen.
+
+#### C0 – Forschungsstand und tatsächliche Neuheitsgrenze
+
+| Literatur | Bereits vorhanden | Konsequenz für SLRN |
+|---|---|---|
+| Aerts, Czachor, De Moor 2009 [28] | Geometrisches HRR: Binding durch geometrisches Produkt und Superposition, Matrixdarstellung derselben Algebra. | Clifford-Binding ist keine neue Grundidee. |
+| Parcollet et al. 2018 [29]; Tay et al. 2019 [30] | Quaternion-RNN/QLSTM und Quaternion-Transformer; Autoren berichten Parameterreduktion (bis 3,3-fach bzw. 75 %) auf ihren Aufgaben. | Hamilton-Produkt als Parameter-Sharing; keine automatische Trainings-, State- oder Inferenzersparnis bei unserem Modell. |
+| Brandstetter et al. 2022/23 [31]; GCAN [32]; GATr [33] | Clifford-Layer/Fourier-Operatoren für PDEs, u. a. Maxwell und Navier-Stokes; geometrisch äquivariante Netze für physikalische Daten. | Mathematisch reale Verbindung zur Feldphysik. Textlatents haben aber keine nachgewiesene räumliche Symmetrie; die Ergebnisse sind nicht auf Sprachmodelle übertragbar. |
+| Huy & Hirst, Versor (2026) [34] | Geometrische Sequenzarchitektur in Cl(4,1), u. a. rekursives Rotorprodukt und geometrische Attention. | Direkt nahe Alternative zur geometrischen latenten Dynamik, aber Rotorakkumulator nicht identisch mit additiver, schlüsseladressierbarer SLRN-Superposition. Autorenbenchmarks nicht ungeprüft als vergleichbare LM- oder GPU-Ergebnisse übernehmen. |
+| Ozcáriz Arraiza, Geometric Versor Memory (2026, Preprint) [35] | Multivektor-State, geometrisches Bind/Unbind und Editing, Ordnungsdarstellung. Autoren berichten auch geringe/sublineare Kapazität durch Crosstalk. | Besonders nahe zum geplanten Memory; exakte Inversion eines Bindings garantiert keine Mehrfach-Recall-Kapazität. Exact deletion bei bekannter alter Contribution ist nicht blindes keyselektives Overwrite. |
+| Jia, NC-SSM / SO(3)-SSM / Cayley-SSM (2026, Preprint) [36] | Normerhaltende nichtkommutative Zustandsübergänge und Gruppentracking. | Vergleich gegen generische reelle nichtkommutative Übergänge zwingend; Q8-Tracking selbst ist nicht neu. |
+| Shikder et al., HyperSSM (Nov. 2026, Preprint) [37] | Darstellungstheorie linearer rekurrenter Gedächtnisse; reelle, komplexe und quaternionische Blöcke, Gruppentracking unter Längenextrapolation. | Unmittelbarste SSM-Vorarbeit. Quaternion-SSM, Nichtkommutativität und Gruppen-Längenextrapolation allein sind keine Neuheitsmerkmale. |
+| Mamba-3 Quaternion States, Issue `#959` [38] | Community-Diskussion/Prototyp zu 4D-Zuständen und Gruppentracking. | Relevant für Implementierung/Benchmarks, kein Nachweis eines offiziell integrierten, ausgereiften Mamba-Features. |
+
+Der Entwurf stützt sich bei [36, 37] auf die Abstracts. Volltext, Code, Benchmarks und Reproduzierbarkeit müssen vor einer externen Neuheitsbehauptung weiter geprüft werden. Keine der obigen Arbeiten wurde hier trainiert oder reproduziert. Vor jeder Publikationsbehauptung zusätzlich Originalmethoden und neuere Literatur prüfen. Der derzeit offene **SLRN-spezifische** Beitrag wäre eine faire Untersuchung *der Kombination* aus invertierbarem Binding, kontinuierlich aktualisiertem gedämpftem State, gezieltem Key-/Lag-Read und nichtkommutativer Transformationsdynamik, bei gleichem State-Budget und in einem kleinen lokalen Hybrid. Auch dafür ist Neuheit nicht erwiesen. Eine Analogie zu Plasma liefert ohne überprüfbare Gleichung keine technische Spezifikation.
+
+#### C1 – Mathematische Einbettung: von komplexen Moden zu Quaternionen
+
+Für die reelle Clifford-Algebra Cl(p,q) übernehmen wir die Konvention e_i²=+1 für p und −1 für q Generatoren, e_i e_j=−e_j e_i für i≠j. n=p+q Generatoren ergeben 2^n reelle Koeffizienten (Blades). Das geometrische Produkt zweier Vektoren zerfällt in Skalarprodukt plus äußeres Produkt. Reversion kehrt die Reihenfolge der Generatoren um; für ein Blade vom Grad r entsteht das Vorzeichen (−1)^[r(r−1)/2].
+
+- Cl⁺(2,0) ≅ C mit I=e₁e₂, I²=−1. exp(I θ) = cos θ + I sin θ. **D1 ist bezüglich seines linearen State-Updates bereits ein Spezialfall der geraden Clifford-Algebra**, durch Linksmultiplikation, nicht durch Konjugation R S R⁻¹ (letztere wäre innerhalb C trivial). Die bestehende Hadamard-Bindung bleibt dabei unverändert; erst die neue Bind-Abbildung verwendet das geometrische Produkt.
+- Cl⁺(3,0) ≅ H, Basis (1,i,j,k) mit i=e₁e₂, j=e₁e₃, k=−e₂e₃. Dann i²=j²=k²=−1, ij=k, ji=−k. Bei Einheitsquaternionen ist die Reversion (Konjugation) die Inverse. Das ist zunächst ein 4D-Block pro Kanal, keine Behauptung über Raumrichtungen realer Texte.
+- Cl(3,0) ist die volle 8D-Algebra. Beliebige Multivektoren sind nicht automatisch invertierbar, und Reversion ist nicht generell die Inverse. Nur gerade Produkte erhalten die Parität und nutzen nicht die volle Kopplung; zusätzliche Grade ohne getestete Aufgabe würden lediglich Kanäle umverteilen.
+- Cl(4,1) (CGA, [34]) hat bereits 32 reale Komponenten je Multivektor; die Signatur ist nicht positiv definit. Normstabilität eines Einheitquaternions lässt sich nicht ohne Beweis auf beliebige CGA-Rotoren in der euklidischen Koeffizientennorm übertragen.
+
+| Zustand (pro Block, FP32) | Modi | Kanäle/Modus | Koeffizienten/Kanal | Dynamische Bytes |
+|---|---:|---:|---:|---:|
+| D0/D1 bzw. C2 (Cl⁺(2,0)) | 16 | 8 | 2 | 1024 |
+| Q4 (Cl⁺(3,0)) | 16 | 4 | 4 | 1024 |
+| G8 (volle Cl(3,0), nur später) | 16 | 2 | 8 | 1024 |
+| CGA (nur denkbarer späterer Budgetpunkt) | 8 | 1 | 32 | 1024 |
+| M0-d / L16-L (bestehende Referenzen) | 16 | 16 | 1 | 1024 |
+
+Der CGA-Punkt ändert die Modenzahl und ist kein isolierender Vergleich. Niemals 256 Multivektoren mit 256 reellen Koordinaten gleichsetzen. Mehrdimensionale algebraische Produkte tauschen unabhängige Kanäle gegen strukturierte Interaktionen.
+
+Für Q4 definieren wir bei festen Zerfällen und Rotation:
+
+```text
+r_j = cos(theta_j) + i sin(theta_j)       # Einheitsquaternion, Achse i fest
+S_t[j,c] = a_j * (r_j S_(t-1)[j,c]) + w_t[j,c]
+S_t[j,c] = sum_{d>=0} a_j^d r_j^d w_(t-d)[j,c]
+```
+
+Der Schritt ist eine lineare reelle 4×4-Transformation. Für q=z1+z2*j mit z1,z2∈C_i ist die Linksmultiplikation mit exp(iθ) genau diag(R(θ), R(θ)). Jede feste unitäre Quaternion-Linksmultiplikation lässt sich durch einen festen orthogonalen Basiswechsel in zwei gleichwinklige reelle 2D-Rotationen zerlegen. **Eine feste Quaternion-Rotation allein erweitert die Übergangsklasse gegenüber passend angeordneten komplexen Blöcken nicht.** Der neue Bias steckt im Produkt-Binding und später in wechselnden Achsen. Selbst dann existiert eine exakte reelle Matrixdarstellung; die Hypothese ist Struktur/Parameter/Lernaufwand, nicht ein prinzipieller Ausschluss reeller Modelle.
+
+#### C2 – Kontrolliertes Produkt-Binding (CG-K, erster trainierbarer Clifford-Arm)
+
+**Nur nach G2:** dieselbe A-K-Task (getrennte identische Key-/Value-/Query-Features; State-Update nach kausaler lokaler Verarbeitung wie im bestehenden Design), 2 Blöcke, d_model=256, W=32, K=1, Ränge 32, FP32-State, 16 Gates, 256 reale State-Koordinaten. Dieselben Datenregeln, Kapazitätsstufen, festen a_j und P1/P2 aus Abschnitt 2.3/2.4a; kein Lag-Feature, kein Ziel-Lag im Read. Modelle C2-0, C2-θ, Q4-0, Q4-θ sind die vier neuen Kernkonfigurationen (0 heißt r=1, nicht a=1). Initiale Vergleichsgröße P1, P2 als späterer fester Robustheitsfaktor bei Rotation, nicht als Hyperparameterwahl.
+
+**Exakte neue Write-/Read-Formel, keine Blackbox:**
+
+```python
+# A-K: dieselben k_f/v_f/q_f; exakt dieselben FP32-Matrixformen,
+# RMSNorm, tanh, Rang 32, Initialisierungsregeln wie 2.4.
+# d_alg=2 (C2) oder 4 (Q4); C=256/(16*d_alg)
+raw_k = tanh(U_k2(U_k1(rmsnorm_fixed(k_f)))).reshape(B,16,C,d_alg)
+raw_v = tanh(U_v2(U_v1(rmsnorm_fixed(v_f)))).reshape(B,16,C,d_alg)
+# g ist komplexes oder Hamilton-Produkt in kanonischer Basis.
+# safe_unit pro Kanal: x/||x||_2 für ||x||>=1e-6,
+# sonst kanonische Einheit e0=(1,0,...); fallback-Anteil/Gradienten loggen.
+k = safe_unit(raw_k)
+v = raw_v / sqrt(256)  # Gesamt-Frobeniusnorm <=1, kein eigener normierter Key-Scale
+w = write_allowed * g(v, k)  # KEY RECHTS, VALUE LINKS
+S = a * g(r, S_prev) + w     # ROTOR LINKS (a und r pro Modus)
+# r=1 bei Nullphasen-Kontrolle; Update auch für gültige Filler/Query.
+# Padding überspringt Update; Reset=0. Maskiertes Write bei Nicht-WRITE=0.
+
+raw_q = tanh(U_k2(U_k1(rmsnorm_fixed(q_f)))).reshape(B,16,C,d_alg)
+q = safe_unit(raw_q)         # dieselben U_k-Matrizen, keine eigene Query-Projektion
+matched = g(S, conjugate(q)) # RECHTS mit echter Inverse des Unit-Keys
+gate = softmax(W_gate(concat(rmsnorm_fixed(q_f), ell_zero)), dim=-1)
+read = W_read_b(W_read_a(flatten(gate[...,None,None] * matched)))
+# Query-Mask, Residual, FFN, Backbone, Trainingsloss wie 2.4
+```
+
+Quaternion-Produkt in Koordinaten: (s,x)(t,y)=(st−x·y, s y+t x+x×y), x,y∈R³. Komplexes Produkt analog mit Real-/Imaginärpaar. Konjugation negiert alle imaginären Koordinaten. Unit-Keys sind exakt invertierbar in exakter Arithmetik, daher keine instabile Division durch einzelne Key-Komponenten. Die Rechtsbindung ist wichtig: Linksmultiplikation mit r kommutiert als Operator mit Rechtsmultiplikation durch k, weil das Produkt assoziativ ist (r(vk)=(rv)k); einzelne Quaternionen müssen dafür keineswegs kommutieren.
+
+Ein isolierter Write für q=k und Lag d liefert vor Gate/Read exakt a_j^d r_j^d v. Unit-Key-Binding erhält die Write-Norm und ermöglicht verlustfreies Unbinding dieses isolierten Beitrags bis auf bekannte Dämpfung/Rotation und numerische Fehler. Für falschen Key k' verbleibt ein Fremdprodukt k' conj(q) und falsche Beiträge addieren sich. Die Summe vieler Writes ist **nicht** exakt invertierbar; insbesondere bleibt ohne öffentlichen Lag die Phase r_j^d unbekannt. Die Ersetzung des Hadamard-Produkts beseitigt das frühere Amplitudenproblem der Einzelwrite-Korrelation, nicht zwingend das Kapazitätsproblem. Keine zusätzliche Skalierung durch 1/||State||, die die Beitragslinearität zerstört.
+
+**Faire Kontrollen und Hypothesen:**
+
+- D0, D1, A0, M0-d (sowie M0/T0/T1 soweit für Kapazitäts- und Qualitätspareto nötig) auf identischen neuen Fällen mit gleichem Trainingsbudget. Alte Checkpoints nur dann wiederverwenden, wenn Split, Daten/Seed, Budget und Code-Protokoll wirklich kompatibel sind; sonst Vergleich neu trainieren. Bestehende Pilot-Schwellen nicht auf neue Hypothesen umdeuten. C2 vs. Q4 ist der saubere Produktfamilienvergleich, D0 vs. C2 schließt Änderung der Key-Normierung ein. Key-Freiheitsgrade: 128 Einheitskreise=128 lokale Freiheitsgrade vs. 64 Einheitsquaternionen=192; identische 256 Rohkoordinaten bedeuten nicht identische effektive Key-Dimension. Parameter und FLOPs einzeln abgleichen; zusätzlich Nullphasen-Vergleich real-orthogonaler Key-Lift (4D) mit gleichen Projektionsinputs, zuvor exakt definieren. Eine implementierte reelle 4×4-Repräsentation des Hamilton-Produkts ist **Parity-Kontrolle**, kein wissenschaftlich unabhängiges Konkurrenzmodell.
+- H-CBind (primär): Q4-0−C2-0, gleichgewichtete A-K-Accuracy bei N=4/16, Kontext 512. Kein garantiert positives Vorzeichen; erwarteter möglicher Gewinn durch komponentenübergreifende Bindung, Verlust durch Crosstalk/geringere Zahl unabhängiger Kanäle. N=1 dient als Floor-/Inversionsdiagnostik, N=2,8,32,64,128 und vollständige Kapazitätskurve des bestehenden A-K als deskriptive Größen. C2-0−D0 und Q4-0−M0-d als wichtige praktische Vergleichseffekte, nicht dieselbe Hypothese.
+- H-CPhase (sekundär): Q4-θ−Q4-0 und C2-θ−C2-0. Bei reinem Key-Recall ohne Lag kein positiver Prior; fixed-axis Phasen sind paarweise identisch. Interaktion der Kontraste Q4−C2 zwischen 0 und θ berichten, nicht selektiv die beste Phase auswählen.
+- Positive Kapazitätsbehauptung benötigt Bestätigung über ≥3 gepaarte Seeds, frische gehaltene Fälle, gemeinsam gewählte Schrittbudgets; zunächst ≥2000 Fälle je primärer Zelle, bei breitem Intervall vorab definierte Erweiterung unabhängig von Effektrichtung. Vorschlag praktische Mindesteffektgröße +3 Prozentpunkte beim gepoolten Primäreffekt, gepaarter 95%-KI-Unterrand >0 und Punktschätzer ≥3 pp; soll die Größe selbst abgesichert werden, Unterrand ≥3 pp. Separates Äquivalenzband ±2 pp, nur beanspruchen wenn gesamtes dafür vorab gewähltes KI darin liegt. Variationen und Regime unabhängig vom bisherigen H2-Holm-Test; genau die neu präregistrierten simultanen Primäreffekte korrigieren (z. B. Holm), keine nachträgliche Auswahl aus Kapazitätszellen.
+- Diagnose: tatsächliche Normen von v, w, State und Read; Key-Inversion, Amplituden und Winkelverteilung; Pairwise-Key-Crosstalk pro Modus (Verteilung von Re(k1 conj(k2)) und dekodierter falscher Value), tatsächliche Zerfalls-/Phasenbeiträge, Accuracy nach Lag und Last. Falls D0 vs. C2 nur Normierung misst: amplitude-gematchte Zusatzkontrolle mit vorab kalibrierter, anschließend fester Skalierung (nur Train/Validation), getrennt ausweisen. Keine Überlegenheitsaussage auf einem gemeinsamen Floor oder ohne funktionierende T0/T1-Sanity.
+- CG-K hat **keine verpflichtende neue A-T-Trainingsmatrix**. Wenn anschließend Zeitadressierung geprüft wird (CG-T), gleiche bekannte feste Achse i und derselbe Ridge-Decoder aus 2.4a: Links mit conj(c_j)∈C_i multiplizieren, rechts mit conj(q) unbinden, gleiche RMS-Normierung, keine doppelte Kompensation. Dies wirkt identisch auf beide komplexen Teilpaare. Tiefe, State-Bytes, Zeitaufgaben, P1/P2, L16-L, Spacing-Diagnostik und öffentliche Lags gematcht. Ohne unabhängige Key-/Time-Kandidaten bleibt die eigentliche Mehrfachadressierung offen (G2-Joint).
+
+#### C3 – Nichtkommutative latente Dynamik (CG-Order, unabhängig vom Retrieval)
+
+Die zweite Erweiterung betrifft die *Rechnung* zwischen Ereignissen statt nur Binding. Ersetze den festen Rotor durch einen inputabhängigen Einheitsquaternion r_t,j. Die kumulierte Linkstransformation ist r_t r_(t−1)…r_s; bei unterschiedlichen Achsen kann die Reihenfolge entscheidend werden. Norm des homogenen Teils bleibt a_j pro Schritt, solange r_t unitär ist; additives Gedächtnis kann dennoch anwachsen (||S_t|| ≤ Σ_d a_j^d ||w_(t−d)||). Bei festem a_j<1 ergibt sich für ||w||≤1 pro Modus die Schranke 1/(1−a_j), keine generelle praktisch kleine Norm. Kein Schritt normalisiert den gesamten additiven State. Dies ist ein diskretes dynamisches System; es kann als Diskretisierung einer dissipativen Rotationsdynamik interpretiert werden, ohne daraus Plasma- oder physikalisches Reasoning abzuleiten.
+
+**Achtung:** Bei wechselnder Achse bestimmt der Lag allein nicht mehr den kumulierten Rotor. Kein exp(−i Δθ)-Oracle mit echter Historie einsetzen. Historien-Tracker, Prefix-Rotoren, zusätzliche States oder Caches zählen vollständig als dynamische Bytes. Deshalb CG-T (fest) und CG-Order (dynamisch) getrennt.
+
+**CG-Order-0: analytische Sanity, kein trainiertes SLRN und keine Neuheitsmessung.** Das Quaternionengruppenspiel Q8 mit Elementen {±1, ±i, ±j, ±k} und Start S=1. Eingabetoken i,j (einschließlich definierter inverser/Reset-Tokens, separat). Übergang S←g(token)S, keine additiven Writes, a=1. Beispiel: Folge i gefolgt von j ergibt ji=−k; umgekehrte Folge ergibt ij=k. Offline Ziel via exakter Integer-Gruppentabelle. Prüfe alle 8×8 Produkte, Assoziativität für 8³ Tripel, sämtliche Sequenzen bis Länge 8 und lange balancierte Zufallsfolgen. Dieser exakte 16-B-State funktioniert konstruktionsbedingt und ist **keine** gelernte Lösung.
+
+**CG-Order-1: Lernprobe.** Trainiere dieselbe Aufgabe mit unbekannten Generatorübergängen, nur Token/Endgruppenklasse als Trainingseingabe/Ziel, ohne bekannte Q8-Transitionen zu initialisieren. Reset auf 1, keine lokale Attention, kein FFN/Read zwischen den Symbolen, kein additives Write, lineares 8-Klassen-Readout am Ende, keine extra State-Zähler. Jede Sequenz unabhängig. Gemeinsame Länge 8–32, Test innerhalb dieses Bereichs, danach separat 64/128/256/512; balancierte Klassen, neue Sequenzen, gespiegelte Kontrastpaare mit **identischer Längen- und Symbolhäufigkeit** aber verschiedenen Zielklassen (bei inversen Symbolen gleiche Häufigkeiten pro Token). Identität/Reset-Fixtures separat, keine Resets in den gleichhäufigen Kontrastpaaren. Vermeide Shortcuts über Länge, Counts oder Position. Learned transitions nur tokenabhängig, nicht zeit- oder historyabhängig; normstabile feste Formel r=safe_unit(raw_token_quaternion) mit Initialisierung nahe Identität (nicht exakt gleich, keine Zielinformationen); für Einheit komplex analog. State 4×FP32=16 B pro Stream bei allen einfachen Gruppenmodellen:
+
+| Modell | Übergang | Fairness/Zweck |
+|---|---|---|
+| Ord-C2×2 | zwei unabhängig gelernte komplexe Unit-Phasen, Start (1,1) | Gleich viele reelle State-Koeffizienten; lineare multiplikative Übergänge kommutieren. |
+| Ord-Q4 | gelernte unitäre Quaternion-Linksmultiplikation | Nichtkommutativer 4D-Übergang; 4 Rohparameter je Token, 3 Freiheitsgrade. |
+| Ord-SO4 | gelernter reeller 4×4 orthogonaler Übergang, Cayley(A)=(I−A)⁻¹(I+A) mit A schiefsymmetrisch, 6 Parameter/Token, nahe Identität | Nichtkommutative reelle Referenz, nicht nur diagonale Baseline; endlicher Cayley-Chart schließt Eigenwert −1 aus, bei Bedarf vorab festgelegtes Matrix-Exp als separate Kontrollkonfiguration. |
+| Ord-RealQ | exakte reelle 4×4 Darstellung derselben Ord-Q4-Gewichte | Numerische Parity, keine unabhängige Kapazitätsbaseline. |
+
+Identische Fälle, Optimizer, Updates, normierte Startnormen (Ord-C2×2 ggf. beide Startkomplexwerte 1/√2), identischer Readout und gleiche Startfeatures; tatsächliche kleine Parameterdifferenz offenlegen. Ord-SO4 ist der state-gematchte stärkere reelle Vergleich, nicht exakt parameteridentisch; eine parameterbudgetierte reelle Skew-Generator-Basis mit drei festen unabhängigen 4×4-Generatoren kann separat kontrollieren, vorher konkrete Matrizen fixieren. HyperSSM und NC-SSM [36,37] sind verpflichtende nahe Referenzen vor Neuheitsclaim, möglichst reproduzierbare Autoren-Setups (eigene Ergebnisse klar von Literatur trennen).
+
+Auf identisch-häufigen Kontrastpaaren müssen reine kommutative, tokenabhängige Multiplikationsmodelle mit festem Start denselben Endstate erzeugen. Das ist ein eingeschränkter algebraischer Unmöglichkeitsbefund, **kein** Beweis gegen alle diagonalen SSMs (mit additiven Writes, zeitabhängigen Transitionen, Stacking, nonlinearer Dynamik bzw. Attention). H-COrder erwartet Q4 > Ord-C2×2; das reproduziert bekannte Theorie, reicht nicht für SLRN-Neuheit. Gegen Ord-SO4 keine zwingend positive Vorhersage, entscheidend Qualität, Längenextrapolation, Stabilität, Parameter und Zeit. Erfolgskriterium als vorgeschlagener Funktionsgate: ≥99 % gehaltene Accuracy inkl. Kontrastpaare innerhalb Train-Längen, danach ≥99 % bis Länge 256, Klassenbalance und Kontrastpaar-Accuracy (beide korrekt) separat, ≥3 gepaarte Seeds; bei Nichterreichen Fehleranalyse, kein automatisches größeres Training. Bei FP32-Rotation zusätzlich Drift gegen FP64 loggen. Kein Rückschluss von exakt konstruierbarem Q8 auf schwierige natürliche Reasoning-Tasks.
+
+#### C4 – Kombinierte Transformations- und Memory-Probe (CG-Joint, nur nach C2/C3)
+
+Vorgeschlagener Schritt in Richtung echtem latentem Rechnen, nicht bloß Gruppenklassifikation: WRITE(k,v) speichert eine diskrete Gruppengröße v∈Q8. Eingaben OP(i), OP(j) und inverse Operationen wirken auf **alle bisher geschriebenen Values** (left action) und nicht auf die Keys. QUERY(k) muss den durch die seit *diesem* Write aufgetretenen Operationen in korrekter Reihenfolge transformierten Value liefern. Zwischen Writes entstehen daher unterschiedliche relevante Operationssuffixe. Generator: eindeutige Keys, N=1,2,4,8,16, uniforme ursprüngliche Values und Abfragekeys, randomisierte Einfügung, unabhängige gehaltene Fälle. Zunächst ohne Zerfall als isolierende Ablation, dann dieselben a_j wie C2. T0, T1, M0-d (mit gleichem Informationszugang, aber für faire Dynamik explizitem gelerntem nichtkommutativem Update), C2- und Q4-Binding mit inputabhängigem Übergang, sowie gut konditionierte reelle SO4- und Matrix-/Delta-/SSM-Kontrollen. Die 1024-B-Matrixkontrolle benötigt eine genau definierte Transformation der Value-Achse, nicht ungezählte Zusatzstates. Vor Implementierung separat fixieren.
+
+Analytischer Grund, warum die neue Kombination testbar ist: ein Write v k wird durch die nachfolgenden Linkstransformationen zu P_s→t v k (plus Dämpfung); bei richtigem Key hebt Rechtsmultiplikation mit conj(k) die Bindung auf, ohne dass der Decoder P_s→t oder die Historie kennen muss. Die gewünschte Antwort ist gerade P_s→t v, also kein Rückdrehen notwendig. Falsche Key-Beiträge bleiben Crosstalk. Der Q8-Basiscode mit vorgegebenen Operatoren ist eine Funktionsfixture; im Lernexperiment gleiche lernbare Value-/Key-Pfade und Operatorparameter, keine eingebaute Ziellösung bei nur einer Variante. Bei festen analytischen Operatoren als separatem Arm müssen alle geeigneten Kontrollen dieselbe Operationsinformation erhalten.
+
+Notwendige Interventionen: gleiche Historie und zwei verschiedene Querykeys mit unterschiedlichen Sollwerten; gleichem Symbolmultiset entsprechend zwei OP-Reihenfolgen mit unterschiedlichen Sollwerten; ein Teil der Operationen und Writes sicher außerhalb des lokalen kausalen Fensters (Lag>62, vorzugsweise ≥128) und letzte lokale Tokens gleich in Kontrastfällen. Vermeide globalen Operationszähler/aktuellen Gruppenstate als Shortcut: Writes zeitlich zwischen Operatoren streuen, Querys fair über Suffixe. T0 muss zunächst innerhalb 512 funktionieren; danach separate Längenextrapolation. Keine Oracle-Info über Startposition, Ziel-Lag, fehlende Operatoren oder Antwort. Erfolg nur wenn auf echten gemischten Fällen sowohl Key- als auch Reihenfolge-Interventionen korrekt verarbeitet werden und ein praktischer Qualitäts-/Byte-/Latenz-Vorteil gegenüber starken Baselines messbar ist. Kein positives Ergebnis vorwegnehmen; neue H-CJoint, Datengenerator, Hauptlasten und Schwellen erst vor Läufen präregistrieren. Das ist der am stärksten SLRN-spezifische Kandidat, aber auch er muss gegen [28, 35–37] und verwandte VSA-/Gruppen-Modelle abgegrenzt werden.
+
+#### C5 – Numerische Referenz, Etappen und Budget
+
+**G-C0 (CPU-only):** Separates Modul (z. B. `research/clifford/ref.py`), explizite kanonische Quaternion-Multiplikation, reelle Matrizen L(r), R(k), FP64-Referenz und anschließend FP32-PyTorch. Clifford-Testprodukt für volle Algebra ggf. über Bitmasken (Vorzeichen durch Vertauschungszahl plus Signatur bei doppelten Bits); keine automatische Ausweitung des Trainings auf Cl(3,0). Unit-Tests: Einheits- und Basisprodukte; Assoziativität, Konjugation conj(ab)=conj(b)conj(a), unit inverse; Orthogonalität L/R und Link-/Rechtskommutation; feste-i-Rotation identisch zu zwei komplexen Blöcken auch für vollständige additive State-Rekurrenz; isolierter Write beim selben und falschen Key/verschiedenen Lags, Mehrwrite-Crosstalk; Masken, Padding/Reset, keine Query-Writes, keine ungezählte Historie. Primitiven zuerst numerisch gradient-checken inkl. near-zero-Key-Fallback (Schwelle getrennt testen, nicht Differenzierung genau an der unstetigen Grenze), FP32 gegen FP64 vergleichen. Vorgeschlagene Toleranzen: FP64 Einzelprodukt 1e-12, FP32 1e-6 skaliert auf Einheitsinputs; 8192 unitäre Schritte ohne Zerfall, relative Normdrift ≤1e-3 und Vergleich zur FP64-Trajektorie, Fehlergrenze separat präregistrieren. Für allgemeine Grade nicht unterstellen, dass jedes Element eine einfache Inverse besitzt.
+
+**Im Entwurf berichteter Algebracheck vom 18.12.2026 (NumPy FP64, ohne Netzwerk).** 1000 zufällige r,k mit Einheitsnorm und normalverteilte v, RNG default_rng(20261218), Basis (1,i,j,k), naive Hamilton-Formel. Maximaler absoluter Koeffizientenfehler bei r(vk)=(rv)k: 8,88e-16; (vk)conj(k)=v: 1,33e-15; L(r)ᵀL(r)=I: 4,44e-16; Norm v*k: 8,88e-16. Für θ=0,713 (Radiant) Unterschied L(exp(iθ)) vs. diag(R(θ),R(θ)) exakt 0 in diesem Check. ij=k und ji=−k bestätigt. Dies validiert nur die algebraischen Identitäten/Beispielimplementierung, **nicht** den gesamten Unit-Testplan, FP32-Stabilität, gelernte Kapazität oder Leistung.
+
+| Stufe | Lieferumfang / Prüfentscheidung | Vorgeschlagenes zusätzliches Budget, nicht freigegeben |
+|---|---|---|
+| G-C0 | FP64/FP32-Referenz, Parity, Shapes, Gradient-/Masken-Tests; sonst Stop. | CPU-Minuten bis Stunden, keine GPU-Trainingspositionen |
+| G-C1 | CG-K vier neue Modelle, ein Seed; bestehende A-K-Sanity und Kapazitätskurve. 4M Positionen/Modell, gemeinsames Step-up bis 10M, 1M-Checkpoint nur Diagnose. | 16–40M neue Positionen; pro erforderlicher neu zu trainierender baseline +4–10M, P2/Bestätigung separat |
+| G-C2 | CG-Order-0 und 1: algebraische Reproduktion und Lernprobe gegen C2×2/SO4, Parity und held-out Längen. | Vorschlag 100k Trainingssequenzen je Modell (Ø20 Positionen ≈2M), 3 Modelle ≈6M Positionen/Seed als erste Obergrenze; eigene Batch-/Step- und Datendefinition |
+| G-C3 | Nur bei klaren G-C1/G-C2-Ergebnissen: gepaarte Bestätigung; ggf. CG-T und CG-Joint, mit starken Controls und Kapazitätskurven. | Neues Budget, keine automatische Freigabe |
+| G-C4 | Volles Cl(3,0), CGA oder Clifford-gewichtete lineare Projektionen nur mit Bedarf an zusätzlichen Graden/Transformationen und fairer Ablation; danach G3/G4 erwägen. | Neues Budget |
+
+Ein niedriger G-C1-Floor trotz korrektem Einzelwrite bedeutet nicht, dass die Algebra falsch ist, sondern dass die konkrete komprimierende Superposition unter dieser Last zu wenig selektiv ist. Ohne messbaren Mehrwert gegenüber C2/Matrix- bzw. SO4-Kontrollen keine Eskalation auf volle Algebra oder LLM-Training. Q8-Tests allein rechtfertigen nur die separate Fähigkeit zur Komposition. Sind nur CG-K oder nur CG-Order nützlich, kann genau diese Richtung separat weiterverfolgt werden, kein automatisch erfolgreicher CG-Joint.
+
+**Effizienz und Implementierung auf GB10:** zuerst unoptimierte, klar korrekte PyTorch-Referenz in FP32, identische Benchmark-Shapes, dann Realblock- und fused Hamilton-Kernel als getrennte Messung; Code- und Compilerrevision dokumentieren. Eine dichte reelle 4×4-Blockmatrix hat 16 freie Parameter, eine quaternionische Linksmultiplikation vier (bei Unit-Norm drei), aber ihre naive reelle Auswertung besitzt weiterhin 16 skalare Produkte und Additionen mit Vorzeichenstruktur. Algebraische Parameterreduktion gilt nur dort, wo dichte Gewichtsmatrizen wirklich durch solche geteilten Blöcke ersetzt werden; C2/Q4 belassen U/Read und Gates bewusst dicht-niedrigrangig. Die persistenten 1024 B sind exakt gleich, nicht 4× kleiner. Key-/Rotor-/temporäre Aktivierungen, Gradientenspeicher, Scan-/Kernel-Workspace, statische Basis-/Lookup-Daten, Parameterzahl, reale FLOPs, HBM/Unified-Memory-Traffic, Peak-Memory und Latenz getrennt loggen. Für inputabhängige affine Updates x→A_t x+w_t kann ein assoziativer Scan über (A_b A_a, A_b w_a+w_b) genutzt werden; Ordnung der Produkte bei Quaternionen nicht vertauschen. Für A=a L(r) ist die Darstellung kompakt (a,r); Benchmarks gegen seriellen FP32-Schritt und reellen Blockscan. Nicht voraussetzen, dass ein theoretisch kleineres Modell in Tokens/s schneller ist. GB10 exklusiv, kurzer Throughput-Preflight je Variante, Gesamtlaufzeit Σ Tokens_i/r_i; keine von fremden Modellen übertragene Garantie.
+
+**G3/G4 Anschluss:** Falls CG-Joint praktisch überzeugt, weiterer Vergleich auf Sprachdaten und latenten Iterationen mit unveränderten Speicher-/Compute-Kontrollen. Eine denkbare Forschungsfrage ist mehrfache Anwendung eines geteilten, algebraisch strukturierten Operators in einem Block bei unverändertem einmaligem State-Commit, K=1/2/4, mit gleicher Gesamt-Compute- und Parameter-Paretofront. Quaternionische Gewichtsteilung als eigene Ablation (nicht gleichzeitig mit State- und Binding-Wechsel); Nachweis über korrekt gelöste Aufgaben pro Zeit/FLOP und unbekannte Instanzen, nicht über nominelle "effektive Parameter". Analytische Formeln aus trainierten Gewichten sind eine mögliche Interpretationsfrage, keine Voraussetzung für oder Konsequenz aus einem erfolgreichen Trainingslauf. Eine korrekte physikalische Formel lässt sich aus dieser Roadmap nicht ableiten.
+
 ### G3 – Kleiner Sprachmodell-Pilot
 
 T0, bester Hybrid, D0/M0/M0-d sowie nahe etablierte rekurrente Baseline vergleichen. Denkbarer Start: d_model=768, 16 Blöcke, GQA 12/4, SwiGLU 2048, Vokabular 16384, ca. 113M Transformer-Parameter, Rang 128, M64/C16, W512. Read-/Write-Projektionen und Gate können bei 16 Blöcken zusätzliche Parameter im Bereich vieler Millionen erzeugen; tatsächliche aktive Parameterzahlen zählen, FFN für kontrollierte Parameterabgleiche anpassen.
 
 Gemeinsamer Tokenizer, dokumentierte Datenrevision, getrennte Dokument-Splits und gleiche Optimierungs-/Datensuchbudgets. 10M/100M Tokens bei 16384 Tokens pro Batch entsprechen grob 610/6104 Updates; das ist Screening, kein Nachweis einer ausgereiften LLM-Skalierung. Eine Loss-Toleranz von +0,10 nats/Token aus v0.1 bedeutet um etwa 10,5 % höhere Perplexity und ist als möglicher deutlicher Qualitätsverlust zu behandeln. Fairer Vergleich der Lernkurven nach Tokens, FLOPs und gemessener Trainingszeit; Exact-Recall und lange Kontexte separat.
+
+#### SIR – Spectral Information Retention
+
+**SIR bei G3 – möglicher Zusatz, nicht freigegeben, neuer Entscheid nach G2.** Die Frage betrifft selbstüberwachtes Lernen ab G3 und mögliche spätere G4-Iterationen. Der überwachte A-K/A-T-Pilot mit festen Zerfallsraten und explizitem Value-Ziel bleibt unberührt. Es kommen weder Training noch Budget oder GPU-Positionen hinzu.
+
+**Vorgeschlagenes Entwurfsprinzip.** Eine Architektur für latentes Schlussfolgern soll Information nach ihrer Bedeutung für spätere Rechenschritte bewahren, auch wenn sie kurzlebig oder schwer vorherzusagen ist.
+
+Chen [39, Satz 1] konstruiert einen stationären Prozess mit 10.000 langsamen Hintergrundzuständen A und 100 schnelleren Zielklassen B. Der Vorhersageoperator gewichtet im zentrierten Code den Hintergrund U stärker als die Zielkomponente V. Mit dem Wechselwirkungsterm I gilt `T(f−E[f]) = αU + βV + αβI` bei 0 < β < α < 1. Bei beiden dort spezifizierten skalaren Zielen für JEPA und LeJEPA bewahrt jedes globale Minimum nur Hintergrundinformation. Die Trefferquote liegt bei 1 % gegenüber 99 % mit voller Beobachtung oder einem skalaren Code für B. Nahezu gleicher Loss kann sehr unterschiedliche Information bewahren. Begrenzte Präzision könnte schwache Signale verdecken. Bei reiner latenter Vorhersage könnten gelernte Zerfallsraten oder Gates den Hintergrund bevorzugen.
+
+Eine synthetische Probe würde langsamen Hintergrund und schnell wechselnde Zielinformation auf reellen, komplexen und quaternionischen Zuständen vergleichen.
+
+| Variante | Lernziel |
+|---|---|
+| SIR-0 | Nur latente Vorhersage |
+| SIR-1 | Latente Vorhersage mit Varianzregularisierung |
+| SIR-2 | Vorhersage eines festen aufgabenrelevanten Ziels |
+| SIR-3 | Query-abhängige Vorhersage |
+| SIR-4 | Vorhersage mit expliziter Abrufaufgabe |
+
+Messgrößen wären Vorhersageverlust, erhaltene Information je Spektralmode, Abrufgenauigkeit, Robustheit gegen Rauschen und Quantisierung sowie Erhalt seltener oder kurzlebiger Information. Vor einer Freigabe wären ein festes Maß je Mode (etwa lineare Probes mit vorab festgelegter Ridge-Regularisierung), der Nachweis, dass SIR-2 als Positivkontrolle B bewahrt, eine präregistrierte Marge gegenüber SIR-2 sowie eigene Daten, Manifeste und ein separates Budget erforderlich.
 
 ### G4 – Latente Iterationen
 
@@ -1275,6 +1439,24 @@ Auf dieser Basis darf ein Coding-Agent **nur den Toy-Pilot** beginnen.
 26. Sridhar und Johansen, *Echo: KV-Cache-Free Associative Recall with Spectral Koopman Operators* (07.05.2026): <https://arxiv.org/abs/2605.06997v1>.
 27. Luo, Ullah, Gagné, Li und Morrissey, *MIRA: Mitigating Pole Geometry Bias in Recurrent Language Models* (06.11.2026): <https://arxiv.org/abs/2611.09412> (Abstract recherchiert; keine unabhängige Reproduktion).
 
+**Quellen 28–38 zum Entwurf G2-Clifford – möglicher Zusatz, nicht freigegeben, neuer Entscheid nach G2.**
+
+28. Aerts, Czachor und De Moor, *Geometric analogue of holographic reduced representation*, Journal of Mathematical Psychology (2009): <https://doi.org/10.1016/j.jmp.2009.02.005>; Preprint <https://arxiv.org/abs/0710.2611>.
+29. Parcollet et al., *Quaternion Recurrent Neural Networks* (2018): <https://arxiv.org/abs/1806.04418>.
+30. Tay et al., *Lightweight and Efficient Neural Natural Language Processing with Quaternion Networks* (ACL 2019): <https://aclanthology.org/P19-1145/>.
+31. Brandstetter, van den Berg, Welling und Gupta, *Clifford Neural Layers for PDE Modeling* (ICLR 2023): <https://arxiv.org/abs/2209.04934>; Code <https://microsoft.github.io/cliffordlayers/>.
+32. Ruhe, Gupta, De Keninck, Welling und Brandstetter, *Geometric Clifford Algebra Networks* (ICML 2023): <https://proceedings.mlr.press/v202/ruhe23a.html>.
+33. Brehmer, de Haan, Behrends und Cohen, *Geometric Algebra Transformer* (NeurIPS 2023): <https://arxiv.org/abs/2305.18415>; de Haan, Cohen und Brehmer, *Euclidean, Projective, Conformal: Choosing a Geometric Algebra for Equivariant Transformers* (2024): <https://arxiv.org/abs/2311.04744>.
+34. Truong Minh Huy und Edward Hirst, *Versor: A Geometric Sequence Architecture* (2026, Preprint): <https://arxiv.org/abs/2602.10195>; <https://arxiv.org/html/2602.10195v1>; Code <https://github.com/VersorAI/Versor>.
+35. Ignacio María Ozcáriz Arraiza, *Geometric Versor Memory and Geometric Attention: A Clifford-Algebra Substrate for One-Shot Binding, Editing, and Order Encoding* (2026, nicht als peer-reviewed verifiziert): <https://www.researchgate.net/publication/405454000_Geometric_Versor_Memory_and_Geometric_Attention_A_Clifford-Algebra_Substrate_for_One-Shot_Binding_Editing_and_Order_Encoding>.
+36. Zeyu Jia, *Beyond Diagonal State Space Models: Exact Non-Abelian Group Tracking, Solvability Barriers, and Geometric Physical Manifolds* (2026, Preprint, Abstract recherchiert): <https://arxiv.org/abs/2610.00329v1>.
+37. Anif N. Shikder, Ramit Dey, Jan Minac und Lyle E. Muller, *Symmetry in Time: A Representation Theory of Linear Recurrent Memory* (2026, HyperSSM, Preprint, Abstract recherchiert): <https://arxiv.org/abs/2611.17162>.
+38. state-spaces/mamba, *[Mamba-3] Quaternion States*, Issue `#959` (2026, Community-Diskussion, keine begutachtete Publikation): <https://github.com/state-spaces/mamba/issues/959>.
+
+**Quelle zu SIR bei G3 – möglicher Zusatz, nicht freigegeben, neuer Entscheid nach G2.**
+
+39. Tianhao Chen, [*Why JEPA and LeJEPA Can Fail at Every Global Optimum*](https://github.com/jsmy-CTH/why-jepa-can-fail/blob/main/paper/WhyJEPA.pdf). Die [Lean-Beweise im Repository](https://github.com/jsmy-CTH/why-jepa-can-fail) wurden hier nicht verifiziert.
+
 Weitere Grundlagen (aus v0.1): RoPE <https://arxiv.org/abs/2104.09864>; Transformer gauge symmetries <https://proceedings.mlr.press/v282/wang26a.html>; Superposition <https://www.anthropic.com/research/toy-models-of-superposition>; Platonic Representation Hypothesis <https://arxiv.org/abs/2405.07987>.
 
 ---
@@ -1301,3 +1483,5 @@ Weitere Grundlagen (aus v0.1): RoPE <https://arxiv.org/abs/2104.09864>; Transfor
 
 
 **Versionsnotiz v0.11 (17.12.2026):** Fünf Korrekturen aus dem G1-Review, ohne neue Trainingskonfigurationen: (1) A-K: Last pro Query protokolliert, Primärmetriken auf Volllast-Zellen, Sequenzlast-Kurve sekundär (4.1). (2) Memory-off-Kontrolle als Replay mit von Beginn an maskierten Gedächtnis-Reads statt State-Reset vor der Query (4.3). (3) Swap-Test und strukturelle Obergrenze 50,1953125 % für M0 in A-T bei N=2, mit FP32-Fixture (2.5). (4) H-Decay-Vorzeichen einheitlich M0-d−M0. (5) Bestätigungs-CI über Seeds und das Ergebnis „Präzision nicht erreicht“ fixiert (7.1); Lernratenplan über 10M mit konstanter LR nach Warmup, 4M als Präfix (3.2, 6). Nachtrag nach Review: gemeinsames Testmanifest über Seeds mit gemeinsamem Resampling und gekennzeichneter Präzisionsabschätzung (7.1); Budgets in vollen Updates (4.001.792 / 10.002.432 Positionen), Resume-Parität und Volllast-T0-Gate (3.2, 6); Kennungen v011 und Report-Felder für Lastpolitik und Präzisionsstatus (3.2, 8).
+
+**Versionsnotiz v0.12 (18.12.2026).** G2-Clifford – möglicher Zusatz, nicht freigegeben, neuer Entscheid nach G2. Abschnitt 1.3, Abschnitt 9 (C0–C5) und die Quellen [28–38] ergänzen v0.11. Der Entwurf trennt die Rechtsbindung mit Einheitsschlüsseln, feste Phasen und nichtkommutative Übergänge bei gleichem Zustandsbudget. Der berichtete FP64-Algebracheck betrifft nur Identitäten. SIR [39] ist ein weiterer möglicher Zusatz bei G3, nicht freigegeben, neuer Entscheid nach G2. Beide Vorschläge lassen den Piloten unverändert und fügen weder Training noch Budget hinzu.
