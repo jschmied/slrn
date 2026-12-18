@@ -6,6 +6,10 @@ versions, batch sizes and output directory across restarts.
 
 ## Approved A-K single-write v1
 
+**Completed at 31/32.** [Neither candidate passed](results/ak-single-write-screen-2026-12-18/README.md).
+The 41/42 repeat is ineligible. The commands below document the frozen
+procedure for reproducibility.
+
 Before opening any stream, check the [frozen amendment](ak-single-write-proposal.md)
 on one CPU thread with `python -m slrn.single_write_derivation --check`.
 This replays 68 hand-built comparisons with fixed binary64 inputs and
