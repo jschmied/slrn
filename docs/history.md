@@ -558,10 +558,24 @@ has run.
 
 ---
 
+## 2026-12-18 — D0 follow-up replay ready for the first screen
+
+After approval of the [three rules](ak-d0-followup-proposal.md),
+`35793c0` added the [two-stage replay](ak-d0-followup.md). Each rule
+uses the same pair of native D0 traces. The transfer check requires
+the frozen first report hash and repeats the paired decisions before
+it can open the second run directory.
+
+CPU fixtures reproduced full forwards and exercised a transfer with
+one synthetic survivor. Both original D0 report inventories and both
+manifest streams checked out. Live checkpoint results remain pending.
+
+---
+
 ## Next
 
-- Review the [three D0 tests](ak-d0-followup-proposal.md) before
-  execution. Keep the decoder fixed.
+- Run A, B and C on 21/22. Review and freeze the report. Stop if none
+  pass. Replay only survivors on 31/32 with the same decoder.
 - Keep A-T stopped under chapter 6. Review timestamp selection before proposing
   a new experiment. Preserve the untouched offset split.
 - Keep the single-write failures of A0 and D1 separate from D0's loss
