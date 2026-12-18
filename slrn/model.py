@@ -1,6 +1,7 @@
 """Two-block FP32 toy reference. The forward interface contains only public fields."""
 
 import math
+import re
 from dataclasses import dataclass
 
 import torch
@@ -108,6 +109,8 @@ class Block(nn.Module):
             read = torch.zeros_like(local)
             if not memory_off and query.any():
                 output = m.read(states[query], f.queries[query], f.ell[query], f.lag[query])
+                if hasattr(self, "read_gain"):
+                    output = output.float() * self.read_gain
                 read[query] = output.to(read.dtype)
             if traces is not None:
                 traces.append(Trace(writes, states, f, local, read))
@@ -136,6 +139,26 @@ class ToyModel(nn.Module):
         if variant not in ("T0", "T1"):
             for block in self.blocks:
                 block.memory = make_memory(variant, permutation)
+        if task == "A-K" and variant in ("A0", "D0", "D1"):
+            self.read_gain_record_sha256 = None
+            for block in self.blocks:
+                block.register_buffer("read_gain", torch.ones((), dtype=torch.float32))
+
+    def set_read_gains(self, gains: tuple[float, float], record_sha256: str) -> None:
+        """Install the caller's verified calibration before training or checkpoint restore."""
+        if not hasattr(self, "read_gain_record_sha256"):
+            raise ValueError("read gains require A-K A0, D0 or D1")
+        if type(record_sha256) is not str or not re.fullmatch(r"[0-9a-fA-F]{64}", record_sha256):
+            raise ValueError("expected a hexadecimal read gain record SHA-256")
+        if type(gains) is not tuple or len(gains) != 2 or any(type(g) is not float for g in gains):
+            raise ValueError("expected a pair of Python float read gains")
+        # Validate both rounded values before changing either block.
+        rounded = torch.tensor(gains, dtype=torch.float32, device="cpu").tolist()
+        if not all(math.isfinite(g) and g > 0 for g in rounded):
+            raise ValueError("read gains must be positive and finite in FP32")
+        for block, gain in zip(self.blocks, rounded, strict=True):
+            block.read_gain.fill_(gain)
+        self.read_gain_record_sha256 = record_sha256.lower()
 
     def forward(
         self,

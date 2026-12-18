@@ -1,4 +1,4 @@
-"""Checkpoints at full-update boundaries for the v0.11 toy streams."""
+"""Checkpoints at full-update boundaries for the toy models."""
 
 import random
 from collections.abc import Iterator
@@ -68,6 +68,36 @@ def _identity(model, state):
     return (state.task, getattr(model, "variant", None), getattr(model, "permutation", None))
 
 
+def _check_read_gains(saved, model):
+    """Check calibration before load_state_dict can overwrite parameters or buffers."""
+    weights = saved["model"]
+    record = getattr(model, "read_gain_record_sha256", None)
+    if saved.get("read_gain_record_sha256") != record:
+        raise ValueError("read gain record SHA-256 mismatch")
+    keys = {key for key in weights if key.endswith(".read_gain")}
+    if not hasattr(model, "read_gain_record_sha256"):
+        if keys:
+            raise ValueError("unexpected read gain buffers")
+        return
+
+    # Legacy v0.11 had implicit unit gains. Never fill a partial or calibrated pair.
+    legacy = not keys and "read_gain_record_sha256" not in saved
+    for i, block in enumerate(model.blocks):
+        key = f"blocks.{i}.read_gain"
+        if legacy:
+            weights[key] = torch.ones((), dtype=torch.float32)
+        gain = weights.get(key)
+        expected = block.read_gain.cpu()
+        if (
+            not isinstance(gain, torch.Tensor)
+            or gain.dtype != torch.float32
+            or gain.ndim != 0
+            or expected.dtype != torch.float32
+            or not torch.equal(gain, expected)
+        ):
+            raise ValueError(f"read gain mismatch for {key}")
+
+
 def save_checkpoint(path, model, optimizer, scheduler, state: ResumeState) -> None:
     """Save after scheduler.step(), before consuming the next batch."""
     opt = optimizer.state_dict()
@@ -75,24 +105,24 @@ def save_checkpoint(path, model, optimizer, scheduler, state: ResumeState) -> No
     _check_progress(state, opt, schedule)
     # Store NumPy's MT19937 keys as primitives for weights-only loading.
     name, keys, pos, cached, gaussian = np.random.get_state()
-    torch.save(
-        {
-            "version": "v0.11",
-            "state": asdict(state),
-            "cursor": state.cursor,
-            "positions": state.positions,
-            "identity": _identity(model, state),
-            "model": model.state_dict(),
-            "optimizer": opt,
-            "scheduler": schedule,
-            "python_rng": random.getstate(),
-            "numpy_rng": (name, keys.tolist(), pos, cached, gaussian),
-            "torch_rng": torch.get_rng_state(),
-            # Do not initialize CUDA for a CPU-only run.
-            "cuda_rng": torch.cuda.get_rng_state_all() if torch.cuda.is_initialized() else None,
-        },
-        path,
-    )
+    payload = {
+        "version": "v0.11",
+        "state": asdict(state),
+        "cursor": state.cursor,
+        "positions": state.positions,
+        "identity": _identity(model, state),
+        "model": model.state_dict(),
+        "optimizer": opt,
+        "scheduler": schedule,
+        "python_rng": random.getstate(),
+        "numpy_rng": (name, keys.tolist(), pos, cached, gaussian),
+        "torch_rng": torch.get_rng_state(),
+        # Do not initialize CUDA for a CPU-only run.
+        "cuda_rng": torch.cuda.get_rng_state_all() if torch.cuda.is_initialized() else None,
+    }
+    if hasattr(model, "read_gain_record_sha256"):
+        payload["read_gain_record_sha256"] = model.read_gain_record_sha256
+    torch.save(payload, path)
 
 
 def load_checkpoint(path, model, optimizer, scheduler) -> ResumeState:
@@ -106,6 +136,7 @@ def load_checkpoint(path, model, optimizer, scheduler) -> ResumeState:
     _check_progress(state, saved["optimizer"], saved["scheduler"])
     if saved["identity"] != _identity(model, state):
         raise ValueError("model variant or permutation mismatch")
+    _check_read_gains(saved, model)
     cuda_rng = saved.get("cuda_rng")
     if cuda_rng is not None and len(cuda_rng) != torch.cuda.device_count():
         raise ValueError("CUDA device count differs from checkpoint")

@@ -1,10 +1,9 @@
-# Proposed amendment for A-K read gain
+# A-K read gain amendment v1
 
-**Status — draft for review.** This document proposes one new A-K screen.
+**Status — approved and frozen as `ak-read-gain-v1` (PR #7).** This amendment covers one new A-K screen.
 The [v0.11 plan](plan/README.md), its results and the A-T stop remain in
-force. Before any new screening data are generated or inspected, approve
-and version the rule below, then publish the frozen calibration record.
-Merging this proposal alone does not start a run.
+force. Before any new screening data are generated or inspected, the frozen
+calibration record must be committed. Approval alone does not start a run.
 
 ## Question and scope
 
@@ -78,7 +77,7 @@ In particular M0 supplies the reference scale and retains its own readout.
    seeds, evaluation and resumed checkpoints. Reject a mismatched record.
    Do not reuse the numerical gains from the exploratory run.
 
-## Proposed comparison and safeguards
+## Approved comparison and safeguards
 
 - Retain the [chapter 6](plan/06-stages-budget-go-no-go.md) A-K controls,
   1:1 near/far sampling, load sweep, validation thresholds, shared budget
