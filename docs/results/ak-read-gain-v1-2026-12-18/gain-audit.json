@@ -1,0 +1,100 @@
+{
+  "generator_sha256": {
+    "synthetic.py": "2ad8c163bae6d92b7d8502f4b615a15d1ab69681ba229e80c322b447ca9a9582",
+    "manifests.py": "d7df9bc6cedd1fd663bc5e3ccc79e9b24a2f12f31c8fb10c8d1b0a83da2bdfcd"
+  },
+  "manifests": {
+    "validation": {
+      "recipe": {
+        "name": "A-K",
+        "seed": 12,
+        "count": 1000,
+        "phase": "validation"
+      },
+      "histories": 16000,
+      "sha256": "92dfa44ce55f04e02957113e7aeafddcff6cb378a0e3edd451b61a770cf0a57a"
+    },
+    "A-Near": {
+      "recipe": {
+        "name": "A-Near",
+        "seed": 12,
+        "count": 1000,
+        "phase": "screening"
+      },
+      "histories": 8000,
+      "sha256": "b207a6301c91d90d30c44cde0d8005059e3d204700fe1104ea4abe25f8b50300"
+    },
+    "A1": {
+      "recipe": {
+        "name": "A1",
+        "seed": 12,
+        "count": 1000,
+        "phase": "screening"
+      },
+      "histories": 8000,
+      "sha256": "445806a78541edbb265f17295008a53979edf2450872c6ee1c3c6a3da1173f19"
+    },
+    "A2-H2-K": {
+      "recipe": {
+        "name": "A2-H2-K",
+        "seed": 12,
+        "count": 1000,
+        "phase": "screening"
+      },
+      "histories": 2000,
+      "sha256": "181d2adf7aef98ccf3c78ad0cef6f704c1098512aae4886348d723beaf85cbdd"
+    },
+    "A-Boundary": {
+      "recipe": {
+        "name": "A-Boundary",
+        "seed": 12,
+        "count": 1000,
+        "phase": "screening"
+      },
+      "histories": 4000,
+      "sha256": "632d3e537918346b48e346220fbeb05316ad23214d34efb0e5e4c77c9874eae1"
+    },
+    "A1-sequence": {
+      "recipe": {
+        "name": "A1-sequence",
+        "seed": 12,
+        "count": 1000,
+        "phase": "screening"
+      },
+      "histories": 8000,
+      "sha256": "5da7134bd08172253b3dc82e5935b41fb05dab562760863bae4125df2aa6be03"
+    }
+  },
+  "train_sha256": {
+    "977": "49944a4fa7c5c6cb205e0a9d5e0bb785469d9d38c9734dfa2848bfebd55d77ee",
+    "2442": "31671ce2bc2bb52c4fc59f3590b257e6d6a7ff4908f4d4718c3abea221a62299"
+  },
+  "calibration_input_sha256": "8fc9e04a2666d5177d4e6b29496535cbef6c17024dcf66748a37943e20374d64",
+  "histories": {
+    "v0.11 preflight": 1,
+    "gradient probe": 8,
+    "eight-label probe": 1240,
+    "CPU held": 256,
+    "eight-label unseen keys": 256,
+    "exploratory train": 7816,
+    "exploratory N1 after 1960": 256,
+    "exploratory N1 after 7816": 256,
+    "exploratory N16": 256,
+    "exploratory initialization": 64,
+    "seed 11 train": 7816,
+    "seed 11 validation": 16000,
+    "seed 11 A-Near": 8000,
+    "seed 11 A1": 8000,
+    "seed 11 A2-H2-K": 2000,
+    "seed 11 A-Boundary": 4000,
+    "seed 11 A1-sequence": 8000,
+    "calibration": 64,
+    "seed 12 train": 19536,
+    "seed 12 validation": 16000,
+    "seed 12 A-Near": 8000,
+    "seed 12 A1": 8000,
+    "seed 12 A2-H2-K": 2000,
+    "seed 12 A-Boundary": 4000,
+    "seed 12 A1-sequence": 8000
+  }
+}
