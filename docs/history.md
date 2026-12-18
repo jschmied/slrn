@@ -397,6 +397,21 @@ without evidence of a D1 advantage.
 in `9128766` include all loads, paired counts, diagnostic replays and
 the limits of the architectural interpretation.
 
+### 2026-12-18 — Single-write diagnosis of the 11/12 checkpoints
+
+The [CPU probe](results/ak-single-write-2026-12-18/README.md) in `b4cf314`
+compared A0, D1 and D0 on 512 hand-built cases each. In blocks 1 and 2,
+A0 matched-value cosine rose from 0.012/0.001 to 0.401/0.381 when the
+key sign was removed offline. Subtracting the key-only term alone had
+little effect. For D1, undoing rotation with the true age raised cosine
+from 0.130/0.107 to 0.561/0.560. The true age is unavailable to A-K.
+
+Both calculations left projected read/local RMS well below D0. Even D0's
+projected read had near-zero cosine with the input value embedding.
+The measurements identify where value direction is lost. They do not
+establish an accuracy improvement or a model fix. No training or new
+screening data were used.
+
 ---
 
 ## Next
