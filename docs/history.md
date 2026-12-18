@@ -513,10 +513,26 @@ These checks establish no effect on a trained model.
 
 ---
 
+## 2026-12-18 — First D0 replay stopped during metric collection
+
+The GB10 run at `baac641` passed input verification and stopped in
+the first D0 batch of 32 histories. The collector tried to stack CUDA
+trace summaries with CPU logit margins. No batch completed and there
+are no effects to interpret from this attempt.
+
+Commit `abd9536` stacks each group on its own device and transfers
+the trace columns together before joining them with the margins on CPU.
+A simulated CUDA regression test reproduced the original failure.
+CPU fixture records, probe inputs and labels matched the previous
+version byte for byte across all three arms.
+
+---
+
 ## Next
 
-- Run the diagnostic on the three update-977 checkpoints. Report all
-  controls and contrasts together, including any stops.
+- Keep the stopped attempt separate. Rerun the diagnostic from the
+  beginning in a fresh directory on the same update-977 checkpoints.
+  Report all controls and contrasts together, including any stops.
 - Keep A-T stopped under chapter 6. Review timestamp selection before proposing
   a new experiment. Preserve the untouched offset split.
 - Keep the single-write failures of A0 and D1 separate from D0's loss

@@ -98,6 +98,16 @@ def _baseline(model, inputs, iq, expected):
         return _forward(model, inputs, iq, traces=traces), traces
 
 
+def _metric_columns(traces, margins):
+    # Traces live on the model device. Scoring produces CPU margins.
+    # Transfer the small trace columns together before joining the two groups.
+    columns = [
+        torch.stack([v.double() for v in group.values()], dim=1).cpu()
+        for group in (traces, margins)
+    ]
+    return (*traces, *margins), torch.cat(columns, dim=1)
+
+
 @torch.inference_mode()
 def replay_batch(model, cases, saved=None):
     """Return scalar receipts plus the isolated reads and labels for the probe."""
@@ -146,15 +156,16 @@ def replay_batch(model, cases, saved=None):
     if saved is not None:
         score_errors(model.variant, rows, {c.case_id: saved[c.case_id] for c in cases})
 
-    metrics, alternatives = {}, []
+    trace_metrics, alternatives = {}, []
     for i, (block, a, b) in enumerate(zip(model.blocks, full, isolated, strict=True), 1):
         trace = inspect_block(block, a, b, inputs["kind"], q, w)
-        metrics.update({f"b{i}_{k}": v for k, v in trace.items()})
+        trace_metrics.update({f"b{i}_{k}": v for k, v in trace.items()})
         alternatives.append(_interventions(block, b, iq, iw))
     a, b = (t.reads[iq] for t in full)
     c, d = (t.reads[iq] for t in isolated)
     reads = {"intact": (a, b), "patch1": (c, b), "patch2": (a, d), "target_only": (c, d)}
     reads.update({k: (v, alternatives[1][k]) for k, v in alternatives[0].items()})
+    margins = {}
     for name, logits, m1, m2 in _downstream(model, full[0].local, iq, reads, labels):
         losses = torch.tensor([s[2] for s in _scores(logits, labels)])
         if name in baseline:
@@ -164,11 +175,11 @@ def replay_batch(model, cases, saved=None):
         else:
             for row, loss in zip(rows, losses.tolist(), strict=True):
                 row[name] = loss
-        metrics[f"b1_{name}_margin"] = m1
-        metrics[f"b2_{name}_margin"] = m2
-    columns = torch.stack([v.double() for v in metrics.values()], dim=1).tolist()
-    for row, values in zip(rows, columns, strict=True):
-        trace = dict(zip(metrics, values, strict=True))
+        margins[f"b1_{name}_margin"] = m1
+        margins[f"b2_{name}_margin"] = m2
+    names, columns = _metric_columns(trace_metrics, margins)
+    for row, values in zip(rows, columns.tolist(), strict=True):
+        trace = dict(zip(names, values, strict=True))
         for block in ("b1", "b2"):
             if not trace.pop(f"{block}_cosine_defined"):
                 trace[f"{block}_cosine"] = None
