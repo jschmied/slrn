@@ -340,9 +340,36 @@ run used `802468a`, PyTorch 2.15.0+cu132 and the standalone `slrn_ablate.py`
 
 ---
 
+## 2026-12-18 — A-K read gain v1 approved and calibrated
+
+PR #7 was merged at `384f172`. The [approved rule](ak-read-gain-proposal.md)
+uses two shared FP32 constants for A0, D0 and D1. Commit `e9521b8` adds the
+post-projection scaling and sequential calibration. Commit `392a83f` records
+the [64-history CPU replay](../slrn/ak-read-gain-v1.json).
+
+| Block | M0 reference | D0 before this gain | Gain | FP32 bits | D0 replay |
+| --- | ---: | ---: | ---: | --- | ---: |
+| 1 | 0.153360036 | 0.000898932 | 170.602508545 | `432a9a3e` | 0.153360041 |
+| 2 | 0.142950952 | 0.000934303 | 153.002700806 | `431900b1` | 0.142950953 |
+
+Block 2 was measured with block 1 already scaled. Both ratios passed the
+frozen tolerance. An independent replay with the original `802468a` model
+and an external multiplier after each memory projection reproduced the
+input hash and both gain bit patterns.
+
+Commit `2994231` adds the [eight-condition A-K runner](screening.md),
+history checks, paired comparison, replay diagnostics and restart checks.
+The targeted CPU suite passed 189 tests, including a one-update matrix on
+handcrafted inputs with a test-only validation override. No new screening
+histories were generated or inspected. The real disjointness audit, GPU
+checks and N=16 comparison remain pending.
+
+---
+
 ## Next
 
 - Keep A-T stopped under chapter 6. Review timestamp selection before proposing
   a new experiment. Preserve the untouched offset split.
-- Review a common A-K read gain for A0, D0 and D1. Freeze any amendment and
-  its calibration procedure before a fresh screening run.
+- Run the approved A-K matrix through the GPU dispatcher after review.
+  Stop on history overlap. Report the paired far A1 difference at N=16
+  separately from chapter 6 controls and floor flags.

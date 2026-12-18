@@ -1,0 +1,204 @@
+"""Pre-training public-history audit for the A-K read-gain screen."""
+
+import json
+from dataclasses import replace
+from hashlib import sha256
+from pathlib import Path
+from random import Random
+
+from eval import frozen
+from slrn.budget import BATCH_SEQUENCES, ESCALATION_UPDATES, SCREENING_UPDATES
+from slrn.checkpoint import ResumeState
+
+from . import manifests
+from .synthetic import QUERY, WRITE, Sample, generate_ak
+
+_COUNT = 1000
+_CELLS = {
+    "A-K": 16,
+    "A-Near": 8,
+    "A1": 8,
+    "A2-H2-K": 2,
+    "A-Boundary": 4,
+    "A1-sequence": 8,
+}
+_EXPLORATORY_PREFIXES = (245 * 8, 977 * 8)
+_HELD = 256
+
+
+def _public_bytes(sample: Sample) -> bytes:
+    public = sample.public()
+    return b"".join(
+        public[name].numpy().astype("<i8", copy=False).tobytes()
+        for name in ("kind", "key", "value", "lag")
+    )
+
+
+def _query_key(sample: Sample) -> int:
+    public = sample.public()
+    return public["key"][public["kind"] == QUERY].item()
+
+
+def _cpu_probes():
+    """Additional far N=1 gradient, generalization and eight-label controls."""
+    for i in range(8):
+        yield "gradient probe", generate_ak(1, seed=11_010_000 + i)
+
+    def relabel(sample, label):
+        # Only the public history is compared. Leave original targets untouched.
+        return replace(sample, value=sample.value.masked_fill(sample.kind == WRITE, label))
+
+    keys = set()
+    for batches in (range(123), range(12_500, 12_532)):
+        for batch in batches:
+            values = [5 + 29 * k for k in range(8)]
+            Random(791 + batch).shuffle(values)
+            for i, label in enumerate(values):
+                sample = generate_ak(1, seed=11_000_000 + 8 * batch + i)
+                if batch < 123:
+                    keys.add(_query_key(sample))
+                else:
+                    yield "CPU held", sample
+                yield "eight-label probe", relabel(sample, label)
+
+    labels = [5 + 29 * k for k in range(8)] * 32
+    Random(271).shuffle(labels)
+    held = 0
+    for i in range(620):
+        sample = generate_ak(1, seed=11_200_000 + i)
+        if _query_key(sample) not in keys:
+            yield "eight-label unseen keys", relabel(sample, labels[held])
+            held += 1
+            if held == len(labels):
+                return
+    raise ValueError("incomplete eight-label holdout")
+
+
+def _exploratory():
+    """Reconstruct slrn_ablate.py, including the shorter CPU run in docs/history.md."""
+    yield from _cpu_probes()
+    keys = set()
+    for i in range(_EXPLORATORY_PREFIXES[-1]):
+        sample = generate_ak(1, seed=11_000_000 + i)
+        keys.add(_query_key(sample))
+        yield "exploratory train", sample
+        if i + 1 in _EXPLORATORY_PREFIXES:
+            # Each run excluded keys from its own complete training prefix.
+            held = 0
+            for seed in range(11_200_000, 11_300_000):
+                candidate = generate_ak(1, seed=seed)
+                if _query_key(candidate) not in keys:
+                    yield f"exploratory N1 after {i + 1}", candidate
+                    held += 1
+                    if held == _HELD:
+                        break
+            else:
+                raise ValueError("insufficient exploratory held-out histories")
+
+    for i in range(_HELD):
+        yield "exploratory N16", generate_ak(16, seed=11_300_000 + i)
+    for i in range(64):
+        yield "exploratory initialization", generate_ak(1, seed=12_000_000 + i)
+
+
+# Pin both public event generation and the phase/cell seed derivation to 802468a.
+_SOURCES = {
+    "synthetic.py": "2ad8c163bae6d92b7d8502f4b615a15d1ab69681ba229e80c322b447ca9a9582",
+    "manifests.py": "d7df9bc6cedd1fd663bc5e3ccc79e9b24a2f12f31c8fb10c8d1b0a83da2bdfcd",
+}
+
+
+class AuditedStreams:
+    """One live audit shared by all arms. Never accept a receipt from disk or a caller."""
+
+    def __init__(self):
+        self._snapshot = json.dumps(audit(), allow_nan=False)
+
+    def receipt(self):
+        return json.loads(self._snapshot)
+
+
+def audit() -> dict:
+    """Raise on overlap or incomplete streams. Return commitments from this pass only."""
+    for name, digest in _SOURCES.items():
+        if sha256(Path(__file__).with_name(name).read_bytes()).hexdigest() != digest:
+            raise ValueError(f"A-K generator changed since 802468a: {name}")
+    seen = {}
+    counts = {}
+    train_sha256 = {}
+    records = {}
+    calibration = sha256()
+
+    def register(source, sample, *, prior=False):
+        data = _public_bytes(sample)
+        digest = sha256(data).digest()
+        index = counts.get(source, 0)
+        # Prior runs may reuse histories, e.g. the two exploratory holdouts.
+        if not prior and digest in seen:
+            previous, position = seen[digest]
+            raise ValueError(
+                f"A-K public history overlap: {source}[{index}] and {previous}[{position}]"
+            )
+        seen.setdefault(digest, (source, index))
+        counts[source] = index + 1
+        return data
+
+    def check_case(source, case, digest, *, prior):
+        if case.intervention is not None:
+            raise ValueError(f"unexpected paired case in {source}")
+        register(source, case.sample, prior=prior)
+        if not prior:
+            # Training and evaluation also commit the ID, targets and metadata.
+            digest.update(manifests.fingerprint(case))
+
+    def check_streams(seed, *, prior):
+        # All seven v0.11 A-K runs stopped at 977 (docs/history.md).
+        stop = SCREENING_UPDATES if prior else ESCALATION_UPDATES
+        source = f"seed {seed} train"
+        digest = sha256()
+        batches = ResumeState("A-K", seed).batches(stop)
+        for update, batch in enumerate(batches, 1):
+            if len(batch) != BATCH_SEQUENCES:
+                raise ValueError(f"incomplete {source} batch")
+            for case in batch:
+                check_case(source, case, digest, prior=prior)
+            if not prior and update in (SCREENING_UPDATES, ESCALATION_UPDATES):
+                train_sha256[str(update)] = digest.hexdigest()
+        if counts.get(source) != stop * BATCH_SEQUENCES:
+            raise ValueError(f"incomplete {source} prefix")
+
+        recipes = frozen.recipes("A-K", seed, _COUNT)
+        if [r["name"] for r in recipes] != list(_CELLS):
+            raise ValueError("unexpected A-K recipes")
+        for recipe in recipes:
+            group = recipe["name"]
+            name = "validation" if group == "A-K" else group
+            source = f"seed {seed} {name}"
+            digest = sha256()
+            for case in manifests.iter_cases(**recipe):
+                check_case(source, case, digest, prior=prior)
+            if counts.get(source) != _COUNT * _CELLS[group]:
+                raise ValueError(f"unexpected history count for {source}")
+            if not prior:
+                records[name] = {
+                    "recipe": recipe,
+                    "histories": counts[source],
+                    "sha256": digest.hexdigest(),
+                }
+
+    register("v0.11 preflight", generate_ak(16, seed=11), prior=True)
+    for source, sample in _exploratory():
+        register(source, sample, prior=True)
+    check_streams(11, prior=True)
+    for i in range(64):
+        sample = generate_ak(1, seed=13_000_000 + i, lag_bin="far", full_load=True)
+        calibration.update(register("calibration", sample))
+    check_streams(12, prior=False)
+
+    return {
+        "generator_sha256": _SOURCES,
+        "manifests": records,
+        "train_sha256": train_sha256,
+        "calibration_input_sha256": calibration.hexdigest(),
+        "histories": counts,
+    }

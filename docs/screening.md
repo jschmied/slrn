@@ -4,6 +4,53 @@ Use Python 3.12 and the pinned PyTorch version. Install the project in editable 
 from a clean checkout and run from its root. Keep the same code, device, software
 versions, batch sizes and output directory across restarts.
 
+## Approved A-K read gain v1
+
+The [amendment](ak-read-gain-proposal.md) applies only to A-K. A-T remains
+stopped. The [calibration record](../slrn/ak-read-gain-v1.json) fixes the
+two gains for A0, D0 and D1. The runner checks its exact file SHA-256.
+For a CPU reproduction, use a clean checkout of `e9521b8` with the recorded
+environment and run `python -m slrn.calibrate_gain /tmp/ak-replay.json`
+with a new destination. Compare the public input hash, ratios and gain bits.
+The reproduction uses the 64 calibration histories only.
+
+The following command opens the new screen. Run it only when ready to
+generate the new histories. To resume, repeat it with the same root.
+
+```sh
+python -m slrn.gain_screen --root runs/ak-read-gain-v1 --device cuda --eval-batch 32
+```
+
+The runner uses initialization seed 11 and data seed 12. It audits both
+training budgets, validation and evaluation against the calibration set,
+the original seed-11 A-K streams and the exploratory A-K probes. The audit
+compares complete public histories, allowing key reuse. On overlap it
+records the two sources and stops. Preserve the receipt and review the
+amendment before changing any stream. The device preflight uses handcrafted
+events to check unit parity, zero reads, cache size and exact D0 restart.
+
+T0 far and T1 near at N=16 select the shared budget under the original 90%
+validation rule. After a pass, the seven configurations and D0 with unit
+gains use that budget. Each run records both seed roles, the gain bits
+where applicable, and the calibration and audit digests.
+
+- `gain-audit.json` contains history counts and commitments for both
+  training prefixes and all six evaluation groups including validation.
+- `gain-summary.json` records status, validation attempts, device checks,
+  report paths, chapter 6 comparisons and a separate paired D0 result.
+  The latter uses all eight queries per far A1 history at N=16. Bootstrap
+  draws resample histories. A positive result needs independent confirmation.
+- Per-run reports retain the load curves, K90/K50, NLL, memory-off and
+  leakage checks. For models with memory, `evaluation.gain_diagnostics`
+  adds the pooled read/local RMS ratio per cell and block and the first-query
+  NLL difference at N=16. The replay masks other memory writes after local
+  feature construction. It leaves all input tokens in place.
+
+## Original v0.11 commands for reference
+
+The original driver below includes A-T by default. Keep it separate from
+the approved A-K run.
+
 ```sh
 python -m pip install -e '.[test]'
 python -m slrn.screening --probe
@@ -16,7 +63,7 @@ up with 32 histories, then measures 256 per configuration. Its projections inclu
 the expected replay counts at the validation throughput. Replays, intervention
 traces, Python data generation and file I/O can have different costs on the full run.
 
-## Which budget is run
+## Original v0.11 budget
 
 The default runs A-K then A-T, separately, in FP32 at seed 11. It first trains T0
 and T1 for 977 updates of 8 × 512 positions. If T0 far (A-T seen) or T1 near

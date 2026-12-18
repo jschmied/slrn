@@ -22,6 +22,7 @@ from data.synthetic import LOADS, SPACINGS
 from eval import spacing
 from eval.contributions import EPS
 from eval.frozen import recipes
+from eval.gain_diagnostics import GainDiagnostics, target_only_writes
 from slrn.matrix_state import rmsnorm_fixed
 from slrn.model import ToyModel
 from slrn.spectral_state import SpectralState
@@ -187,7 +188,7 @@ def _scores(logits, targets):
     return list(zip(logits.argmax(-1).tolist(), targets.tolist(), loss.tolist(), strict=True))
 
 
-def _batch(model, cases, device, check, powers):
+def _batch(model, cases, device, check, powers, *, name=None, gain=None):
     samples = [case.sample for case in cases]
     fields = [sample.public() for sample in samples]
     inputs = {k: torch.stack([x[k] for x in fields]).to(device) for k in fields[0]}
@@ -195,14 +196,30 @@ def _batch(model, cases, device, check, powers):
     times = [q.position for x in samples for q in x.queries]
     targets = torch.stack([x.targets for x in samples])[rows, times]
     indices = torch.tensor([rows, times], device=device).unbind()
-    traces = [] if powers is not None else None
+    traces = [] if powers is not None or gain is not None else None
     logits = _forward(model, inputs, indices, traces=traces)
     diagnostics = [None] * len(samples)
-    if traces:
+    if gain is not None:
+        if len(traces) != len(model.blocks):
+            raise ValueError("missing A-K memory traces")
+        gain.observe(name, samples, inputs["kind"], traces)
+        traces.clear()
+    elif traces:
         with torch.autocast(device.type, enabled=False):
             diagnostics = _temporal_diagnostics(model, samples, traces, indices, powers)
         traces.clear()
     scores = _scores(logits, targets)
+    if gain is not None and check and name == "A1":
+        # The leakage group contains only N=16. Replay from zero, scoring
+        # just the first query before any preceding read can affect it.
+        first = [i for i in range(len(rows)) if i == 0 or rows[i] != rows[i - 1]]
+        first_indices = tuple(index[first] for index in indices)
+        with target_only_writes(model, inputs["kind"], samples):
+            replay = _forward(model, inputs, first_indices)
+        diagnostics = [
+            gain.first_query(scores[i][2], loss)
+            for i, (_, _, loss) in zip(first, _scores(replay, targets[first]), strict=True)
+        ]
     off = None
     if check:
         # Change only the last query's target. In multi-query histories a
@@ -232,13 +249,13 @@ def _batch(model, cases, device, check, powers):
         start = end
 
 
-def _batches(model, name, cases, batch_size, powers):
+def _batches(model, name, cases, batch_size, powers, gain=None):
     # Preserve generation order and avoid replaying unrelated rows when a
     # batch would cross the A1 N=16 boundary.
     def check(case):
         return model.variant != "T0" and (
             name in ("A2-H2-K", "AT2-seen", "AT2-holdout")
-            or (name == "A1" and case.sample.n_writes == 16)
+            or (name == "A1" and case.sample.n_writes == 16 and case.sample.split == "far")
         )
 
     device = next(model.parameters()).device
@@ -246,7 +263,7 @@ def _batches(model, name, cases, batch_size, powers):
         powers = None
     for replay, group in groupby(cases, check):
         for batch in batched(group, batch_size):
-            yield from _batch(model, batch, device, replay, powers)
+            yield from _batch(model, batch, device, replay, powers, name=name, gain=gain)
 
 
 class _Summary:
@@ -324,6 +341,8 @@ class _Summary:
                 self.by_spacing[obs.metadata["s"]].add(record["correct"], details[0]["nll"], True)
             elif name in ("AT1-seen", "AT1-holdout"):
                 self.random_near.append(obs)
+        elif diagnostic is not None:
+            details[0].update(diagnostic)
         return record
 
     def report(self, task):
@@ -381,14 +400,26 @@ class _Summary:
 
 @torch.inference_mode()
 def evaluate(
-    model, directory: Path, *, seed: int, count: int, smoke: bool, batch_size: int = 8
+    model,
+    directory: Path,
+    *,
+    seed: int,
+    count: int,
+    smoke: bool,
+    batch_size: int = 8,
+    gain_diagnostics: bool = False,
 ) -> dict:
     """Write paired.jsonl and return the evaluation section for the run report.
 
     count is histories per cell (per spacing for AT-Spacing). Smoke runs
     consume validation only. For designated far cells, change the last
     target value once per history and check that query's complete logits.
+    A-K gain diagnostics use intact traces and an additional first-query
+    memory replay on far A1 at N=16. T0 and T1 have no memory to measure.
     """
+    if gain_diagnostics and model.task != "A-K":
+        raise ValueError("gain diagnostics require A-K")
+    gain = GainDiagnostics() if gain_diagnostics else None
     if count < 1 or batch_size < 1:
         raise ValueError("count and batch_size must be positive")
     directory.mkdir(parents=True, exist_ok=True)
@@ -405,7 +436,14 @@ def evaluate(
                 digest = sha256()
                 histories = 0
                 cases = manifests.iter_cases(**recipe)
-                for case, *outputs in _batches(model, name, cases, batch_size, powers):
+                for case, *outputs in _batches(
+                    model,
+                    name,
+                    cases,
+                    batch_size,
+                    powers,
+                    gain=None if model.variant in ("T0", "T1") else gain,
+                ):
                     digest.update(manifests.fingerprint(case))
                     histories += 1
                     record = summary.record(name, case, *outputs)
@@ -416,6 +454,9 @@ def evaluate(
                     "sha256": digest.hexdigest(),
                 }
             result = dict(summary.report(model.task), manifests=digests, paired_file=paired.name)
+            if gain is not None:
+                result["gain_diagnostics"] = gain.report()
+                result["replay_sequences"] += gain.sequences
             stream.close()
             Path(stream.name).replace(paired)
             return result

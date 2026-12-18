@@ -25,7 +25,8 @@ The longer-term goal is reasoning in that state: a small compute core that works
 before answering, compared with models that think out loud in text. That comes only after this memory pilot passes,
 because a reasoning loop needs a memory it can rely on.
 
-> **Status:** G1 preflight measurements are available. See the [G2a screening guide](docs/screening.md). The experiment plan is final at
+> The [A-K read gain amendment](docs/ak-read-gain-proposal.md) is approved and calibrated.
+> A-T remains stopped. See the [G2a screening guide](docs/screening.md). The original plan is frozen at
 > version 0.11 (2026-12-17): English, split into chapters, in [`docs/plan/`](docs/plan/README.md); the German
 > original is [`docs/experiment-plan-v0.11.de.md`](docs/experiment-plan-v0.11.de.md).
 > All numbers in it are FP64 algebra on known basis functions, not model results.
