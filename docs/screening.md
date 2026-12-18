@@ -4,6 +4,51 @@ Use Python 3.12 and the pinned PyTorch version. Install the project in editable 
 from a clean checkout and run from its root. Keep the same code, device, software
 versions, batch sizes and output directory across restarts.
 
+## Approved A-K single-write v1
+
+Before opening any stream, check the [frozen amendment](ak-single-write-proposal.md)
+on one CPU thread with `python -m slrn.single_write_derivation --check`.
+This replays 68 hand-built comparisons with fixed binary64 inputs and
+exact reference digests. Each FP32 coordinate must be within
+`2e-5 + 2e-5 * abs(reference)`. To capture a local reproduction from
+the source checkout, use `--derive /tmp/ak-local.json` with a fresh
+destination. Environment and rounding differences can change the local
+file digest. Keep the [committed record](../slrn/ak-single-write-v1.json)
+and the original v1 gains unchanged.
+
+Use one output directory per seed pair. The ten-arm screen starts with
+
+```sh
+python -m slrn.single_write_screen --root runs/ak-single-write-init31-data32 --device cuda --eval-batch 32 --init-seed 31 --data-seed 32
+```
+
+The runner checks device parity and restart on hand-built inputs, replays
+prior audits through seed 22 and writes `single-write-audit.json`. The two
+validation controls select 977 or 2,442 updates for all arms. To resume,
+use the same command and root. Keep the checkpoint files, reports, paired
+rows and `single-write-summary.json` together. The summary records the
+chapter 6 controls, both candidate outcomes and descriptive contrasts.
+Only a passing 31/32 screen produces a valid `single-write-pass.json`.
+
+If neither candidate passes, stop. For a pass, run the following command
+once. It rechecks the first screen against its evidence and replays its
+full audit before opening seed 42. The eight original arms return with
+only the passing candidates. The `replicated` list names candidates that
+passed both screens. Neither run establishes a G2b result.
+
+```sh
+python -m slrn.single_write_screen --root runs/ak-single-write-init41-data42 --device cuda --eval-batch 32 --init-seed 41 --data-seed 42 --screen-pass runs/ak-single-write-init31-data32/single-write-pass.json
+```
+
+The preflight reports persistent bytes separately from additional logical
+forward work per query per block. A0-abs takes 256 absolute values.
+D1-relative adds 1,088 scalar adds or multiplies, 16 square roots, 16
+negations and 32 divisions. Named FP32 temporary sizes describe tensor
+shapes, excluding allocator effects, kernel scratch and backward storage.
+See each report for the measured training peak on CUDA and the separate
+training and evaluation wall times. These figures do not isolate kernel
+time or imply a speedup.
+
 ## Approved A-K read gain v1
 
 The [amendment](ak-read-gain-proposal.md) applies only to A-K. A-T remains

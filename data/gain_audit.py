@@ -1,6 +1,7 @@
-"""Pre-training public-history audit for the A-K read-gain screen."""
+"""Pre-training public-history audit for the A-K read-gain and single-write screens."""
 
 import json
+import re
 from dataclasses import replace
 from hashlib import sha256
 from pathlib import Path
@@ -25,6 +26,7 @@ _CELLS = {
 _EXPLORATORY_PREFIXES = (245 * 8, 977 * 8)
 _HELD = 256
 _SEED12_RECEIPT_SHA256 = "5f3efd9490a997b4bd156093dd17b32193cbb5306d6317c335f5fbdcc005deb7"
+_SEED22_RECEIPT_SHA256 = "81303e627865d58c50d21af447e6a6ad72f4d40c4b5c60e8ebb3a14c5de605c1"
 
 
 def _public_bytes(sample: Sample) -> bytes:
@@ -112,17 +114,28 @@ _SOURCES = {
 class AuditedStreams:
     """One live audit shared by all arms. Never accept a receipt from disk or a caller."""
 
-    def __init__(self, data_seed: int = 12):
-        self._snapshot = json.dumps(audit(data_seed), allow_nan=False)
+    def __init__(self, data_seed: int = 12, *, screen_audit_sha256: str | None = None):
+        if screen_audit_sha256 is None:
+            result = audit(data_seed)
+        else:
+            result = audit(data_seed, screen_audit_sha256=screen_audit_sha256)
+        self._snapshot = json.dumps(result, allow_nan=False)
 
     def receipt(self):
         return json.loads(self._snapshot)
 
 
-def audit(data_seed: int = 12) -> dict:
-    """Raise on overlap or incomplete streams. Return commitments from this pass only."""
-    if type(data_seed) is not int or data_seed not in (12, 22):
-        raise ValueError("data_seed must be integer 12 or 22")
+def audit(data_seed: int = 12, *, screen_audit_sha256: str | None = None) -> dict:
+    """Replay prior commitments before opening the requested seed. The runner gates repeats."""
+    if type(data_seed) is not int or data_seed not in (12, 22, 32, 42):
+        raise ValueError("data_seed must be integer 12, 22, 32 or 42")
+    if data_seed == 42:
+        if type(screen_audit_sha256) is not str or not re.fullmatch(
+            "[0-9a-f]{64}", screen_audit_sha256
+        ):
+            raise ValueError("seed 42 requires screen_audit_sha256 for seed 32")
+    elif screen_audit_sha256 is not None:
+        raise ValueError("screen_audit_sha256 is only valid for seed 42")
     for name, digest in _SOURCES.items():
         if sha256(Path(__file__).with_name(name).read_bytes()).hexdigest() != digest:
             raise ValueError(f"A-K generator changed since 802468a: {name}")
@@ -209,12 +222,24 @@ def audit(data_seed: int = 12) -> dict:
         sample = generate_ak(1, seed=13_000_000 + i, lag_bin="far", full_load=True)
         calibration.update(register("calibration", sample))
 
-    # The original audit covered all 2442 updates. Retain every history in seen.
-    result = receipt(12)
-    if data_seed == 22:
-        original = json.dumps(result, sort_keys=True, allow_nan=False).encode()
-        if sha256(original).hexdigest() != _SEED12_RECEIPT_SHA256:
-            raise ValueError("original seed 12 audit receipt mismatch")
-        result = receipt(22)
+    # Import lazily because training also checks for a live AuditedStreams instance.
+    from slrn.train import digest as receipt_digest
+
+    # Keep every prior history in seen, including the unused escalation suffix.
+    for seed, expected in (
+        (12, _SEED12_RECEIPT_SHA256),
+        (22, _SEED22_RECEIPT_SHA256),
+        (32, screen_audit_sha256),
+    ):
+        if seed == data_seed:
+            break
+        prior = receipt(seed)
+        # Only the original seed 12 archive predates the data_seed field.
+        if seed != 12:
+            prior["data_seed"] = seed
+        if receipt_digest(prior) != expected:
+            raise ValueError(f"original seed {seed} audit receipt mismatch")
+
+    result = receipt(data_seed)
     result["data_seed"] = data_seed
     return result

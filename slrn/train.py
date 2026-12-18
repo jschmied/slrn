@@ -114,7 +114,7 @@ def model_fields(model, cfg):
         "decay": mem["decay"],
         "write_formula": write,
         "read_formula": mem["readout"],
-        "phase_alignment": False,
+        "phase_alignment": v == "D1-relative",
         "lag_decoder": mem["lag_decoder"],
         "phase_permutation_factor": model.permutation if phase else None,
         "phase_permutation_indices": filters.PERMUTATIONS[model.permutation] if phase else None,
@@ -134,6 +134,18 @@ def model_fields(model, cfg):
 
 def completed(path, identity, records):
     """Only reuse a complete result for this exact run with intact paired evidence."""
+    report = checkpoint_report(path, identity, records)
+    if not report:
+        return None
+    evaluation = report["evaluation"]
+    paired = path.parent / evaluation["paired_file"]
+    if not paired.is_file() or file_hash(paired) != report["paired_sha256"]:
+        return None
+    return report
+
+
+def checkpoint_report(path, identity, records):
+    """Check identity and weights. The caller must also verify paired rows and checksum."""
     if not path.exists():
         return None
     report = json.loads(path.read_text())
@@ -141,9 +153,6 @@ def completed(path, identity, records):
         raise ValueError(f"incompatible report at {path}")
     evaluation = report["evaluation"]
     frozen.verify(records, evaluation["manifests"])
-    paired = path.parent / evaluation["paired_file"]
-    if not paired.is_file() or file_hash(paired) != report["paired_sha256"]:
-        return None
     weights, metadata = checkpoint_paths(path.parent.parent, identity["optimizer_updates"])
     if not weights.is_file() or not metadata.is_file():
         return None
@@ -173,7 +182,14 @@ def run(
 ):
     if count < 1 or batch_size < 1:
         raise ValueError("evaluation count and batch size must be positive")
-    cfg = resolve_config(task, variant, permutation, seed, "screening")
+    from . import single_write
+
+    amended = isinstance(gain_audit, single_write.Streams)
+    cfg = (
+        gain_audit.config(task, variant, permutation, seed)
+        if amended
+        else resolve_config(task, variant, permutation, seed, "screening")
+    )
     label = run_id(task, variant, permutation, seed)
     options = {}
     data_seed = seed
@@ -191,13 +207,14 @@ def run(
         if (task, count, permutation) != ("A-K", gain.COUNT, "P1"):
             raise ValueError("unexpected A-K gain screen configuration")
         data_seed = gain_audit["data_seed"]
-        options = gain.settings(variant, unscaled=unscaled, init_seed=seed, data_seed=data_seed)
+        protocol = single_write if amended else gain
+        options = protocol.settings(variant, unscaled=unscaled, init_seed=seed, data_seed=data_seed)
         if gain_audit["calibration_input_sha256"] != gain.load_record()["input_sha256"]:
             raise ValueError("calibration history digest mismatch")
         options["audit_sha256"] = digest(gain_audit)
         cfg.update(options)
         arm = "D0-unit" if unscaled else variant
-        label = f"{arm}_{gain.VERSION}_init{seed}_data{data_seed}"
+        label = f"{arm}_{protocol.VERSION}_init{seed}_data{data_seed}"
     elif unscaled:
         raise ValueError("the unscaled comparison requires the gain screen audit")
     directory = Path(root) / label

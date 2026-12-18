@@ -2,6 +2,7 @@
 
 import json
 from hashlib import sha256
+from pathlib import Path
 from struct import pack
 
 import pytest
@@ -11,7 +12,7 @@ from data import gain_audit as gain
 from data import manifests
 from data.synthetic import QUERY, WRITE, Sample
 from eval import frozen
-from slrn import checkpoint
+from slrn import checkpoint, train
 
 
 def _toy(key, value, private="toy"):
@@ -64,7 +65,7 @@ def toy(monkeypatch):
         "A1-sequence": 8,
     }
     streams = {}
-    for seed in (11, 12, 22):
+    for seed in (11, 12, 22, 32, 42):
         for j, (name, size) in enumerate(sizes.items()):
             streams[seed, name] = [
                 manifests.Case(f"{seed}-{name}-{i}", _toy(seed, 100 * j + i)) for i in range(size)
@@ -98,7 +99,7 @@ def test_single_pass_commitments(toy):
     streams[12, "train"][1] = manifests.Case("excluded", samples[11_200_000])
     result = json.loads(json.dumps(gain.audit(), allow_nan=False))
     assert result["data_seed"] == 12
-    assert sorted(calls) == sorted(k for k in streams if k[0] != 22)
+    assert sorted(calls) == sorted(k for k in streams if k[0] <= 12)
     assert result["histories"]["seed 11 train"] == 8
     assert result["train_sha256"] == {
         "1": _digest(streams[12, "train"][:8]),
@@ -130,7 +131,7 @@ def test_replication_commitments(replication):
     _, streams, calls = replication
     result = gain.AuditedStreams(data_seed=22).receipt()
     assert result["data_seed"] == 22
-    assert calls == list(streams)
+    assert calls == [k for k in streams if k[0] <= 22]
     assert result["histories"]["seed 12 train"] == 16
     assert result["histories"]["seed 22 train"] == 16
     assert result["train_sha256"] == {
@@ -162,7 +163,128 @@ def test_replication_overlap(replication, prior):
         gain.audit(22)
 
 
-@pytest.mark.parametrize("seed", [11, 21, 12.0, 22.0, "22", True, None])
+def test_seed_22_receipt_pin():
+    root = Path(__file__).resolve().parents[1]
+    prior = root / "docs/results/ak-read-gain-replication-2026-12-18/gain-audit.json"
+    assert train.digest(json.loads(prior.read_text())) == gain._SEED22_RECEIPT_SHA256
+
+
+@pytest.fixture
+def single_write(replication, monkeypatch):
+    prior = gain.AuditedStreams(22).receipt()
+    monkeypatch.setattr(gain, "_SEED22_RECEIPT_SHA256", train.digest(prior))
+    replication[2].clear()
+    return replication
+
+
+def test_single_write_commitments(single_write):
+    _, streams, calls = single_write
+    screen = gain.AuditedStreams(32)
+    assert calls == [k for k in streams if k[0] <= 32]
+    digest = train.digest(screen.receipt())
+    calls.clear()
+    repeat = gain.AuditedStreams(42, screen_audit_sha256=digest)
+    assert calls == list(streams)
+    for seed, audit in ((32, screen), (42, repeat)):
+        result = audit.receipt()
+        assert result["data_seed"] == seed
+        assert result["train_sha256"] == {
+            "1": _digest(streams[seed, "train"][:8]),
+            "2": _digest(streams[seed, "train"]),
+        }
+        assert {k: v for k, v in result["histories"].items() if k.startswith("seed ")} == {
+            f"seed {s} {name}": 8 if (s, name) == (11, "train") else len(cases)
+            for (s, name), cases in streams.items()
+            if s <= seed
+        }
+        expected = {}
+        for recipe in frozen.recipes("A-K", seed, 1):
+            name = "validation" if recipe["phase"] == "validation" else recipe["name"]
+            cases = streams[seed, name]
+            expected[name] = {"recipe": recipe, "histories": len(cases), "sha256": _digest(cases)}
+        assert result["manifests"] == expected
+        result["histories"].clear()
+        assert audit.receipt()["histories"]
+
+
+@pytest.mark.parametrize("seed", [12, 22, 32])
+def test_screen_digest_only_for_repeat(toy, seed):
+    with pytest.raises(ValueError, match="screen_audit_sha256"):
+        gain.AuditedStreams(seed, screen_audit_sha256="0" * 64)
+    assert not toy[2]
+
+
+@pytest.mark.parametrize("bad", [None, "", "0" * 63, "g" * 64, b"a" * 64, {}, True])
+def test_repeat_requires_digest_before_data(toy, monkeypatch, bad):
+    monkeypatch.setattr(gain, "generate_ak", lambda *a, **k: pytest.fail("opened data"))
+    for entry in (gain.audit, gain.AuditedStreams):
+        with pytest.raises(ValueError, match="screen_audit_sha256"):
+            entry(42, screen_audit_sha256=bad)
+
+
+@pytest.mark.parametrize("seed", [12, 22])
+def test_single_write_checks_prior_receipts_in_order(single_write, seed):
+    _, streams, calls = single_write
+    # Change only the last ID, leaving the public history unchanged.
+    cases = streams[seed, "A1-sequence"]
+    cases[-1] = manifests.Case("changed", cases[-1].sample)
+    with pytest.raises(ValueError, match=f"seed {seed} audit receipt mismatch"):
+        gain.AuditedStreams(32)
+    assert calls == [k for k in streams if k[0] <= seed]
+
+
+@pytest.mark.parametrize("change", ["wrong digest", "omit seed", "train", "A1-sequence"])
+def test_repeat_checks_exact_screen_before_seed_42(single_write, change):
+    _, streams, calls = single_write
+    screen = gain.AuditedStreams(32).receipt()
+    calls.clear()
+    if change == "omit seed":
+        del screen["data_seed"]
+    elif change == "wrong digest":
+        screen = {}
+    else:
+        cases = streams[32, change]
+        cases[-1] = manifests.Case("changed", cases[-1].sample)
+    with pytest.raises(ValueError, match="seed 32 audit receipt mismatch"):
+        gain.AuditedStreams(42, screen_audit_sha256=train.digest(screen))
+    assert calls == [k for k in streams if k[0] <= 32]
+
+
+@pytest.mark.parametrize(
+    "seed, prior",
+    [
+        (32, (22, "train")),
+        (32, (22, "A1-sequence")),
+        (32, (32, "train")),
+        (42, None),
+        (42, (12, "train")),
+        (42, (22, "validation")),
+        (42, (32, "train")),
+        (42, (32, "A1-sequence")),
+        (42, (42, "A1")),
+    ],
+)
+def test_single_write_overlap(single_write, seed, prior):
+    samples, streams, _ = single_write
+    digest = train.digest(gain.AuditedStreams(32).receipt()) if seed == 42 else None
+    sample = samples[13_000_063] if prior is None else streams[prior][-1].sample
+    streams[seed, "A1-sequence"][-1] = manifests.Case("different ID", sample)
+    with pytest.raises(ValueError, match=f"overlap: seed {seed} A1-sequence"):
+        gain.AuditedStreams(seed, screen_audit_sha256=digest)
+
+
+@pytest.mark.parametrize("stream", [(32, "train"), (32, "A1"), (42, "train"), (42, "validation")])
+def test_repeat_rejects_truncation(single_write, stream):
+    _, streams, calls = single_write
+    digest = train.digest(gain.AuditedStreams(32).receipt())
+    calls.clear()
+    streams[stream].pop()
+    with pytest.raises(ValueError, match="incomplete|history count"):
+        gain.AuditedStreams(42, screen_audit_sha256=digest)
+    assert calls[-1] == stream
+
+
+@pytest.mark.parametrize("seed", [11, 21, 31, 41, 52, 12.0, 22.0, 32.0, 42.0, "22", True, None])
 def test_invalid_data_seed(toy, seed):
     for entry in (gain.audit, gain.AuditedStreams):
         with pytest.raises(ValueError, match="data_seed"):

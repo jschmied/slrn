@@ -1,16 +1,13 @@
 """One CPU update per arm on handcrafted arrays. Never open a real data stream."""
 
 import json
-from hashlib import sha256
-from itertools import product
 
 import pytest
 import torch
 
-from data import gain_audit, manifests, synthetic
-from data.manifests import Case, fingerprint
-from eval import decision, frozen
-from slrn import budget, checkpoint, gain, gain_screen, train
+from data import gain_audit
+from eval import decision
+from slrn import gain, gain_screen, train
 from slrn.calibrate_gain import calibration_inputs, positive
 from slrn.model import ToyModel
 
@@ -58,67 +55,10 @@ def test_overlap_stops_before_training(monkeypatch, tmp_path):
     assert json.loads((tmp_path / "gain-summary.json").read_text())["status"] == "stopped"
 
 
-def _fixture(name, *, seed, phase, count):
-    assert count == 1
-    if phase == "train":
-        for i in range(8):
-            events = synthetic._events(8, {0: (i, i)}, {4: 0}, "near")
-            yield Case(f"toy-train-{i}", events)
-        return
-    loads, splits = (
-        (synthetic.LOADS, ("near", "far")) if phase == "validation" else manifests.AK_CELLS[name]
-    )
-    for n, split in product(loads, splits):
-        lag = {"near": 8, "boundary1": 32, "boundary2": 64, "far": 128}[split]
-        writes = {i: (i, i % 17) for i in range(n)}
-        questions = {i + lag: i for i in range(n - min(n, 8), n)}
-        events = synthetic._events(256, writes, questions, split)
-        yield Case(f"toy-{name}-{split}-{n}", events)
-
-
 @pytest.mark.parametrize("init_seed,data_seed", [(11, 12), (21, 22)])
-def test_cpu_matrix(monkeypatch, tmp_path, init_seed, data_seed):
-    seeds = {"init_seed": init_seed, "data_seed": data_seed}
+def test_cpu_matrix(monkeypatch, tmp_path, tiny_screen, init_seed, data_seed):
+    seeds = tiny_screen(init_seed, data_seed)
 
-    def fixture(*args, **kwargs):
-        assert kwargs["seed"] == data_seed
-        return _fixture(*args, **kwargs)
-
-    original_prepare = train.prepare
-
-    def prepare(seed, device):
-        assert seed == init_seed
-        original_prepare(seed, device)
-
-    monkeypatch.setattr(train, "prepare", prepare)
-    monkeypatch.setattr(gain, "COUNT", 1)
-    monkeypatch.setattr(budget, "SCREENING_UPDATES", 1)
-    monkeypatch.setattr(decision, "SCREENING_UPDATES", 1)
-    # Force the fixture past validation. No real control threshold is changed.
-    monkeypatch.setattr(decision, "CONTROL_TARGET", 0.0)
-    for module in (manifests, checkpoint, train):
-        monkeypatch.setattr(module, "iter_cases", fixture)
-
-    def fake_audit(seed):
-        assert seed == data_seed
-        batch = next(checkpoint.ResumeState("A-K", seed).batches(1))
-        records = {}
-        for recipe in frozen.recipes("A-K", seed, 1):
-            cases = list(_fixture(**recipe))
-            key = "validation" if recipe["phase"] == "validation" else recipe["name"]
-            records[key] = {
-                "recipe": recipe,
-                "histories": len(cases),
-                "sha256": sha256(b"".join(map(fingerprint, cases))).hexdigest(),
-            }
-        return {
-            "calibration_input_sha256": gain.load_record()["input_sha256"],
-            "data_seed": seed,
-            "manifests": records,
-            "train_sha256": {"1": sha256(b"".join(map(fingerprint, batch))).hexdigest()},
-        }
-
-    monkeypatch.setattr(gain_audit, "audit", fake_audit)
     summary = gain_screen.matrix(tmp_path, "cpu", batch_size=8, **seeds)
     assert summary["status"] == "complete"
     assert summary["d0_replication"] == (init_seed == 21)
