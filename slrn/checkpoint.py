@@ -80,20 +80,21 @@ def _check_read_gains(saved, model):
             raise ValueError("unexpected read gain buffers")
         return
 
+    expected_gains = {f"blocks.{i}.read_gain": b.read_gain for i, b in enumerate(model.blocks)}
     # Legacy v0.11 had implicit unit gains. Never fill a partial or calibrated pair.
-    legacy = not keys and "read_gain_record_sha256" not in saved
-    for i, block in enumerate(model.blocks):
-        key = f"blocks.{i}.read_gain"
-        if legacy:
-            weights[key] = torch.ones((), dtype=torch.float32)
-        gain = weights.get(key)
-        expected = block.read_gain.cpu()
+    if not keys and "read_gain_record_sha256" not in saved:
+        weights.update({key: torch.ones((), dtype=torch.float32) for key in expected_gains})
+    elif keys != expected_gains.keys() or "read_gain_record_sha256" not in saved:
+        raise ValueError("inconsistent read gain buffers or record")
+
+    for key, expected in expected_gains.items():
+        gain = weights[key]
         if (
             not isinstance(gain, torch.Tensor)
             or gain.dtype != torch.float32
             or gain.ndim != 0
             or expected.dtype != torch.float32
-            or not torch.equal(gain, expected)
+            or not torch.equal(gain, expected.cpu())
         ):
             raise ValueError(f"read gain mismatch for {key}")
 

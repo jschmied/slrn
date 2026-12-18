@@ -83,7 +83,9 @@ def model_fields(model, cfg):
     mem = cfg["memory"]
     n_params = sum(p.numel() for p in model.parameters())
     device = next(model.parameters()).device
-    case = next(iter_cases(model.task, seed=cfg["seed"], phase="validation", count=1))
+    case = next(
+        iter_cases(model.task, seed=cfg.get("data_seed", cfg["seed"]), phase="validation", count=1)
+    )
     inputs = {k: x[None].to(device) for k, x in case.sample.public().items()}
     _, cache = model(**inputs)
     state_blocks, attention_blocks = cache_bytes(cache, 1)
@@ -166,17 +168,49 @@ def run(
     count=1000,
     batch_size=32,
     validation_only=False,
+    gain_audit=None,
+    unscaled=False,
 ):
     if count < 1 or batch_size < 1:
         raise ValueError("evaluation count and batch size must be positive")
     cfg = resolve_config(task, variant, permutation, seed, "screening")
     label = run_id(task, variant, permutation, seed)
+    options = {}
+    data_seed = seed
+    if gain_audit is not None:
+        from data.gain_audit import AuditedStreams
+
+        from . import gain
+
+        if not isinstance(gain_audit, AuditedStreams):
+            raise ValueError("expected a live A-K stream audit")
+        gain_audit = gain_audit.receipt()
+        if str(updates) not in gain_audit["train_sha256"]:
+            raise ValueError("missing audited training prefix")
+
+        if (task, seed, count, permutation) != ("A-K", gain.INIT_SEED, gain.COUNT, "P1"):
+            raise ValueError("unexpected A-K gain screen configuration")
+        options = gain.settings(variant, unscaled=unscaled)
+        if gain_audit["calibration_input_sha256"] != gain.load_record()["input_sha256"]:
+            raise ValueError("calibration history digest mismatch")
+        options["audit_sha256"] = digest(gain_audit)
+        cfg.update(options)
+        data_seed = gain.DATA_SEED
+        arm = "D0-unit" if unscaled else variant
+        label = f"{arm}_{gain.VERSION}_init{seed}_data{data_seed}"
+    elif unscaled:
+        raise ValueError("the unscaled comparison requires the gain screen audit")
     directory = Path(root) / label
     validation_only = validation_only or updates == budget.SMOKE_UPDATES
     phase = "validation" if validation_only else "screening"
     output = directory / f"{updates:04d}-{phase}"
     output.mkdir(parents=True, exist_ok=True)
-    records = frozen.expected(task, seed, count, validation_only)
+    if gain_audit is None:
+        records = frozen.expected(task, seed, count, validation_only)
+    else:
+        records = gain_audit["manifests"]
+        if validation_only:
+            records = {"validation": records["validation"]}
     commit, dirty = revision()
     # The target update is excluded. Smoke, screening and escalation share a training prefix.
     env = {
@@ -206,6 +240,7 @@ def run(
         config_hash=config_hash,
         dataset_manifest=digest(records),
         evaluation_phase=phase,
+        **options,
         **env,
     )
     path = output / "report.json"
@@ -214,13 +249,25 @@ def run(
         return path
     prepare(seed, device)
     model = ToyModel(variant, task, permutation).to(device)
+    if options:
+        gain.install(model, options)
     print(f"{label} through update {updates} ({phase})", flush=True)
-    stats = train(model, directory, seed=seed, updates=updates, config_hash=config_hash)
+    stats = train(model, directory, seed=data_seed, updates=updates, config_hash=config_hash)
+    if options:
+        gain.check(model, options)
+        if stats["train_data_hash"] != gain_audit["train_sha256"][str(updates)]:
+            raise ValueError("training history digest mismatch")
     model.eval()
     fields = model_fields(model, cfg)
     start = perf_counter()
     evaluation = evaluate(
-        model, output, seed=seed, count=count, smoke=validation_only, batch_size=batch_size
+        model,
+        output,
+        seed=data_seed,
+        count=count,
+        smoke=validation_only,
+        batch_size=batch_size,
+        gain_diagnostics=bool(options),
     )
     eval_seconds = perf_counter() - start
     frozen.verify(records, evaluation["manifests"])
