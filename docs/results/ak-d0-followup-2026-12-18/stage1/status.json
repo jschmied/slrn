@@ -1,0 +1,10 @@
+{
+  "status": "complete",
+  "stage": 1,
+  "report_sha256": "bba89f654f5005e6582a06a485177777a85d50898f461bc541bbf6e07a1632c4",
+  "survivors": [
+    "B"
+  ],
+  "report_bytes": 50530,
+  "temporary_report_bytes": 50530
+}
