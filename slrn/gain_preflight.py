@@ -15,12 +15,12 @@ from .train import prepare
 from .training import _step
 
 
-def check_device(device):
-    prepare(gain.INIT_SEED, device)
+def check_device(device, init_seed, data_seed):
+    prepare(init_seed, device)
     sample = _events(8, {0: (1, 3), 2: (2, 5)}, {6: 0, 7: 2}, "near")
     batch = (Case("fixture", sample),) * budget.BATCH_SEQUENCES
     inputs = {k: v[None].to(device) for k, v in sample.public().items()}
-    options = gain.settings("D0")
+    options = gain.settings("D0", init_seed=init_seed, data_seed=data_seed)
 
     def initialize():
         model = ToyModel("D0").to(device)
@@ -52,7 +52,7 @@ def check_device(device):
     # Resume in fresh objects and compare the next update, including Adam moments.
     dev = torch.device(device)
     _step(batch, dev, *objects)
-    state = ResumeState("A-K", gain.DATA_SEED, 1)
+    state = ResumeState("A-K", data_seed, 1)
     stream = BytesIO()
     save_checkpoint(stream, *objects, state)
     expected = _step(batch, dev, *objects)

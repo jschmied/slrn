@@ -326,7 +326,15 @@ def _label(variant, permutation):
 
 
 def _arm(task, reports):
+    from slrn import gain
+
     expected = set(configurations(task))
+    first = reports[0][1]
+    gain_run = first.get("experiment") == gain.VERSION
+    if gain_run:
+        _require(task == "A-K", "gain experiment requires A-K")
+        gain.check_seeds(first["init_seed"], first["data_seed"])
+    init_seed = first["init_seed"] if gain_run else 11
     runs = {}
     run_ids = set()
     updates = reports[0][1]["optimizer_updates"]
@@ -337,9 +345,22 @@ def _arm(task, reports):
         _require((variant, permutation) in expected, f"unexpected {variant} {permutation}")
         _require(label not in runs and report["run_id"] not in run_ids, f"duplicate run {label}")
         _require(report["status"] == "complete", f"{label} status is not complete")
+        _require((report.get("experiment") == gain.VERSION) == gain_run, "mixed experiments")
+        if gain_run:
+            gain.check_seeds(report["init_seed"], report["data_seed"])
+            _require(
+                report["init_seed"] == init_seed
+                and report["data_seed"] == first["data_seed"] == report["training"]["seed"]
+                and report["calibration_sha256"] == gain.RECORD_SHA256
+                and report["audit_sha256"] == first["audit_sha256"]
+                and not report["unscaled"],
+                "inconsistent A-K gain reports",
+            )
         _require(
-            report["precision"] == "fp32" and type(report["seed"]) is int and report["seed"] == 11,
-            f"{label} requires fp32 and seed 11",
+            report["precision"] == "fp32"
+            and type(report["seed"]) is int
+            and report["seed"] == init_seed,
+            f"{label} requires fp32 and seed {init_seed}",
         )
         _require(
             type(report["optimizer_updates"]) is int

@@ -24,6 +24,7 @@ _CELLS = {
 }
 _EXPLORATORY_PREFIXES = (245 * 8, 977 * 8)
 _HELD = 256
+_SEED12_RECEIPT_SHA256 = "5f3efd9490a997b4bd156093dd17b32193cbb5306d6317c335f5fbdcc005deb7"
 
 
 def _public_bytes(sample: Sample) -> bytes:
@@ -111,22 +112,22 @@ _SOURCES = {
 class AuditedStreams:
     """One live audit shared by all arms. Never accept a receipt from disk or a caller."""
 
-    def __init__(self):
-        self._snapshot = json.dumps(audit(), allow_nan=False)
+    def __init__(self, data_seed: int = 12):
+        self._snapshot = json.dumps(audit(data_seed), allow_nan=False)
 
     def receipt(self):
         return json.loads(self._snapshot)
 
 
-def audit() -> dict:
+def audit(data_seed: int = 12) -> dict:
     """Raise on overlap or incomplete streams. Return commitments from this pass only."""
+    if type(data_seed) is not int or data_seed not in (12, 22):
+        raise ValueError("data_seed must be integer 12 or 22")
     for name, digest in _SOURCES.items():
         if sha256(Path(__file__).with_name(name).read_bytes()).hexdigest() != digest:
             raise ValueError(f"A-K generator changed since 802468a: {name}")
     seen = {}
     counts = {}
-    train_sha256 = {}
-    records = {}
     calibration = sha256()
 
     def register(source, sample, *, prior=False):
@@ -152,6 +153,8 @@ def audit() -> dict:
             digest.update(manifests.fingerprint(case))
 
     def check_streams(seed, *, prior):
+        train_sha256 = {}
+        records = {}
         # All seven v0.11 A-K runs stopped at 977 (docs/history.md).
         stop = SCREENING_UPDATES if prior else ESCALATION_UPDATES
         source = f"seed {seed} train"
@@ -186,6 +189,18 @@ def audit() -> dict:
                     "sha256": digest.hexdigest(),
                 }
 
+        return train_sha256, records
+
+    def receipt(seed):
+        train_sha256, records = check_streams(seed, prior=False)
+        return {
+            "generator_sha256": _SOURCES,
+            "manifests": records,
+            "train_sha256": train_sha256,
+            "calibration_input_sha256": calibration.hexdigest(),
+            "histories": counts,
+        }
+
     register("v0.11 preflight", generate_ak(16, seed=11), prior=True)
     for source, sample in _exploratory():
         register(source, sample, prior=True)
@@ -193,12 +208,13 @@ def audit() -> dict:
     for i in range(64):
         sample = generate_ak(1, seed=13_000_000 + i, lag_bin="far", full_load=True)
         calibration.update(register("calibration", sample))
-    check_streams(12, prior=False)
 
-    return {
-        "generator_sha256": _SOURCES,
-        "manifests": records,
-        "train_sha256": train_sha256,
-        "calibration_input_sha256": calibration.hexdigest(),
-        "histories": counts,
-    }
+    # The original audit covered all 2442 updates. Retain every history in seen.
+    result = receipt(12)
+    if data_seed == 22:
+        original = json.dumps(result, sort_keys=True, allow_nan=False).encode()
+        if sha256(original).hexdigest() != _SEED12_RECEIPT_SHA256:
+            raise ValueError("original seed 12 audit receipt mismatch")
+        result = receipt(22)
+    result["data_seed"] = data_seed
+    return result

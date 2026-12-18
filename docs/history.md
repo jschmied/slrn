@@ -399,9 +399,24 @@ the limits of the architectural interpretation.
 
 ---
 
+## 2026-12-18 — One D0 replication fixed before data generation
+
+Commit `c4dc1c3` fixes initialization 21 and data 22 for an independent
+repeat of the D0 gain comparison. The [amendment](ak-read-gain-replication.md)
+preserves the eight-arm matrix, original calibration, validation gates
+and paired bootstrap at seed 11. The audit now checks the full seed-12
+receipt before generating seed-22 histories.
+
+All 127 targeted CPU tests passed, including one-update eight-arm fixtures
+for 11/12 and 21/22 and tests for overlap, digest drift and mixed seeds.
+These fixtures used hand-built events and a test-only validation override.
+The live replication audit and GPU results remain pending.
+
+---
+
 ## Next
 
 - Keep A-T stopped under chapter 6. Review timestamp selection before proposing
   a new experiment. Preserve the untouched offset split.
-- Review independent confirmation of the D0 result. Keep the single-write
+- Review the independent 21/22 D0 result when available. Keep the single-write
   failures of A0 and D1 separate from D0's multi-write interference.

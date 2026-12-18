@@ -188,14 +188,14 @@ def run(
         if str(updates) not in gain_audit["train_sha256"]:
             raise ValueError("missing audited training prefix")
 
-        if (task, seed, count, permutation) != ("A-K", gain.INIT_SEED, gain.COUNT, "P1"):
+        if (task, count, permutation) != ("A-K", gain.COUNT, "P1"):
             raise ValueError("unexpected A-K gain screen configuration")
-        options = gain.settings(variant, unscaled=unscaled)
+        data_seed = gain_audit["data_seed"]
+        options = gain.settings(variant, unscaled=unscaled, init_seed=seed, data_seed=data_seed)
         if gain_audit["calibration_input_sha256"] != gain.load_record()["input_sha256"]:
             raise ValueError("calibration history digest mismatch")
         options["audit_sha256"] = digest(gain_audit)
         cfg.update(options)
-        data_seed = gain.DATA_SEED
         arm = "D0-unit" if unscaled else variant
         label = f"{arm}_{gain.VERSION}_init{seed}_data{data_seed}"
     elif unscaled:

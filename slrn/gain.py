@@ -7,6 +7,8 @@ from pathlib import Path
 from .calibrate_gain import INIT_SEED, VERSION, fp32_bits
 
 DATA_SEED = 12
+ORIGINAL = (INIT_SEED, DATA_SEED)
+REPLICATION = (21, 22)
 COUNT = 1000
 RECORD = Path(__file__).with_name(f"{VERSION}.json")
 RECORD_SHA256 = "e32ef77cb20a3fdb0e3dc0fd1c1423337ea51973a81ac46c9ab374cce83266da"
@@ -25,7 +27,17 @@ def load_record():
     return record
 
 
-def settings(variant, *, unscaled=False):
+def check_seeds(init_seed, data_seed):
+    if (
+        type(init_seed) is not int
+        or type(data_seed) is not int
+        or (init_seed, data_seed) not in (ORIGINAL, REPLICATION)
+    ):
+        raise ValueError("A-K gain requires init/data seeds 11/12 or 21/22")
+
+
+def settings(variant, *, unscaled=False, init_seed=INIT_SEED, data_seed=DATA_SEED):
+    check_seeds(init_seed, data_seed)
     if unscaled and variant != "D0":
         raise ValueError("only D0 has an unscaled comparison")
     record = load_record()
@@ -34,8 +46,8 @@ def settings(variant, *, unscaled=False):
         gains = [1.0, 1.0] if unscaled else record["gains"]
     return {
         "experiment": VERSION,
-        "data_seed": DATA_SEED,
-        "init_seed": INIT_SEED,
+        "data_seed": data_seed,
+        "init_seed": init_seed,
         "calibration_sha256": RECORD_SHA256,
         "read_gains": gains,
         "gain_bits": [fp32_bits(g) for g in gains] if gains else None,
