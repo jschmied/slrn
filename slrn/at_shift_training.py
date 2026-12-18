@@ -19,9 +19,9 @@ import torch
 from data import at_shift
 
 from . import budget, training
+from .at_shift_model import SHIFT_ID, ShiftModel, is_shifted_control
 from .budget import ESCALATION_UPDATES, SCREENING_UPDATES
 from .checkpoint import ResumeState, load_checkpoint, save_checkpoint
-from .model import ToyModel
 
 
 @dataclass
@@ -50,13 +50,7 @@ def _check_rng(expected):
 
 
 def _identity(model, config_hash, digests):
-    if (
-        model.task != "A-T"
-        or model.variant not in ("T0", "T1")
-        or model.permutation != "P1"
-        or len(model.blocks) != 2
-        or any(block.query_shift is not True for block in model.blocks)
-    ):
+    if not is_shifted_control(model):
         raise ValueError("expected a shifted A-T T0 or T1 control")
     device = next(model.parameters()).device
     if any(
@@ -73,7 +67,7 @@ def _identity(model, config_hash, digests):
             raise ValueError(f"invalid {key} digest")
         hashes[key] = value
     return dict(
-        protocol="at-shift-v1",
+        protocol=SHIFT_ID,
         variant=model.variant,
         query_shift=True,
         task="A-T",
@@ -164,7 +158,7 @@ def _restart_step(objects, batch, device, check_budget, state, boundary, payload
 
 
 def train_to(
-    model: ToyModel,
+    model: ShiftModel,
     directory: Path,
     updates: int,
     config_hash: str,

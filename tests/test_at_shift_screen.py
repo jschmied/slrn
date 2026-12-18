@@ -12,6 +12,7 @@ import torch
 from data.manifests import Case
 from data.synthetic import LOADS, OFFSETS, QUERY, TIME, _events, change_offset
 from eval import at_shift_screen as screen
+from slrn.model import ToyModel
 
 
 def _case(stream, n, lag):
@@ -36,7 +37,8 @@ class Probe(torch.nn.Module):
         super().__init__()
         self.variant = variant
         self.task = "A-T"
-        self.blocks = [SimpleNamespace(query_shift=True)]
+        self.permutation = "at-shift-v1"
+        self.blocks = [SimpleNamespace(query_shift=True) for _ in range(2)]
         self.bias = torch.nn.Parameter(torch.zeros(256))
         self.batches = []
         self.leak = False
@@ -77,6 +79,14 @@ def matrix(monkeypatch):
     monkeypatch.setattr(screen, "_DRAWS", 64)
     models = {"T0": Probe("T0"), "T1": Probe("T1").eval()}
     return models, streams, digests
+
+
+def test_native_control_rejected_before_screen(matrix, tmp_path):
+    models, _, digests = matrix
+    models["T1"] = ToyModel("T1", "A-T")
+    with pytest.raises(ValueError, match="expected shifted"):
+        screen.screen(models, tmp_path, digests, lambda: None)
+    assert not list(tmp_path.iterdir())
 
 
 def test_whole_matrix_and_paired_rows(matrix, tmp_path):

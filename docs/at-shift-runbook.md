@@ -82,6 +82,10 @@ inside this job only. It refuses to overwrite an existing output root.
   each control's numbered weights and sidecars, each validation JSON
   and its paired JSONL. The `at-shift-v1` checkpoint identity separates
   shifted and native controls despite identical tensor shapes.
+  T0 and T1 have no spectral permutation, so the shifted model uses
+  that checkpoint field for its namespace. Native replay retains `P1`.
+  Only the diagnostic transplant copies the verified native weights
+  into a shifted model. Training rejects cross-loading in both directions.
 - `lock.json` records the successful validation budget before the first
   scored screen. A miss at the cap ends the run without opening that
   evaluation. The screen saves `at-shift-paired.jsonl` for all 22,000

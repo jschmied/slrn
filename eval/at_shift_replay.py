@@ -22,6 +22,7 @@ import torch
 
 from data import manifests
 from data.synthetic import LOADS, OFFSETS, change_offset
+from slrn.at_shift_model import ShiftModel
 from slrn.attention import rope
 from slrn.model import ToyModel
 
@@ -420,7 +421,7 @@ def _summarize(variant, rows):
 def _control(variant, checkpoint, cells):
     weights, saved, evidence = checkpoint
     native = ToyModel(variant, "A-T").eval()
-    shifted = ToyModel(variant, "A-T", query_shift=True).eval()
+    shifted = ShiftModel(variant).eval()
     for model in (native, shifted):
         model.load_state_dict(weights, strict=True)
     validation = _native_cells(native, cells, saved)

@@ -12,6 +12,7 @@ import torch
 from data.manifests import Case
 from data.synthetic import TIME, _events
 from eval import at_shift_replay as replay
+from slrn.at_shift_model import ShiftModel
 from slrn.model import ToyModel
 
 
@@ -94,7 +95,7 @@ def test_forced_routing_only_overrides_query_heads_in_both_native_blocks():
 
 @torch.inference_mode()
 def test_forcing_rejects_invisible_or_shifted_control_and_cleans_up():
-    model = ToyModel("T1", "A-T", query_shift=True).eval()
+    model = ShiftModel("T1").eval()
     with pytest.raises(ValueError, match="unexpected validation request"):
         replay._diagnose(model, replay._requests(_sample("seen"), "seen"), "forced")
     samples = replay._requests(_sample(), "near")
@@ -230,7 +231,7 @@ def test_original_receipt_pins_bytes_before_loading(tmp_path, error):
 @torch.inference_mode()
 def test_global_paired_rows_preserve_native_logits_and_lift():
     native = ToyModel("T0", "A-T").eval()
-    shifted = ToyModel("T0", "A-T", query_shift=True).eval()
+    shifted = ShiftModel("T0").eval()
     shifted.load_state_dict(native.state_dict())
     case = Case("global", _sample("seen"), source="A-T", phase="validation")
     inputs, index, labels = replay._inputs(replay._requests(case.sample, "seen"))

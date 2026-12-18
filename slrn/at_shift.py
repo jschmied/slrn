@@ -19,10 +19,10 @@ from data import at_shift
 from data.synthetic import LOADS, QUERY, TIME, _events
 
 from . import budget
-from .model import ToyModel
+from .at_shift_model import SHIFT_ID, ShiftModel
 from .train import digest, file_hash, prepare, revision, write_json
 
-SCHEMA = "at-shift-v1"
+SCHEMA = SHIFT_ID
 CONTROLS = ("T0", "T1")
 STEPS = (977, 2442)
 MAX_SECONDS = 360
@@ -227,7 +227,7 @@ def validate(models, expected, destination, check):
 def parity(name):
     """Only hand-built near/seen requests. Keep the validation stream closed."""
     prepare(11, "cuda")
-    model = ToyModel(name, "A-T", query_shift=True)
+    model = ShiftModel(name)
     cases = []
     for split, grid in (("near", (8, 16, 24, 31)), ("seen", (128, 160, 192, 224))):
         for i, lag in enumerate(grid):

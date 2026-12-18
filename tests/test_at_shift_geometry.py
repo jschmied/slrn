@@ -9,28 +9,39 @@ import torch
 
 from eval import at_shift_geometry as checks
 from slrn import attention
+from slrn.at_shift_model import ShiftModel
 from slrn.model import QUERY, WRITE, ToyModel
 
 
-@pytest.mark.parametrize("variant,task", [("T0", "A-K"), ("T1", "A-K"), ("D0", "A-T")])
-def test_shift_only_for_temporal_controls(variant, task):
-    with pytest.raises(ValueError, match="query_shift"):
-        ToyModel(variant, task, query_shift=True)
-
-
-def test_shift_is_a_keyword_only_boolean():
+def test_only_shifted_temporal_controls():
+    with pytest.raises(ValueError, match="T0 or T1"):
+        ShiftModel("D0")
     with pytest.raises(TypeError):
-        ToyModel("T0", "A-T", "P1", True)
-    for invalid in (1, 0, "False", None):
-        with pytest.raises(TypeError, match="query_shift"):
-            ToyModel("T1", "A-T", query_shift=invalid)
+        ShiftModel("T1", task="A-K")
+    with pytest.raises(TypeError):
+        ToyModel("T1", "A-T", query_shift=True)
+
+
+@pytest.mark.parametrize("variant", ["T0", "T1"])
+def test_shift_reuses_native_initialization_and_rng(variant):
+    with torch.random.fork_rng(devices=[]):
+        torch.manual_seed(11)
+        native = ToyModel(variant, "A-T")
+        expected = torch.get_rng_state()
+        torch.manual_seed(11)
+        shifted = ShiftModel(variant)
+        assert torch.equal(torch.get_rng_state(), expected)
+        for (a, x), (b, y) in zip(
+            native.named_parameters(), shifted.named_parameters(), strict=True
+        ):
+            assert a == b and torch.equal(x, y)
 
 
 @pytest.mark.parametrize("variant", ["T0", "T1"])
 @torch.no_grad()
 def test_only_public_query_lag_reaches_both_blocks(variant):
     native = ToyModel(variant, "A-T")
-    shifted = ToyModel(variant, "A-T", query_shift=True)
+    shifted = ShiftModel(variant)
     shifted.load_state_dict(native.state_dict(), strict=True)
     kind, key, value, lag = torch.zeros(4, 1, 512, dtype=torch.long)
     kind[0, 353], kind[0, 384], kind[0, 500] = WRITE, QUERY, QUERY

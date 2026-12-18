@@ -15,6 +15,7 @@ from data.manifests import Case
 from data.synthetic import TIME, _events
 from slrn import at_shift_training as fit
 from slrn import budget, checkpoint, training
+from slrn.at_shift_model import ShiftModel
 from slrn.model import ToyModel
 
 
@@ -23,7 +24,7 @@ class _Control(torch.nn.Module):
 
     def __init__(self, variant="T0"):
         super().__init__()
-        self.task, self.variant, self.permutation = "A-T", variant, "P1"
+        self.task, self.variant, self.permutation = "A-T", variant, "at-shift-v1"
         self.blocks = [SimpleNamespace(query_shift=True) for _ in range(2)]
         self.scores = torch.nn.Parameter(torch.zeros(256))
 
@@ -80,12 +81,27 @@ def _run(model, directory, updates, hashes, config="fixed", check=lambda: None):
 def test_native_identity_unchanged_and_shift_is_distinct():
     state = checkpoint.ResumeState("A-T", 11)
     native = ToyModel("T1", "A-T")
-    shifted = ToyModel("T1", "A-T", query_shift=True)
+    shifted = ShiftModel("T1")
     assert checkpoint._identity(native, state) == ("A-T", "T1", "P1")
-    assert checkpoint._identity(shifted, state) == ("A-T", "T1", "P1", "at-shift-v1")
+    assert checkpoint._identity(shifted, state) == ("A-T", "T1", "at-shift-v1")
     shifted.blocks[1].query_shift = False
-    with pytest.raises(ValueError, match="inconsistent"):
-        checkpoint._identity(shifted, state)
+    with pytest.raises(ValueError, match="shifted"):
+        fit._identity(shifted, "fixed", {})
+
+
+@pytest.mark.parametrize("from_native", [True, False])
+def test_native_and_shifted_checkpoints_cannot_cross_load(tmp_path, from_native):
+    def objects(model):
+        opt = torch.optim.AdamW(model.parameters(), lr=budget.PEAK_LR)
+        return model, opt, budget.make_scheduler(opt)
+
+    native = objects(ToyModel("T1", "A-T"))
+    shifted = objects(ShiftModel("T1"))
+    src, dst = (native, shifted) if from_native else (shifted, native)
+    path = tmp_path / "source.pt"
+    checkpoint.save_checkpoint(path, *src, checkpoint.ResumeState("A-T", 11))
+    with pytest.raises(ValueError, match="variant or permutation"):
+        checkpoint.load_checkpoint(path, *dst)
 
 
 @pytest.mark.parametrize("target", [True, 0, 62, 245, 976, 978, 2443, 977.0])
@@ -177,7 +193,7 @@ def test_interleaved_controls_exact_continuation(tmp_path, stream, monkeypatch):
             assert stats["step_978_parity"] is (True if count == 3 else None)
             assert stats["positions_per_s"] == count * 4096 / stats["wall_seconds"] > 0
             saved = torch.load(path, weights_only=True)
-            assert saved["identity"] == ("A-T", name, "P1", "at-shift-v1")
+            assert saved["identity"] == ("A-T", name, "at-shift-v1")
             assert saved["cursor"] == stats["train_sequences"] == count * 8
             assert saved["scheduler"]["last_epoch"] == count
             assert saved["optimizer"]["state"][0]["step"].item() == count

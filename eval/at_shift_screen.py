@@ -18,6 +18,7 @@ from data import at_shift
 from data.manifests import Case, check_sample
 from data.synthetic import LOADS, OFFSETS, WRITE, change_offset
 from eval.decision import CHANCE_LIMIT, _upper95
+from slrn.at_shift_model import is_shifted_control
 
 _STREAMS = {
     "near": ("near", LOADS),
@@ -417,9 +418,7 @@ def screen(
     for name, model in models.items():
         if (
             model.variant != name
-            or model.task != "A-T"
-            or not model.blocks
-            or not all(block.query_shift is True for block in model.blocks)
+            or not is_shifted_control(model)
             or any(p.dtype != torch.float32 for p in model.parameters())
         ):
             raise ValueError(f"expected shifted FP32 A-T {name}")

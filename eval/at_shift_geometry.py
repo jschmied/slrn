@@ -2,7 +2,7 @@
 
 import math
 import platform
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from hashlib import sha256
 from itertools import combinations, pairwise
 from pathlib import Path
@@ -12,7 +12,8 @@ import torch
 
 from data import synthetic
 from data.synthetic import QUERY, TIME, WRITE, _events, change_offset
-from slrn import attention, model
+from slrn import at_shift_model, attention, model
+from slrn.at_shift_model import ShiftModel
 from slrn.model import ToyModel, query_loss
 
 _GRIDS = {"near": (8, 16, 24, 31), "seen": (128, 160, 192, 224)}
@@ -39,7 +40,13 @@ def _cpu():
 
 
 def _record(digest):
-    files = (__file__, model.__file__, attention.__file__, synthetic.__file__)
+    files = (
+        __file__,
+        model.__file__,
+        at_shift_model.__file__,
+        attention.__file__,
+        synthetic.__file__,
+    )
     return {
         "passed": True,
         "source_sha256": {
@@ -115,7 +122,7 @@ def _requests(t, split, ages):
 
 def _constructed(variant):
     """One active head, two hexadecimal digits and an otherwise identity residual path."""
-    net = ToyModel(variant, "A-T", query_shift=True).eval()
+    net = ShiftModel(variant).eval()
     for p in net.parameters():
         p.zero_()
     # Channels 0:32 encode the write. Keep ||x||² = 3 even for filler and query.
@@ -404,7 +411,7 @@ def _edits(net, inputs, full, digest):
 
 
 def _gradients(variant, inputs):
-    net = ToyModel(variant, "A-T", query_shift=True).eval()
+    net = ShiftModel(variant).eval()
     logits, _ = net(**inputs)
     labels = torch.full_like(inputs["kind"], -100)
     labels[0, 384], labels[1, 511] = 0, 41
@@ -436,14 +443,21 @@ def isolation():
         for variant in ("T0", "T1"):
             native = ToyModel(variant, "A-T").eval()
             baseline, stored = _audited_forward(native, inputs, shifted=False)
-            disabled = ToyModel(variant, "A-T", query_shift=False).eval()
-            disabled.load_state_dict(native.state_dict())
-            logits, cache = disabled(**inputs)
+            net = ShiftModel(variant).eval()
+            net.load_state_dict(native.state_dict())
+
+            def disable(module, args, kwargs):
+                kwargs["query_lag"] = None
+
+            with ExitStack() as stack:
+                for block in net.blocks:
+                    stack.enter_context(
+                        block.attention.register_forward_pre_hook(disable, with_kwargs=True)
+                    )
+                logits, cache = net(**inputs)
             _exact(logits, baseline, "disabled shift changed native logits")
             _cache_error(cache, stored, exact=True)
 
-            net = ToyModel(variant, "A-T", query_shift=True).eval()
-            net.load_state_dict(native.state_dict())
             full, saved = _audited_forward(net, inputs, shifted=True)
             for i, t in enumerate(_TIMES):
                 _exact(full[i, :t], baseline[i, :t], "off-query shift")
