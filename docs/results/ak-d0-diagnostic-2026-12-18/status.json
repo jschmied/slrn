@@ -1,0 +1,16 @@
+{
+  "status": "complete",
+  "revision": "c48a5cb9c7f34b5c0abe56855bfaf1d8a405611b",
+  "sha256": {
+    "D0.json": "23280e46701242c274bf6965f742b8766365598d2e00978711daac9d7839b2b6",
+    "M0-d.json": "db171fc0e8aefafcef596364795893b69e6349bd3364d39ba601ebd01b116608",
+    "paired.jsonl": "bd6db32c61c2f26847bb0307ef4a3356decd9135b81f9eaf9ecddfa2f61506bb",
+    "statistics.json": "993e86f5379880466f885398878671a9ea9cb4888a5127be2f69c7f98cce08fd",
+    "environment.json": "8338b1766d5a0a8aa9bca3ab148c1afdfdc20ca203f54ddd280a8da78be4f617",
+    "M0.json": "2f9dd6d90cc0ad8ccdace8280bab99a7fbe4f91f3a53ef9f8c70baa2904d8541",
+    "inputs.json": "4129d1e6ad1884d97a9da53daef1719944e6563c349d8611bdb4f37c0cd13e94",
+    "cases.json": "48a4eeec9d4219ab7c74228d41a6ac5d4cd2a12c46502066ea673d18c9c3375f"
+  },
+  "peak_allocated_bytes": 686174208,
+  "wall_seconds": 29.870504888007417
+}

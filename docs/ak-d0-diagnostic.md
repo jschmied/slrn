@@ -1,6 +1,7 @@
 # Offline D0 diagnostic · A-K 21/22
 
-Run the [approved protocol](ak-d0-diagnostic-proposal.md) once on the
+The [completed diagnostic](results/ak-d0-diagnostic-2026-12-18/README.md)
+used the [approved protocol](ak-d0-diagnostic-proposal.md) on the
 existing GB10 checkpoints at update 977. The question is how much of
 D0's first-query loss comes from reading the isolated target and how
 much comes from competing writes. This analysis does not train a model,

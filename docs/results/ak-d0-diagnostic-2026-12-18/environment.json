@@ -1,0 +1,12 @@
+{
+  "device": "NVIDIA GB10",
+  "cuda": "13.2",
+  "python": "3.12.3",
+  "torch": "2.15.0+cu132",
+  "numpy": "2.5.5",
+  "deterministic": true,
+  "matmul_tf32": false,
+  "cudnn_tf32": false,
+  "dtype": "float32",
+  "autocast": false
+}
