@@ -545,11 +545,23 @@ matrices. The D0 probe lift was unresolved.
 
 ---
 
+## 2026-12-18 — Three D0 follow-ups proposed for review
+
+The [frozen proposal](ak-d0-followup-proposal.md) in `0c825a3` separates
+the amplitude recovered by undamping, gate allocation at fixed norm
+and a block 1 read cap. Each test must improve intact loss and its
+intended component while limiting harm to the other component.
+
+The proposal uses existing 21/22 weights first. Only passing rules would
+reach the existing 31/32 weights. No training is proposed. No follow-up
+has run.
+
+---
+
 ## Next
 
-- Propose separate tests of read amplitude, gate allocation at fixed
-  norm and block 1 interference. Measure both loss components for each
-  change. Defer a decoder change.
+- Review the [three D0 tests](ak-d0-followup-proposal.md) before
+  execution. Keep the decoder fixed.
 - Keep A-T stopped under chapter 6. Review timestamp selection before proposing
   a new experiment. Preserve the untouched offset split.
 - Keep the single-write failures of A0 and D1 separate from D0's loss
