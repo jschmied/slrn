@@ -4,10 +4,11 @@ from contextlib import ExitStack
 
 import pytest
 import torch
+from torch._subclasses.fake_tensor import FakeTensorMode
 from torch.nn.functional import cross_entropy
 
 from eval.d0_diagnostic import _fixture
-from eval.d0_replay import _matched, replay_batch
+from eval.d0_replay import _matched, _metric_columns, replay_batch
 from slrn import gain
 from slrn.model import ToyModel
 
@@ -72,3 +73,28 @@ def test_norm_and_mask_controls(monkeypatch):
     with pytest.raises(ValueError, match="write mask"):
         replay_batch(model, [case])
     assert not any(b._forward_pre_hooks for b in model.blocks)
+
+
+def test_cuda_traces_with_cpu_margins():
+    # Simulate the GB10 device split even on a CPU-only build.
+    with FakeTensorMode():
+        traces = {
+            "norm": torch.empty(32, device="cuda:0", dtype=torch.float64),
+            "defined": torch.empty(32, device="cuda:0", dtype=torch.bool),
+        }
+        margins = {"margin": torch.empty(32, device="cpu")}
+        names, columns = _metric_columns(traces, margins)
+        assert names == ("norm", "defined", "margin")
+        assert columns.shape == (32, 3)
+        assert columns.is_cpu and columns.dtype == torch.float64
+
+
+def test_metric_order_and_precision():
+    traces = {
+        "norm": torch.tensor([1 + 2**-40, 0], dtype=torch.float64),
+        "defined": torch.tensor([True, False]),
+    }
+    margins = {"margin": torch.tensor([-1.25, 2.5])}
+    names, columns = _metric_columns(traces, margins)
+    assert names == ("norm", "defined", "margin")
+    assert columns.tolist() == [[1 + 2**-40, 1, -1.25], [0, 0, 2.5]]
