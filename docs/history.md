@@ -498,9 +498,25 @@ user approval.
 
 ---
 
+## 2026-12-18 — Offline D0 diagnostic ready for replay
+
+The approved [diagnostic](ak-d0-diagnostic.md) in `3c5138f` checks the
+original 21/22 receipts and reconstructs the first far A1 query at
+N=16. It tests each block's contribution, attenuation, gate allocation
+and a fixed linear probe under the [paired decision rules](ak-d0-diagnostic-proposal.md).
+
+The three configuration hashes and both stream hashes reproduced.
+The selected 1,000 evaluation and 2,930 fit histories were disjoint.
+On CPU fixtures, independent full forwards agreed with the two
+single-block substitutions and the raw D0 gate and decay changes.
+These checks establish no effect on a trained model.
+
+---
+
 ## Next
 
-- Review the [D0 proposal](ak-d0-diagnostic-proposal.md) before any replay.
+- Run the diagnostic on the three update-977 checkpoints. Report all
+  controls and contrasts together, including any stops.
 - Keep A-T stopped under chapter 6. Review timestamp selection before proposing
   a new experiment. Preserve the untouched offset split.
 - Keep the single-write failures of A0 and D1 separate from D0's loss
