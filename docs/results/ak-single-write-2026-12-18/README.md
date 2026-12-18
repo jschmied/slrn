@@ -125,6 +125,25 @@ and an age-independent D1 read under a common budget. Any such proposal
 should retain the public A-K interface and measure held-out accuracy as
 well as geometry. No fix is included here.
 
+## Reproduce the table
+
+From the repository root with the project dependencies installed, set
+`CKPTS` to the directory containing the three original checkpoint files,
+or substitute their paths below. The trained weights are external.
+The [CPU probe](../../../eval/single_write_probe.py) verifies each file
+against the [run receipts](../ak-read-gain-v1-2026-12-18/runs.csv)
+before a weights-only load. No run directory or sidecar is needed.
+
+```sh
+python -m eval.single_write_probe --d0 "$CKPTS/D0-checkpoint-0977.pt" --a0 "$CKPTS/A0-checkpoint-0977.pt" --d1 "$CKPTS/D1-checkpoint-0977.pt" > reproduced.csv
+```
+
+Compare the header and 144 rows with `cmp reproduced.csv docs/results/ak-single-write-2026-12-18/measurements.csv`.
+The original CPU environment reproduced the file byte for byte. Other
+CPU implementations may differ in the last digits of FP32 calculations.
+Without the checkpoints, run `python -m pytest -q tests/test_single_write_probe.py`
+with the test dependencies to check a small handcrafted grid.
+
 ## Protocol and checks
 
 - Source revision `e2ff098bf25437c7fc89cd1305e58acc10f00ee6`. CPU arm64,

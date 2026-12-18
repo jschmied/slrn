@@ -410,7 +410,9 @@ Both calculations left projected read/local RMS well below D0. Even D0's
 projected read had near-zero cosine with the input value embedding.
 The measurements identify where value direction is lost. They do not
 establish an accuracy improvement or a model fix. No training or new
-screening data were used.
+screening data were used. The [reproduction script](../eval/single_write_probe.py)
+checks the three checkpoint hashes and reproduces all 144 rows on the
+original CPU setup. The small CPU tests run without trained weights.
 
 ---
 
