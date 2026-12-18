@@ -572,6 +572,21 @@ manifest streams checked out. Live checkpoint results remain pending.
 
 ---
 
+## 2026-12-18 — Plan v0.12 adds two possible research directions
+
+The [German plan](experiment-plan-v0.12.de.md) and its
+[English chapters](plan/README.md) in `f91020d` retain the v0.11 pilot
+and its G1 corrections. [Chapter 9](plan/09-later-experiments.md)
+separates Clifford product binding from changing the state transition.
+At G3, SIR asks whether a self-supervised objective preserves short-lived
+information needed later.
+
+Both are possible additions. Neither is approved. Each requires a new
+decision after G2. The supervised A-K/A-T pilot, thresholds, training
+configurations and budget remain unchanged.
+
+---
+
 ## Next
 
 - Run A, B and C on 21/22. Review and freeze the report. Stop if none
