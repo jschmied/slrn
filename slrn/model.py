@@ -10,7 +10,7 @@ from torch.nn import functional as F
 
 from .attention import KV, Attention
 from .scan_ref import scan
-from .spectral_state import make_memory
+from .spectral_state import SINGLE_WRITE_VARIANTS, make_memory
 
 WRITE, QUERY = 1, 2
 KEY_MODELS = ("T0", "T1", "A0", "D0", "D1", "M0", "M0-d")
@@ -123,6 +123,8 @@ class ToyModel(nn.Module):
     def __init__(self, variant: str, task: str = "A-K", permutation: str = "P1"):
         super().__init__()
         variants = {"A-K": KEY_MODELS, "A-T": TIME_MODELS}[task]
+        if task == "A-K" and permutation == "P1":
+            variants += SINGLE_WRITE_VARIANTS
         if variant not in variants or permutation not in ("P1", "P2"):
             raise ValueError((variant, task, permutation))
         self.task = task
@@ -139,7 +141,7 @@ class ToyModel(nn.Module):
         if variant not in ("T0", "T1"):
             for block in self.blocks:
                 block.memory = make_memory(variant, permutation)
-        if task == "A-K" and variant in ("A0", "D0", "D1"):
+        if task == "A-K" and variant in ("A0", "D0", "D1", *SINGLE_WRITE_VARIANTS):
             self.read_gain_record_sha256 = None
             for block in self.blocks:
                 block.register_buffer("read_gain", torch.ones((), dtype=torch.float32))
@@ -147,7 +149,7 @@ class ToyModel(nn.Module):
     def set_read_gains(self, gains: tuple[float, float], record_sha256: str) -> None:
         """Install the caller's verified calibration before training or checkpoint restore."""
         if not hasattr(self, "read_gain_record_sha256"):
-            raise ValueError("read gains require A-K A0, D0 or D1")
+            raise ValueError("read gains require an A-K spectral model")
         if type(record_sha256) is not str or not re.fullmatch(r"[0-9a-fA-F]{64}", record_sha256):
             raise ValueError("expected a hexadecimal read gain record SHA-256")
         if type(gains) is not tuple or len(gains) != 2 or any(type(g) is not float for g in gains):

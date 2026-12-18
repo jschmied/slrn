@@ -19,7 +19,7 @@ packages = ["slrn", "data", "eval"]
 testpaths = ["tests"]
 
 [tool.setuptools.package-data]
-slrn = ["defaults.yaml", "ak-read-gain-v1.json"]
+slrn = ["defaults.yaml", "ak-read-gain-v1.json", "ak-single-write-v1.json"]
 eval = ["screening-v011.json"]
 
 [tool.ruff]

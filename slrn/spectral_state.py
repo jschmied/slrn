@@ -14,6 +14,8 @@ from torch import Tensor, nn
 from . import filters
 from .matrix_state import MatrixState, linear, rmsnorm_fixed
 
+SINGLE_WRITE_VARIANTS = ("A0-abs", "D1-relative")
+
 
 def _per_mode(values: np.ndarray) -> np.ndarray:
     """Collapse channel-expanded filters to one coefficient per mode."""
@@ -56,7 +58,7 @@ class _MatchedMemory(nn.Module):
     def _payload(self, k: Tensor, v: Tensor, mask: Tensor) -> Tensor:
         a = self._key_factor(rmsnorm_fixed(k))
         b = self.U_v2(self.U_v1(rmsnorm_fixed(v))).tanh()
-        bound = (a + b) / 2 if self.variant == "A0" else a * b
+        bound = (a + b) / 2 if self.variant in ("A0", "A0-abs") else a * b
         return (bound / math.sqrt(bound.size(-1))).masked_fill(~mask.unsqueeze(-1), 0)
 
     def _matched(self, state: Tensor, key: Tensor, lag: Tensor) -> Tensor:
@@ -81,6 +83,8 @@ class SpectralState(_MatchedMemory):
     """Diagonal damped rotations with eight complex channels per mode."""
 
     def __init__(self, variant: str, permutation: str):
+        if variant in SINGLE_WRITE_VARIANTS and permutation != "P1":
+            raise ValueError("single-write reads require P1")
         super().__init__(variant, payload=256, state_shape=(16, 8, 2))
         theta = _per_mode(filters.angles(permutation)) if variant.startswith("D1") else np.zeros(16)
         self.register_buffer(
@@ -103,7 +107,11 @@ class SpectralState(_MatchedMemory):
         return self.a[:, None, None] * rotated
 
     def aligned(self, state: Tensor, lag: Tensor) -> Tensor:
-        """Apply exactly one public-lag transform, before key correlation."""
+        """Align before key correlation. Only the time decoders see a lag."""
+        if self.variant == "D1-relative":
+            re, im = state.mean(dim=-2).unbind(-1)
+            norm = (re.square() + im.square() + 1e-6).sqrt()
+            return _complex_scale(state, re / norm, -im / norm)
         if self.variant in ("D0-L", "D1-L"):
             re, im = self.ridge.index_select(0, lag).unbind(-1)
             return _complex_scale(state, re, -im)  # conjugate of c(Delta)
@@ -113,6 +121,8 @@ class SpectralState(_MatchedMemory):
         return state
 
     def _matched(self, state: Tensor, key: Tensor, lag: Tensor) -> Tensor:
+        if self.variant == "A0-abs":
+            key = key.abs()
         return self.aligned(state, lag) * key.unflatten(-1, self.state_shape)
 
 
@@ -146,6 +156,16 @@ def make_memory(variant: str, permutation: str = "P1") -> nn.Module:
         return MatrixState(variant)
     if variant == "L16-L":
         return LegendreState(permutation)
-    if variant in ("A0", "D0", "D1", "D0-L", "D1-L", "D1-U", "D1-T-phase", "D1-T-noalign"):
+    if variant in (
+        *SINGLE_WRITE_VARIANTS,
+        "A0",
+        "D0",
+        "D1",
+        "D0-L",
+        "D1-L",
+        "D1-U",
+        "D1-T-phase",
+        "D1-T-noalign",
+    ):
         return SpectralState(variant, permutation)
     raise ValueError(f"Unknown memory variant {variant!r}")

@@ -1,8 +1,9 @@
-# A-K single-write read amendment · proposal
+# A-K single-write read amendment v1
 
-**Draft for user approval.** This fixes two candidate reads and one
-screen before any new data. Wait for user approval before implementing the
-reads, deriving the record or running any screen. Keep [v0.11](plan/README.md), the
+**Status — approved and frozen as `ak-single-write-v1` (PR #13).**
+The [derivation record](../slrn/ak-single-write-v1.json) fixes the two
+reads before new data. The [runner](screening.md#approved-a-k-single-write-v1)
+covers one screen and its conditional repeat. Keep [v0.11](plan/README.md), the
 [v1 gains](ak-read-gain-proposal.md), all original arms and the A-T stop
 in force. The optional D0 investigation below is separate.
 
@@ -128,7 +129,7 @@ lag estimate, extra write, auxiliary state or learned alignment is allowed.
   98.75% (two-sided Bonferroni for two candidates).
 - A candidate passes if controls pass, its accuracy exceeds 10%, the
   gain is at least 3 pp and the lower endpoint exceeds zero. These are
-  proposed screening thresholds to require retrieval beyond the floor
+  frozen screening thresholds to require retrieval beyond the floor
   and a practical improvement. A miss means no demonstrated single-write
   rescue under this budget. Report both outcomes. If neither passes,
   stop. Otherwise repeat the eight original arms and only passing

@@ -68,6 +68,20 @@ def matrix(
         raise
 
 
+def validation_budget(root, launch):
+    """Select the common final update from validation controls only."""
+    attempts = []
+    for updates in (budget.SCREENING_UPDATES, budget.ESCALATION_UPDATES):
+        controls = {v: launch(v, updates, validation_only=True) for v in ("T0", "T1")}
+        attempts.append({k: str(v.relative_to(root)) for k, v in controls.items()})
+        if all(validation_passes("A-K", v, _read(p)["evaluation"]) for v, p in controls.items()):
+            break
+    else:
+        return None, attempts
+
+    return updates, attempts
+
+
 def _run_matrix(root, device, batch_size, streams, report, init_seed):
     receipt = streams.receipt()
     data_seed = receipt["data_seed"]
@@ -87,13 +101,8 @@ def _run_matrix(root, device, batch_size, streams, report, init_seed):
             unscaled=unscaled,
         )
 
-    attempts = []
-    for updates in (budget.SCREENING_UPDATES, budget.ESCALATION_UPDATES):
-        controls = {v: launch(v, updates, validation_only=True) for v in ("T0", "T1")}
-        attempts.append({k: str(v.relative_to(root)) for k, v in controls.items()})
-        if all(validation_passes("A-K", v, _read(p)["evaluation"]) for v, p in controls.items()):
-            break
-    else:
+    updates, attempts = validation_budget(root, launch)
+    if updates is None:
         return report("stopped", reason="validation limit", validation=attempts)
 
     paths = {v: launch(v, updates) for v, _ in configurations("A-K")}

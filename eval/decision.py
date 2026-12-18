@@ -125,7 +125,7 @@ def _check_cells(task, evaluation, count):
     return cells, hashes
 
 
-def _paired(task, directory, evaluation, cells, reference, checksum):
+def _paired(task, directory, evaluation, cells, reference, checksum, *, on_row=None):
     """Match IDs and ordered query lags, independently of JSONL row order.
 
     Retain only one reference index. Histograms of correct counts per sequence
@@ -168,6 +168,8 @@ def _paired(task, directory, evaluation, cells, reference, checksum):
                 _require(offset in allowed, f"incorrect offset for {key}")
             pairs[key, case] = tuple(lags)
             hist[key][offset][hits] += 1
+            if on_row is not None:
+                on_row(row)
     if checksum is not None:
         _require(digest.hexdigest() == checksum, "paired file checksum mismatch")
     if reference is not None:
@@ -325,15 +327,16 @@ def _label(variant, permutation):
     return f"{variant}-{permutation}" if variant == "D1-L" else variant
 
 
-def _arm(task, reports):
-    from slrn import gain
+def _validate_runs(task, reports):
+    from slrn import gain, single_write
 
     expected = set(configurations(task))
     first = reports[0][1]
-    gain_run = first.get("experiment") == gain.VERSION
+    protocol = single_write if first.get("experiment") == single_write.VERSION else gain
+    gain_run = first.get("experiment") == protocol.VERSION
     if gain_run:
         _require(task == "A-K", "gain experiment requires A-K")
-        gain.check_seeds(first["init_seed"], first["data_seed"])
+        protocol.check_seeds(first["init_seed"], first["data_seed"])
     init_seed = first["init_seed"] if gain_run else 11
     runs = {}
     run_ids = set()
@@ -345,9 +348,17 @@ def _arm(task, reports):
         _require((variant, permutation) in expected, f"unexpected {variant} {permutation}")
         _require(label not in runs and report["run_id"] not in run_ids, f"duplicate run {label}")
         _require(report["status"] == "complete", f"{label} status is not complete")
-        _require((report.get("experiment") == gain.VERSION) == gain_run, "mixed experiments")
+        _require(report.get("experiment") == first.get("experiment"), "mixed experiments")
+        if protocol is single_write:
+            expected_options = protocol.settings(
+                variant, init_seed=init_seed, data_seed=first["data_seed"]
+            )
+            _require(
+                all(report.get(k) == v for k, v in expected_options.items()),
+                "inconsistent single-write settings",
+            )
         if gain_run:
-            gain.check_seeds(report["init_seed"], report["data_seed"])
+            protocol.check_seeds(report["init_seed"], report["data_seed"])
             _require(
                 report["init_seed"] == init_seed
                 and report["data_seed"] == first["data_seed"] == report["training"]["seed"]
@@ -402,8 +413,17 @@ def _arm(task, reports):
     # The driver may have only validation results when choosing the arm budget.
     if missing:
         result["decision"] = ("escalate" if escalate else "stop") if failed else "incomplete"
-        return result
+    return runs, result
 
+
+def _arm(task, reports):
+    runs, result = _validate_runs(task, reports)
+    if result["missing"]:
+        return result
+    return _finish(task, result, *_read_pairs(task, runs, result["eval_count"]))
+
+
+def _read_pairs(task, runs, count, collector=None):
     reference = hashes = t1_hist = None
     means = {}
     leakage = []
@@ -412,7 +432,10 @@ def _arm(task, reports):
         if hashes is None:
             hashes = digests
         _require(hashes == digests, f"{label} manifest hash mismatch")
-        pairs, means[label], hist = _paired(task, directory, evaluation, cells, reference, checksum)
+        callback = collector(label) if collector is not None else None
+        pairs, means[label], hist = _paired(
+            task, directory, evaluation, cells, reference, checksum, on_row=callback
+        )
         if reference is None:
             reference = pairs
         if label == "T1":
@@ -421,6 +444,14 @@ def _arm(task, reports):
         if leakage_ok is not True and not (label == "T0" and leakage_ok is None):
             leakage.append(label)
 
+    return means, t1_hist, leakage
+
+
+def _finish(task, result, means, t1_hist, leakage):
+    count = result["eval_count"]
+    flags = result["diagnostics"]
+    failed = any(not v["passed"] for v in result["validation"].values())
+    escalate = result["escalate"]
     controls = _controls(task, means, t1_hist)
     controls["leakage_failures"] = sorted(leakage)
     if leakage:

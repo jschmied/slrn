@@ -123,6 +123,8 @@ def save_checkpoint(path, model, optimizer, scheduler, state: ResumeState) -> No
     }
     if hasattr(model, "read_gain_record_sha256"):
         payload["read_gain_record_sha256"] = model.read_gain_record_sha256
+    if hasattr(model, "derivation_sha256"):
+        payload["derivation_sha256"] = model.derivation_sha256
     torch.save(payload, path)
 
 
@@ -137,6 +139,8 @@ def load_checkpoint(path, model, optimizer, scheduler) -> ResumeState:
     _check_progress(state, saved["optimizer"], saved["scheduler"])
     if saved["identity"] != _identity(model, state):
         raise ValueError("model variant or permutation mismatch")
+    if saved.get("derivation_sha256") != getattr(model, "derivation_sha256", None):
+        raise ValueError("single-write derivation SHA-256 mismatch")
     _check_read_gains(saved, model)
     cuda_rng = saved.get("cuda_rng")
     if cuda_rng is not None and len(cuda_rng) != torch.cuda.device_count():

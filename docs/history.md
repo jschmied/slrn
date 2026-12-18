@@ -448,8 +448,27 @@ D0's loss remained 1.2817 nats higher than M0's.
 
 ---
 
+## 2026-12-18 — A-K single-write reads approved and frozen
+
+PR #13 approved the [amendment](ak-single-write-proposal.md).
+Commit `a890ea8` implements A0-abs and D1-relative, freezes the
+[derivation record](../slrn/ak-single-write-v1.json) and reuses the
+v1 gains. Both candidates retain 2,992,992 trainable parameters,
+264 static tensor bytes and 1,024 recurrent bytes per block.
+
+All 68 CPU fixture comparisons met the FP32 tolerances. The derivation
+reproduced byte for byte locally. The eight original arms matched
+`7795574` exactly on a handcrafted length-512 input at both initialization
+seeds. The 215 targeted CPU tests included one-update fixtures with
+test-only overrides for validation and conditional repeat coverage.
+The live audits, GPU checks and candidate outcomes remain pending.
+
+---
+
 ## Next
 
+- Run the [31/32 screen](screening.md#approved-a-k-single-write-v1).
+  Repeat at 41/42 only for candidates with a verified pass.
 - Keep A-T stopped under chapter 6. Review timestamp selection before proposing
   a new experiment. Preserve the untouched offset split.
 - Keep the single-write failures of A0 and D1 separate from D0's loss

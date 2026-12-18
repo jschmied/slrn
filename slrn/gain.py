@@ -57,6 +57,12 @@ def settings(variant, *, unscaled=False, init_seed=INIT_SEED, data_seed=DATA_SEE
 
 
 def install(model, options):
+    if "derivation_sha256" in options:
+        from .single_write_derivation import RECORD_SHA256 as expected
+
+        if options["derivation_sha256"] != expected:
+            raise ValueError("unexpected A-K derivation record")
+        model.derivation_sha256 = expected
     if options["read_gains"]:
         model.set_read_gains(tuple(options["read_gains"]), options["calibration_sha256"])
     check(model, options)
