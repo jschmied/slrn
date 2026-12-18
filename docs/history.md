@@ -528,11 +528,28 @@ version byte for byte across all three arms.
 
 ---
 
+## 2026-12-18 — D0 loses quality both in isolation and under interference
+
+The fresh GB10 replay at `c48a5cb` completed all three arms. The
+[results](results/ak-d0-diagnostic-2026-12-18/README.md) in `e9db3ff`
+exclude the interrupted attempt. All six baseline means reproduced.
+An independent audit of the saved rows matched the 17 decision effects
+and their paired bootstrap intervals.
+
+With only the target write active, D0 lost 1.2817 nats to M0 and
+1.0497 to M0-d. The other writes added another 1.6861 and 0.6095 nats
+to those gaps. Restoring the native read norm removed the benefit of
+undamping. The uniform gate retained its benefit at matched norm.
+Only block 1 cleared the excess interference threshold against both
+matrices. The D0 probe lift was unresolved.
+
+---
+
 ## Next
 
-- Keep the stopped attempt separate. Rerun the diagnostic from the
-  beginning in a fresh directory on the same update-977 checkpoints.
-  Report all controls and contrasts together, including any stops.
+- Propose separate tests of read amplitude, gate allocation at fixed
+  norm and block 1 interference. Measure both loss components for each
+  change. Defer a decoder change.
 - Keep A-T stopped under chapter 6. Review timestamp selection before proposing
   a new experiment. Preserve the untouched offset split.
 - Keep the single-write failures of A0 and D1 separate from D0's loss
