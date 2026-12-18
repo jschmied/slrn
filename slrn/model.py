@@ -81,8 +81,9 @@ class Trace:
 
 
 class Block(nn.Module):
-    def __init__(self, window):
+    def __init__(self, window, *, query_shift=False):
         super().__init__()
+        self.query_shift = query_shift
         self.attention = Attention(window)
         self.norm = nn.RMSNorm(256, eps=1e-6)
         self.ff_norm = nn.RMSNorm(256, eps=1e-6)
@@ -91,7 +92,13 @@ class Block(nn.Module):
         self.memory = None
 
     def forward(self, x, f, write, query, valid, reset, past, traces, memory_off):
-        attended, kv = self.attention(self.norm(x), valid, reset, past.kv if past else None)
+        attended, kv = self.attention(
+            self.norm(x),
+            valid,
+            reset,
+            past.kv if past else None,
+            query_lag=f.lag if self.query_shift else None,
+        )
         local = x + attended
         state = None
         if self.memory is not None:
@@ -120,8 +127,19 @@ class Block(nn.Module):
 
 
 class ToyModel(nn.Module):
-    def __init__(self, variant: str, task: str = "A-K", permutation: str = "P1"):
+    def __init__(
+        self,
+        variant: str,
+        task: str = "A-K",
+        permutation: str = "P1",
+        *,
+        query_shift: bool = False,
+    ):
         super().__init__()
+        if type(query_shift) is not bool:
+            raise TypeError("query_shift must be a bool")
+        if query_shift and (task != "A-T" or variant not in ("T0", "T1")):
+            raise ValueError("query_shift requires an A-T T0 or T1 control")
         variants = {"A-K": KEY_MODELS, "A-T": TIME_MODELS}[task]
         if task == "A-K" and permutation == "P1":
             variants += SINGLE_WRITE_VARIANTS
@@ -135,7 +153,9 @@ class ToyModel(nn.Module):
         self.kind = nn.Embedding(3, 256)
         self.fields = nn.Linear(512, 256, bias=False)
         self.offset = nn.Linear(3, 256, bias=False)
-        self.blocks = nn.ModuleList(Block(None if variant == "T0" else 32) for _ in range(2))
+        self.blocks = nn.ModuleList(
+            Block(None if variant == "T0" else 32, query_shift=query_shift) for _ in range(2)
+        )
         self.head = nn.Sequential(nn.RMSNorm(256, eps=1e-6), nn.Linear(256, 256, bias=False))
         # Initialize shared components first so memory dimensions cannot perturb their seeds.
         if variant not in ("T0", "T1"):

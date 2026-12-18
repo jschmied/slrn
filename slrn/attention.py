@@ -29,7 +29,15 @@ class Attention(nn.Module):
         self.qkv = nn.Linear(256, 512, bias=False)
         self.out = nn.Linear(256, 256, bias=False)
 
-    def forward(self, x: Tensor, valid: Tensor, reset: Tensor, past: KV | None):
+    def forward(
+        self,
+        x: Tensor,
+        valid: Tensor,
+        reset: Tensor,
+        past: KV | None,
+        *,
+        query_lag: Tensor | None = None,
+    ):
         batch, length, _ = x.shape
         start = torch.zeros(batch, 1, dtype=torch.long, device=x.device)
         if past is not None and past.positions.size(1):
@@ -40,7 +48,9 @@ class Attention(nn.Module):
         count = start + valid.cumsum(1)
         pos = count - torch.where(resets, count - 1, 0).cummax(1).values - 1
         q, k, v = self.qkv(x).view(batch, length, 8, 64).transpose(1, 2).split((4, 2, 2), 1)
-        q, k = rope(q, pos), rope(k, pos)
+        # Only the query phase moves. Visibility and cache coordinates use document time.
+        q = rope(q, pos if query_lag is None else pos - query_lag)
+        k = rope(k, pos)
         kpos, kdoc, keep = pos, doc, valid
         if past is not None and past.positions.size(1):
             k = torch.cat((past.keys, k), 2)

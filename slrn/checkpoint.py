@@ -65,7 +65,14 @@ def _identity(model, state):
     # cannot distinguish P1 from P2, or even D0-L from D1-L.
     if getattr(model, "task", state.task) != state.task:
         raise ValueError("model task disagrees with sampler")
-    return (state.task, getattr(model, "variant", None), getattr(model, "permutation", None))
+    identity = (state.task, getattr(model, "variant", None), getattr(model, "permutation", None))
+    # Rotary coordinates change no tensor shapes. Keep native v0.11 tuples intact.
+    shifts = tuple(getattr(block, "query_shift", False) for block in getattr(model, "blocks", ()))
+    if any(shifts):
+        if not all(shifts):
+            raise ValueError("inconsistent query shift across blocks")
+        return (*identity, "at-shift-v1")
+    return identity
 
 
 def _check_read_gains(saved, model):
