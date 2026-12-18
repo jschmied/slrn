@@ -366,10 +366,42 @@ checks and N=16 comparison remain pending.
 
 ---
 
+## 2026-12-18 — Shared gain improved D0 retrieval at 16 writes
+
+The GB10 completed the approved A-K screen at `2a05f66`. All eight arms
+used initialization seed 11, data seed 12 and 977 updates each. T0 far
+and T1 near passed validation at N=16 on the first budget. The history
+audit and device checks passed according to the runner. All reported
+leakage deltas were zero.
+
+**Far A1 at N=16** gave D0 2,036 correct answers out of 8,000 (25.450%),
+versus 42 (0.525%) for the same architecture trained with unit gains.
+The paired difference was **+24.925 percentage points** with a 95%
+interval of **[24.025, 25.850]**, reproduced from 1,000 whole histories
+with 10,000 bootstrap draws at seed 11. The frozen rule classifies this
+as exploratory improvement at load requiring independent confirmation.
+
+D0 fell from 94.9% at one write to 48.0625% at eight (K90=1, K50=4).
+At 16 writes its accuracy fell to 0.325% when both reads were disabled.
+Keeping only the target write in memory lowered first-query NLL by 2.465
+nats for D0 and 0.549 for M0. M0 reached 92.7125% and M0-d 65.3125%
+on intact A1 at N=16.
+
+A0 and D1 stayed near chance on far A1 even with one write. Other writes
+alone cannot explain that failure. The separate chapter 6 comparisons
+gave −92.425 pp for H1 and −48.925 pp on average for H2-K. Neither
+comparison triggered a paired floor or ceiling flag. The controls passed
+without evidence of a D1 advantage.
+
+[Results and review](results/ak-read-gain-v1-2026-12-18/README.md)
+in `9128766` include all loads, paired counts, diagnostic replays and
+the limits of the architectural interpretation.
+
+---
+
 ## Next
 
 - Keep A-T stopped under chapter 6. Review timestamp selection before proposing
   a new experiment. Preserve the untouched offset split.
-- Run the approved A-K matrix through the GPU dispatcher after review.
-  Stop on history overlap. Report the paired far A1 difference at N=16
-  separately from chapter 6 controls and floor flags.
+- Review independent confirmation of the D0 result. Keep the single-write
+  failures of A0 and D1 separate from D0's multi-write interference.
