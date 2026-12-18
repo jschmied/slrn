@@ -1,5 +1,8 @@
 # G2a screening on one GPU
 
+**STOP.** The [A-T shifted controls](results/at-shift-2026-12-18/README.md) missed one negative-control bound.
+The recorded procedure does not authorize a retry.
+
 Use Python 3.12 and the pinned PyTorch version. Install the project in editable mode
 from a clean checkout and run from its root. Keep the same code, device, software
 versions, batch sizes and output directory across restarts.

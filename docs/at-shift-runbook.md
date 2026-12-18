@@ -1,5 +1,8 @@
 # A-T shifted controls
 
+**STOP.** The [A-T shifted controls](results/at-shift-2026-12-18/README.md) missed one negative-control bound.
+The recorded procedure does not authorize a retry.
+
 Run the [proposal](at-redesign-proposal.md) at a single clean commit.
 Use Python 3.12 with the pinned dependencies in the editable checkout.
 Keep the original runs read-only and use two **new** private directories.

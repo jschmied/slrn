@@ -630,11 +630,22 @@ fails at the cap. This entry records implementation only.
 
 ---
 
+## 2026-12-18 — A-T shifted controls stopped at the negative control
+
+The [A-T shifted controls](results/at-shift-2026-12-18/README.md) locked at 977 updates on
+`3e5ec2f`. T0 answered every near and seen request correctly and T1
+answered every near request correctly. T1 seen at 32 writes scored
+8/1,000. Its 1.4% upper bound exceeded the 1.390625% ceiling despite
+zero logit change on target edits. **STOP** after one attempt.
+The post-hoc chance analysis leaves the decision unchanged.
+
+---
+
 ## Next
 
 - Retain native D0, its learned gate and the fixed decoder. Keep G2b
   unchanged and the 41/42 repeat ineligible. A-K training stays closed.
-- Check the shifted controls on CPU before dispatch. Preserve the native
-  A-T stop and keep the untouched offsets and spacing sealed.
+- Keep both A-T stops in force. Any change to the negative control
+  needs a separate decision. Holdout and spacing stay sealed.
 - Keep the single-write failures of A0 and D1 separate from D0's loss
   on the isolated target and the additional cost of competing writes.
