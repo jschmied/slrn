@@ -1,9 +1,9 @@
 # A-K diagnostic proposal · where D0 loses retrieval quality
 
-**Review only. The diagnostic requires explicit user approval to run.**
-This proposal fixes the inputs, tests and decision rules in advance.
-Approval would cover offline analysis of existing runs only. It would
-leave model weights, training, screening thresholds and G2b unchanged.
+**Approved for offline analysis of the existing 21/22 checkpoints.**
+See the [run instructions](ak-d0-diagnostic.md). The tests and decision
+rules below were fixed before replay. Model weights, training,
+screening thresholds and G2b remain unchanged.
 Keep A-T closed. The 41/42 repeat remains ineligible.
 
 ## Two decisions
@@ -287,7 +287,7 @@ product is negative, require a joint test before targeting it alone.
 Treat negative contributions as offsets.
 Do not promote small or unresolved effects based on a trace or lag bin.
 
-## Deliverables after approval
+## Deliverables
 
 Preserve the revision and hash inventory, environment, ordered case
 digest, baseline checks, per-history losses, paired contrasts, probe
