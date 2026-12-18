@@ -482,8 +482,25 @@ without a 41/42 repeat or a change to the original arms.
 
 ---
 
+## 2026-12-18 — Proposed D0 diagnostic for review
+
+The [proposal](ak-d0-diagnostic-proposal.md) in `d878381` separates
+two parts of D0's first-query loss at 21/22. Relative to M0, 1.2817
+nats of the gap remained with only the target write active. The other
+1.6861 nats came from the difference in competing-write penalties.
+Against M0-d the corresponding gaps were 1.0497 and 0.6095 nats.
+These are differences of published means.
+
+The plan fixes paired tests of decay, gating, downstream decoding and
+each block's contribution to interference. It maps outcomes to separate
+research decisions. No diagnostic has run. Execution requires explicit
+user approval.
+
+---
+
 ## Next
 
+- Review the [D0 proposal](ak-d0-diagnostic-proposal.md) before any replay.
 - Keep A-T stopped under chapter 6. Review timestamp selection before proposing
   a new experiment. Preserve the untouched offset split.
 - Keep the single-write failures of A0 and D1 separate from D0's loss
