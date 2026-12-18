@@ -26,10 +26,12 @@ before answering, compared with models that think out loud in text. That comes o
 because a reasoning loop needs a memory it can rely on.
 
 > The [A-K read gain amendment](docs/ak-read-gain-proposal.md) is approved and calibrated.
-> A-T remains stopped. See the [G2a screening guide](docs/screening.md). The original plan is frozen at
-> version 0.11 (2026-12-17): English, split into chapters, in [`docs/plan/`](docs/plan/README.md); the German
-> original is [`docs/experiment-plan-v0.11.de.md`](docs/experiment-plan-v0.11.de.md).
-> All numbers in it are FP64 algebra on known basis functions, not model results.
+> A-T remains stopped. See the [G2a screening guide](docs/screening.md).
+> Plan v0.12 (2026-12-18) is available in [English chapters](docs/plan/README.md)
+> and in the [German original](docs/experiment-plan-v0.12.de.md).
+> [Chapter 9](docs/plan/09-later-experiments.md) adds two proposals, G2-Clifford and SIR at G3.
+> **Neither is approved.** Each requires a new decision after G2. Neither adds training or budget.
+> The v0.11 pilot, configurations, thresholds and budgets remain unchanged.
 
 ## Questions
 
