@@ -1,0 +1,217 @@
+{
+  "experiment": "ak-read-gain-v1",
+  "data_seed": 12,
+  "init_seed": 11,
+  "calibration_sha256": "e32ef77cb20a3fdb0e3dc0fd1c1423337ea51973a81ac46c9ab374cce83266da",
+  "confirmatory": false,
+  "preflight": {
+    "device": "cuda",
+    "fixture": "D0",
+    "unit_parity": true,
+    "nonquery_reads_zero": true,
+    "exact_restart": true,
+    "state_bytes_per_block": [
+      1024,
+      1024
+    ]
+  },
+  "status": "complete",
+  "optimizer_updates": 977,
+  "validation": [
+    {
+      "T0": "T0_ak-read-gain-v1_init11_data12/0977-validation/report.json",
+      "T1": "T1_ak-read-gain-v1_init11_data12/0977-validation/report.json"
+    }
+  ],
+  "reports": {
+    "T0": "T0_ak-read-gain-v1_init11_data12/0977-screening/report.json",
+    "T1": "T1_ak-read-gain-v1_init11_data12/0977-screening/report.json",
+    "A0": "A0_ak-read-gain-v1_init11_data12/0977-screening/report.json",
+    "D0": "D0_ak-read-gain-v1_init11_data12/0977-screening/report.json",
+    "D1": "D1_ak-read-gain-v1_init11_data12/0977-screening/report.json",
+    "M0": "M0_ak-read-gain-v1_init11_data12/0977-screening/report.json",
+    "M0-d": "M0-d_ak-read-gain-v1_init11_data12/0977-screening/report.json",
+    "D0-unit": "D0-unit_ak-read-gain-v1_init11_data12/0977-screening/report.json"
+  },
+  "chapter6": {
+    "optimizer_updates": 977,
+    "eval_count": 1000,
+    "missing": [],
+    "validation": {
+      "T0": {
+        "split": "far",
+        "n": 16,
+        "accuracy": 0.928375,
+        "passed": true
+      },
+      "T1": {
+        "split": "near",
+        "n": 16,
+        "accuracy": 0.997375,
+        "passed": true
+      }
+    },
+    "escalate": false,
+    "diagnostics": [],
+    "descriptive": {
+      "H1": {
+        "left": "D1",
+        "right": "T0",
+        "cells": [
+          {
+            "n": 16,
+            "left": 0.005375,
+            "right": 0.929625,
+            "delta_pp": -92.425,
+            "floor": false,
+            "ceiling": false
+          }
+        ],
+        "mean_pp": -92.425,
+        "floor": false,
+        "ceiling": false
+      },
+      "H2-K": {
+        "left": "D1",
+        "right": "D0",
+        "cells": [
+          {
+            "n": 4,
+            "left": 0.004,
+            "right": 0.7345,
+            "delta_pp": -73.05,
+            "floor": false,
+            "ceiling": false
+          },
+          {
+            "n": 16,
+            "left": 0.00325,
+            "right": 0.25125,
+            "delta_pp": -24.799999999999997,
+            "floor": false,
+            "ceiling": false
+          }
+        ],
+        "mean_pp": -48.925,
+        "floor": false,
+        "ceiling": false
+      }
+    },
+    "controls": {
+      "T0_near": 0.941125,
+      "T1_near": 0.971,
+      "T0_far": 0.929625,
+      "T1_far": [
+        {
+          "name": "A1",
+          "split": "far",
+          "n": 1,
+          "accuracy": 0.004,
+          "upper95": 0.008,
+          "sequences": 1000,
+          "queries": 1000
+        },
+        {
+          "name": "A1",
+          "split": "far",
+          "n": 2,
+          "accuracy": 0.004,
+          "upper95": 0.007,
+          "sequences": 1000,
+          "queries": 2000
+        },
+        {
+          "name": "A1",
+          "split": "far",
+          "n": 4,
+          "accuracy": 0.00475,
+          "upper95": 0.007,
+          "sequences": 1000,
+          "queries": 4000
+        },
+        {
+          "name": "A1",
+          "split": "far",
+          "n": 8,
+          "accuracy": 0.004,
+          "upper95": 0.0055,
+          "sequences": 1000,
+          "queries": 8000
+        },
+        {
+          "name": "A1",
+          "split": "far",
+          "n": 16,
+          "accuracy": 0.005375,
+          "upper95": 0.007,
+          "sequences": 1000,
+          "queries": 8000
+        },
+        {
+          "name": "A1",
+          "split": "far",
+          "n": 32,
+          "accuracy": 0.0045,
+          "upper95": 0.006,
+          "sequences": 1000,
+          "queries": 8000
+        },
+        {
+          "name": "A1",
+          "split": "far",
+          "n": 64,
+          "accuracy": 0.00425,
+          "upper95": 0.00575,
+          "sequences": 1000,
+          "queries": 8000
+        },
+        {
+          "name": "A1",
+          "split": "far",
+          "n": 128,
+          "accuracy": 0.004125,
+          "upper95": 0.005625,
+          "sequences": 1000,
+          "queries": 8000
+        },
+        {
+          "name": "A2-H2-K",
+          "split": "far",
+          "n": 4,
+          "accuracy": 0.0035,
+          "upper95": 0.0055,
+          "sequences": 1000,
+          "queries": 4000
+        },
+        {
+          "name": "A2-H2-K",
+          "split": "far",
+          "n": 16,
+          "accuracy": 0.003125,
+          "upper95": 0.004375,
+          "sequences": 1000,
+          "queries": 8000
+        }
+      ],
+      "chance_limit": 0.01390625,
+      "issues": [],
+      "leakage_failures": []
+    },
+    "decision": "screen_pass"
+  },
+  "paired_d0": {
+    "name": "A1",
+    "split": "far",
+    "n": 16,
+    "sequences": 1000,
+    "difference_pp": 24.925,
+    "ci95_pp": [
+      24.025,
+      25.85
+    ],
+    "bootstrap_seed": 11,
+    "draws": 10000,
+    "clear_improvement": true,
+    "conclusion": "exploratory improvement at load, needs independent confirmation"
+  }
+}
