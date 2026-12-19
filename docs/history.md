@@ -699,11 +699,22 @@ cap including cleanup. Device measurements are pending.
 
 ---
 
+## 2026-12-19 — Prepare one guarded H2-T matrix
+
+The GB10 preflight at `3538e3b` passed all ten FP32 comparisons and
+charged 409,600 training positions. The [matrix procedure](at-h2t-matrix.md)
+budgets 3,922.83 seconds with reserve within a 4,200-second job.
+It fixes 977 updates, gates all eight hybrids on the shifted controls
+and keeps a single shared D0-L in the paired analysis. The matrix
+has no result yet.
+
+---
+
 ## Next
 
 - Retain native D0, its learned gate and the fixed decoder. Keep G2b
   unchanged and the 41/42 repeat ineligible. A-K training stays closed.
-- Review the guarded preflight receipt before a separate H2-T matrix
-  decision. Holdout and spacing stay sealed.
+- Review the matrix runner before the single guarded attempt. Preserve
+  any STOP. Holdout and spacing stay sealed.
 - Keep the single-write failures of A0 and D1 separate from D0's loss
   on the isolated target and the additional cost of competing writes.
