@@ -159,3 +159,36 @@ parameters and computation. It cannot establish a pure rank effect
 or a capacity result across seeds. Rank 128 would change both costs
 further without a frozen comparison here. Neither this proposal nor
 a passing result authorizes a fit.
+
+## Running the frozen test
+
+Use the original CPU host and Python environment on a clean reviewed
+checkout. Set WORK to the private parent outside the checkout. The
+first three paths must contain the complete existing evidence, including
+raw rows and checkpoints. Adapt only their directory names. Preserve
+the console log and exit status separately. Use a new destination.
+
+```sh
+umask 077
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+export PYTHONDONTWRITEBYTECODE=1
+python -m eval.cg_width --root "$WORK/cg-k-v2" \
+  --read-path "$WORK/cg-read-path" --decoder-path "$WORK/cg-decoder" \
+  --output "$WORK/cg-width"
+```
+
+Check exit status zero, the printed report SHA-256, all six file
+digests and 768 histories per arm. Keep the output private. Preserve
+partial progress on failure. Only the completed report supports a
+recommendation. There is no training entry point.
+
+Each arm's JSONL records contain the case order, per-block and combined
+ranks, gaps and hits. A first loss of null means none observed or N=1.
+Per-stage gains and losses use V32 as the reference for CG and pre for
+M0 within the same view and read type. For M0 only native head hits
+apply. Far strata split at lag 192. The raw score files together use
+132 MiB plus separate JSONL and report storage. Each .f64 file stores
+little-endian FP64 scores in C order by history, mode (intact then
+target-only), block, stage in report order, and candidate byte 0–255.
+Reconstruct combined scores by averaging along the block axis before
+ranking. No additional ensemble score is used for the four draws.
