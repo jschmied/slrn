@@ -903,3 +903,12 @@ training positions and left 17,709,568 available.
   decision tied to joint distant wins and near costs.
 - Keep the single-write failures of A0 and D1 separate from D0's loss
   on the isolated target and the additional cost of competing writes.
+
+## 2026-12-19 — Shared A-K comparison implemented, reusing the v2 controls
+
+- **What:** amended the [shared retrieval proposal](shared-retrieval.md) to reuse the verified v2 T0/T1
+  controls (re-scored on fresh seed-82 validation and screening manifests) and implemented S32, the
+  archive replay, the paired screens and a four-stage runner ([runbook](shared-retrieval-run.md)).
+- **Result:** 119 focused and 1,648 CPU tests pass on the review host. No fit yet.
+- **Consequence:** the comparison costs at most 10,076,160 positions and leaves 7,633,408 of the
+  approved budget. One seed, exploratory; the decision table is frozen in c3fd1b7.
