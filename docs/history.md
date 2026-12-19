@@ -1016,3 +1016,11 @@ training positions and left 17,709,568 available.
 - These screens shared streams 22 and 92. A CPU analysis now compares
   query one with queries two through eight on shared support by write
   age and lag band. It uses only archived unedited predictions.
+
+## 2026-12-19 — Prepared the wide A-K follow-up
+
+- Froze [three matched wide pairs](ak-wide.md) with fresh data and
+  balanced randomized edit positions. The primary comparisons include
+  older-write accuracy, strict switches and per-position loss.
+- The six probes and six fits reserve 24,133,632 positions. Device
+  results remain open.

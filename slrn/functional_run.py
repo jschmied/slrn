@@ -273,13 +273,15 @@ def main(argv=None):
     return _cli(argv, __doc__, STAGES, dispatch)
 
 
-def _cli(argv, description, stages, run, *, c2_root=False, sweep=False):
+def _cli(argv, description, stages, run, *, c2_root=False, sweep=False, wide=False):
     parser = argparse.ArgumentParser(description=description, allow_abbrev=False)
     parser.add_argument("--stage", choices=stages, required=True)
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--archive", type=Path, required=True)
     if c2_root:
         parser.add_argument("--c2-root", type=Path, required=True)
+    if wide:
+        parser.add_argument("--replication-root", type=Path, required=True)
     if sweep:
         parser.add_argument("--aspect-root", type=Path, required=True)
         parser.add_argument(
