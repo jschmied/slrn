@@ -249,25 +249,33 @@ def separate(*paths):
 
 
 def dispatch(args):
+    return _dispatch(args, LIMITS, prior, forecast, _worker, validate)
+
+
+def _dispatch(args, limits, chain, project, worker, validator):
     separate(args.archive, args.cpu_root, args.root)
     archive = args.archive.resolve(strict=True)
     cpu = args.cpu_root.resolve(strict=True)
     sha = args.cpu_sha256
     cpu_receipt(cpu, sha)
-    verify = partial(validate, cpu=cpu, sha=sha)
+    verify = partial(validator, cpu=cpu, sha=sha)
     return guard._dispatch(
         args,
-        LIMITS,
-        partial(prior, verify=verify),
-        forecast,
-        partial(_worker, archive=archive, cpu=cpu, sha=sha),
+        limits,
+        partial(chain, verify=verify),
+        project,
+        partial(worker, archive=archive, cpu=cpu, sha=sha),
         verify,
     )
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("--stage", choices=STAGES, required=True)
+    return _cli(argv, __doc__, STAGES, dispatch)
+
+
+def _cli(argv, description, stages, run):
+    parser = argparse.ArgumentParser(description=description, allow_abbrev=False)
+    parser.add_argument("--stage", choices=stages, required=True)
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--archive", type=Path, required=True)
     parser.add_argument("--cpu-root", type=Path, required=True)
@@ -282,7 +290,7 @@ def main(argv=None):
 
     old = signal.signal(signal.SIGTERM, cancel)
     try:
-        if not dispatch(args):
+        if not run(args):
             raise SystemExit(1)
     finally:
         signal.signal(signal.SIGTERM, old)
