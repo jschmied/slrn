@@ -125,7 +125,8 @@ def _protocol(spec, binding):
     )
 
 
-def _validate(path, binding, spec):
+def _validate_binding(path, binding, spec):
+    """Validate sweep identity and stream fields independently of the sampler seed."""
     if path.is_symlink() or not path.is_dir():
         raise ValueError("invalid sweep directory")
     if (
@@ -149,14 +150,26 @@ def _validate(path, binding, spec):
     elif binding["calibration"] is not None:
         raise ValueError("unexpected sweep calibration")
     target = str(spec.updates)
-    hashes = binding["train_sha256"]
-    ids = binding["ordered_ids_sha256"]
-    if set(hashes) != {target} or set(ids) != {"train"} or not hashes[target] or not ids["train"]:
+    hashes = binding.get("train_sha256")
+    ids = binding.get("ordered_ids_sha256")
+    if (
+        not isinstance(hashes, dict)
+        or not isinstance(ids, dict)
+        or set(hashes) != {target}
+        or set(ids) != {"train"}
+        or not hashes[target]
+        or not ids["train"]
+    ):
         raise ValueError("invalid sweep stream binding")
+    return hashes[target], ids["train"]
+
+
+def _validate(path, binding, spec):
+    stream, ids = _validate_binding(path, binding, spec)
     first = prefix._STATE.updates
-    if spec.updates == first and (hashes[target], ids["train"]) != (prefix._TRAIN, prefix._IDS):
+    if spec.updates == first and (stream, ids) != (prefix._TRAIN, prefix._IDS):
         raise ValueError("wrong seed-22 prefix binding")
-    return {first: prefix._TRAIN, spec.updates: hashes[target]}
+    return {first: prefix._TRAIN, spec.updates: stream}
 
 
 def _long_optimizer(model, saved):
