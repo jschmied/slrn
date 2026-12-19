@@ -98,3 +98,33 @@ and stop rules. Before adding P0 specify a stable backward path through
 the rank-32 factors and norm matching, verify parity and define the
 incremental comparison to S. Neither recommendation permits starting
 training. No width change or full factorial fits follow from this test.
+
+## Running the review
+
+Use a clean reviewed checkout on the original v2 host. Set WORK to
+a private directory outside the checkout containing the full v2 tree
+and the original read-path output. Preserve the client log and exit
+status. Use a fresh destination.
+
+```sh
+umask 077
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+export PYTHONDONTWRITEBYTECODE=1
+python -m eval.cg_decoder --root "$WORK/cg-k-v2" \
+  --read-path "$WORK/cg-read-path" --output "$WORK/cg-decoder"
+```
+
+Check exit status zero and compare the printed SHA-256 with report.json.
+Verify the 34 file digests and row counts recorded there. Preserve the
+private directory on any failure. A partial progress file, exception or
+missing report cannot support a decision.
+
+Each of the 32 geometry files covers one arm, milestone, block and lag
+with 32 key pairs. The two directions follow the listed key order and
+its reverse. Gaps are target cosine minus best rival cosine. The worst
+byte has the smallest gap. Collisions count predictions beyond the
+first occurrence of each predicted byte, with first-index argmax for
+this count only. Each functional file contains 768 first-query rows.
+The recommendation uses **only** update 245 block 0 at lag 192 for
+geometry and the two 245 functional summaries. All initial-state,
+other-block and other-lag classifications are descriptive.
