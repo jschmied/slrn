@@ -929,3 +929,11 @@ training positions and left 17,709,568 available.
   recorded in ead0909. Synthetic checkpoints test the runner.
 - Only a verified original-host report can support an interpretation.
   The intervention consumes zero training positions.
+
+## 2026-12-19 — Recovered answers follow a controlled byte substitution
+
+- The [CPU replay](results/shared-causal-2026-12-19/README.md) at
+  bb484ec found 29 qualifying switches among 43 recovered S32
+  answers at far/1. Both sites together yielded 49 versus 42 for M0.
+- Review a separate functional isolation proposal. The stopped fits
+  stay closed and 15,620,608 training positions remain.

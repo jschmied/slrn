@@ -1,0 +1,33 @@
+{
+  "revision": "bb484ec2fce3bb315961146ee4c40039d7ef03e7",
+  "environment": {
+    "python": "3.12.3",
+    "torch": "2.15.0+cu132",
+    "platform": "Linux-7.0.0-1025-nvidia-aarch64-with-glibc2.39",
+    "threads": 1
+  },
+  "signal_sha256": "6ddbce3dcca1794cb6bd0f078732ba437da4cc4d6ebe532fd285f146ec077d54",
+  "training_positions": 0,
+  "xor": 85,
+  "arms": {
+    "S32": {
+      "receipt": {
+        "file": "S32.jsonl",
+        "sha256": "fcca6d78388cdc72f455254e895f3b22359932fd93496ff46953d1c2316def6f",
+        "rows": 384
+      },
+      "state_sha256": "6e5cd10db38bc32689c4ebee84a85fe7a7ee3b01afcbae0a849e16de93399d02"
+    },
+    "M0": {
+      "receipt": {
+        "file": "M0.jsonl",
+        "sha256": "216aae35d3bf023651b941bb74af52f144664cd1e5d269a6cea16fa552081f88",
+        "rows": 384
+      },
+      "state_sha256": "93d04811c8703d93e7fc6747d6dd42055916b193303378a112e31e7a5f65d3ac"
+    }
+  },
+  "report_sha256": "fd49d6300e71df85d2958b9217e734c57ccf8dc44d9be770f570e428d969fc92",
+  "decision": "review_functional_isolation",
+  "study_closed": true
+}
