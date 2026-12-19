@@ -1,0 +1,72 @@
+{
+  "revision": "6924b4e7d82ecff818c4cbef999cc05b369eecfd",
+  "training_positions": 0,
+  "width_sha256": "fe6692f051b2fbc16b42d4d43a2d2f1d9c702c037090afdfe3f50d7e786d1021",
+  "decoder_sha256": "f1c8f95a69ad9e391e2558bd77d8fa1ea4136d71b6df2bac9c310c30db4745df",
+  "read_path_sha256": "2d5ca984a237296fdc4f2ba6b8b2d320216977272c89f75d5866fa97db361620",
+  "signal_sha256": "2ec62f0f040d3d26e269394be7b0526e814280a58a4f318d5c9dade09a30c051",
+  "scales": {
+    "C2-0": [
+      90.07854539341957,
+      86.01343914145433
+    ],
+    "Q4-0": [
+      90.07854842421608,
+      86.01344479038754
+    ]
+  },
+  "decision": {
+    "decision": "local_competition",
+    "control": {
+      "natural_L": true,
+      "D": true,
+      "T": true,
+      "L": true,
+      "local_obstacle": false,
+      "negligible": false
+    },
+    "flags": {
+      "C2-0": {
+        "natural_L": true,
+        "D": true,
+        "T": true,
+        "L": true,
+        "local_obstacle": true,
+        "negligible": false
+      },
+      "Q4-0": {
+        "natural_L": true,
+        "D": true,
+        "T": true,
+        "L": true,
+        "local_obstacle": true,
+        "negligible": false
+      }
+    },
+    "training_closed": true
+  },
+  "report_sha256": "bac506746193024120bd1fb3443570d52d35ddcb66cf5e1168f909490bcdae01",
+  "arms": {
+    "C2-0": {
+      "state_sha256": "36cbff8cbf6b2c77ee3451d0bfa217ef4477e8caaeb2b45487ac2abb1d94b2e9",
+      "receipt": {
+        "rows": 768,
+        "sha256": "ef0489e8de6e3acc9958dfd18b75524531877ea92352fbc1d595744d29d0969b"
+      }
+    },
+    "Q4-0": {
+      "state_sha256": "6af777f634fe193d5a45086a57e99ebcdacfc17fbb8e30a846432f38ffb1c075",
+      "receipt": {
+        "rows": 768,
+        "sha256": "5fa90b5f372ced6e70fb2e29d4be4fb014f72d377d687c82b8f17d64144dc708"
+      }
+    },
+    "M0": {
+      "state_sha256": "93d04811c8703d93e7fc6747d6dd42055916b193303378a112e31e7a5f65d3ac",
+      "receipt": {
+        "rows": 768,
+        "sha256": "a508a8e8bf43d2f7ca679d4e0a233547589abf1dfe9e7e6d381697a63bcd7c2f"
+      }
+    }
+  }
+}

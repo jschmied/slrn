@@ -880,10 +880,22 @@ gating at width 32 by the required five points. The fixed rule calls
 for tracing residual and head alignment before widening. Fits remain
 closed and no training positions were used.
 
+## 2026-12-19 — CG-K reads favor the byte but rarely win
+
+The [frozen alignment trace](results/cg-alignment-2026-12-19/README.md)
+found a positive byte preference in both scaled vector arms. On 128
+isolated far writes the head on their summed reads alone got 3 and 2
+right versus 67 for M0. The full models got 1, 1 and 76. M0 had both
+a stronger direct preference and greater downstream amplification.
+The fixed decision was `local_competition`. The trace spent zero
+training positions and left 17,709,568 available.
+
 ---
 
 ## Next
 
+- Close the current C2-0 and Q4-0 comparison at this budget. Keep M0
+  as the reference. Leave training and widening closed.
 - Retain native D0, its learned gate and the fixed decoder. Keep G2b
   unchanged and the 41/42 repeat ineligible. A-K training stays closed.
 - Keep A-T training, holdout and spacing closed. Reopening H2-T
