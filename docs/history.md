@@ -1022,5 +1022,16 @@ training positions and left 17,709,568 available.
 - Froze [three matched wide pairs](ak-wide.md) with fresh data and
   balanced randomized edit positions. The primary comparisons include
   older-write accuracy, strict switches and per-position loss.
-- The six probes and six fits reserve 24,133,632 positions. Device
-  results remain open.
+- The six probes and six fits reserved 24,133,632 positions.
+
+## 2026-12-19 — Wide A-K results on fresh streams
+
+- The [three matched pairs](results/ak-wide-2026-12-19/README.md)
+  at 48b2823 gained 2.51 percentage points in accuracy and 4.10
+  in strict randomized-slot switches on average. Newer writes
+  accounted for 592 of 603 net correct answers gained.
+- The older half remained unresolved. An exploratory split found
+  42 net losses on writes 1–8 and 53 net gains on writes 9–16.
+  The raw query-position trend in loss largely disappeared after
+  accounting for write age and lag band.
+- All stages passed. The reported balance is 301,184 training positions.
