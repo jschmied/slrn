@@ -120,8 +120,14 @@ inside this job only. It refuses to overwrite an existing output root.
   the original T1 counts in `by_offset`. Expect 40 groups of 250,
   10,000 histories and 10,000 bootstrap draws. Require one `upper95`
   ≤0.01390625. Keep replications distinct. Exclude edits, validation
-  and interventions from this calculation. Per-cell T1 seen accuracy
-  and intervals are descriptive. A pass cannot certify each load.
+  and interventions from this calculation.
+- Also require `screen.t1_seen_excess.passed`. Match its ten cells by
+  stream and load to the same original responses, 1,000 per cell.
+  Check each hit count and inclusive one-sided tail under Binomial(1000,
+  1/256). The first count with tail below 0.005 is 11. **Stop on any
+  cell with 11 or more hits**, even when the pooled bound passes. Verify
+  each failing cell appears in `screen.reasons`. The per-cell bootstrap
+  intervals are descriptive. The edit veto is independent of both tests.
 - Require the dispatcher receipt to show a clean, timely exit. A timeout
   or interrupted job invalidates even a written report.
 - Exit zero requires a passing screen. A completed negative decision exits

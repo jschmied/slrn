@@ -653,6 +653,18 @@ uses seed 12 for new streams and weights. Reserve cleanup inside the
 
 ---
 
+## 2026-12-19 — Add a per-cell excess veto before confirmation
+
+Review of `bbe48dd` found that a synthetic 48/1,000 in one replication
+could pass the pooled test with 4/1,000 in every other cell. Before
+any v2 data, the [amendment](at-redesign-proposal.md) added an exact
+one-sided binomial test at 0.05/10 in each T1 seen cell. The first
+stopping count is 11. Keep the pooled bound, row-level edit veto and
+all other gates. The synthetic example now stops on the replication.
+The v1 result remains STOP.
+
+---
+
 ## Next
 
 - Retain native D0, its learned gate and the fixed decoder. Keep G2b

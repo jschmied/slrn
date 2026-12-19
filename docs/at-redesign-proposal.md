@@ -25,12 +25,13 @@ motivate the change and provide no confirmation of it.
   target value modulo 256. Require maximum absolute change across all
   query logits and rows ≤1e−5 in every cell. Stop immediately on any
   violation, even if the winning class stays unchanged.
-- Replace only the ten accuracy vetoes with **one** test of average T1
-  seen accuracy. Use the original response on each of 10,000 histories
-  from eight seen sweep loads and two distinct replications (N=2,4).
+- Replace the v1 per-cell interval rule with **both** a pooled bound
+  and a per-cell excess veto. Use the original T1 seen response on each
+  of 10,000 histories from eight seen sweep loads and two distinct
+  replications (N=2,4).
   Exclude edits, validation, near and intervention rows. Keep independent
   draws even when prefixes coincide. Report per-cell and per-offset
-  accuracy and intervals descriptively.
+  accuracy. Their bootstrap intervals remain descriptive.
 - Within each (stream, numeric load, original offset) stratum resample
   250 histories with replacement. Combine all 40 strata in each of
   10,000 draws. Use [the existing estimator](../eval/decision.py) on
@@ -39,12 +40,28 @@ motivate the change and provide no confirmation of it.
   (upper endpoint of the two-sided 95% interval) **≤1/256 + 0.01**.
   For zero total hits use `1 − 0.025^(1/10000)`. Missing, duplicate-ID
   or unbalanced evidence invalidates the run.
+- For **each of the ten cells** count k correct original answers out
+  of 1,000. Stop if the exact one-sided binomial tail
+  `P(X ≥ k | n=1000, p0=1/256) < 0.05/10` (Bonferroni). Derive the
+  first stopping count from the inclusive tail. At 10 hits the tail
+  is 0.00684624 and at 11 it is 0.00232305. Thus **10 hits pass this
+  veto and 11 or more stop the screen**. Record every count and tail and name
+  each failing stream and load. The pooled bound still applies.
 
-This tests an equally weighted average conditional on one fitted model,
-assuming independent history draws within strata. A localized excess can
-pass. For example, 5% in one cell and chance in nine averages about 0.85%.
-The edit veto catches sensitivity to that particular perturbation. It
-cannot rule out every shortcut or establish chance behavior in each cell.
+The 19 December review added this veto before any v2 data. A pooled
+average can hide a localized excess. In a synthetic example, 48 hits
+in one replication and four in each other cell pass the pooled bound
+at 84/10,000 but stop on that replication. The v1 maximum of eight
+has a tail of 0.04541 under the new null. This comparison is post-hoc.
+
+Conditional on a fixed blind predictor, targets must be independent
+and uniform over 256 values given what T1 sees. Then even predictions
+concentrated on classes 135 and 3, as observed in v1, give 3.90625
+expected hits per 1,000. Under this null the ten excess vetoes alone
+have a family-wise false-stop probability at most 2.3231% by the union
+bound, about 2.299% if cells are independent. This calculation excludes
+the pooled bound, edit veto and positive gates. Passing cannot establish
+independence or exclude smaller leaks. Keep checking every target edit.
 
 Charge the same per-run ceiling against remaining G2a. A-T has used
 28,008,448 positions including v1. At the cap it would reach 48,013,312.

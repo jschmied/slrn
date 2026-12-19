@@ -13,6 +13,7 @@ from pathlib import Path
 
 import numpy as np
 import torch
+from scipy.stats import binom
 
 from data import at_shift
 from data.manifests import Case, check_sample
@@ -286,7 +287,7 @@ def _capacity(points):
 def _gates(stream, n, name, metrics):
     cell = f"{name} {stream} N={n}"
     if name == "T1" and stream in ("seen", "replication"):
-        # Accuracy is descriptive here. _consume enforces the edit veto on every row.
+        # _negative_controls checks original hits. _consume checks edits on every row.
         return
     if n not in (2, 4) or (name == "T1" and stream == "intervention-seen"):
         return
@@ -302,14 +303,18 @@ def _gates(stream, n, name, metrics):
             yield f"{cell} {key} below {floor:.0%}"
 
 
-def _pooled_negative(results):
-    """Reuse the original T1 counts. Replications stay distinct even at the same load."""
+def _negative_controls(results):
+    """Use the same original T1 counts for the cell vetoes and the pooled bound."""
     strata = {}
-    hits = 0
+    hits = {}
+    offsets = OFFSETS["seen"]
     for cell in results:
         stream, n = cell["stream"], cell["n"]
         if cell["model"] != "T1" or stream not in ("seen", "replication"):
             continue
+        if (stream, n) in hits:
+            raise ValueError("duplicate T1 seen stratum")
+        hits[stream, n] = 0
         for offset, metrics in cell["by_offset"].items():
             key = stream, n, int(offset)
             accuracy = metrics["accuracy"]
@@ -318,21 +323,39 @@ def _pooled_negative(results):
                 raise ValueError("invalid T1 seen stratum")
             # Omit empty bins so _upper95 recognizes the all-zero fallback.
             strata[key] = +Counter({0: _PER_OFFSET - k, 1: k})
-            hits += k
+            hits[stream, n] += k
     expected = {
         (stream, n, offset)
         for stream, loads in (("seen", LOADS), ("replication", (2, 4)))
         for n in loads
-        for offset in OFFSETS["seen"]
+        for offset in offsets
     }
-    if strata.keys() != expected:
+    if strata.keys() != expected or len(hits) != 10:
         raise ValueError("incomplete T1 seen strata")
+
+    # sf(k - 1) includes k. Derive the first strictly significant count.
+    size = _PER_OFFSET * len(offsets)
+    p0 = 1 / 256
+    alpha = 0.05 / len(hits)
+    cutoff = next(k for k in range(1, size + 1) if binom.sf(k - 1, size, p0) < alpha)
+    reasons = []
+    cells = []
+    for (stream, n), k in hits.items():
+        tail = float(binom.sf(k - 1, size, p0))
+        cells.append(dict(stream=stream, n=n, hits=k, tail=tail, passed=k < cutoff))
+        if k >= cutoff:
+            reasons.append(f"T1 {stream} N={n} excess hits {k}/{size} (stop at {cutoff})")
+    excess = dict(
+        p0=p0, alpha=alpha, histories_per_cell=size, stop_at=cutoff, cells=cells, passed=not reasons
+    )
+
     count = len(strata) * _PER_OFFSET
     upper = _upper95(strata, 1)
-    return dict(
-        numerator=hits,
+    total = sum(hits.values())
+    pooled = dict(
+        numerator=total,
         denominator=count,
-        value=hits / count,
+        value=total / count,
         upper95=upper,
         passed=upper <= CHANCE_LIMIT,
         bootstrap=dict(
@@ -344,6 +367,9 @@ def _pooled_negative(results):
             per_group=_PER_OFFSET,
         ),
     )
+    if not pooled["passed"]:
+        reasons.append(f"T1 seen pooled upper95 exceeds {CHANCE_LIMIT}")
+    return pooled, excess, reasons
 
 
 def _report(cells, check_budget):
@@ -380,13 +406,13 @@ def _report(cells, check_budget):
         for (name, stream, offset), points in curves.items()
     ]
     check_budget()
-    pooled = _pooled_negative(results)
-    if not pooled["passed"]:
-        reasons.append(f"T1 seen pooled upper95 exceeds {CHANCE_LIMIT}")
+    pooled, excess, misses = _negative_controls(results)
+    reasons.extend(misses)
     check_budget()
     return dict(
         passed=not reasons,
         pooled_t1_seen=pooled,
+        t1_seen_excess=excess,
         reasons=reasons,
         cells=results,
         capacity=capacity,
