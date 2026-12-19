@@ -90,9 +90,9 @@ class DeltaMemory(MatrixState):
 
 
 class _DeltaBlock(_SharedBlock):
-    def __init__(self, base):
+    def __init__(self, base, memory=DeltaMemory):
         super().__init__(base)
-        self.memory = DeltaMemory()
+        self.memory = memory()
 
     def forward(self, x, f, write, query, valid, reset, past, traces, memory_off):
         # Reuse the local block, always computing a fresh read for this block.

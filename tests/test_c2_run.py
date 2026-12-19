@@ -59,7 +59,7 @@ def _fit(path, binding, check, *, name, prepared):
     for suffix in (".pt", ".started"):
         stem.with_suffix(suffix).write_text(name)
     rec = {
-        "variant": f"{job.NAMESPACE}/{name}",
+        "variant": f"{binding['namespace']}/{name}",
         "initial_state_sha256": "init",
         "state_sha256": "trained",
         "binding": binding,
@@ -83,8 +83,8 @@ def _restore(path, binding, check, *, name):
     return _Model(), rec
 
 
-def _screen(arms, folder, audit, check):
-    assert tuple(arms) == job.ARMS
+def _screen(arms, folder, audit, check, *, protocol=job):
+    assert tuple(arms) == (job.ARMS if protocol is job else protocol.FITS)
     root = folder / "screen"
     for a in arms:
         (root / a).mkdir(parents=True)
@@ -92,9 +92,9 @@ def _screen(arms, folder, audit, check):
             (root / a / f).write_text(a)
     (root / "validation.json").write_text("{}")
     result = {
-        "namespace": job.NAMESPACE,
+        "namespace": protocol.NAMESPACE,
         "data_seed": 92,
-        "models": dict.fromkeys(arms),
+        "models": dict.fromkeys(protocol.ARMS),
         "manifests": {},
         "ordered_ids_sha256": {},
         "audit_sha256": job.shared.AUDIT,
@@ -107,7 +107,7 @@ def _screen(arms, folder, audit, check):
     return dict(result, decision_sha256=checksum(root / "decision.json"))
 
 
-def test_chain(chain, monkeypatch):  # noqa: F811
+def _chain(chain, monkeypatch):  # noqa: F811
     cpu = chain.cpu_root
     receipt = job._read(cpu / "receipt.json")
     receipt["archive"]["arms"]["M0"]["state_sha256"] = "native"
@@ -156,6 +156,11 @@ def test_chain(chain, monkeypatch):  # noqa: F811
         assert r["passed"] and r["commit"] != receipt["commit"]
         write_json(folder / "report.json", r)
         previous = checksum(folder / "report.json")
+    return folder, r, attempt, verify, previous
+
+
+def test_chain(chain, monkeypatch):  # noqa: F811
+    folder, r, attempt, verify, _ = _chain(chain, monkeypatch)
     r["screen"]["valid"] = False
     with pytest.raises(ValueError):
         verify(folder, r, attempt)
