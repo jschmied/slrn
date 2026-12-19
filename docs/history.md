@@ -816,6 +816,17 @@ including 870 primary and 127 replay quartets with distinct labels.
 The three equal-value cases remain integrity controls. These are input
 and software checks only. The diagnostic requires zero training positions.
 
+## 2026-12-19 — Implement the CG-K preflight, controls and early signal check
+
+The [three-stage runner](cg-k-run.md) binds seed-52 data to the reviewed
+protocol, checks the ten arms against the pilot and G-C0, and stops the
+eight memory arms at update 245. The CPU audit reproduced the earlier
+receipts through seed 32 and the ordered training digests at 245 and
+971. It found ten no-op exchanges. CPU fixtures cover the checkpoint,
+control and signal gates. The three jobs together reserve at most
+16,187,392 positions including preflight. There is no device result,
+training conclusion or post-245 memory run in this change.
+
 ---
 
 ## Next
