@@ -21,9 +21,9 @@ from .model import ToyModel
 class _SerialMatrix(MatrixState):
     """Emit the correction at each write for the native token-by-token scan."""
 
-    def __init__(self):
+    def __init__(self, *, bias=False):
         super().__init__("M0")
-        self.W_beta = nn.Linear(256, 1, bias=False)
+        self.W_beta = nn.Linear(256, 1, bias=bias)
 
     def write(self, k, v, mask):
         keys = self._key(k)
@@ -42,10 +42,10 @@ class _SerialMatrix(MatrixState):
 
 
 class _Oracle(ToyModel):
-    def __init__(self):
+    def __init__(self, *, bias=False):
         super().__init__("M0")
         for block in self.blocks:
-            block.memory = _SerialMatrix()
+            block.memory = _SerialMatrix(bias=bias)
 
     def forward(self, kind, **kwargs):
         valid = kwargs.get("valid", torch.ones_like(kind, dtype=torch.bool))
@@ -59,13 +59,13 @@ class _Oracle(ToyModel):
 
 
 @torch.inference_mode()
-def _initial_ratios(delta, native, work):
+def _initial_ratios(candidate, native, work):
     # Identical untrained seed-21 backbones. These eight one-write fixtures
-    # consume 2,560 positions from the disposable Delta allowance.
+    # consume 2,560 positions from the disposable per-arm allowance.
     cases = [_events(160, {0: (i + 1, 23 * i)}, {144: 0}, "fixture").public() for i in range(8)]
     fields = {k: torch.stack([x[k] for x in cases]) for k in cases[0]}
     result = {}
-    for name, model in (("Delta", delta), ("M0", native)):
+    for name, model in ((candidate.name, candidate), ("M0", native)):
         work.charge(fields["kind"].numel())
         result[name] = _ratios(model.eval(), [fields])
     return result

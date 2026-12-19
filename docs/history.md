@@ -975,3 +975,20 @@ training positions and left 17,709,568 available.
   for scaled reads. Delta gained on near queries but lost 13.96 pp
   against M0 at 32 far writes. C2-0 gained 3.56 pp against D0 there.
   Both preflights and both fits leave 3,451,392 training positions.
+
+## 2026-12-19 — Prepared the low-β and matrix shape comparison
+
+- Added two exploratory fits after [C2 and Delta](results/c2-delta-2026-12-19/README.md).
+  Delta-lowbeta starts both learned biases at −ln 9. This changes initial
+  write strength and adds a trainable intercept per block. M0-32x8 trades
+  value width for key width at the same parameter count and state size.
+- Run `python -m slrn.aspect_run` with the original archive and functional
+  CPU receipt, the completed C2 run as `--c2-root`, and a fresh private
+  output root. Pass the previous stage report digest to fit and screen.
+  Preflight plus both 977-update fits reserve 8,044,544 positions.
+- All six arms share seed-92 far and near histories at 16, 20, 24, 28
+  and 32 writes. The endpoints reuse standard scores. The screen report
+  adds the grid, per-block key participation ranks over the public vocabulary
+  and write reversal on the first 128 far histories per endpoint. Spectral
+  key factors are proxies. Interpret reversal only if the M0 control passes.
+  Near targets can benefit from local attention. Device results remain open.

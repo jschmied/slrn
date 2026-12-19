@@ -1,5 +1,6 @@
-"""C2-0 and Delta fits on the same functional prefix, with read-only CPU verification."""
+"""C2 and aspect fits on the same functional prefix, with read-only CPU verification."""
 
+import math
 from functools import partial
 from hashlib import sha256
 from io import BytesIO
@@ -7,9 +8,10 @@ from pathlib import Path
 
 import torch
 
-from . import budget, checkpoint
+from . import aspect_run, budget, checkpoint
 from . import cg_k_train as core
 from . import functional_train as prefix
+from .aspect_model import AspectModel
 from .c2_gain import NAMESPACE, GainModel
 from .calibrate_gain import fp32_bits, positive
 from .delta_model import DeltaModel
@@ -22,13 +24,23 @@ _DEVICE = "cuda"
 _EVENTS = {(block, event) for block in range(2) for event in ("write", "query")}
 
 
+def _namespace(name):
+    if name in aspect_run.FITS:
+        return aspect_run.NAMESPACE
+    if name in _ARMS:
+        return NAMESPACE
+    raise ValueError("unexpected fit arm")
+
+
 def _validate(folder, binding, name):
-    if name not in _ARMS:
-        raise ValueError("unexpected fit arm")
-    if not isinstance(binding, dict) or binding.get("namespace", NAMESPACE) != NAMESPACE:
-        raise ValueError("invalid C2 binding")
+    if not isinstance(binding, dict) or binding.get("namespace", NAMESPACE) != _namespace(name):
+        raise ValueError("invalid fit binding")
     # Only the prefix commitments are shared with the functional study.
     prefix._validate(folder, {k: v for k, v in binding.items() if k != "namespace"})
+    if name in aspect_run.FITS:
+        if "calibration" in binding:
+            raise ValueError("unexpected aspect calibration")
+        return
     calibration = binding.get("calibration")
     if not isinstance(calibration, dict) or not calibration:
         raise ValueError("missing C2 calibration")
@@ -47,20 +59,24 @@ def _check_delta(model):
     with torch.random.fork_rng(devices=[]), torch.device("cpu"):
         torch.default_generator.manual_seed(21)
         native = dict(ToyModel("M0").named_parameters())
+    for i in range(2):
+        layer = f"blocks.{i}.memory.W_beta"
+        native[f"{layer}.weight"] = torch.zeros(1, 256)
+        if model.name == "Delta-lowbeta":
+            native[f"{layer}.bias"] = torch.tensor([-math.log(9)])  # logit(0.1)
     params = dict(model.named_parameters())
-    betas = {f"blocks.{i}.memory.W_beta.weight" for i in range(2)}
-    if (
-        params.keys() != native.keys() | betas
-        or any(p.dtype != torch.float32 for p in params.values())
-        or any(not torch.equal(params[k], value) for k, value in native.items())
+    if params.keys() != native.keys() or any(
+        p.dtype != torch.float32 or not p.requires_grad or not torch.equal(p, native[k])
+        for k, p in params.items()
     ):
-        raise ValueError("Delta differs from seed-21 M0 initialization")
-    if any(params[k].shape != (1, 256) or params[k].count_nonzero() for k in betas):
-        raise ValueError("invalid Delta beta initialization")
+        raise ValueError(f"{model.name} differs from seed-21 M0 or beta initialization")
+
+
+def _check_ungained(model):
     if hasattr(model, "read_gain_record_sha256") or any(
         hasattr(block, "read_gain") for block in model.blocks
     ):
-        raise ValueError("unexpected Delta read gain")
+        raise ValueError(f"unexpected {model.name} read gain")
 
 
 def _check_gains(model, calibration):
@@ -81,15 +97,18 @@ def _check_gains(model, calibration):
 
 def _initialize(name, *, binding, check):
     with torch.device("cpu"):
-        if name == "Delta":
-            model = DeltaModel(name, check=check)
-            _check_delta(model)
-        else:
+        if name == "C2-0":
             model = GainModel(name, calibration=binding["calibration"], check=check)
             _check_gains(model, binding["calibration"])
+        else:
+            cls = AspectModel if name in aspect_run.FITS else DeltaModel
+            model = cls(name, check=check)
+            _check_ungained(model)
+            if name in ("Delta", "Delta-lowbeta"):
+                _check_delta(model)
     if (model.name, model.variant, model.task, model.permutation) != (
         name,
-        f"{NAMESPACE}/{name}",
+        f"{_namespace(name)}/{name}",
         "A-K",
         "P1",
     ):
@@ -102,7 +121,7 @@ def _initialize(name, *, binding, check):
 def _protocol(name, binding):
     state = prefix._STATE
     return core._Protocol(
-        namespace=NAMESPACE,
+        namespace=_namespace(name),
         arms=(name,),
         model=partial(_initialize, binding=binding),
         seed=21,
@@ -116,7 +135,8 @@ def _protocol(name, binding):
 
 def batches(binding, check):
     """Materialize the authenticated CPU prefix once for both independent fits."""
-    return core._batches(0, prefix._STATE.updates, check, _protocol("C2-0", binding))
+    arm = aspect_run.FITS[0] if binding.get("namespace") == aspect_run.NAMESPACE else "C2-0"
+    return core._batches(0, prefix._STATE.updates, check, _protocol(arm, binding))
 
 
 def fit(folder: Path, binding: dict, check, *, name="C2-0", prepared=None) -> dict:
@@ -230,7 +250,7 @@ def restore(folder: Path, binding: dict, check, *, name="C2-0") -> tuple[torch.n
     if (
         saved["version"] != "v0.11"
         or "derivation_sha256" in saved
-        or (name == "Delta" and "read_gain_record_sha256" in saved)
+        or (name != "C2-0" and "read_gain_record_sha256" in saved)
         or checkpoint.ResumeState(**saved["state"]) != state
         or (saved["cursor"], saved["positions"]) != (state.cursor, state.positions)
         or saved["identity"] != checkpoint._identity(model, state)

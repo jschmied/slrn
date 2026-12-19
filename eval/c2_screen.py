@@ -1,4 +1,4 @@
-"""Native C2 gain and Delta comparisons on paired functional histories."""
+"""Native memory screens and paired comparisons on the functional histories."""
 
 import json
 import math
@@ -12,7 +12,7 @@ from pathlib import Path
 import torch
 
 from data import functional, gain_audit
-from slrn import functional_run, gain
+from slrn import aspect_run, functional_run, gain
 from slrn.c2_gain import NAMESPACE
 from slrn.train import digest
 
@@ -26,6 +26,11 @@ from .shared_final import _lock, _phase
 
 ARMS = ("C2-0", "Delta", "D0", "M0")
 _PAIRS = {"D0": ("C2-0", "D0"), "M0": ("C2-0", "M0"), "Delta_vs_M0": ("Delta", "M0")}
+_ASPECT_PAIRS = {
+    f"{left}_vs_{right}": (left, right)
+    for left, right in (("Delta-lowbeta", "Delta"), ("Delta-lowbeta", "M0"), ("M0-32x8", "M0"))
+}
+_DELTA = ("Delta", "Delta-lowbeta")
 LOADS = (1, 4, 16, 32)
 
 
@@ -71,7 +76,7 @@ class _Native:
             return self.model(**inputs)
         traces = []
         with ExitStack() as hooks:
-            if self.name == "Delta":
+            if self.name in _DELTA:
                 n = samples[0].n_writes
                 for i, block in enumerate(self.blocks, 1):
                     values = self.beta[n, i]
@@ -182,11 +187,14 @@ def _write_order(totals):
     return rows
 
 
-def _read(inputs, count, check):
-    reference, cells = {"C2-0": {}, "Delta": {}}, {}
-    order = {a: Counter() for a in ARMS}
-    changes = {label: defaultdict(Counter) for label in _PAIRS}
-    causal = {a: defaultdict(list) for a in ARMS}
+def _read(inputs, count, check, pairs=_PAIRS):
+    # Scored arms precede their references in both screens.
+    anchor = next(iter(inputs))
+    reference = {left: {} for left, _ in pairs.values()}
+    cells = {}
+    order = {a: Counter() for a in inputs}
+    changes = {label: defaultdict(Counter) for label in pairs}
+    causal = {a: defaultdict(list) for a in inputs}
     for arm, (_, ev, _) in inputs.items():
         cells[arm] = {decision._key(c): c for c in ev["cells"]}
         for field in ("memory_off", "leakage_checks"):
@@ -207,7 +215,7 @@ def _read(inputs, count, check):
             case = row["case_id"]
             if arm in reference:
                 reference[arm][case] = hits
-            for label, (left, right) in _PAIRS.items():
+            for label, (left, right) in pairs.items():
                 if arm == right:
                     diff = [x - y for x, y in zip(reference[left][case], hits, strict=True)]
                     changes[label][key].update(gained=diff.count(1), lost=diff.count(-1))
@@ -220,8 +228,8 @@ def _read(inputs, count, check):
                 group = causal[arm][n]
                 if edit["replacement"] != edit["target"] ^ (1 + len(group) % 255):
                     raise ValueError("wrong payload cycle")
-                if arm != "C2-0":
-                    other = causal["C2-0"][n][len(group)]
+                if arm != anchor:
+                    other = causal[anchor][n][len(group)]
                     if any(
                         edit[k] != other[k]
                         for k in ("case_id", "query", "target_write", "target", "replacement")
@@ -232,9 +240,9 @@ def _read(inputs, count, check):
         return observe
 
     _, _, leakage = decision._read_pairs("A-K", inputs, count, collector)
-    first = {a: {str(n): _metrics(causal[a][n], "11") for n in LOADS} for a in ARMS}
+    first = {a: {str(n): _metrics(causal[a][n], "11") for n in LOADS} for a in inputs}
     paired = {}
-    for label, (lhs, rhs) in _PAIRS.items():
+    for label, (lhs, rhs) in pairs.items():
         paired[label] = []
         for key, counts in sorted(changes[label].items()):
             left, right = cells[lhs][key], cells[rhs][key]
@@ -269,39 +277,108 @@ def _read(inputs, count, check):
     )
 
 
-@torch.inference_mode()
-def _run(models, folder, audit, check, cases, count):
-    check()
+def _prior(root, audit, check):
+    """Read the authenticated C2 screen without opening any historical models."""
+    prior = json.loads((root / "decision.json").read_bytes())
     if (
-        set(models) != set(ARMS)
+        prior["namespace"] != NAMESPACE
+        or prior["data_seed"] != 92
+        or prior["audit_sha256"] != digest(audit)
+        or prior["manifests"] != audit["manifests"]
+        or prior["ordered_ids_sha256"]
+        != {k: audit["ordered_ids_sha256"][k] for k in prior["manifests"]}
+        or set(prior["models"]) != set(ARMS)
+    ):
+        raise ValueError("unmatched prior C2 screen")
+    hashes = prior["files_sha256"]
+    inputs = {}
+    for a in aspect_run.ARMS:
+        if a in aspect_run.FITS:
+            continue
+        check()
+        path = root / a
+        raw = (path / "report.json").read_bytes()
+        if sha256(raw).hexdigest() != hashes[f"{a}/report.json"]:
+            raise ValueError(f"changed prior report for {a}")
+        report = json.loads(raw)
+        ev, checksum = report["evaluation"], report["paired_sha256"]
+        if (
+            checksum != hashes[f"{a}/paired.jsonl"]
+            or ev["paired_file"] != "paired.jsonl"
+            or ev["manifests"] != prior["manifests"]
+            or _summary(report) != prior["models"][a]
+        ):
+            raise ValueError(f"inconsistent prior receipts for {a}")
+        inputs[a] = path, ev, checksum
+    return prior, inputs
+
+
+def _summary(report):
+    result = {k: v for k, v in report.items() if k not in ("evaluation", "paired_sha256")}
+    for k in (
+        "cells",
+        "capacity_curve",
+        "validation_query_nll",
+        "leakage_ok",
+        "leakage_checks",
+        "memory_off",
+        "replays",
+        "replay_sequences",
+    ):
+        result[k] = report["evaluation"][k]
+    return result
+
+
+def _validate_model(a, m, namespace):
+    native = a in ("D0", "M0")
+    variant = a if native else f"{namespace}/{a}"
+    if (
+        (m.variant, m.task, m.permutation) != (variant, "A-K", "P1")
+        or (not native and m.name != a)
+        or len(m.blocks) != 2
+        or any(p.dtype != torch.float32 for p in m.parameters())
+    ):
+        raise ValueError(f"invalid model for {a}")
+    if native:
+        gain.check(m, gain.settings(a, init_seed=21, data_seed=22))
+    elif a == "C2-0":
+        if any(
+            "read_gain" not in b._buffers or b.read_gain.dtype != torch.float32 for b in m.blocks
+        ):
+            raise ValueError("missing C2 gain buffers")
+    else:
+        shape = (16, 16) if a in _DELTA else (32, 8)
+        for block in m.blocks:
+            beta = getattr(block.memory, "W_beta", None)
+            if (
+                hasattr(block, "read_gain")
+                or block.memory.state_shape != shape
+                or (beta is not None) != (a in _DELTA)
+                or (a == "Delta-lowbeta" and beta.bias is None)
+            ):
+                raise ValueError(f"invalid ungained memory for {a}")
+
+
+@torch.inference_mode()
+def _run(models, folder, audit, check, cases, count, *, prior_screen=None):
+    check()
+    names, namespace, pairs = ARMS, NAMESPACE, _PAIRS
+    if prior_screen is not None:
+        names, namespace, pairs = aspect_run.FITS, aspect_run.NAMESPACE, _ASPECT_PAIRS
+    if (
+        set(models) != set(names)
         or audit["namespace"] != functional_run.NAMESPACE
         or audit["data_seed"] != 92
     ):
         raise ValueError("wrong arms or functional audit")
     for a, m in models.items():
-        variant = f"{NAMESPACE}/{a}" if a in ("C2-0", "Delta") else a
-        if (
-            (m.variant, m.task, m.permutation) != (variant, "A-K", "P1")
-            or len(m.blocks) != 2
-            or any(p.dtype != torch.float32 for p in m.parameters())
-        ):
-            raise ValueError(f"invalid model for {a}")
-        if a in ("D0", "M0"):
-            gain.check(m, gain.settings(a, init_seed=21, data_seed=22))
-        elif a == "Delta":
-            if m.name != a or any(
-                hasattr(b, "read_gain") or not hasattr(b.memory, "W_beta") for b in m.blocks
-            ):
-                raise ValueError("expected ungained Delta blocks")
-        elif m.name != a or any(
-            "read_gain" not in b._buffers or b.read_gain.dtype != torch.float32 for b in m.blocks
-        ):
-            raise ValueError("missing C2 gain buffers")
+        _validate_model(a, m, namespace)
+    prior, history = _prior(prior_screen, audit, check) if prior_screen is not None else (None, {})
     root = Path(folder) / "screen"
     root.mkdir(mode=0o700)
     recipes = frozen.recipes("A-K", 92, count)
     hashes, records, seen, extra = {}, {}, set(), {}
-    arms = {a: _Arm(_Native(a, models[a]), check) for a in ARMS}
+    arms = {a: _Arm(_Native(a, models[a]), check) for a in names}
     with ExitStack() as stack:
         for a, m in models.items():
             (root / a).mkdir()
@@ -327,7 +404,9 @@ def _run(models, folder, audit, check, cases, count):
         locked = _lock(phase(recipes[:1], "xb"), check)
         hashes["validation.json"] = controls._write(root / "validation.json", locked)
         inputs = phase(recipes[1:], "ab")
-        result, first, order = _read(inputs, count, check)
+        if prior is not None and prior["payload_4"] != extra:
+            raise ValueError("prior A1 far/4 payload digest mismatch")
+        result, first, order = _read({**inputs, **history}, count, check, pairs)
         summaries = {}
         for a, (path, ev, checksum) in inputs.items():
             check()
@@ -341,28 +420,20 @@ def _run(models, folder, audit, check, cases, count):
                 write_order=_write_order(order[a]),
                 read_local_rms=arms[a].model.ratios(count),
             )
-            if a == "Delta":
+            if a in _DELTA:
                 common["beta"] = arms[a].model.beta_stats(count)
             report = dict(common, evaluation=ev, paired_sha256=checksum)
             hashes[f"{a}/report.json"] = controls._write(path / "report.json", report)
-            summaries[a] = dict(
-                common,
-                **{
-                    k: ev[k]
-                    for k in (
-                        "cells",
-                        "capacity_curve",
-                        "validation_query_nll",
-                        "leakage_ok",
-                        "leakage_checks",
-                        "memory_off",
-                        "replays",
-                        "replay_sequences",
-                    )
-                },
-            )
+            summaries[a] = _summary(report)
+        for a in history:
+            summary = prior["models"][a]
+            if summary["first_query"] != first[a] or summary["write_order"] != _write_order(
+                order[a]
+            ):
+                raise ValueError(f"unmatched prior query summary for {a}")
+            summaries[a] = summary
     result.update(
-        namespace=NAMESPACE,
+        namespace=namespace,
         data_seed=92,
         audit_sha256=digest(audit),
         models=summaries,
@@ -379,9 +450,21 @@ def _run(models, folder, audit, check, cases, count):
     return result
 
 
-def evaluate(models, folder, audit, check):
-    """Compare C2-0 with both references and Delta with M0. File keys are relative to folder/screen."""
+def _check_audit(audit, check):
     check()
     if digest(audit) != functional_run.AUDIT:
         raise ValueError("functional audit digest mismatch")
+
+
+def evaluate(models, folder, audit, check):
+    """Compare C2-0 with both references and Delta with M0."""
+    _check_audit(audit, check)
     return _run(models, folder, audit, check, functional.cases, 1000)
+
+
+def aspect(models, folder, audit, check, prior_screen):
+    """Score only the two aspect fits. File receipts cover only this screen's outputs."""
+    _check_audit(audit, check)
+    return _run(
+        models, folder, audit, check, functional.cases, 1000, prior_screen=Path(prior_screen)
+    )
