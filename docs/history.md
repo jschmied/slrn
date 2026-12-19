@@ -676,11 +676,24 @@ control test only. The native and v1 stops remain in force.
 
 ---
 
+## 2026-12-19 — H2-T stage 1 on hand-built CPU histories
+
+The [H2-T amendment](at-h2t-proposal.md) from `93c3a88` specifies a
+paired seed-13 screen with a fixed 977-update ceiling. The isolated
+model keeps the native memory path and shifts queries in both attention
+blocks. The ten configurations passed CPU initialization and attention
+parity checks. The eight hybrids also passed target edits and memory
+gradient checks. Independent FP64 calculations reproduced the ridge
+reads for D0-L, both D1-L permutations and L16-L. This tests the
+implementation only. No H2-T data stream, fit or GPU run was started.
+
+---
+
 ## Next
 
 - Retain native D0, its learned gate and the fixed decoder. Keep G2b
   unchanged and the 41/42 repeat ineligible. A-K training stays closed.
-- Decide separately how to match the local backbone across all ten A-T
-  configurations before any H2-T comparison. Holdout and spacing stay sealed.
+- Review the CPU checks and GB10 estimates before deciding on a device
+  preflight. The H2-T matrix needs a separate go. Holdout and spacing stay sealed.
 - Keep the single-write failures of A0 and D1 separate from D0's loss
   on the isolated target and the additional cost of competing writes.
