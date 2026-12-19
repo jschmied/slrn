@@ -197,9 +197,14 @@ def _vectors(model, cpu, fields, traces, keys, work):
         gate = m.W_gate(torch.cat((k[query], k.new_zeros(len(match), 3)), -1)).softmax(-1)
         weighted = match.float().reshape(-1, 16, 16) * gate.unsqueeze(-1)
         expected = m.W_read_b(m.W_read_a(weighted.flatten(1)))
+        actual_read = trace.reads[query.to(trace.reads.device)]
         if hasattr(block, "read_gain"):
-            expected = expected * block.read_gain
-        _close(trace.reads[query.to(trace.reads.device)], expected, 1e-6)
+            # The gain scales FP32 rounding error along with the decoded read.
+            torch.testing.assert_close(
+                actual_read, expected * block.read_gain, atol=1e-6, rtol=1e-5, check_device=False
+            )
+        else:
+            _close(actual_read, expected, 1e-6)
         fallbacks.append(int(small[write | query].sum()))
     return fallbacks
 
