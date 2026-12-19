@@ -41,7 +41,10 @@ def _validate(folder, binding, name):
         if "calibration" in binding:
             raise ValueError("unexpected aspect calibration")
         return
-    calibration = binding.get("calibration")
+    _validate_calibration(binding.get("calibration"))
+
+
+def _validate_calibration(calibration):
     if not isinstance(calibration, dict) or not calibration:
         raise ValueError("missing C2 calibration")
     gains = calibration.get("gains")
@@ -155,27 +158,42 @@ def fit(folder: Path, binding: dict, check, *, name="C2-0", prepared=None) -> di
     return record
 
 
-def _verify_record(record, identity):
-    state = prefix._STATE
-    reservation = dict(identity, start=0, target=state.updates, reserved_positions=state.positions)
+def _verify_record(record, identity, *, state=None, queries=None, parent=None, state_bytes=1024):
+    state = prefix._STATE if state is None else state
+    queries = prefix._QUERIES if queries is None else queries
+    start = parent["updates"] if parent else 0
+    reservation = dict(
+        identity,
+        start=start,
+        target=state.updates,
+        reserved_positions=(state.updates - start) * budget.BATCH_POSITIONS,
+    )
     core._json(record)  # Reject nonfinite values throughout the receipt.
     steps = record["steps"]
     if (
         record["started_sha256"] != sha256(core._json(reservation)).hexdigest()
-        or "parent_checkpoint_sha256" in record
+        or (parent is None and "parent_checkpoint_sha256" in record)
+        or (
+            parent is not None
+            and (
+                record.get("parent_checkpoint_sha256") != parent["checkpoint_sha256"]
+                or steps[:start] != parent["steps"]
+                or record["wall_seconds"] <= parent["wall_seconds"]
+            )
+        )
         or record["train_sequences"] != state.cursor
-        or record["train_queries"] != prefix._QUERIES
+        or record["train_queries"] != queries
         or len(steps) != state.updates
-        or sum(row["queries"] for row in steps) != prefix._QUERIES
+        or sum(row["queries"] for row in steps) != queries
         or record["max_grad_norm"] != max(row["grad_norm"] for row in steps)
         or record["final_loss"] != steps[-1]["loss"]
-        or record["state_bytes_per_block"] != [1024, 1024]
+        or record["state_bytes_per_block"] != [state_bytes, state_bytes]
         or record["kv_and_position_bytes_per_block"] != [33024, 33024]
         or record["wall_seconds"] <= 0
         or record["positions_per_s"] != state.positions / record["wall_seconds"]
-        or record["queries_per_s"] != prefix._QUERIES / record["wall_seconds"]
+        or record["queries_per_s"] != queries / record["wall_seconds"]
         or (
-            _DEVICE == "cuda"
+            identity["device"].startswith("cuda")
             and not 0 < record["peak_allocated_bytes"] <= record["peak_reserved_bytes"]
         )
     ):
@@ -223,34 +241,63 @@ def restore(folder: Path, binding: dict, check, *, name="C2-0") -> tuple[torch.n
     """Verify the requested arm before loading weights. Leave RNG and optimizer state untouched."""
     check()
     _validate(folder, binding, name)
-    state = prefix._STATE
-    core._check_files(folder, (state.updates,))
+    protocol = _protocol(name, binding)
+    core._check_files(folder, protocol.milestones)
+    return _restore(
+        folder,
+        binding,
+        check,
+        protocol,
+        prefix._STATE,
+        prefix._QUERIES,
+        {prefix._STATE.updates: prefix._TRAIN},
+    )
+
+
+def _restore(
+    folder,
+    binding,
+    check,
+    protocol,
+    state,
+    queries,
+    hashes,
+    *,
+    parent=None,
+    state_bytes=1024,
+    verify_optimizer=prefix._verify_optimizer,
+):
+    """Read one authenticated milestone after the caller validates the file inventory."""
+    check()
+    (name,) = protocol.arms
     with torch.random.fork_rng(devices=[]):
-        torch.default_generator.manual_seed(21)
-        model = _initialize(name, binding=binding, check=check).eval().requires_grad_(False)
+        torch.default_generator.manual_seed(protocol.seed)
+        model = protocol.model(name, check=check).eval().requires_grad_(False)
     identity = {
         "binding": binding,
         "name": name,
         "variant": model.variant,
         "task": state.task,
         "permutation": model.permutation,
-        "seed": 21,
+        "seed": protocol.seed,
         "data_seed": state.seed,
-        "device": "cuda:0" if _DEVICE == "cuda" else _DEVICE,
+        "device": "cuda:0" if protocol.device == "cuda" else protocol.device,
         "initial_state_sha256": core._state_hash(model),
         "parameters_trainable": sum(p.numel() for p in model.parameters()),
-        "ordered_train_ids_sha256": prefix._IDS,
-        "training_hashes": binding["train_sha256"],
+        "ordered_train_ids_sha256": binding["ordered_ids_sha256"]["train"],
+        "training_hashes": {str(k): v for k, v in hashes.items()},
     }
     record, raw = core._read_checkpoint(
-        folder, identity, state, {state.updates: prefix._TRAIN}, state.updates, check
+        folder, identity, state, hashes, protocol.milestones[-1], check
     )
-    _verify_record(record, identity)
+    _verify_record(
+        record, identity, state=state, queries=queries, parent=parent, state_bytes=state_bytes
+    )
     saved = torch.load(BytesIO(raw), map_location="cpu", weights_only=True)
     if (
         saved["version"] != "v0.11"
         or "derivation_sha256" in saved
-        or (name != "C2-0" and "read_gain_record_sha256" in saved)
+        or ("read_gain_record_sha256" in saved) != hasattr(model, "read_gain_record_sha256")
         or checkpoint.ResumeState(**saved["state"]) != state
         or (saved["cursor"], saved["positions"]) != (state.cursor, state.positions)
         or saved["identity"] != checkpoint._identity(model, state)
@@ -258,7 +305,7 @@ def restore(folder: Path, binding: dict, check, *, name="C2-0") -> tuple[torch.n
     ):
         raise ValueError(f"invalid {name} checkpoint identity, progress or weights")
     checkpoint._check_read_gains(saved, model)
-    prefix._verify_optimizer(model, saved)
+    verify_optimizer(model, saved)
     model.load_state_dict(saved["model"], strict=True)
     if core._state_hash(model) != record["state_sha256"]:
         raise ValueError(f"restored {name} state mismatch")

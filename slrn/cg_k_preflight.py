@@ -364,7 +364,7 @@ def _measure(fn):
 
 
 @torch.no_grad()
-def _evaluate(model, cpu, batch, work):
+def _evaluate(model, cpu, batch, work, *, state_bytes=1024):
     fields, targets = batch
     device = model.key.weight.device
     x = {k: v.to(device) for k, v in fields.items()}
@@ -381,7 +381,7 @@ def _evaluate(model, cpu, batch, work):
         raise ValueError("invalid evaluation logits")
     state, kv = cache_bytes(cache, 8)
     if (
-        state != [0 if model.name.startswith("T") else 1024] * 2
+        state != [0 if model.name.startswith("T") else state_bytes] * 2
         or kv != [(512 if model.name == "T0" else 32) * 1032] * 2
     ):
         raise ValueError("invalid state or KV bytes")

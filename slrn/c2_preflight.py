@@ -36,6 +36,8 @@ class _SerialMatrix(MatrixState):
                 state = k.new_zeros(16, 16)
                 last = doc
             delta = torch.outer(keys[i], values[i] - keys[i] @ state) * beta[i]
+            if hasattr(self, "alpha_logit"):
+                delta = delta + (self.alpha_logit.sigmoid() - 1) * state
             state = state + delta
             corrections.append(delta)
         return torch.stack(corrections)
@@ -60,7 +62,7 @@ class _Oracle(ToyModel):
 
 @torch.inference_mode()
 def _initial_ratios(candidate, native, work):
-    # Identical untrained seed-21 backbones. These eight one-write fixtures
+    # Identical untrained backbones. These eight one-write fixtures
     # consume 2,560 positions from the disposable per-arm allowance.
     cases = [_events(160, {0: (i + 1, 23 * i)}, {144: 0}, "fixture").public() for i in range(8)]
     fields = {k: torch.stack([x[k] for x in cases]) for k in cases[0]}

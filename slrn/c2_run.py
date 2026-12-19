@@ -145,16 +145,16 @@ def _screen(folder, r, audit, *, arms=ARMS, written=ARMS, namespace=NAMESPACE, e
     return s["valid"]
 
 
-def _common(folder, r, attempt, cpu, sha, namespace):
+def _common(folder, r, attempt, cpu, sha, namespace, *, limits=LIMITS):
     stage = attempt["stage"]
     receipt, audit = shared.cpu_receipt(cpu, sha)
     a = r["archive"]
     if (
         r["attempt"] != attempt
         or _read(folder / "attempt.json") != attempt
-        or attempt["reserved_positions"] != LIMITS[stage][2]
-        or r["reserved_total"] != reserved(stage)
-        or attempt["max_seconds"] != LIMITS[stage][0]
+        or attempt["reserved_positions"] != limits[stage][2]
+        or r["reserved_total"] != sum(limits[k][2] for k in STAGES[: STAGES.index(stage) + 1])
+        or attempt["max_seconds"] != limits[stage][0]
         or attempt["cleanup_s"] != guard.CLEANUP
         or r["cpu_sha256"] != sha
         or r["namespace"] != namespace

@@ -11,11 +11,11 @@ from torch.nn import functional as F
 
 from data import manifests
 from data.synthetic import QUERY, TIME
-from slrn import aspect_run
 from slrn.delta_model import DeltaMemory
 from slrn.matrix_state import rmsnorm_fixed
+from slrn.sweep_config import SPECTRAL
 
-from . import c2_screen, screen
+from . import aspect_grid, c2_screen, screen
 
 _LOADS = (16, 32)
 _COUNT = 128
@@ -34,8 +34,8 @@ def _participation(keys):
     return 1 / moment.square().sum().item()
 
 
-def _rank(name, model, check):
-    proxy = name in ("C2-0", "D0")
+def _rank(name, model, check, family=None):
+    proxy = name in ("C2-0", "D0") or family in SPECTRAL
     blocks = []
     # TIME is the reserved temporal sentinel. A-K samples from range(TIME).
     x = model.key(torch.arange(TIME, device=model.key.weight.device))
@@ -174,10 +174,10 @@ def _summary(samples, n, intact, reversed_logits):
     return rows
 
 
-def _reversal(models, groups, receipt, check):
+def _reversal(models, groups, receipt, check, names=_REVERSE):
     arms = {}
     failures = []
-    for name in _REVERSE:
+    for name in names:
         rows = []
         for n, samples in groups.items():
             batches = [_batch(models[name], group, n, check) for group in batched(samples, 32)]
@@ -198,24 +198,31 @@ def _reversal(models, groups, receipt, check):
 
 
 @torch.inference_mode()
-def evaluate(models, folder, audit, check):
-    """Replay intact and reversed queries together. No dependency on prior score files."""
+def _run(models, audit, check, specs):
     check()
-    if set(models) != set(aspect_run.ARMS):
-        raise ValueError("expected all six aspect arms")
+    names = aspect_grid._validate_models(models, specs)
+    families = {s.name: s.family for s in specs}
+    reverse = (*_REVERSE, *(s.name for s in specs if s.family == "delta"))
     ranks = {}
     with ExitStack() as stack:
-        for name in aspect_run.ARMS:
+        groups, receipt = _subset(audit, check)
+        for name in names:
             model = models[name]
-            namespace = aspect_run.NAMESPACE if name in aspect_run.FITS else c2_screen.NAMESPACE
-            c2_screen._validate_model(name, model, namespace)
             stack.callback(model.train, model.training)
             model.eval()
-        groups, receipt = _subset(audit, check)
-        for name in aspect_run.ARMS:
-            with torch.autocast(models[name].key.weight.device.type, enabled=False):
-                ranks[name] = _rank(name, models[name], check)
-        result = {"rank": ranks, "reversal": _reversal(models, groups, receipt, check)}
+            with torch.autocast(model.key.weight.device.type, enabled=False):
+                ranks[name] = _rank(name, model, check, families.get(name))
+        result = {"rank": ranks, "reversal": _reversal(models, groups, receipt, check, reverse)}
     check()
     json.dumps(result, allow_nan=False)
     return result
+
+
+def evaluate(models, folder, audit, check):
+    """Replay intact and reversed queries together. No dependency on prior score files."""
+    return _run(models, audit, check, ())
+
+
+def sweep(models, folder, audit, check, specs):
+    """Rank every arm and reverse all Delta fits alongside the native M0 control."""
+    return _run(models, audit, check, specs)

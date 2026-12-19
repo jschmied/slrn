@@ -75,7 +75,7 @@ def _grid(arms, folder, audit, check, standard):
     }
 
 
-def test_archive_chain(chain, monkeypatch):  # noqa: F811
+def _chain(chain, monkeypatch):  # noqa: F811
     _, _, _, _, anchor = prior_job._chain(chain, monkeypatch)
     cpu = chain.cpu_root
     sha = checksum(cpu / "receipt.json")
@@ -138,6 +138,12 @@ def test_archive_chain(chain, monkeypatch):  # noqa: F811
         write_json(folder / "report.json", r)
         previous = checksum(folder / "report.json")
     assert set(attempt["device_forecast"]) == set(job.ARMS)
+    return root, sha, previous, verify, folder, r, attempt
+
+
+def test_archive_chain(chain, monkeypatch):  # noqa: F811
+    _, sha, _, verify, folder, r, attempt = _chain(chain, monkeypatch)
+    cpu = chain.cpu_root
     r["grid"]["cells"].pop()
     with pytest.raises(ValueError, match="grid"):
         verify(folder, r, attempt)

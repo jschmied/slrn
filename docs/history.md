@@ -992,3 +992,13 @@ training positions and left 17,709,568 available.
   and write reversal on the first 128 far histories per endpoint. Spectral
   key factors are proxies. Interpret reversal only if the M0 control passes.
   Near targets can benefit from local attention. Device results remain open.
+
+## 2026-12-19 — Prepared a configurable A-K sweep
+
+- At 4588112 the low-start Delta fit had weak far recall, and M0-32x8
+  lost to M0 across the far grid. Reversing writes shifted Delta's
+  hits toward the other half of the history.
+- The [follow-up](results/ak-sweep-2026-12-19/README.md) shares one
+  stream across 11 fits and one screen across 12 snapshots and six
+  archived arms. It separates initial read strength, key normalization,
+  matrix shape, write retention, training duration and seed sensitivity.

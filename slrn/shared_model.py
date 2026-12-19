@@ -122,6 +122,7 @@ class _SharedBlock(nn.Module):
                 memory_off,
                 traces is not None,
                 check,
+                **({"read_gain": self.read_gain} if hasattr(self, "read_gain") else {}),
             )
         writes, states, reads = shared
         if traces is not None:

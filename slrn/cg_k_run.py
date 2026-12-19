@@ -127,7 +127,7 @@ def dispatch(args):
     return _dispatch(args, LIMITS, prior, forecast, _worker, validate)
 
 
-def _dispatch(args, limits, chain, project, target, verify):
+def _dispatch(args, limits, chain, project, target, verify, *, config_sha256=None):
     """Common admission and process guard. Each protocol owns its receipts and gates."""
     started = time.monotonic()
     stage = args.stage
@@ -161,6 +161,8 @@ def _dispatch(args, limits, chain, project, target, verify):
         "device_forecast": costs,
         "reserved_positions": positions,
     }
+    if config_sha256 is not None:
+        attempt["config_sha256"] = config_sha256
     if stage == "preflight":
         root.mkdir(mode=0o700, parents=True, exist_ok=False)
     folder = root / stage
