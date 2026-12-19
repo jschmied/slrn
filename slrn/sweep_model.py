@@ -38,7 +38,7 @@ class SweepDelta(DeltaMemory):
     """Keep the original sparse projections and pre-decay prediction error."""
 
     def __init__(self, spec: Spec):
-        super().__init__()
+        super().__init__(state_shape=(spec.key_dim, spec.value_dim))
         self.variant = spec.name
         weight = self.W_beta.weight
         if spec.beta is not None:

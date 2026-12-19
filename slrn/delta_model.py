@@ -5,7 +5,7 @@ from torch import nn
 
 from .c2_gain import NAMESPACE
 from .cg_k import CGModel, _noop, _run
-from .matrix_state import MatrixState, rmsnorm_fixed
+from .matrix_state import MatrixState, linear, rmsnorm_fixed
 from .shared_model import _SharedBlock
 
 
@@ -14,9 +14,26 @@ def _delta(state, key, value, beta):
     return (beta * key).unsqueeze(-1) * (value - prediction).unsqueeze(-2)
 
 
-class DeltaMemory(MatrixState):
-    def __init__(self):
-        super().__init__("M0")
+class _DeltaMatrix(MatrixState):
+    """Preserve the audited M0 implementation and its native initialization."""
+
+    def __init__(self, *, state_shape):
+        if state_shape == MatrixState.state_shape:
+            super().__init__("M0")
+            return
+        nn.Module.__init__(self)
+        self.state_shape = state_shape
+        self.variant = "M0"
+        keys, values = state_shape
+        self.W_key = linear(256, keys)
+        self.W_value = linear(256, values)
+        self.W_out = linear(values, 256)
+        self.register_buffer("a_row", torch.ones(keys, dtype=torch.float32), persistent=False)
+
+
+class DeltaMemory(_DeltaMatrix):
+    def __init__(self, *, state_shape=MatrixState.state_shape):
+        super().__init__(state_shape=state_shape)
         self.variant = "Delta"
         # Spend no random draws between the two native M0 initializations.
         self.W_beta = nn.utils.skip_init(
@@ -46,7 +63,8 @@ class DeltaMemory(MatrixState):
         state = self.initial(batch) if initial is None else initial
         active = write.nonzero(as_tuple=True)
         index = slots[active] - 1, active[0]
-        packed = state.new_zeros(width, batch, 33)
+        sizes = (*self.state_shape, 1)
+        packed = state.new_zeros(width, batch, sum(sizes))
         if len(active[0]):
             packed[index] = torch.cat(self._project(f.keys[active], f.values[active]), -1)
         # Only actual writes retain a learned fraction of the incoming state.
@@ -68,7 +86,7 @@ class DeltaMemory(MatrixState):
         for i, factors in enumerate(packed.unbind()):
             if clear is not None:
                 state = state.masked_fill(clear[i], 0)
-            update = _delta(state, *factors.split((16, 16, 1), -1))
+            update = _delta(state, *factors.split(sizes, -1))
             # Prediction above always uses the state before write-time decay.
             if retention is not None:
                 state = retention[i] * state

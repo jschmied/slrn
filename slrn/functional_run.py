@@ -283,6 +283,9 @@ def _cli(argv, description, stages, run, *, c2_root=False, sweep=False):
     if sweep:
         parser.add_argument("--aspect-root", type=Path, required=True)
         parser.add_argument(
+            "--sweep-root", type=Path, help="first sweep evidence for configs/replication.json"
+        )
+        parser.add_argument(
             "--config",
             type=Path,
             default=Path(__file__).resolve().parents[1] / "configs/sweep.json",

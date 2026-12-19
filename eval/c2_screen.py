@@ -7,6 +7,7 @@ from contextlib import ExitStack
 from functools import partial
 from hashlib import sha256
 from itertools import groupby
+from operator import itemgetter
 from pathlib import Path
 
 import torch
@@ -35,19 +36,36 @@ _DELTA = ("Delta", "Delta-lowbeta")
 LOADS = (1, 4, 16, 32)
 
 
-def _sweep_pairs(specs):
-    names = {s.name for s in specs}
-    archived = set(aspect_run.ARMS)
-    if not specs or len(names) != len(specs) or names & archived:
+def _sweep_pairs(specs, *, prior_specs=(), extra_pairs=None):
+    """Return only the requested comparisons, reserving historical receipt labels."""
+    names = [s.name for s in (*specs, *prior_specs)] + list(aspect_run.ARMS)
+    if not specs or len(set(map(str.casefold, names))) != len(names):
         raise ValueError("expected distinct new sweep arms")
+    known = set(names)
+    reserved = _PAIRS.keys() | _ASPECT_PAIRS.keys()
+    if prior_specs:
+        reserved.update(_sweep_pairs(prior_specs))
     pairs = {}
+
+    def add(label, left, right):
+        if (
+            not isinstance(label, str)
+            or not label
+            or label in reserved
+            or label in pairs
+            or left == right
+            or left not in known
+            or right not in known
+        ):
+            raise ValueError(f"invalid sweep comparison {label}")
+        pairs[label] = left, right
+
     for spec in specs:
-        name = spec.name
         for ref in dict.fromkeys((spec.reference, "M0")):
-            label = f"{name}_vs_{ref}"
-            if ref == name or ref not in names | archived or label in pairs:
-                raise ValueError(f"invalid sweep comparison {label}")
-            pairs[label] = name, ref
+            add(f"{spec.name}_vs_{ref}", spec.name, ref)
+    if extra_pairs is not None:
+        for label, (left, right) in extra_pairs.items():
+            add(label, left, right)
     return pairs
 
 
@@ -230,8 +248,13 @@ def _write_order(totals):
     return rows
 
 
-def _read(inputs, count, check, pairs=_PAIRS):
-    # A sweep reference may follow or precede the arm. Keep one byte per query.
+def _read(inputs, count, check, pairs=_PAIRS, *, capture=None):
+    if capture is not None and not capture.keys() <= inputs.keys():
+        raise ValueError("unknown capture arm")
+    # Keep one shared query order and one byte per arm per query.
+    query_identity = itemgetter(
+        "position", "write_position", "target", "lag", "load_at_query", "intervening_writes"
+    )
     anchor = next(iter(inputs))
     histories, cells = [], {}
     scores = {a: defaultdict(bytearray) for a in inputs}
@@ -257,7 +280,7 @@ def _read(inputs, count, check, pairs=_PAIRS):
             hits = tuple(q["correct"] for q in row["query_metadata"])
             if len(hits) != row["queries"] or sum(hits) != row["correct"]:
                 raise ValueError("inconsistent query scores")
-            identity = key, row["case_id"]
+            identity = key, row["case_id"], tuple(map(query_identity, row["query_metadata"]))
             if arm == anchor:
                 histories.append(identity)
             elif index >= len(histories) or identity != histories[index]:
@@ -281,6 +304,8 @@ def _read(inputs, count, check, pairs=_PAIRS):
                     ):
                         raise ValueError("unmatched payload pair")
                 group.append(edit)
+            if capture is not None and arm in capture and key == ("A1", "far", 32):
+                capture[arm].append(row)
 
         return observe
 
@@ -324,10 +349,14 @@ def _read(inputs, count, check, pairs=_PAIRS):
     )
 
 
-def _prior(root, audit, check, base=None):
+def _prior(root, audit, check, base=None, *, prior_specs=()):
     """Load only the reports produced at this stage. Paired files are read once in _read."""
     namespace, names, expected = NAMESPACE, aspect_run.ARMS[len(aspect_run.FITS) :], ARMS
-    if base is not None:
+    if prior_specs:
+        namespace = sweep_config.NAMESPACE
+        names = tuple(s.name for s in prior_specs)
+        expected = (*names, *aspect_run.ARMS)
+    elif base is not None:
         namespace, names, expected = aspect_run.NAMESPACE, aspect_run.FITS, aspect_run.ARMS
     prior = json.loads((root / "decision.json").read_bytes())
     if (
@@ -342,10 +371,32 @@ def _prior(root, audit, check, base=None):
         raise ValueError("unmatched prior screen")
     if base is not None and (
         prior["payload_4"] != base["payload_4"]
-        or any(prior["models"][a] != base["models"][a] for a in ARMS)
+        or any(prior["models"][a] != base["models"][a] for a in base["models"])
     ):
         raise ValueError("prior screens disagree on payloads or historical summaries")
+    failures = [a for a in expected if prior["models"][a]["leakage_ok"] is not True]
+    if prior["valid"] is not (not failures) or sorted(prior["leakage_failures"]) != sorted(
+        failures
+    ):
+        raise ValueError("unmatched prior leakage status")
     hashes = prior["files_sha256"]
+    expected_files = {"validation.json"} | {
+        f"{a}/{file}" for a in names for file in ("report.json", "paired.jsonl")
+    }
+    if set(hashes) != expected_files:
+        raise ValueError("unexpected prior screen receipts")
+    controls._verify(root / "validation.json", hashes["validation.json"])
+    for spec in prior_specs:
+        summary = prior["models"][spec.name]
+        if (
+            summary["variant"] != f"{namespace}/{spec.name}"
+            or summary["state_bytes_per_block"] != [spec.state_bytes] * 2
+            or summary["kv_and_position_bytes_per_block"] != [33024] * 2
+            or summary["padding_ok"] is not True
+            or ("beta" in summary) != (spec.family == "delta")
+            or ("alpha" in summary) != (spec.alpha is not None)
+        ):
+            raise ValueError(f"unmatched prior spec for {spec.name}")
     inputs = {}
     for a in names:
         check()
@@ -356,7 +407,8 @@ def _prior(root, audit, check, base=None):
         report = json.loads(raw)
         ev, checksum = report["evaluation"], report["paired_sha256"]
         if (
-            checksum != hashes[f"{a}/paired.jsonl"]
+            not isinstance(checksum, str)
+            or checksum != hashes[f"{a}/paired.jsonl"]
             or ev["paired_file"] != "paired.jsonl"
             or ev["manifests"] != prior["manifests"]
             or _summary(report) != prior["models"][a]
@@ -441,13 +493,31 @@ def _validate_sweep(spec, model):
 
 @torch.inference_mode()
 def _run(
-    models, folder, audit, check, cases, count, *, prior_screen=None, specs=None, aspect_screen=None
+    models,
+    folder,
+    audit,
+    check,
+    cases,
+    count,
+    *,
+    prior_screen=None,
+    specs=None,
+    aspect_screen=None,
+    sweep_screen=None,
+    prior_specs=(),
+    extra_pairs=None,
+    capture=None,
 ):
     check()
+    if (sweep_screen is not None) != bool(prior_specs):
+        raise ValueError("sweep_screen and prior_specs must be supplied together")
+    if specs is None and (prior_specs or extra_pairs is not None):
+        raise ValueError("expected new sweep specs")
     names, namespace, pairs = ARMS, NAMESPACE, _PAIRS
     if specs is not None:
         names = tuple(s.name for s in specs)
-        namespace, pairs = sweep_config.NAMESPACE, _sweep_pairs(specs)
+        namespace = sweep_config.NAMESPACE
+        pairs = _sweep_pairs(specs, prior_specs=prior_specs, extra_pairs=extra_pairs)
         if prior_screen is None or aspect_screen is None:
             raise ValueError("sweep requires both prior screens")
     elif prior_screen is not None:
@@ -464,14 +534,21 @@ def _run(
     else:
         for spec in specs:
             _validate_sweep(spec, models[spec.name])
-    prior, history, archived = None, {}, {}
+    prior, history, receipts = None, {}, []
     if prior_screen is not None:
         prior, history = _prior(prior_screen, audit, check)
     if specs is not None:
         base = prior
         prior, additional = _prior(aspect_screen, audit, check, base)
         history = {**additional, **history}
-        archived = {**_PAIRS, **_ASPECT_PAIRS}
+        receipts = [(base, _PAIRS), (prior, _ASPECT_PAIRS)]
+        if prior_specs:
+            prior, additional = _prior(
+                Path(sweep_screen), audit, check, prior, prior_specs=prior_specs
+            )
+            history = {**additional, **history}
+            receipts.append((prior, _sweep_pairs(prior_specs)))
+    archived = {label: pair for _, labels in receipts for label, pair in labels.items()}
     root = Path(folder) / "screen"
     root.mkdir(mode=0o700)
     recipes = frozen.recipes("A-K", 92, count)
@@ -507,12 +584,13 @@ def _run(
         inputs = phase(recipes[1:], "ab")
         if prior is not None and prior["payload_4"] != extra:
             raise ValueError("prior A1 far/4 payload digest mismatch")
-        result, first, order = _read({**inputs, **history}, count, check, {**pairs, **archived})
-        if specs is not None:
-            changes = result["paired_changes"]
-            for receipt, labels in ((base, _PAIRS), (prior, _ASPECT_PAIRS)):
-                if {k: changes.pop(k) for k in labels} != receipt["paired_changes"]:
-                    raise ValueError("unmatched prior paired comparisons")
+        result, first, order = _read(
+            {**inputs, **history}, count, check, {**pairs, **archived}, capture=capture
+        )
+        changes = result["paired_changes"]
+        for receipt, labels in receipts:
+            if {k: changes.pop(k) for k in labels} != receipt["paired_changes"]:
+                raise ValueError("unmatched prior paired comparisons")
         summaries = {}
         for a, (path, ev, checksum) in inputs.items():
             check()
@@ -580,8 +658,21 @@ def aspect(models, folder, audit, check, prior_screen):
     )
 
 
-def sweep(models, folder, audit, check, specs, c2_screen, aspect_screen):
-    """Score new specs together and join their paired histories with both earlier screens."""
+def sweep(
+    models,
+    folder,
+    audit,
+    check,
+    specs,
+    c2_screen,
+    aspect_screen,
+    *,
+    sweep_screen=None,
+    prior_specs=(),
+    extra_pairs=None,
+    capture=None,
+):
+    """Score new arms and join archived histories. Capture selected A1 far/32 rows in place."""
     _check_audit(audit, check)
     return _run(
         models,
@@ -593,4 +684,8 @@ def sweep(models, folder, audit, check, specs, c2_screen, aspect_screen):
         specs=specs,
         prior_screen=Path(c2_screen),
         aspect_screen=Path(aspect_screen),
+        sweep_screen=sweep_screen,
+        prior_specs=prior_specs,
+        extra_pairs=extra_pairs,
+        capture=capture,
     )

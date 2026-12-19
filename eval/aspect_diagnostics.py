@@ -198,11 +198,19 @@ def _reversal(models, groups, receipt, check, names=_REVERSE):
 
 
 @torch.inference_mode()
-def _run(models, audit, check, specs):
+def _run(models, audit, check, specs, *, previous=None):
     check()
-    names = aspect_grid._validate_models(models, specs)
+    if previous is None:
+        names = aspect_grid._validate_models(models, specs)
+        controls = _REVERSE
+    else:
+        # Keep a live M0 control. No other archived arms require device models.
+        names = ("M0", *(s.name for s in specs))
+        if set(models) != set(names) or len(models) != len(names):
+            raise ValueError("unexpected replication diagnostic arms")
+        controls = ("M0",)
     families = {s.name: s.family for s in specs}
-    reverse = (*_REVERSE, *(s.name for s in specs if s.family == "delta"))
+    reverse = (*controls, *(s.name for s in specs if s.family == "delta"))
     ranks = {}
     with ExitStack() as stack:
         groups, receipt = _subset(audit, check)
@@ -214,6 +222,13 @@ def _run(models, audit, check, specs):
                 ranks[name] = _rank(name, model, check, families.get(name))
         result = {"rank": ranks, "reversal": _reversal(models, groups, receipt, check, reverse)}
     check()
+    if previous is not None:
+        old = previous["reversal"]
+        if not old["m0_control"]["passed"] or any(old[k] != v for k, v in receipt.items()):
+            raise ValueError("changed reversal histories or failed archived control")
+        result["rank"] = {**previous["rank"], **ranks}
+        rev = result["reversal"]
+        rev["arms"] = {**old["arms"], **rev["arms"]}
     json.dumps(result, allow_nan=False)
     return result
 
@@ -223,6 +238,6 @@ def evaluate(models, folder, audit, check):
     return _run(models, audit, check, ())
 
 
-def sweep(models, folder, audit, check, specs):
+def sweep(models, folder, audit, check, specs, *, previous=None):
     """Rank every arm and reverse all Delta fits alongside the native M0 control."""
-    return _run(models, audit, check, specs)
+    return _run(models, audit, check, specs, previous=previous)

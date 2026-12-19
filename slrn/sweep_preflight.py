@@ -1,6 +1,7 @@
 """One disposable probe per sweep arm, with a serial oracle and exact restart."""
 
 import math
+from dataclasses import replace
 from functools import partial
 
 import torch
@@ -15,6 +16,7 @@ from .model import ToyModel
 from .shared_train import _backbone
 from .sweep_config import NAMESPACE, SPECTRAL, limits
 from .sweep_model import make
+from .train import digest
 
 
 def _oracle(spec, calibration):
@@ -25,12 +27,15 @@ def _oracle(spec, calibration):
         for b in cpu.blocks:
             b.memory = _WideMatrix(spec.key_dim, spec.value_dim)
         return cpu
-    cpu = _Oracle(bias=spec.beta is not None)
+    cpu = _Oracle(bias=spec.beta is not None, state_shape=(spec.key_dim, spec.value_dim))
     for b in cpu.blocks:
         if spec.alpha is not None:
             b.memory.alpha_logit = nn.Parameter(torch.zeros(()))
         if calibration is not None:
             b.register_buffer("read_gain", torch.ones(()))
+    if calibration is not None:
+        cpu.read_gain_record_sha256 = None
+        cpu.set_read_gains(tuple(calibration["gains"]), digest(calibration))
     return cpu
 
 
@@ -59,8 +64,16 @@ def _arm(name, device, batches, check, plan, *, spec, calibration):
                 if gate is not None:
                     v = weights.pop(prefix + key)
                     probe._close(v, torch.full_like(v, math.log(gate / (1 - gate))), 1e-6)
-        probe._close(weights, dict(native.named_parameters()))
-    elif spec.key_dim == 16:
+        # Keep the original M0 for the read/local ratio baseline. Wide Delta
+        # must draw the same projections as the matching undamped matrix arm.
+        reference = native
+        if (spec.key_dim, spec.value_dim) != (16, 16):
+            torch.manual_seed(spec.seed)
+            reference = make(
+                replace(spec, family="matrix", beta=None, alpha=None, calibrated=False)
+            )
+        probe._close(weights, dict(reference.named_parameters()))
+    elif (spec.key_dim, spec.value_dim) == (16, 16):
         probe._close(dict(model.named_parameters()), dict(native.named_parameters()))
     if params != expected or model.variant != f"{NAMESPACE}/{name}":
         raise ValueError("unexpected sweep parameters")
@@ -85,8 +98,9 @@ def _arm(name, device, batches, check, plan, *, spec, calibration):
     return report
 
 
-def preflight(root, check, specs):
-    allocations = limits(specs)
+def preflight(root, check, specs, *, reused=None):
+    reused = reused or {}
+    allocations = limits(specs, reused=reused)
     report = {
         "passed": False,
         "arms": {},
@@ -97,8 +111,8 @@ def preflight(root, check, specs):
     }
     for spec in specs:
         check()
-        calibration = None
-        if spec.calibrated or spec.family in SPECTRAL:
+        calibration = reused.get(spec.name)
+        if calibration is None and (spec.calibrated or spec.family in SPECTRAL):
             calibration = sweep_d0.calibrate(check, family=spec.family, factory=partial(make, spec))
 
         def factory(name, *, check, arm=spec, record=calibration):

@@ -13,16 +13,16 @@ from .c2_gain import NAMESPACE, GainModel
 from .c2_run import FITS, reserved
 from .calibrate_gain import _ratios
 from .cg_k_train import _state_hash
-from .delta_model import DeltaModel
+from .delta_model import DeltaModel, _DeltaMatrix
 from .matrix_state import MatrixState, rmsnorm_fixed
 from .model import ToyModel
 
 
-class _SerialMatrix(MatrixState):
+class _SerialMatrix(_DeltaMatrix):
     """Emit the correction at each write for the native token-by-token scan."""
 
-    def __init__(self, *, bias=False):
-        super().__init__("M0")
+    def __init__(self, *, bias=False, state_shape=MatrixState.state_shape):
+        super().__init__(state_shape=state_shape)
         self.W_beta = nn.Linear(256, 1, bias=bias)
 
     def write(self, k, v, mask):
@@ -33,7 +33,12 @@ class _SerialMatrix(MatrixState):
         last = None
         for i, doc in enumerate(self.documents):
             if last != doc:
-                state = k.new_zeros(16, 16)
+                row, segment = doc
+                state = (
+                    self.incoming[row]
+                    if segment == 0 and self.incoming is not None
+                    else k.new_zeros(self.state_shape)
+                )
                 last = doc
             delta = torch.outer(keys[i], values[i] - keys[i] @ state) * beta[i]
             if hasattr(self, "alpha_logit"):
@@ -44,19 +49,22 @@ class _SerialMatrix(MatrixState):
 
 
 class _Oracle(ToyModel):
-    def __init__(self, *, bias=False):
+    def __init__(self, *, bias=False, state_shape=MatrixState.state_shape):
         super().__init__("M0")
         for block in self.blocks:
-            block.memory = _SerialMatrix(bias=bias)
+            block.memory = _SerialMatrix(bias=bias, state_shape=state_shape)
 
     def forward(self, kind, **kwargs):
         valid = kwargs.get("valid", torch.ones_like(kind, dtype=torch.bool))
         reset = kwargs.get("reset", torch.zeros_like(valid))
-        first = reset & valid
-        first[:, 0] = True
-        docs = first.flatten().cumsum(0).reshape_as(kind)
-        for block in self.blocks:
-            block.memory.documents = docs[valid & (kind == WRITE)].tolist()
+        # Only writes before the row's first valid reset can see an incoming cache.
+        segments = (reset & valid).cumsum(1)
+        rows, times = (valid & (kind == WRITE)).nonzero(as_tuple=True)
+        docs = list(zip(rows.tolist(), segments[rows, times].tolist(), strict=True))
+        cache = kwargs.get("cache")
+        for i, block in enumerate(self.blocks):
+            block.memory.documents = docs
+            block.memory.incoming = cache[i].state if cache else None
         return super().forward(kind, **kwargs)
 
 
