@@ -1002,3 +1002,17 @@ training positions and left 17,709,568 available.
   stream across 11 fits and one screen across 12 snapshots and six
   archived arms. It separates initial read strength, key normalization,
   matrix shape, write retention, training duration and seed sensitivity.
+
+## 2026-12-19 — A-K sweep and matched replication
+
+- The [sweep](results/ak-sweep-2026-12-19/README.md) at 17c7341
+  selected Delta-b10 on initialization 21. At 32 far writes it gained
+  447 hits across 8,000 queries and lost 152 on the older half.
+- The [replication](results/ak-replication-2026-12-19/README.md) at
+  32ae983 repeated this split on initializations 23 and 24. Mean loss
+  improved overall and worsened on query one. Strict first-query
+  switch differences remained unresolved. The single wide pair gained
+  2.70 points overall with equal hit counts for older writes.
+- These screens shared streams 22 and 92. A CPU analysis now compares
+  query one with queries two through eight on shared support by write
+  age and lag band. It uses only archived unedited predictions.
