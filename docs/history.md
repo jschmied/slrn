@@ -721,13 +721,21 @@ at high load. No hybrid answered both paired distant requests correctly
 on any intervention history. The cumulative charge is 76,439,552 A-T
 training positions including preflight. There is no H2-T verdict.
 
+## 2026-12-19 — H2-T frozen endpoint diagnostic prepared
+
+The [diagnostic](at-h2t-frozen.md) follows the requested value through
+two blocks and into the query margin on 384 matched seen histories per
+checkpoint. M0 provides the swap control. Original-only backward passes
+measure endpoint gradients. The runner performs zero updates and adds
+no training positions. Device execution and interpretation await review.
+
 ---
 
 ## Next
 
 - Retain native D0, its learned gate and the fixed decoder. Keep G2b
   unchanged and the 41/42 repeat ineligible. A-K training stays closed.
-- Review what the aggregate A-T evidence can establish before any
-  further diagnostics. Holdout and spacing stay sealed.
+- Review the frozen A-T diagnostic before device execution. Keep
+  further training, holdout and spacing closed.
 - Keep the single-write failures of A0 and D1 separate from D0's loss
   on the isolated target and the additional cost of competing writes.
