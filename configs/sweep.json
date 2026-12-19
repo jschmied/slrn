@@ -1,0 +1,13 @@
+[
+  {"name":"Delta-b03","family":"delta","beta":0.03,"calibrated":true,"reference":"Delta"},
+  {"name":"Delta-b10","family":"delta","beta":0.1,"calibrated":true,"reference":"Delta-lowbeta"},
+  {"name":"Delta-b30","family":"delta","beta":0.3,"calibrated":true,"reference":"Delta"},
+  {"name":"Delta-a99","family":"delta","alpha":0.99,"reference":"Delta"},
+  {"name":"M0-32x16","family":"matrix","key_dim":32,"value_dim":16},
+  {"name":"M0-8x32","family":"matrix","key_dim":8,"value_dim":32},
+  {"name":"D0-L2","family":"d0_l2","reference":"D0"},
+  {"name":"D0-pair","family":"d0_pair","reference":"D0"},
+  {"name":"M0-long","family":"matrix","updates":1954},
+  {"name":"Delta-seed23","family":"delta","seed":23,"reference":"M0-seed23"},
+  {"name":"M0-seed23","family":"matrix","seed":23}
+]

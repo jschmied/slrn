@@ -306,7 +306,9 @@ def _check_files(root, milestones):
         raise ValueError("unexpected or missing checkpoint files")
 
 
-def _fit(protocol, name, root, binding, target, check, prepared, *, signal_root=None):
+def _fit(
+    protocol, name, root, binding, target, check, prepared, *, signal_root=None, pinned_prefix=None
+):
     check()
     milestones = protocol.milestones
     if name not in protocol.arms or type(target) is not int or target not in milestones:
@@ -363,7 +365,13 @@ def _fit(protocol, name, root, binding, target, check, prepared, *, signal_root=
     if "ordered_ids_sha256" in binding and binding["ordered_ids_sha256"]["train"] != ids:
         raise ValueError("training audit ID mismatch")
     audit_hashes = {str(k): v for k, v in hashes.items()}
-    if "train_sha256" in binding and binding["train_sha256"] != audit_hashes:
+    # A separately pinned prefix need not be duplicated in the final stream binding.
+    bound_hashes = audit_hashes.copy()
+    if pinned_prefix is not None:
+        step, expected = pinned_prefix
+        if step >= milestones[-1] or bound_hashes.pop(str(step), None) != expected:
+            raise ValueError("pinned training prefix mismatch")
+    if "train_sha256" in binding and binding["train_sha256"] != bound_hashes:
         raise ValueError("training audit digest mismatch")
     if protocol.record_hashes:
         if set(hashes) != set(milestones):

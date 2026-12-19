@@ -12,7 +12,7 @@ from pathlib import Path
 import torch
 
 from data import functional, gain_audit
-from slrn import aspect_run, functional_run, gain
+from slrn import aspect_run, functional_run, gain, sweep_config
 from slrn.c2_gain import NAMESPACE
 from slrn.train import digest
 
@@ -23,6 +23,7 @@ from .gain_diagnostics import GainDiagnostics
 from .shared_causal_decision import _metrics, _switch
 from .shared_causal_path import _scores_for
 from .shared_final import _lock, _phase
+from .state_memory import cache_bytes
 
 ARMS = ("C2-0", "Delta", "D0", "M0")
 _PAIRS = {"D0": ("C2-0", "D0"), "M0": ("C2-0", "M0"), "Delta_vs_M0": ("Delta", "M0")}
@@ -32,6 +33,22 @@ _ASPECT_PAIRS = {
 }
 _DELTA = ("Delta", "Delta-lowbeta")
 LOADS = (1, 4, 16, 32)
+
+
+def _sweep_pairs(specs):
+    names = {s.name for s in specs}
+    archived = set(aspect_run.ARMS)
+    if not specs or len(names) != len(specs) or names & archived:
+        raise ValueError("expected distinct new sweep arms")
+    pairs = {}
+    for spec in specs:
+        name = spec.name
+        for ref in dict.fromkeys((spec.reference, "M0")):
+            label = f"{name}_vs_{ref}"
+            if ref == name or ref not in names | archived or label in pairs:
+                raise ValueError(f"invalid sweep comparison {label}")
+            pairs[label] = name, ref
+    return pairs
 
 
 def _stream(recipe, cases, audit, seen, check, *, extra):
@@ -68,7 +85,7 @@ class _Native:
         self.name, self.model = name, model
         self.blocks, self.parameters = model.blocks, model.parameters
         self.gain = GainDiagnostics()
-        self.beta = defaultdict(list)
+        self.beta = defaultdict(list) if hasattr(self.blocks[0].memory, "W_beta") else None
 
     def __call__(self, **inputs):
         samples, self.samples = self.samples, None
@@ -76,7 +93,7 @@ class _Native:
             return self.model(**inputs)
         traces = []
         with ExitStack() as hooks:
-            if self.name in _DELTA:
+            if self.beta is not None:
                 n = samples[0].n_writes
                 for i, block in enumerate(self.blocks, 1):
                     values = self.beta[n, i]
@@ -159,6 +176,32 @@ class _Arm(_Memory):
             out.write(line)
 
 
+class _SweepArm(_Arm):
+    """Retain the native per-forward cache checks and verify the spec's byte budget."""
+
+    def __init__(self, spec, model, check):
+        super().__init__(_Native(spec.name, model), check)
+        # _Memory uses cost=None to trigger its fixed 1,024-byte check.
+        self.cost = {
+            "state_bytes_per_block": [spec.state_bytes] * 2,
+            "kv_and_position_bytes_per_block": [33024] * 2,
+            "padding_ok": False,
+        }
+
+    def __call__(self, *, memory_off, **inputs):
+        logits, cache = super().__call__(memory_off=memory_off, **inputs)
+        if not self.cost["padding_ok"]:
+            state, kv = cache_bytes(cache, len(inputs["kind"]))
+            if (
+                state != self.cost["state_bytes_per_block"]
+                or kv != self.cost["kv_and_position_bytes_per_block"]
+            ):
+                raise ValueError("unexpected sweep cache bytes")
+            self._padding(inputs, cache)
+            self.cost["padding_ok"] = True
+        return logits, cache
+
+
 def _record_order(totals, n, queries):
     # All n writes precede every A1 query, so the first write has n - 1 successors.
     for q in queries:
@@ -188,12 +231,11 @@ def _write_order(totals):
 
 
 def _read(inputs, count, check, pairs=_PAIRS):
-    # Scored arms precede their references in both screens.
+    # A sweep reference may follow or precede the arm. Keep one byte per query.
     anchor = next(iter(inputs))
-    reference = {left: {} for left, _ in pairs.values()}
-    cells = {}
+    histories, cells = [], {}
+    scores = {a: defaultdict(bytearray) for a in inputs}
     order = {a: Counter() for a in inputs}
-    changes = {label: defaultdict(Counter) for label in pairs}
     causal = {a: defaultdict(list) for a in inputs}
     for arm, (_, ev, _) in inputs.items():
         cells[arm] = {decision._key(c): c for c in ev["cells"]}
@@ -204,7 +246,10 @@ def _read(inputs, count, check, pairs=_PAIRS):
                 raise ValueError("incomplete memory-off coverage")
 
     def collector(arm):
+        index = 0
+
         def observe(row):
+            nonlocal index
             check()
             key = name, _, n = decision._key(row)
             if (key in controls._EDITS) != ("leakage_max_abs" in row):
@@ -212,13 +257,13 @@ def _read(inputs, count, check, pairs=_PAIRS):
             hits = tuple(q["correct"] for q in row["query_metadata"])
             if len(hits) != row["queries"] or sum(hits) != row["correct"]:
                 raise ValueError("inconsistent query scores")
-            case = row["case_id"]
-            if arm in reference:
-                reference[arm][case] = hits
-            for label, (left, right) in pairs.items():
-                if arm == right:
-                    diff = [x - y for x, y in zip(reference[left][case], hits, strict=True)]
-                    changes[label][key].update(gained=diff.count(1), lost=diff.count(-1))
+            identity = key, row["case_id"]
+            if arm == anchor:
+                histories.append(identity)
+            elif index >= len(histories) or identity != histories[index]:
+                raise ValueError("unmatched paired history order")
+            index += 1
+            scores[arm][key].extend(hits)
             if name == "A1" and n in (16, 32):
                 _record_order(order[arm], n, row["query_metadata"])
             if (name == "A1" and n in LOADS) != ("causal" in row):
@@ -244,17 +289,19 @@ def _read(inputs, count, check, pairs=_PAIRS):
     paired = {}
     for label, (lhs, rhs) in pairs.items():
         paired[label] = []
-        for key, counts in sorted(changes[label].items()):
+        for key in sorted(cells[lhs]):
             left, right = cells[lhs][key], cells[rhs][key]
-            row = dict(
-                name=key[0],
-                split=key[1],
-                n=key[2],
-                queries=left["queries"],
-                **counts,
-                difference_pp=100 * (counts["gained"] - counts["lost"]) / left["queries"],
-                nll_change=left["nll"] - right["nll"],
-            )
+            diff = [x - y for x, y in zip(scores[lhs][key], scores[rhs][key], strict=True)]
+            row = {
+                "name": key[0],
+                "split": key[1],
+                "n": key[2],
+                "queries": left["queries"],
+                "gained": diff.count(1),
+                "lost": diff.count(-1),
+                "difference_pp": 100 * sum(diff) / left["queries"],
+                "nll_change": left["nll"] - right["nll"],
+            }
             if key[0] == "A1" and key[2] in LOADS:
                 n = key[2]
                 diffs = [
@@ -277,24 +324,30 @@ def _read(inputs, count, check, pairs=_PAIRS):
     )
 
 
-def _prior(root, audit, check):
-    """Read the authenticated C2 screen without opening any historical models."""
+def _prior(root, audit, check, base=None):
+    """Load only the reports produced at this stage. Paired files are read once in _read."""
+    namespace, names, expected = NAMESPACE, aspect_run.ARMS[len(aspect_run.FITS) :], ARMS
+    if base is not None:
+        namespace, names, expected = aspect_run.NAMESPACE, aspect_run.FITS, aspect_run.ARMS
     prior = json.loads((root / "decision.json").read_bytes())
     if (
-        prior["namespace"] != NAMESPACE
+        prior["namespace"] != namespace
         or prior["data_seed"] != 92
         or prior["audit_sha256"] != digest(audit)
         or prior["manifests"] != audit["manifests"]
         or prior["ordered_ids_sha256"]
         != {k: audit["ordered_ids_sha256"][k] for k in prior["manifests"]}
-        or set(prior["models"]) != set(ARMS)
+        or set(prior["models"]) != set(expected)
     ):
-        raise ValueError("unmatched prior C2 screen")
+        raise ValueError("unmatched prior screen")
+    if base is not None and (
+        prior["payload_4"] != base["payload_4"]
+        or any(prior["models"][a] != base["models"][a] for a in ARMS)
+    ):
+        raise ValueError("prior screens disagree on payloads or historical summaries")
     hashes = prior["files_sha256"]
     inputs = {}
-    for a in aspect_run.ARMS:
-        if a in aspect_run.FITS:
-            continue
+    for a in names:
         check()
         path = root / a
         raw = (path / "report.json").read_bytes()
@@ -329,7 +382,7 @@ def _summary(report):
     return result
 
 
-def _validate_model(a, m, namespace):
+def _validate_model(a, m, namespace, *, spec=None):
     native = a in ("D0", "M0")
     variant = a if native else f"{namespace}/{a}"
     if (
@@ -341,29 +394,63 @@ def _validate_model(a, m, namespace):
         raise ValueError(f"invalid model for {a}")
     if native:
         gain.check(m, gain.settings(a, init_seed=21, data_seed=22))
-    elif a == "C2-0":
-        if any(
-            "read_gain" not in b._buffers or b.read_gain.dtype != torch.float32 for b in m.blocks
-        ):
-            raise ValueError("missing C2 gain buffers")
+        return
+
+    spectral = spec is not None and spec.family in sweep_config.SPECTRAL
+    calibrated = a == "C2-0" or spectral or (spec is not None and spec.calibrated)
+    for block in m.blocks:
+        if not calibrated:
+            if hasattr(block, "read_gain"):
+                raise ValueError(f"unexpected gain for {a}")
+            continue
+        value = block._buffers.get("read_gain")
+        if value is None or value.dtype != torch.float32 or value.ndim or value.requires_grad:
+            raise ValueError(f"missing scalar gain buffer for {a}")
+        scalar = value.item()
+        if not math.isfinite(scalar) or scalar <= 0:
+            raise ValueError(f"invalid gain for {a}")
+    if spectral:
+        width = 256 if spec.family == "d0_l2" else 2
+        if any(getattr(b.memory, "width", None) != width for b in m.blocks):
+            raise ValueError(f"invalid normalization for {a}")
+    if a == "C2-0" or spectral:
+        return
+
+    if spec is None:
+        delta, bias, gated = a in _DELTA, a == "Delta-lowbeta", False
+        shape = (16, 16) if delta else (32, 8)
     else:
-        shape = (16, 16) if a in _DELTA else (32, 8)
-        for block in m.blocks:
-            beta = getattr(block.memory, "W_beta", None)
-            if (
-                hasattr(block, "read_gain")
-                or block.memory.state_shape != shape
-                or (beta is not None) != (a in _DELTA)
-                or (a == "Delta-lowbeta" and beta.bias is None)
-            ):
-                raise ValueError(f"invalid ungained memory for {a}")
+        delta, bias, gated = spec.family == "delta", spec.beta is not None, spec.alpha is not None
+        shape = (spec.key_dim, spec.value_dim)
+    for block in m.blocks:
+        beta = getattr(block.memory, "W_beta", None)
+        alpha = getattr(block.memory, "alpha_logit", None)
+        if (
+            block.memory.state_shape != shape
+            or (beta is not None) != delta
+            or (beta is not None and beta.bias is not None) != bias
+            or (alpha is not None) != gated
+            or (gated and (not delta or alpha.numel() != 1 or not alpha.isfinite().all()))
+        ):
+            raise ValueError(f"invalid memory for {a}")
+
+
+def _validate_sweep(spec, model):
+    _validate_model(spec.name, model, sweep_config.NAMESPACE, spec=spec)
 
 
 @torch.inference_mode()
-def _run(models, folder, audit, check, cases, count, *, prior_screen=None):
+def _run(
+    models, folder, audit, check, cases, count, *, prior_screen=None, specs=None, aspect_screen=None
+):
     check()
     names, namespace, pairs = ARMS, NAMESPACE, _PAIRS
-    if prior_screen is not None:
+    if specs is not None:
+        names = tuple(s.name for s in specs)
+        namespace, pairs = sweep_config.NAMESPACE, _sweep_pairs(specs)
+        if prior_screen is None or aspect_screen is None:
+            raise ValueError("sweep requires both prior screens")
+    elif prior_screen is not None:
         names, namespace, pairs = aspect_run.FITS, aspect_run.NAMESPACE, _ASPECT_PAIRS
     if (
         set(models) != set(names)
@@ -371,14 +458,28 @@ def _run(models, folder, audit, check, cases, count, *, prior_screen=None):
         or audit["data_seed"] != 92
     ):
         raise ValueError("wrong arms or functional audit")
-    for a, m in models.items():
-        _validate_model(a, m, namespace)
-    prior, history = _prior(prior_screen, audit, check) if prior_screen is not None else (None, {})
+    if specs is None:
+        for a, m in models.items():
+            _validate_model(a, m, namespace)
+    else:
+        for spec in specs:
+            _validate_sweep(spec, models[spec.name])
+    prior, history, archived = None, {}, {}
+    if prior_screen is not None:
+        prior, history = _prior(prior_screen, audit, check)
+    if specs is not None:
+        base = prior
+        prior, additional = _prior(aspect_screen, audit, check, base)
+        history = {**additional, **history}
+        archived = {**_PAIRS, **_ASPECT_PAIRS}
     root = Path(folder) / "screen"
     root.mkdir(mode=0o700)
     recipes = frozen.recipes("A-K", 92, count)
     hashes, records, seen, extra = {}, {}, set(), {}
-    arms = {a: _Arm(_Native(a, models[a]), check) for a in names}
+    if specs is None:
+        arms = {a: _Arm(_Native(a, models[a]), check) for a in names}
+    else:
+        arms = {s.name: _SweepArm(s, models[s.name], check) for s in specs}
     with ExitStack() as stack:
         for a, m in models.items():
             (root / a).mkdir()
@@ -406,7 +507,12 @@ def _run(models, folder, audit, check, cases, count, *, prior_screen=None):
         inputs = phase(recipes[1:], "ab")
         if prior is not None and prior["payload_4"] != extra:
             raise ValueError("prior A1 far/4 payload digest mismatch")
-        result, first, order = _read({**inputs, **history}, count, check, pairs)
+        result, first, order = _read({**inputs, **history}, count, check, {**pairs, **archived})
+        if specs is not None:
+            changes = result["paired_changes"]
+            for receipt, labels in ((base, _PAIRS), (prior, _ASPECT_PAIRS)):
+                if {k: changes.pop(k) for k in labels} != receipt["paired_changes"]:
+                    raise ValueError("unmatched prior paired comparisons")
         summaries = {}
         for a, (path, ev, checksum) in inputs.items():
             check()
@@ -420,8 +526,12 @@ def _run(models, folder, audit, check, cases, count, *, prior_screen=None):
                 write_order=_write_order(order[a]),
                 read_local_rms=arms[a].model.ratios(count),
             )
-            if a in _DELTA:
+            if arms[a].model.beta is not None:
                 common["beta"] = arms[a].model.beta_stats(count)
+                if getattr(models[a].blocks[0].memory, "alpha_logit", None) is not None:
+                    common["alpha"] = [
+                        b.memory.alpha_logit.sigmoid().item() for b in models[a].blocks
+                    ]
             report = dict(common, evaluation=ev, paired_sha256=checksum)
             hashes[f"{a}/report.json"] = controls._write(path / "report.json", report)
             summaries[a] = _summary(report)
@@ -467,4 +577,20 @@ def aspect(models, folder, audit, check, prior_screen):
     _check_audit(audit, check)
     return _run(
         models, folder, audit, check, functional.cases, 1000, prior_screen=Path(prior_screen)
+    )
+
+
+def sweep(models, folder, audit, check, specs, c2_screen, aspect_screen):
+    """Score new specs together and join their paired histories with both earlier screens."""
+    _check_audit(audit, check)
+    return _run(
+        models,
+        folder,
+        audit,
+        check,
+        functional.cases,
+        1000,
+        specs=specs,
+        prior_screen=Path(c2_screen),
+        aspect_screen=Path(aspect_screen),
     )

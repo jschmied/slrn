@@ -37,7 +37,7 @@ class DeltaMemory(MatrixState):
             state = key.new_zeros(*key.shape[:-1], *self.state_shape)
         return _delta(state, key, value, beta).masked_fill(~mask[..., None, None], 0)
 
-    def forward(self, f, write, query, reset, initial, memory_off, trace, check):
+    def forward(self, f, write, query, reset, initial, memory_off, trace, check, *, read_gain=None):
         # Slot zero is the incoming matrix. A simultaneous reset and write
         # occupies one slot, with reset applied before computing the error.
         slots = (write | reset).cumsum(1)
@@ -49,6 +49,13 @@ class DeltaMemory(MatrixState):
         packed = state.new_zeros(width, batch, 33)
         if len(active[0]):
             packed[index] = torch.cat(self._project(f.keys[active], f.values[active]), -1)
+        # Only actual writes retain a learned fraction of the incoming state.
+        # Padding and reset-only slots have unit retention, independent of beta.
+        retention = None
+        if hasattr(self, "alpha_logit") and len(active[0]):
+            alpha = state.new_ones(width, batch, 1, 1)
+            alpha[index] = self.alpha_logit.sigmoid()
+            retention = alpha.unbind()
         clear = None
         if not _run.get().dense:
             clear = reset.new_zeros(width, batch, 1, 1)
@@ -62,6 +69,9 @@ class DeltaMemory(MatrixState):
             if clear is not None:
                 state = state.masked_fill(clear[i], 0)
             update = _delta(state, *factors.split((16, 16, 1), -1))
+            # Prediction above always uses the state before write-time decay.
+            if retention is not None:
+                state = retention[i] * state
             state = state + update
             if trace or not memory_off:
                 states.append(state)
@@ -75,12 +85,15 @@ class DeltaMemory(MatrixState):
         if not memory_off:
             rows, times = query.nonzero(as_tuple=True)
             if len(rows):
-                reads[rows, times] = self.read(
+                output = self.read(
                     prefixes[slots[rows, times], rows],
                     f.queries[rows, times],
                     f.ell[rows, times],
                     f.lag[rows, times],
                 )
+                if read_gain is not None:
+                    output = output.float() * read_gain
+                reads[rows, times] = output
         if trace:
             history = prefixes[slots, torch.arange(batch, device=write.device)[:, None]]
             writes = torch.zeros_like(history)

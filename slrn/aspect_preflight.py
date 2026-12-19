@@ -17,11 +17,12 @@ from .model import ToyModel
 class _WideMatrix(MatrixState):
     state_shape = (32, 8)
 
-    def __init__(self):
+    def __init__(self, keys=32, values=8):
         nn.Module.__init__(self)
-        self.W_key = nn.Linear(256, 32, bias=False)
-        self.W_value = nn.Linear(256, 8, bias=False)
-        self.W_out = nn.Linear(8, 256, bias=False)
+        self.state_shape = (keys, values)
+        self.W_key = nn.Linear(256, keys, bias=False)
+        self.W_value = nn.Linear(256, values, bias=False)
+        self.W_out = nn.Linear(values, 256, bias=False)
 
     def advance(self, state):
         return state

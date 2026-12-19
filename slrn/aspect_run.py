@@ -40,13 +40,22 @@ def binding(r, audit):
     return dict(base._binding(r, audit, NAMESPACE), previous_screen_sha256=PREVIOUS)
 
 
-def _screen(folder, r, audit):
+def _screen(
+    folder,
+    r,
+    audit,
+    *,
+    arms=ARMS,
+    written=FITS,
+    namespace=NAMESPACE,
+    reverse=("Delta", "Delta-lowbeta", "M0"),
+):
     grid, diag = r["grid"], r["diagnostics"]
     rev = diag["reversal"]
     path = "grid/paired.jsonl"
     cells = grid["cells"]
     if (
-        grid["namespace"] != NAMESPACE
+        grid["namespace"] != namespace
         or grid["data_seed"] != 92
         or grid["audit_sha256"] != shared.AUDIT
         or grid["standard_sha256"] != r["screen"]["decision_sha256"]
@@ -59,19 +68,19 @@ def _screen(folder, r, audit):
             for n in (16, 20, 24, 28, 32)
         }
         or any(
-            c["queries"] != 8000 or c["sequences"] != 1000 or set(c["models"]) != set(ARMS)
+            c["queries"] != 8000 or c["sequences"] != 1000 or set(c["models"]) != set(arms)
             for c in cells
         )
-        or set(diag["rank"]) != set(ARMS)
+        or set(diag["rank"]) != set(arms)
         or any(len(row["blocks"]) != 2 for row in diag["rank"].values())
         or rev["loads"] != [16, 32]
         or rev["histories_per_load"] != 128
-        or set(rev["arms"]) != {"Delta", "Delta-lowbeta", "M0"}
+        or set(rev["arms"]) != set(reverse)
         or rev["m0_control"]["passed"] is not (not rev["m0_control"]["failures"])
     ):
         raise ValueError("aspect grid or diagnostic evidence mismatch")
     valid = base._screen(
-        folder, r, audit, arms=ARMS, written=FITS, namespace=NAMESPACE, extra=(path,)
+        folder, r, audit, arms=arms, written=written, namespace=namespace, extra=(path,)
     )
     return valid and rev["m0_control"]["passed"]
 
