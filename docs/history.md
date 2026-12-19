@@ -689,11 +689,21 @@ implementation only. No H2-T data stream, fit or GPU run was started.
 
 ---
 
+## 2026-12-19 — Add the H2-T device preflight
+
+The [GB10 preflight](at-h2t-preflight.md) reserves 409,600 training
+positions for one synthetic sizing job across all ten configurations.
+It checks FP32 parity on the stage 1 fixtures before any updates and
+separates training and forward memory peaks. The job has a 120-second
+cap including cleanup. Device measurements are pending.
+
+---
+
 ## Next
 
 - Retain native D0, its learned gate and the fixed decoder. Keep G2b
   unchanged and the 41/42 repeat ineligible. A-K training stays closed.
-- Review the CPU checks and GB10 estimates before deciding on a device
-  preflight. The H2-T matrix needs a separate go. Holdout and spacing stay sealed.
+- Review the guarded preflight receipt before a separate H2-T matrix
+  decision. Holdout and spacing stay sealed.
 - Keep the single-write failures of A0 and D1 separate from D0's loss
   on the isolated target and the additional cost of competing writes.
