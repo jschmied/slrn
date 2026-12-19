@@ -861,6 +861,15 @@ at initialization. Fixed scaling met its NLL and near-cost criteria,
 but neither arm gained an isolated far hit. Decoder review takes
 priority. The pilot was not promoted and no training positions were used.
 
+## 2026-12-19 — CG-K decoder loss extends to both blocks
+
+Across 32 new key pairs, the [frozen decoder review](results/cg-decoder-2026-12-19/README.md)
+found broad losses in both blocks, including at initialization.
+Both primary arms met the width-sensitivity rule. Replacing the
+block 0 decoder with its polar factor at matched read norm gained
+no far hits over fixed scaling. Fits remain closed. The review used
+zero training positions.
+
 ---
 
 ## Next
