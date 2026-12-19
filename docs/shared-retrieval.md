@@ -1,9 +1,10 @@
 # A-K proposal · one shared matrix for both blocks
 
-**Decision requested for a future budget review only.** Spend zero
-positions now. Keep the existing vector line closed. Consider a separate
-experiment only if better retrieval under competition would be useful.
-The storage saving alone is less than 1% of the full context here.
+**Protocol frozen before implementation.** This exploratory A-K screen
+compares S32 (one shared matrix) with native M0. The earlier vector
+line remains closed. The storage saving alone is less than 1% of the
+full context here. This amendment replaces the fresh-control design
+in PR #55. It changes no earlier result.
 
 ## Question and prediction
 
@@ -103,14 +104,40 @@ It cannot establish storage optimality for this synthetic task.
 
 ## Predeclare a single screen
 
-Use a fresh namespace `ak-shared-32x12-v1`, initialization 81, data 82
-and bootstrap 81. Use only T0, T1, native M0 and this candidate.
-Inherit the [v2 controls and schedule](cg-k-v2.md) with fresh streams,
-including its query loss, optimizer, 1,220 updates, ordered training
-prefix, 1,000 histories per validation and screening cell, untouched
-screening until validation locks, and no holdout. Verify disjointness
-against all earlier A-K receipts including v2. Require identical common
-initial tensors and example order. No substitutions of old fits.
+Freeze namespace `ak-shared-32x12-v1`, initialization 61, training
+stream 62, evaluation stream 82 and bootstrap 81. Use only native
+T0, T1, M0 and S32. Inherit the [v2 controls and schedule](cg-k-v2.md),
+including FP32, 1,220 updates, query loss, optimizer, common initial
+backbone tensors and the identical ordered 9,760 training sequences.
+Require all training fingerprints and ordered IDs at the v2 milestones.
+Fit M0 and S32 from scratch. Resume neither an old memory fit nor a
+disposable fixture. Preserve the v2 M0 definition and check initial
+tensors against the seed-61 reference.
+
+The v2 results and subsequent frozen diagnostics informed this design.
+Their validation and screening outcomes are exploratory. Only the v2
+training stream and trained attention controls are intentionally reused.
+Use the same fresh seed-82 manifests across all four arms, 1,000
+histories per cell, untouched by the earlier diagnostics. Verify ordered
+IDs, public fingerprints, disjointness against all earlier A-K receipts
+through v2 including edits and suffixes, and all within-study splits.
+Exclude intentional paired edits from cross-split comparisons only
+where they are part of the same family. Reject unintended collisions,
+missing evidence and seed substitutions. No holdout.
+
+Require the original [v2 evidence](results/cg-k-v2-2026-12-19/README.md)
+on the execution host. Pin preflight report
+`55dbe1c9b9220d7a6b7b4ced138f3b6b35cb62e49c3e340617aa802be9c8d27b`
+and controls report
+`12607b3974ca1cb89d0c124db4d854951c068a6753b33025e2214c7d49b02d7f`.
+Verify the archived chain, complete inventories, milestone metadata,
+state hashes and environment before accepting the two frozen 1,220
+checkpoints. Recheck custody at exit. Never train the archived models.
+Lock both fresh validation reports before fresh control screening.
+Require every v2 attention control gate on fresh data before either
+memory fit. Original attention rank traces remain descriptive.
+Lock both memory validation reports before their screening. No tuning
+on the new controls or opening additional evaluation streams.
 
 1. **Before fitting**, verify the state and operation counts, norm
    bounds, isolated identity, explicit sum versus recurrence, full
@@ -121,8 +148,8 @@ initial tensors and example order. No substitutions of old fits.
    tolerances of 1e−4. Keep stricter v2 checks
    such as exact resume. Require one live matrix in the inference cache,
    at most 1,536 recurrent bytes and no increase in local KV bytes.
-   Stop on any failure. Train and qualify both attention controls under
-   every v2 control gate before either memory arm.
+   Stop on any failure. Re-score and qualify both frozen attention
+   controls before either memory arm.
 2. **At update 245**, stop both memory arms for a weak or invalid
    signal. Use the first 128 far/1 validation histories in stream order,
    first query only. For each arm apply its own frozen vocabulary
@@ -163,25 +190,38 @@ control or invalid receipt voids interpretation. A valid miss closes
 this design. The thresholds are proposed practical cutoffs for one
 screen, with no search over widths, gains, checkpoints or seeds.
 
+## Decision table
+
+Apply in order. All comparisons use unrounded values, strict rank counts
+include tied rivals, and accuracy gaps in points are absolute.
+
+| First applicable observation | Decision |
+| --- | --- |
+| Evidence, identity, finiteness, isolation, parity, resource, reset, resume or leakage failure | Invalid. Stop and retain the attempt |
+| T0 far or T1 near validation N=16 below 90%, either near or T0 far N=16 screen below 90%, any applicable T1 far upper 95% bound above 1/256 + 0.01 or another v2 control failure | Stop before memory fits |
+| At 245 either direct hit count below 32/128, S32 mean rank more than 2 above M0, or S32 full hits more than 8 below M0 | Stop both for weak isolated recall |
+| Valid 245 pass | Permit review for exact continuation to 971 and 1,220, with 971 descriptive |
+| At 1,220 either far/1 full accuracy below 90%, S32 mean direct rank more than 1 above M0 or direct accuracy more than 2 points below M0 | Close for isolated failure |
+| Pooled advantage below 3 points, lower endpoint ≤0, either load negative, no strict joint-win advantage at either required load, or any near loss above 2 points | Close for competition or near cost |
+| All requirements pass | Flag a one-seed follow-up for review only |
+
 ## Cost and interpretation
 
 | Future stage | Updates charged × 4,096 positions | Added | Cumulative |
 | --- | ---: | ---: | ---: |
 | Disposable parity and resume | 4 × 5 | 81,920 | 81,920 |
-| Fresh T0 and T1 | 2 × 1,220 | 9,994,240 | 10,076,160 |
-| M0 and candidate signal | 2 × 245 | 2,007,040 | 12,083,200 |
-| Both to completion | 2 × 975 | 7,987,200 | 20,070,400 |
+| Re-score frozen T0 and T1 | 0 | 0 | 81,920 |
+| M0 and S32 signal | 2 × 245 | 2,007,040 | 2,088,960 |
+| Both to completion | 2 × 975 | 7,987,200 | 10,076,160 |
 
-Reserve the whole future maximum before starting. This exceeds the
-17,709,568 remaining by **2,360,832** even if all were available to
-this question. No transfer or start is assumed. Require prior protocol
-and implementation review, stage isolation and v2 evidence custody.
-Charge interrupted stages in full and preserve failures. No rerolls.
+The ceiling leaves **7,633,408** of the 17,709,568 positions available.
+Reserve the whole future maximum before starting. Charge interrupted
+stages in full. Require review, stage isolation and v2 evidence custody.
+No rerolls, automatic dispatch or release of prior charges.
 
 A pass would support a smaller recurrent state and better competing
 recall on one matched fit pair. History intervals cannot establish
 seed robustness. The design changes sharing, key width and value width
 together. It cannot attribute a win to one of them, establish a phase
 effect, or imply gains on time queries or natural text. A pass merits
-review only. No implementation, run or confirmation is authorized by
-this proposal.
+review only. This protocol alone grants no dispatch or confirmation.
