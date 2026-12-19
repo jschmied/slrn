@@ -965,10 +965,13 @@ training positions and left 17,709,568 available.
 - Closed this comparison at a7cb43a. The 21/22 pair leaves 11,536,896
   positions and does not settle the broader question of shared storage.
 
-## 2026-12-19 — Prepared two exploratory A-K fits
+## 2026-12-19 — Compared calibrated C2 and delta writes
 
 - Calibrated C2-0 at 47939f2 and froze the gains in c25cb43.
   Added [the comparison with Delta](results/c2-delta-2026-12-19/README.md)
   to test residual writes at M0 state size. Both fits share the same
   training prefix and one functional screen with archived D0 and M0.
-- The device plan reserves 8,044,544 positions. Results remain pending.
+- After the first preflight failed, 9f6c57d added relative tolerance
+  for scaled reads. Delta gained on near queries but lost 13.96 pp
+  against M0 at 32 far writes. C2-0 gained 3.56 pp against D0 there.
+  Both preflights and both fits leave 3,451,392 training positions.
