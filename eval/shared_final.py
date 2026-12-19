@@ -125,11 +125,11 @@ def _stream_audit(audit):
     return dict(audit, interventions=edits)
 
 
-def _phase(root, arms, recipes, cases, audit, seen, records, check, mode):
+def _phase(root, arms, recipes, cases, audit, seen, records, check, mode, *, stream=v2._stream):
     with ExitStack() as stack:
         outputs = {a: stack.enter_context((root / a / "paired.jsonl").open(mode)) for a in arms}
         for recipe in recipes:
-            for name, batch, leakage, swapped in v2._stream(recipe, cases, audit, seen, check):
+            for name, batch, leakage, swapped in stream(recipe, cases, audit, seen, check):
                 for a, arm in arms.items():
                     arm.score(name, batch, leakage, swapped, outputs[a])
             records[name] = audit["manifests"][name]
