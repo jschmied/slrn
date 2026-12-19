@@ -1,7 +1,5 @@
 """First-query payload interventions for the functional A1 far screen."""
 
-import json
-
 import torch
 
 from slrn.functional_model import NAMESPACE
@@ -199,6 +197,5 @@ def batch(model, samples, replacements, intact, check):
                 "summed": summed[i],
             }
         )
-    json.dumps(rows, allow_nan=False)
     check()
     return rows

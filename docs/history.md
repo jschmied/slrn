@@ -945,3 +945,14 @@ training positions and left 17,709,568 available.
   recall and strict paired switches determine isolation. The exhaustive
   direct rank probe remains descriptive.
 - The ceiling is 4,083,712 positions. No fit or dispatch has occurred.
+
+## 2026-12-19 — Implemented the functional isolation study
+
+- Froze the scoring conventions and stage limits in ef9549f.
+  The implementation in 41dde43 binds the archived 21/22 arms,
+  verifies the seed-22 prefix, and pairs full recall with controlled
+  first-query substitutions on seed 92.
+- Added the [private runner](functional-isolation-run.md) and CPU
+  checks. The canonical audit covers 46,000 fresh histories and
+  9,000 paired edits including no-ops. Original-host archive checks
+  and all device stages remain pending. No new training charge.

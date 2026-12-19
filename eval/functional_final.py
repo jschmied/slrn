@@ -89,6 +89,14 @@ class _Arm(_Memory):
                 self.check,
             )
             for row, edit in zip(rows, extra, strict=True):
+                # Keep the decomposition statistics and coefficients. The full vectors
+                # were used for reconstruction and are redundant in the paired files.
+                stages = [edit["summed"]]
+                for matrix in edit["interference"]:
+                    stages.extend((matrix["matched"], matrix["projected"]))
+                for stage in stages:
+                    for field in ("target", "other", "wrong_key_read"):
+                        del stage[field]
                 row["causal"] = dict(edit, case_id=row["case_id"])
         for row in rows:
             data = (json.dumps(row, allow_nan=False, separators=(",", ":")) + "\n").encode()
