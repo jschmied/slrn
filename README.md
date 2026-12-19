@@ -111,6 +111,15 @@ real-matrix counterpart SAM (Vishwakarma and Agostino 2026), Echo (Sridhar and J
 2026). A possible contribution is a quality / state-bytes / FLOP / latency Pareto comparison of a small,
 multiply-addressable state, not a positive H2-T on its own.
 
+## A-K results at 32 far writes
+
+The [sweep](docs/results/ak-sweep-2026-12-19/README.md) selected Delta-b10.
+In the [replication](docs/results/ak-replication-2026-12-19/README.md),
+it improved overall accuracy by 6.29 and 6.59 percentage points over M0
+on two more initializations. Accuracy for the oldest 16 writes fell by
+3.01 and 2.61 points. The intervals for strict first-query switches
+allow both signs. The fits shared the same training and evaluation streams.
+
 ## History
 
 What was done so far, step by step, with results: [`docs/history.md`](docs/history.md).
