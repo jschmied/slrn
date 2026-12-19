@@ -17,6 +17,7 @@ from eval import shared_endpoint as endpoint
 from eval import shared_endpoint_reads as reads
 from eval import shared_final as final
 from slrn.shared_model import NAMESPACE, SharedModel
+from slrn.shared_run import _screen
 
 
 def _check():
@@ -101,6 +102,12 @@ def test_full_screen_with_native_untrained_models(tmp_path, models, audit):
         for path in root.rglob("*")
         if path.is_file() and path.name != "decision.json"
     }
+    files = {
+        str(path.relative_to(tmp_path)): sha256(path.read_bytes()).hexdigest()
+        for path in root.rglob("*")
+        if path.is_file()
+    }
+    assert _screen(tmp_path, {"files": files, "screen": result}) is True
     assert result.pop("decision_sha256") == sha256(raw).hexdigest()
     assert json.loads(raw) == result
     for name, digest in result["files_sha256"].items():
