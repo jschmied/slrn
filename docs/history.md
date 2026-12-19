@@ -827,6 +827,14 @@ control and signal gates. The three jobs together reserve at most
 16,187,392 positions including preflight. There is no device result,
 training conclusion or post-245 memory run in this change.
 
+## 2026-12-19 — Crossed A-T detects a two-label preference only
+
+On the [frozen cross](results/at-h2t-crossed-2026-12-19/README.md),
+D1-L P1 and P2 at 256× won 183 and 59 of 870 primary quartets
+against the paired byte. Neither won a quartet against all labels.
+Both lost near hits. The diagnostic stops without training or a gain
+recommendation.
+
 ---
 
 ## Next
