@@ -201,3 +201,38 @@ single-read reuse, both gradient contributions, explicit recurrence
 and exact restart before the fit. Charge interrupted stages in full.
 Stop on missing receipts or failed cleanup. No rerolls, substitution,
 concurrent builds or automatic successor.
+
+## Frozen execution table · 19 December 2026
+
+This supplement fixes stage boundaries before implementation. Apply
+the decision table above in order. An invalid receipt always takes
+precedence. External isolation and cleanup still require host review.
+
+| Stage | Required outcome before the next allocation | Cap in seconds |
+| --- | --- | ---: |
+| preflight | Verify archived native models and frozen receipts, the pinned 92 audit and disposable parity and restart checks | 1,500 |
+| reference | Both archived attention controls pass all validation and screening gates on 92 | 1,500 |
+| fit | Fresh S32 reaches exactly 977 with valid training and checkpoint receipts | 2,400 |
+| final | Score that checkpoint and frozen M0 together, then report the decision and close | 3,600 |
+
+Verify the source archive and canonical audit on CPU before allocating
+the device. Repeat custody checks in the guarded stages. Reference
+scoring means T0 and T1 only. M0 stays sealed for paired evaluation
+after S32 training. Record integrity failures immediately. No early
+accuracy check, selection at 245, score-based extension or rerun is
+permitted. A complete valid final measurement can close for a miss.
+Only the last row of the research decision table merits replication
+review. Each stage needs separate admission and the previous verified
+report digest. No automatic successor.
+
+Use original accuracy on the memory-off first query (argmax with
+lowest index on ties) for the ceiling at each of 1, 16 and 32 writes.
+An off-path strict switch or a missed ceiling invalidates the run.
+For intact competition and near comparisons use the existing full
+argmax scoring. For isolated original and edited hits, joint switches
+and their relative limits use strict winners. A loss of exactly two
+points on intact isolation or any near cell, or exactly four points
+on isolated joint switches, remains eligible. Compare integer counts
+before rounding. The switch advantage across the two primary loads
+requires at least one additional joint win in total and no loss in
+either load. The direct probe never votes.
