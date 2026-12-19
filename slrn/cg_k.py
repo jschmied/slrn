@@ -180,6 +180,13 @@ class _MemoryBlock(nn.Module):
         self.up, self.down = base.up, base.down
         self.memory = memory
 
+    def _scale_read(self, output):
+        if not hasattr(self, "read_gain"):
+            return output
+        if self.training or self.read_gain not in (1.0, 256.0):
+            raise ValueError("only fixed evaluation replays may scale reads")
+        return output * self.read_gain
+
     def forward(self, x, f, write, query, valid, reset, past, traces, memory_off):
         run = _run.get()
         run.check()
@@ -198,11 +205,7 @@ class _MemoryBlock(nn.Module):
         read = torch.zeros_like(local)
         if not memory_off and query.any():
             output = m.read(states[query], f.queries[query], f.ell[query], f.lag[query])
-            if hasattr(self, "read_gain"):
-                if self.training or self.read_gain not in (1.0, 256.0):
-                    raise ValueError("only fixed evaluation replays may scale reads")
-                output = output * self.read_gain
-            read[query] = output
+            read[query] = self._scale_read(output)
         if traces is not None:
             traces.append(Trace(writes, states, f, local, read))
         local = local + read
