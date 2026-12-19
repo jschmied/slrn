@@ -1,9 +1,13 @@
-# A-T shifted controls
+# A-T shifted controls · one v2 confirmation
 
-**STOP.** The [A-T shifted controls](results/at-shift-2026-12-18/README.md) missed one negative-control bound.
-The recorded procedure does not authorize a retry.
+The [v1 result](results/at-shift-2026-12-18/README.md) remains **STOP**.
+Its [archived procedure](https://github.com/jschmied/slrn/blob/469b881380d02fe0cf3aee6c87b479bee35985a2/docs/at-shift-runbook.md)
+cannot authorize another attempt. The current runner accepts only
+`--protocol at-shift-v2`. Use seed 12 for data and both initializations.
+Never import a v1 manifest, checkpoint, receipt or score.
 
-Run the [proposal](at-redesign-proposal.md) at a single clean commit.
+After review and merge, run the [amendment](at-redesign-proposal.md#confirmation-amendment-for-at-shift-v2)
+at a single clean commit.
 Use Python 3.12 with the pinned dependencies in the editable checkout.
 Keep the original runs read-only and use two **new** private directories.
 Store all evidence outside the checkout. The commands below assume the
@@ -21,8 +25,8 @@ weights. A missing input stops the check. Never fit a replacement.
 umask 077
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 python -m pytest -q tests/test_at_shift_*.py tests/test_causality.py
-CUDA_VISIBLE_DEVICES="" python -m slrn.at_shift cpu \
-  --original "$ORIGINAL" --root "$WORK/at-shift-v1-cpu"
+CUDA_VISIBLE_DEVICES="" python -m slrn.at_shift --protocol at-shift-v2 cpu \
+  --original "$ORIGINAL" --root "$WORK/at-shift-v2-cpu"
 ```
 
 Use only the listed tests for this screen. Other suites exercise the
@@ -41,8 +45,9 @@ Inspect the four reports before scheduling any device work.
   and planted failures. `isolation.json` covers native parity, cache,
   causality, local visibility, resets, padding and gradients.
 - `streams.json` freezes training, validation and the permitted evaluation
-  recipes before fitting. Check the ordered cell digests, original offset
-  counts, short prefix and repeated public prefixes. Only near and seen
+  recipes before fitting. Verify namespace `at-shift-v2` and seed 12.
+  Check the ordered cell digests, original offset counts, short prefix
+  and repeated public prefixes. Only near and seen
   requests are eligible. No holdout or spacing stream is opened, even on
   success. The CPU audit verifies examples without scoring any new model.
 
@@ -54,17 +59,28 @@ the whole directory. On any failure retain partial files and stop.
 
 Supply `$CPU_SHA256` from the reviewed record, the allocation ID in
 `$JOB_ID` and the actual remaining G2a allowance in seconds in
-`$REMAINING`. These are dispatcher inputs. The CLI does not reserve a
-device. Enforce an external job limit of the smaller of 360 seconds
-and the remaining allocation, including interpreter startup, retries,
-preflight, writes and cleanup. Pass only the remaining time. Run this
-payload once through the dispatcher on one visible GPU.
+`$REMAINING` (positive whole seconds rounded down). Run once on one
+visible GPU. The dispatcher must time the **entire job**, including
+startup, preflight, writes, descendants and cleanup. Enforce TERM at
+350 seconds and KILL by 360 seconds from job start. If less time is
+available, advance both deadlines by the shortfall. No grace after the
+cap. Stop if the dispatcher cannot enforce that limit.
 
-```sh
-python -m slrn.at_shift screen \
-  --cpu-root "$WORK/at-shift-v1-cpu" --cpu-sha256 "$CPU_SHA256" \
+Use Bash and GNU timeout inside the allocation. Pass the total remaining
+seconds to the parent, which independently reserves ten seconds for
+cleanup. The wrapper starts before Python. Keep the external dispatcher
+limit even if the parent exits early with live descendants.
+
+```bash
+set -eu
+[[ "$REMAINING" =~ ^[1-9][0-9]*$ ]] || exit 1
+limit=$(( REMAINING < 360 ? REMAINING : 360 ))
+(( limit > 10 )) || exit 1
+exec timeout --signal=TERM --kill-after=10s "$((limit - 10))s" \
+  python -m slrn.at_shift --protocol at-shift-v2 screen \
+  --cpu-root "$WORK/at-shift-v2-cpu" --cpu-sha256 "$CPU_SHA256" \
   --dispatcher-id "$JOB_ID" --remaining-seconds "$REMAINING" \
-  --root "$WORK/at-shift-v1-gpu"
+  --root "$WORK/at-shift-v2-gpu"
 ```
 
 The parent watches wall time and kills an overrun. The worker checks the
@@ -83,7 +99,7 @@ inside this job only. It refuses to overwrite an existing output root.
 
 - `attempt.json` and `preflight.json` identify the job and inputs. Keep
   each control's numbered weights and sidecars, each validation JSON
-  and its paired JSONL. The `at-shift-v1` checkpoint identity separates
+  and its paired JSONL. The `at-shift-v2` checkpoint identity separates
   shifted and native controls despite identical tensor shapes.
   T0 and T1 have no spectral permutation, so the shifted model uses
   that checkpoint field for its namespace. Native replay retains `P1`.
@@ -97,9 +113,17 @@ inside this job only. It refuses to overwrite an existing output root.
   `passed`, `stop`, `locked_updates`, `validation` and, when available,
   `screen.reasons`, `screen.cells` and `screen.capacity`. Check the
   dispatcher receipt, elapsed time, memory, SHA-256s and all denominators.
-  Inspect edited-label accuracy, T1 far bounds, and per-history joint
-  scores against the [preregistered rules](at-redesign-proposal.md#proposed-decision-sequence).
-  Intervals are descriptive for this seed.
+  Verify all positive floors, including edited labels and intervention
+  pairs and triples, against [steps 1–3](at-redesign-proposal.md#proposed-decision-sequence).
+- Check `metrics.edit_max_abs` ≤1e−5 separately for all ten T1 seen
+  sweep and replication cells. Check `screen.pooled_t1_seen` against
+  the original T1 counts in `by_offset`. Expect 40 groups of 250,
+  10,000 histories and 10,000 bootstrap draws. Require one `upper95`
+  ≤0.01390625. Keep replications distinct. Exclude edits, validation
+  and interventions from this calculation. Per-cell T1 seen accuracy
+  and intervals are descriptive. A pass cannot certify each load.
+- Require the dispatcher receipt to show a clean, timely exit. A timeout
+  or interrupted job invalidates even a written report.
 - Exit zero requires a passing screen. A completed negative decision exits
   nonzero. Any missing final report, including a lone `candidate.json`,
   indicates an incomplete run. Preserve logs, partial rows and any

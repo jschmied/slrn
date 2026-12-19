@@ -1,8 +1,63 @@
 # A-T control proposal — align query rotation with the requested timestamp
 
-**Draft for review at `4a6e787`. A-T stays stopped.** Test whether a public
-offset can steer ordinary attention to the right write. Keep the task and
-loss fixed. Change just the rotary position of the query in two new controls,
+## Confirmation amendment for at-shift-v2
+
+**Fixed before generating any v2 data.** The 18 December decision allows
+one independent confirmation of the shifted controls. The sections below
+record the original v1 design. For v2 the following changes take precedence.
+The [v1 result](results/at-shift-2026-12-18/README.md) remains **STOP**.
+
+The v1 rule gave ten cells separate chances to stop the screen. Under
+independent uniform guessing the post-hoc calculation put the probability
+of at least one miss at **37.16–37.18%**. That estimate uses the actual
+discrete gate, including offset counts. Ten nominal 95% intervals alone
+do not imply it. Pooling v1 would give **47/10,000 (0.47%)**. Those data
+motivate the change and provide no confirmation of it.
+
+- Use `at-shift-v2` and **seed 12** for every data domain and matched
+  initialization. Freeze new manifests before training. No v1 stream,
+  checkpoint, receipt or result enters v2. Retain the read-only native
+  v0.11 failure replay as a separate CPU diagnostic.
+- Keep steps 1–3 and all positive gates per cell, including T1 near N=4
+  ≥90% on edited labels. Both controls lock together at 977 or continue
+  together to 2,442. Never select by screen results.
+- Retain the step 4 edit veto in **each** T1 seen cell. Increment only the
+  target value modulo 256. Require maximum absolute change across all
+  query logits and rows ≤1e−5 in every cell. Stop immediately on any
+  violation, even if the winning class stays unchanged.
+- Replace only the ten accuracy vetoes with **one** test of average T1
+  seen accuracy. Use the original response on each of 10,000 histories
+  from eight seen sweep loads and two distinct replications (N=2,4).
+  Exclude edits, validation, near and intervention rows. Keep independent
+  draws even when prefixes coincide. Report per-cell and per-offset
+  accuracy and intervals descriptively.
+- Within each (stream, numeric load, original offset) stratum resample
+  250 histories with replacement. Combine all 40 strata in each of
+  10,000 draws. Use [the existing estimator](../eval/decision.py) on
+  binary hit counts in sorted tuple order, retaining bootstrap seed 11
+  independently of data and weights. Require the 97.5th percentile
+  (upper endpoint of the two-sided 95% interval) **≤1/256 + 0.01**.
+  For zero total hits use `1 − 0.025^(1/10000)`. Missing, duplicate-ID
+  or unbalanced evidence invalidates the run.
+
+This tests an equally weighted average conditional on one fitted model,
+assuming independent history draws within strata. A localized excess can
+pass. For example, 5% in one cell and chance in nine averages about 0.85%.
+The edit veto catches sensitivity to that particular perturbation. It
+cannot rule out every shortcut or establish chance behavior in each cell.
+
+Charge the same per-run ceiling against remaining G2a. A-T has used
+28,008,448 positions including v1. At the cap it would reach 48,013,312.
+Enforce external TERM at 350 s and KILL by 360 s including startup and
+cleanup, earlier if less time remains. Any final miss, integrity failure,
+timeout or interruption means **STOP, no retry**. A pass closes only this
+control test. H2-T memory comparison needs a separate decision. Holdout
+and spacing remain sealed. See the [v2 runbook](at-shift-runbook.md).
+
+## Original v1 proposal at `4a6e787`
+
+Test whether a public offset can steer ordinary attention to the right
+write. Keep the task and loss fixed. Change just the rotary position of the query in two new controls,
 global **T0-shift** and local **T1-shift**. Start on CPU. After review and
 merge, require the CPU checks to pass before scheduling the controls.
 

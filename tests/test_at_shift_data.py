@@ -137,6 +137,8 @@ def test_public_oracle_mask_position_and_request_boundary():
 
 def test_audit_commits_runner_order_cells_and_repeated_prefixes(small):
     record = json.loads(json.dumps(shift.audit_streams(), allow_nan=False))
+    assert record["namespace"] == "at-shift-v2"
+    assert {m["recipe"]["seed"] for m in record["manifests"].values()} == {12}
     assert shift.validate_manifest(record) == record
     assert record["digests"].keys() == {*shift._STREAMS, "train-977"}
     # Four offsets per bin and three independent draws per N=1 prefix.
@@ -198,6 +200,8 @@ def test_pinned_validation_never_constructs_histories(small, monkeypatch):
         with pytest.raises(ValueError):
             shift.validate_pinned_manifest(invalid)
     for mutation in (
+        lambda r: r.update(namespace="at-shift-v1"),
+        lambda r: r["manifests"]["train"]["recipe"].update(seed=11),
         lambda r: r.pop("digests"),
         lambda r: r["digests"].pop("train-977"),
         lambda r: r["digests"].update(train="f" * 64),

@@ -641,11 +641,24 @@ The post-hoc chance analysis leaves the decision unchanged.
 
 ---
 
+## 2026-12-19 — Preregister one independent A-T confirmation
+
+The 18 December decision amends the [control proposal](at-redesign-proposal.md)
+from `469b881` before any v2 data. The v1 post-hoc chance calculation
+motivated one pooled accuracy bound over 10,000 T1 seen histories.
+Every cell retains the target-edit veto. All positive gates and the
+shared 977/2,442 lock remain unchanged. The [v2 runner](at-shift-runbook.md)
+uses seed 12 for new streams and weights. Reserve cleanup inside the
+360-second cap. No confirmation result yet. Both earlier stops stand.
+
+---
+
 ## Next
 
 - Retain native D0, its learned gate and the fixed decoder. Keep G2b
   unchanged and the 41/42 repeat ineligible. A-K training stays closed.
-- Keep both A-T stops in force. Any change to the negative control
-  needs a separate decision. Holdout and spacing stay sealed.
+- Review the v2 CPU evidence before one exclusive confirmation screen.
+  Any final miss or interruption stops it without retry. A pass closes
+  only the control test. H2-T, holdout and spacing stay closed.
 - Keep the single-write failures of A0 and D1 separate from D0's loss
   on the isolated target and the additional cost of competing writes.

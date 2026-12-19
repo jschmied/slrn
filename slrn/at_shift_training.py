@@ -1,4 +1,4 @@
-"""One-shot at-shift-v1 fitting. Only the 977 -> 2442 transition can restore."""
+"""One-shot at-shift-v2 fitting. Only the 977 -> 2442 transition can restore."""
 
 import json
 import math
@@ -19,7 +19,7 @@ import torch
 from data import at_shift
 
 from . import budget, training
-from .at_shift_model import SHIFT_ID, ShiftModel, is_shifted_control
+from .at_shift_model import ShiftModel, is_shifted_control
 from .budget import ESCALATION_UPDATES, SCREENING_UPDATES
 from .checkpoint import ResumeState, load_checkpoint, save_checkpoint
 
@@ -67,11 +67,11 @@ def _identity(model, config_hash, digests):
             raise ValueError(f"invalid {key} digest")
         hashes[key] = value
     return dict(
-        protocol=SHIFT_ID,
+        protocol=at_shift.SHIFT_ID,
         variant=model.variant,
         query_shift=True,
         task="A-T",
-        seed=11,
+        seed=at_shift.SEED,
         device=str(device),
         config_hash=config_hash,
         digests=hashes,
@@ -177,8 +177,8 @@ def train_to(
         raise ValueError("expected 977 or 2442 updates")
     identity = _identity(model, config_hash, digests)
     device = next(model.parameters()).device
-    target = ResumeState("A-T", 11, updates)
-    start = ResumeState("A-T", 11, short if updates == cap else 0)
+    target = ResumeState("A-T", at_shift.SEED, updates)
+    start = ResumeState("A-T", at_shift.SEED, short if updates == cap else 0)
     check_budget()
     directory = directory.absolute()
     if not start.updates:
