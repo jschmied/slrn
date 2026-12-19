@@ -1,0 +1,68 @@
+{
+  "commit": "b2f89d245c81c908f9987e82d5bf722ac24a800e",
+  "matrix_commit": "b01c72ab5bf480dea0acd89af74969435360d86f",
+  "matrix_report_sha256": "7fc6faaf113e2987052fd216a99fa5d2f71d2fc130688080820781a16aba414e",
+  "manifest_sha256": "1f82f79d3dded57b138b5a4d938bf1d61f49b1dc2187481b9782915ee8e76931",
+  "seen_sha256": "b826f5922f875eebedadd38d30222432b39a360146afc24fc044cdcdc47c3510",
+  "cuda": "13.2",
+  "device": "NVIDIA GB10",
+  "models": {
+    "D0-L": {
+      "state_sha256": "57e5d8d6e79b5cd79a249fa325cc09cd881962c4435735afe699be2d85b683ca",
+      "sha256": "e2172992a84789ed1ec7b579abb4dd356a5be3e164ba46dc04d18889106f0610",
+      "histories": 384,
+      "swap_collisions": 1,
+      "candidate_collisions": 2,
+      "seconds": 14.730833565990906,
+      "peak_allocated_bytes": 326257152,
+      "checkpoint_sha256": "6e5e28bdcd3de79ff5ec82909e1516c17cac056374bce29796e7e4fd033164bc"
+    },
+    "D1-L-P1": {
+      "state_sha256": "97cda479d0bf0291594e8a965df7f58c621dd707e0b8d7149c588a68fa052538",
+      "sha256": "c887fa3ce593b5498d86807759387f914a3b77571c5b05b661ec8c65f4f48304",
+      "histories": 384,
+      "swap_collisions": 1,
+      "candidate_collisions": 2,
+      "seconds": 14.107721537002362,
+      "peak_allocated_bytes": 326257152,
+      "checkpoint_sha256": "64b428020817487cc14b1394bceeaf5880b7dbb8180e910b060960ca55dcbe74"
+    },
+    "D1-L-P2": {
+      "state_sha256": "76161a39ec8831fb788815b2a70bdc83d01279e0aa2c28e1549c4184a211d1c2",
+      "sha256": "6c20dcdca97021d31be6d56ebb53c366581bdddc164085419e09de6fefc3d335",
+      "histories": 384,
+      "swap_collisions": 1,
+      "candidate_collisions": 2,
+      "seconds": 14.032975504989736,
+      "peak_allocated_bytes": 326257152,
+      "checkpoint_sha256": "80414f3f94eb80527e75a52eb2a942f4cdcd75107d3fb1381c2ae288bf0ab9f4"
+    },
+    "M0": {
+      "state_sha256": "a562adec235591f7c6f0c2e37ee7c0a7e9bf962fb0b533c724b119462d33e263",
+      "sha256": "52611b3a8c97f4b556270b47a444dd9a83136c3c656a40ed6a96fb33d5fe099b",
+      "histories": 384,
+      "swap_collisions": 1,
+      "candidate_collisions": 2,
+      "seconds": 8.375311397016048,
+      "peak_allocated_bytes": 324551168,
+      "checkpoint_sha256": "c9869979040b87c1360e85670c536180fa9e9e08337f34fb8f3b836b64d9dc98"
+    }
+  },
+  "updates": 0,
+  "charged_train_positions": 0,
+  "cumulative_positions": 76439552,
+  "forward_positions": 1572864,
+  "backward_sequences": 1536,
+  "passed": true,
+  "remaining_s": 167.3955660330248,
+  "elapsed_s": 54.168306350999046,
+  "report_sha256": "872de9744154e40a86dfe77db014db75fed9c3b802a5a5e91c801418b4fda2d7",
+  "attempt_sha256": "14d7788ce2bb09ac9fe37a2a273863ffafcfb9c8450e246e6693b0c1f0014986",
+  "torch": "2.15.0+cu132",
+  "timing": {
+    "limit_s": 224.0,
+    "max_seconds": 240,
+    "cleanup_s": 15,
+    "estimate_s": 120
+  }
+}
