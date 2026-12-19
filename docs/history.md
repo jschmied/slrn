@@ -746,13 +746,25 @@ the one-write read scales. New replacement wins, joint wins and near
 losses remain separate. This adds no training positions and leaves
 H2-T open. Device execution awaits review.
 
+## 2026-12-19 — H2-T closed at G2a as inconclusive
+
+In the [frozen 256× test](results/at-h2t-gain-2026-12-19/README.md),
+only D1-L P1 at four writes met the direction rule. Two new replacement
+wins yielded one additional edited hit versus unity. No model answered
+both versions of any effective swap correctly. Near accuracy fell in
+27 of 32 model/load cells and improved in none. The diagnostic added
+zero training positions. This H2-T line stops at G2a as
+inconclusive. The 245-update check stays deferred. The remaining G2a
+budget is **23,584,768 A-T training positions** out of 100,024,320.
+
 ---
 
 ## Next
 
 - Retain native D0, its learned gate and the fixed decoder. Keep G2b
   unchanged and the 41/42 repeat ineligible. A-K training stays closed.
-- Review the frozen gain test before device execution. Keep the
-  245-update A-T check deferred. Keep training, holdout and spacing closed.
+- Keep A-T training, holdout and spacing closed. Reopening H2-T
+  requires a distinct, prespecified time-binding question with a
+  decision tied to joint distant wins and near costs.
 - Keep the single-write failures of A0 and D1 separate from D0's loss
   on the isolated target and the additional cost of competing writes.
