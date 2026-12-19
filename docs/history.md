@@ -729,13 +729,22 @@ checkpoint. M0 provides the swap control. Original-only backward passes
 measure endpoint gradients. The runner performs zero updates and adds
 no training positions. Device execution and interpretation await review.
 
+## 2026-12-19 — Distant value swaps move D1-L logits without new wins
+
+The [frozen diagnostic](results/at-h2t-frozen-2026-12-19/README.md)
+found a small signal before gating and further attenuation at the gate.
+Both D1-L permutations favored the replacement on most effective swaps.
+No spectral model gained a new replacement win. M0 responded strongly to
+one value and was invariant to distant swaps within rounding. The run
+added zero training positions. H2-T remains inconclusive.
+
 ---
 
 ## Next
 
 - Retain native D0, its learned gate and the fixed decoder. Keep G2b
   unchanged and the 41/42 repeat ineligible. A-K training stays closed.
-- Review the frozen A-T diagnostic before device execution. Keep
-  further training, holdout and spacing closed.
+- Defer the 245-update A-T check. Review a fixed read gain at frozen
+  weights first. Keep training, holdout and spacing closed.
 - Keep the single-write failures of A0 and D1 separate from D0's loss
   on the isolated target and the additional cost of competing writes.
