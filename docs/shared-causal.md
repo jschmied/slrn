@@ -91,3 +91,23 @@ All outcomes leave the current study closed. A switch can show a
 payload-dependent answer even if the direct head misses. It cannot
 establish an optimal code, prove a particular training mechanism or
 separate changes to sharing, address width and payload width.
+
+## CPU replay
+
+Run from the clean reviewed revision on the original host. Set WORK
+to the private parent of the complete stopped study. Keep output
+outside the study and checkout. Use a fresh directory.
+
+```sh
+umask 077
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+export PYTHONDONTWRITEBYTECODE=1
+python -m eval.shared_causal --root "$WORK/ak-shared-32x12-v1" \
+    --output "$WORK/shared-causal-245"
+```
+
+Check exit status and the printed report SHA-256. Retain the report
+and both private JSONL files with 384 rows each. Each row gives the
+original and replacement scores by mask. The report groups them under
+`cells` by load, arm and subset, with paired switches by mask.
+A partial directory or `stopped.json` cannot support a decision.

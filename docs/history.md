@@ -921,3 +921,11 @@ training positions and left 17,709,568 available.
 - Both fits ended. Commit c5dce8d freezes a [CPU diagnostic](shared-causal.md)
   to test whether recovered answers track a controlled byte substitution.
   The remaining budget is 15,620,608 positions.
+
+## 2026-12-19 — CPU replay for the stopped shared retrieval pair
+
+- Implemented the [frozen intervention](shared-causal.md) for the
+  [update 245 results](results/shared-retrieval-2026-12-19/README.md)
+  recorded in ead0909. Synthetic checkpoints test the runner.
+- Only a verified original-host report can support an interpretation.
+  The intervention consumes zero training positions.
