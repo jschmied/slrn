@@ -796,6 +796,16 @@ at the pilot length would exceed 40 million positions. The proposed
 cost at most 39,976,960 positions. This is separate from the A-T
 ledger. No fitting, data generation or GPU dispatch took place.
 
+## 2026-12-19 — Proposed crossed A-T test on frozen weights
+
+The [proposal](at-h2t-crossed.md) varies both requested lags and
+both value orders on each two-write history. It separates the 127
+distinct exploratory pairs from the remaining 870 distinct pairs
+and retains three equal-value controls. The data audit covered all
+six lag pairs. The decision requires four correct full-vocabulary
+answers per history and accounts for near costs at every load.
+No model was run. The earlier G2a conclusion and budget stand.
+
 ---
 
 ## Next
