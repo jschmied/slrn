@@ -1,0 +1,85 @@
+{
+  "commit": "8c40df46d37293d52f8b8a85a4b0d851d21ac17b",
+  "matrix_commit": "b01c72ab5bf480dea0acd89af74969435360d86f",
+  "matrix_report_sha256": "7fc6faaf113e2987052fd216a99fa5d2f71d2fc130688080820781a16aba414e",
+  "matrix_summary_sha256": "d0a40781b22c368fc90b3534ee0ac302cb359de52b66cd419697558649596c16",
+  "manifest_sha256": "1f82f79d3dded57b138b5a4d938bf1d61f49b1dc2187481b9782915ee8e76931",
+  "swaps_sha256": "5024013458fecdf25176e19854ab470870df430263e3fbc4c36454580c0312db",
+  "seen_sha256": "b826f5922f875eebedadd38d30222432b39a360146afc24fc044cdcdc47c3510",
+  "near_sha256": "9bb4956238d3a8245e386aff5cd90d9617af3e985627510530e1dba7801f028e",
+  "cuda": "13.2",
+  "device": "NVIDIA GB10",
+  "gain": 256,
+  "updates": 0,
+  "charged_train_positions": 0,
+  "cumulative_positions": 76439552,
+  "forward_positions": 35979264,
+  "passed": true,
+  "remaining_s": 304.3834744709893,
+  "elapsed_s": 212.3497225510073,
+  "torch": "2.15.0+cu132",
+  "attempt": {
+    "limit_s": 519.0,
+    "max_seconds": 540,
+    "cleanup_s": 20,
+    "estimate_s": 330,
+    "gain": 256,
+    "charged_train_positions": 0
+  },
+  "report_sha256": "e968d174b1edf8b9930523cdb07aac865e639c3b516a697c491f585d648e5d7d",
+  "attempt_sha256": "e6af880ba1d6773c021df51aa48d9d2dd708a6743f9054cff7a6fc26e2812171",
+  "models": {
+    "D0-L": {
+      "sequences": {
+        "native": 544,
+        "unity": 8512,
+        "amplified": 8512
+      },
+      "state_sha256": "57e5d8d6e79b5cd79a249fa325cc09cd881962c4435735afe699be2d85b683ca",
+      "swaps_sha256": "2604b92093cf07093543019b1d8ea58ec5dda0050a5695b4e6960e71ebddb68a",
+      "near_sha256": "489bb6cf5b6fed91cfb9e73328de279423a017e779eb249577aa0d257fcdd515",
+      "seconds": 58.10483736300375,
+      "peak_allocated_bytes": 405486592,
+      "checkpoint_sha256": "6e5e28bdcd3de79ff5ec82909e1516c17cac056374bce29796e7e4fd033164bc"
+    },
+    "D1-L-P1": {
+      "sequences": {
+        "native": 544,
+        "unity": 8512,
+        "amplified": 8512
+      },
+      "state_sha256": "97cda479d0bf0291594e8a965df7f58c621dd707e0b8d7149c588a68fa052538",
+      "swaps_sha256": "6b378fd43c0d6b6d32a705c4d4bf07a3bf94f59e68c9cd3be6789c489a462aa4",
+      "near_sha256": "df8b49efb14b055e96357c32852025584cfbde59408aed911df76705db3bf700",
+      "seconds": 57.57999409100739,
+      "peak_allocated_bytes": 405486592,
+      "checkpoint_sha256": "64b428020817487cc14b1394bceeaf5880b7dbb8180e910b060960ca55dcbe74"
+    },
+    "D1-L-P2": {
+      "sequences": {
+        "native": 544,
+        "unity": 8512,
+        "amplified": 8512
+      },
+      "state_sha256": "76161a39ec8831fb788815b2a70bdc83d01279e0aa2c28e1549c4184a211d1c2",
+      "swaps_sha256": "5f1700d3354b1603c7607b55649c85ed9d072a1d879bbc8a1a4f2b2522b04033",
+      "near_sha256": "b697e83f945290dd9fea718029ce9a31627878d2c3bb3b0f4959c7b86a2ea06d",
+      "seconds": 57.61675563501194,
+      "peak_allocated_bytes": 405486592,
+      "checkpoint_sha256": "80414f3f94eb80527e75a52eb2a942f4cdcd75107d3fb1381c2ae288bf0ab9f4"
+    },
+    "M0": {
+      "sequences": {
+        "native": 544,
+        "unity": 8512,
+        "amplified": 8512
+      },
+      "state_sha256": "a562adec235591f7c6f0c2e37ee7c0a7e9bf962fb0b533c724b119462d33e263",
+      "swaps_sha256": "f886b5a0eeabe55e5b346df90843af0c4c9d83a667eee2333b4760c61926bfbe",
+      "near_sha256": "2a8f26c30c1f84849bd016a465d8acd5215af4d1d3e81f03eddf5c9c6d6fcb49",
+      "seconds": 34.61129433597671,
+      "peak_allocated_bytes": 405025792,
+      "checkpoint_sha256": "c9869979040b87c1360e85670c536180fa9e9e08337f34fb8f3b836b64d9dc98"
+    }
+  }
+}
