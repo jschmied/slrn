@@ -870,6 +870,16 @@ block 0 decoder with its polar factor at matched read norm gained
 no far hits over fixed scaling. Fits remain closed. The review used
 zero training positions.
 
+## 2026-12-19 — CG-K recovers isolated bytes before the vocabulary head
+
+In the [frozen width test](results/cg-width-2026-12-19/README.md),
+both vector arms matched 128/128 far single writes after projection.
+The native and scaled heads each scored 1/128. Extending the learned
+row space helped under competition, but neither arm beat uniform
+gating at width 32 by the required five points. The fixed rule calls
+for tracing residual and head alignment before widening. Fits remain
+closed and no training positions were used.
+
 ---
 
 ## Next
