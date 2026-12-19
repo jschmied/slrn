@@ -852,6 +852,15 @@ median read-to-residual ratio in both blocks on far single writes.
 All four memory fits stopped before the primary comparison. V2 charged
 14,131,200 positions, leaving 17,709,568 after earlier charges.
 
+## 2026-12-19 — CG-K read-path review points to the first decoder
+
+In the [frozen diagnostic](results/cg-read-path-2026-12-19/README.md),
+block 0 lost 28.71 and 22.27 points of cross-key byte accuracy through
+the C2-0 and Q4-0 decoders at update 245. Both already lost separation
+at initialization. Fixed scaling met its NLL and near-cost criteria,
+but neither arm gained an isolated far hit. Decoder review takes
+priority. The pilot was not promoted and no training positions were used.
+
 ---
 
 ## Next
