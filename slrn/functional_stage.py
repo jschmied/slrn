@@ -151,7 +151,12 @@ def run(folder, deadline, attempt, records, *, archive, cpu, sha):
     torch.cuda.synchronize()
     check()
     functional_archive.recheck(archive, summary, models, check)
-    previous = attempt["prior_sha256"]
+    _finish(folder, report, records, check, deadline, passed)
+
+
+def _finish(folder, report, records, check, deadline, passed):
+    head = report["commit"]
+    previous = report["attempt"]["prior_sha256"]
     for name, r in records.items():  # Newest first, as authenticated by guard._prior.
         check()
         prior = folder.parent / name

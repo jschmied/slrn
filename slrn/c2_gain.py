@@ -96,22 +96,3 @@ def load_record():
     if record["input_sha256"] != gain.load_record()["input_sha256"]:
         raise ValueError("C2 calibration input mismatch")
     return record
-
-
-def preflight(root, check, calibration):
-    """Charge a single disposable arm, including two updates and exact restart."""
-    from functools import partial
-
-    from . import cg_k_preflight as probe
-
-    plan = probe._Probe(
-        model=partial(GainModel, calibration=calibration),
-        namespace=NAMESPACE,
-        arms=("C2-0",),
-        init_seed=21,
-        data_seed=22,
-        milestones=(977,),
-        max_positions=4_022_272,
-        read_gains=tuple(calibration["gains"]),
-    )
-    return probe._preflight(root, check, plan.arms, plan)

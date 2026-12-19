@@ -5,6 +5,7 @@ import torch
 from test_cg_k_preflight import cpu as cpu_fixture  # noqa: F401
 
 from slrn import c2_gain as gain
+from slrn import c2_preflight, c2_run
 from slrn.cg_k import CGModel
 from slrn.model import QUERY
 from slrn.train import digest
@@ -13,10 +14,16 @@ from slrn.train import digest
 @pytest.mark.usefixtures("cpu_fixture")
 def test_disposable(tmp_path):
     record = gain.load_record()
-    r = gain.preflight(tmp_path, lambda: None, record)
+    r = c2_preflight.preflight(tmp_path, lambda: None, record)
     assert r["passed"], r.get("error")
-    assert set(r["arms"]) == {"C2-0"}
-    assert r["reserved_positions"] == 20480 and r["max_total_positions"] == 4022272
+    assert set(r["arms"]) == {"C2-0", "Delta"}
+    assert r["reserved_positions"] == 40960 and r["max_total_positions"] == 8044544
+    assert c2_run._probe(r)
+    delta = r["arms"]["Delta"]
+    ratios = delta["initial_read_local_rms"]
+    assert ratios["Delta"][0] == pytest.approx(ratios["M0"][0] / 2)
+    assert delta["eval_forward"]["state_bytes_per_block"] == [1024, 1024]
+    assert delta["training"]["key_channels"] == 0
     arm = r["arms"]["C2-0"]
     assert arm["training"]["exact_resume"] and arm["training"]["key_channels"] > 0
     assert arm["parity"]["gradients"] and arm["parity"]["cache"]

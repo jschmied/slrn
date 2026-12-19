@@ -536,7 +536,7 @@ def preflight(root, check):
     return _preflight(root, check, ARMS, probe)
 
 
-def _preflight(root, check, arms, probe):
+def _preflight(root, check, arms, probe, *, run_arm=_arm):
     check()
     if not Path(root).is_dir():
         raise NotADirectoryError(root)
@@ -579,7 +579,7 @@ def _preflight(root, check, arms, probe):
     for name in arms:
         check()
         try:
-            report["arms"][name] = _arm(name, torch.device(_DEVICE), batches, check, probe)
+            report["arms"][name] = run_arm(name, torch.device(_DEVICE), batches, check, probe)
         except (ValueError, AssertionError, FloatingPointError) as error:
             report.update(failed_arm=name, error=str(error))
             return report
