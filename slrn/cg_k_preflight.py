@@ -38,6 +38,7 @@ class _Probe:
     data_seed: int
     milestones: tuple[int, ...]
     max_positions: int
+    read_gains: tuple[float, float] | None = None
 
 
 class _Work:
@@ -97,10 +98,12 @@ def _initialize(name, device, check, probe):
     theta = decay = None
     if len(model.blocks) != 2:
         raise ValueError("expected two blocks")
-    for block in model.blocks:
+    for i, block in enumerate(model.blocks):
         if block.attention.window != (None if name == "T0" else 32):
             raise ValueError("unexpected attention window")
-        if hasattr(block, "read_gain"):
+        if probe.read_gains is not None:
+            _close(block.read_gain, torch.tensor(probe.read_gains[i]))
+        elif hasattr(block, "read_gain"):
             _close(block.read_gain, torch.tensor(1.0))
         m = block.memory
         if name.startswith("T"):
@@ -194,6 +197,8 @@ def _vectors(model, cpu, fields, traces, keys, work):
         gate = m.W_gate(torch.cat((k[query], k.new_zeros(len(match), 3)), -1)).softmax(-1)
         weighted = match.float().reshape(-1, 16, 16) * gate.unsqueeze(-1)
         expected = m.W_read_b(m.W_read_a(weighted.flatten(1)))
+        if hasattr(block, "read_gain"):
+            expected = expected * block.read_gain
         _close(trace.reads[query.to(trace.reads.device)], expected, 1e-6)
         fallbacks.append(int(small[write | query].sum()))
     return fallbacks

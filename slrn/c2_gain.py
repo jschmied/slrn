@@ -78,3 +78,40 @@ def calibrate(commit, check=_noop):
         "gains": gains,
         "fp32_bits": [pilot.fp32_bits(x) for x in gains],
     }
+
+
+def load_record():
+    """The GB10 worker uses these exact gains even if its native RNG differs."""
+    import json
+    from hashlib import sha256
+    from pathlib import Path
+
+    raw = Path(__file__).with_name(f"{NAMESPACE}.json").read_bytes()
+    if (
+        sha256(raw).hexdigest()
+        != "9e3ca5a17ccfe63a1cb2925f62d16614028995b28a2bfe649ab3ca372ac12c8f"
+    ):
+        raise ValueError("C2 calibration file changed")
+    record = json.loads(raw)
+    if record["input_sha256"] != gain.load_record()["input_sha256"]:
+        raise ValueError("C2 calibration input mismatch")
+    return record
+
+
+def preflight(root, check, calibration):
+    """Charge a single disposable arm, including two updates and exact restart."""
+    from functools import partial
+
+    from . import cg_k_preflight as probe
+
+    plan = probe._Probe(
+        model=partial(GainModel, calibration=calibration),
+        namespace=NAMESPACE,
+        arms=("C2-0",),
+        init_seed=21,
+        data_seed=22,
+        milestones=(977,),
+        max_positions=4_022_272,
+        read_gains=tuple(calibration["gains"]),
+    )
+    return probe._preflight(root, check, plan.arms, plan)
