@@ -786,6 +786,16 @@ cannot establish selectivity. Measure those terms separately before
 gating and after projection in any CG-K screen. No GPU or training
 positions were used. G-C1 needs its own reviewed protocol.
 
+## 2026-12-19 — Proposed CG-K interference and capacity screen
+
+The [proposal](cg-k.md) separates isolated recall from distractor
+interference before gating and after projection. It fixes a common
+update-245 signal check before completing the memory arms. Ten models
+at the pilot length would exceed 40 million positions. The proposed
+971 fitting steps plus at most five preflight equivalents per model
+cost at most 39,976,960 positions. This is separate from the A-T
+ledger. No fitting, data generation or GPU dispatch took place.
+
 ---
 
 ## Next
