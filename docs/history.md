@@ -738,13 +738,21 @@ No spectral model gained a new replacement win. M0 responded strongly to
 one value and was invariant to distant swaps within rounding. The run
 added zero training positions. H2-T remains inconclusive.
 
+## 2026-12-19 — Fixed read gain preregistered for frozen A-T weights
+
+The [gain diagnostic](at-h2t-gain.md) compares 256× with unity on
+the same distant swaps and all eight near loads. The gain comes from
+the one-write read scales. New replacement wins, joint wins and near
+losses remain separate. This adds no training positions and leaves
+H2-T open. Device execution awaits review.
+
 ---
 
 ## Next
 
 - Retain native D0, its learned gate and the fixed decoder. Keep G2b
   unchanged and the 41/42 repeat ineligible. A-K training stays closed.
-- Defer the 245-update A-T check. Review a fixed read gain at frozen
-  weights first. Keep training, holdout and spacing closed.
+- Review the frozen gain test before device execution. Keep the
+  245-update A-T check deferred. Keep training, holdout and spacing closed.
 - Keep the single-write failures of A0 and D1 separate from D0's loss
   on the isolated target and the additional cost of competing writes.
