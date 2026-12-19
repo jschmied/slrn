@@ -710,11 +710,24 @@ has no result yet.
 
 ---
 
+## 2026-12-19 — H2-T inconclusive at the retrieval floor
+
+The [seed-13 matrix](results/at-h2t-2026-12-19/README.md) at `b01c72a`
+completed in one guarded attempt. All controls passed. Each D1-L
+permutation scored 12/2,000 on the primary distant histories versus
+13/2,000 for the shared D0-L. Both loads met the joint floor rule.
+M0 benefited from reads on some distant cells and lost near accuracy
+at high load. No hybrid answered both paired distant requests correctly
+on any intervention history. The cumulative charge is 76,439,552 A-T
+training positions including preflight. There is no H2-T verdict.
+
+---
+
 ## Next
 
 - Retain native D0, its learned gate and the fixed decoder. Keep G2b
   unchanged and the 41/42 repeat ineligible. A-K training stays closed.
-- Review the matrix runner before the single guarded attempt. Preserve
-  any STOP. Holdout and spacing stay sealed.
+- Review what the aggregate A-T evidence can establish before any
+  further diagnostics. Holdout and spacing stay sealed.
 - Keep the single-write failures of A0 and D1 separate from D0's loss
   on the isolated target and the additional cost of competing writes.
