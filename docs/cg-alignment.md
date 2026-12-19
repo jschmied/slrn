@@ -150,3 +150,35 @@ isolated recall. Keep pre-gate interference separate from head alignment.
 Do not infer that the head ignores memory from a failed threshold.
 Every outcome keeps training and widening closed. This proposal spends
 zero of the remaining 17,709,568 positions.
+
+## Running the trace
+
+Use a clean reviewed checkout in the original environment. Set WORK
+to a private parent outside the checkout. Point the first four flags
+at the existing full evidence directories. Use a new destination.
+Preserve console output and client exit status.
+
+```sh
+umask 077
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+export PYTHONDONTWRITEBYTECODE=1
+python -m eval.cg_alignment --root "$WORK/cg-k-v2" \
+  --read-path "$WORK/cg-read-path" --decoder-path "$WORK/cg-decoder" \
+  --width-path "$WORK/cg-width" --output "$WORK/cg-alignment"
+```
+
+Check exit status zero, the printed report SHA-256 and the three
+per-arm JSONL hashes and counts of 768. Keep all individual rows
+private. Stop on any exception or missing final report and retain
+partial evidence. A valid run can still yield a failed M0 control.
+
+In each arm and scale, cells give counts versus 00 plus means over
+histories. Prediction and rival IDs remain in private rows. Partial
+metrics include a defined count and use null for an empty mean.
+Substitutions give each mask separately and pooled contrasts by norm
+and replaced block. The pooled maximum uses all histories and masks.
+The ordered decision codes following evidence validation are
+`stop_control`, `negligible_response`, `local_competition`,
+`other_rivals`, `norm_dependence`, `normalization`,
+`downstream_cancellation`, `inspect_orientation` and `unresolved`.
+Only the fixed decision table interprets them. There is no fit stage.
