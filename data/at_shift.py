@@ -52,7 +52,10 @@ def _recipe(stream, count=_DEFAULT):
 
 def _domain(used, recipe, purpose, *parts):
     # Neither the requested prefix length nor a model enters the derivation.
-    key = manifests._id(SHIFT_ID, SEED, recipe["phase"], recipe["stream"], purpose, *parts)
+    namespace = recipe.get("namespace", SHIFT_ID)
+    key = manifests._id(
+        namespace, recipe["seed"], recipe["phase"], recipe["stream"], purpose, *parts
+    )
     if used is not None:
         value = int(key, 16)
         if value in used:
@@ -61,7 +64,7 @@ def _domain(used, recipe, purpose, *parts):
     return key
 
 
-def _old_domains():
+def _old_domains(check_budget=None):
     """Reconstruct only v0.11 mixed IDs and seeds, without drawing a history."""
     used = set()
     for phase, total in (("train", _CAP), ("validation", len(_MIXED) * _PER_CELL)):
@@ -69,6 +72,8 @@ def _old_domains():
         used.add(int(root, 16))
         used.update(int(manifests._id(root, *cell), 16) for cell in _MIXED)
         for i, cell in enumerate(manifests._balanced(_MIXED, total, root)):
+            if check_budget is not None and i % 1024 == 0:
+                check_budget()
             case_id = manifests._id(root, i, *cell)
             used.add(int(case_id, 16))
             used.add(Random(case_id).getrandbits(128))
@@ -82,7 +87,8 @@ def _schedule(recipe, used):
         seed = _domain(used, recipe, "blocks")
         order = manifests._balanced(cells, total, seed)
     else:
-        order = (cell for cell in cells for _ in range(_PER_CELL))
+        per_cell = recipe.get("per_cell", _PER_CELL)
+        order = (cell for cell in cells for _ in range(per_cell))
     offsets = {
         (n, split): manifests._balanced(
             _GRID[split], total, _domain(used, recipe, "offsets", n, split)
@@ -99,7 +105,9 @@ def _distinct(sample):
     return len(values) == len(sample.candidate_lags)
 
 
-def _cases(recipe, used=None):
+def _cases(recipe, used=None, *, draw=None, check_budget=None):
+    if draw is None:
+        draw = generate_at
     stream, phase = recipe["stream"], recipe["phase"]
     for i, n, split, delta in _schedule(recipe, used):
         if delta not in _GRID[split]:
@@ -107,8 +115,10 @@ def _cases(recipe, used=None):
         case_id = _domain(used, recipe, "case", n, split, i)
         attempt = 0
         while True:
+            if check_budget is not None and (i % 64 == 0 or attempt):
+                check_budget()
             seed = _domain(used, recipe, "history", case_id, attempt)
-            sample = generate_at(n, seed=int(seed, 16), split=split, target_offset=delta)
+            sample = draw(n, seed=int(seed, 16), split=split, target_offset=delta)
             if sample.split != split or sample.queries[0].lag != delta or sample.n_writes != n:
                 raise ValueError("generated history disagrees with schedule")
             if phase != "intervention" or _distinct(sample):
@@ -211,7 +221,7 @@ def _prefix(sample):
     return digest.digest()
 
 
-def _audit_stream(recipe, cases, prefixes, repeats, *, expected_prefix=None):
+def _audit_stream(recipe, cases, prefixes, repeats, *, expected_prefix=None, retain=None):
     stream = recipe["stream"]
     phase, cells = _STREAMS[stream]
     offsets = {cell: Counter() for cell in cells}
@@ -251,10 +261,15 @@ def _audit_stream(recipe, cases, prefixes, repeats, *, expected_prefix=None):
             prefixes.add(prefix)
         hashes[cell].update(key)
         digest.update(key)
+        if retain is not None:
+            retain.append(case)
         histories += 1
-        if histories == _SHORT and expected_prefix is not None:
-            if digest.hexdigest() != expected_prefix:
-                raise ValueError("short train digest is not the long prefix")
+        if (
+            histories == _SHORT
+            and expected_prefix is not None
+            and digest.hexdigest() != expected_prefix
+        ):
+            raise ValueError("short train digest is not the long prefix")
 
     if histories != recipe["count"]:
         raise ValueError("missing stream rows")
@@ -267,7 +282,7 @@ def _entry(recipe, offsets, hashes, digest):
     cells = {}
     for (n, split), counts in offsets.items():
         total = counts.total()
-        if recipe["phase"] != "train" and total != _PER_CELL:
+        if recipe["phase"] != "train" and total != recipe.get("per_cell", _PER_CELL):
             raise ValueError("incorrect cell size")
         cells[f"{split}/{n}"] = {
             "histories": total,
@@ -285,9 +300,9 @@ def _canonical(record):
     return json.dumps(record, sort_keys=True, separators=(",", ":"), allow_nan=False)
 
 
-def _registry(records, repeats):
+def _registry(records, repeats, *, namespace=SHIFT_ID):
     payload = {
-        "namespace": SHIFT_ID,
+        "namespace": namespace,
         "manifests": records,
         "digests": {name: record["sha256"] for name, record in records.items()},
         "prefix_repeats_by_load": repeats,
