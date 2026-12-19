@@ -844,6 +844,14 @@ below 11% on both. The largest difference in target-write rank
 appeared in the second block. The comparison cannot separate
 initialization, training data and length. No training was added.
 
+## 2026-12-19 — CG-K v2 stops at the memory signal check
+
+Both [CG-K v2 controls](results/cg-k-v2-2026-12-19/README.md) passed
+at update 1,220. At 245, C2-0 and Q4-0 each fell below 1% of M0's
+median read-to-residual ratio in both blocks on far single writes.
+All four memory fits stopped before the primary comparison. V2 charged
+14,131,200 positions, leaving 17,709,568 after earlier charges.
+
 ---
 
 ## Next

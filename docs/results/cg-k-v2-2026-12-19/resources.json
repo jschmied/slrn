@@ -1,0 +1,492 @@
+{
+  "C2-0": {
+    "preflight": {
+      "fixture_positions": 17527,
+      "parameters_total": 2992992,
+      "parameters_trainable": 2992992,
+      "static_buffer_bytes": 256,
+      "logical_forward_flops": {
+        "backbone_linear": 14501806080,
+        "attention_qk_av": 260308992,
+        "memory_linear": 40805760,
+        "bind_and_unbind": 468480,
+        "serial_recurrence": 4194304
+      },
+      "parity": {
+        "max_abs_logits": 9.5367431640625e-07,
+        "matched_queries": 5,
+        "fixture_fallbacks_per_block": [
+          256,
+          256
+        ],
+        "gradients": true,
+        "masks": true,
+        "cache": true,
+        "memory_off": true
+      },
+      "eval_forward": {
+        "seconds": 0.008276701031718403,
+        "peak_allocated_bytes": 135483392,
+        "peak_reserved_bytes": 169869312,
+        "sequences_per_s": 966.5686810894806,
+        "positions_per_s": 494883.16471781407,
+        "state_bytes_per_block": [
+          1024,
+          1024
+        ],
+        "kv_and_position_bytes_per_block": [
+          33024,
+          33024
+        ],
+        "serial_max_abs_logits": 1.3113021850585938e-06,
+        "matched_queries": 16
+      },
+      "training": {
+        "exact_resume": true,
+        "fallback_count": 0,
+        "key_channels": 156160,
+        "positions_per_s": 155499.5158030877,
+        "peak_allocated_bytes": 331298304,
+        "peak_reserved_bytes": 387973120,
+        "max_grad_norm": 3.8389620780944824,
+        "max_key_grad_norm_by_block": [
+          {
+            "write": 0.002155403373762965,
+            "query": 0.0020523269195109606
+          },
+          {
+            "write": 0.0020029484294354916,
+            "query": 0.0023675274569541216
+          }
+        ]
+      }
+    },
+    "fit": {
+      "updates": 245,
+      "train_sequences": 1960,
+      "train_queries": 11515,
+      "positions": 1003520,
+      "final_loss": 5.157095432281494,
+      "max_grad_norm": 5.746627330780029,
+      "key_channels": 18902528,
+      "fallback_count": 0,
+      "wall_seconds": 7.090421018016059,
+      "positions_per_s": 141531.79302754448,
+      "queries_per_s": 1624.0220391344214,
+      "peak_allocated_bytes": 335516672,
+      "peak_reserved_bytes": 354418688,
+      "state_bytes_per_block": [
+        1024,
+        1024
+      ],
+      "kv_and_position_bytes_per_block": [
+        33024,
+        33024
+      ],
+      "checkpoint_sha256": "7462ad4d5b53fd706fb8fca18d1a1a5ba80aaf655ab622e8c092a043a17f1b78",
+      "max_key_grad_norm_by_block": [
+        {
+          "write": 0.0032176272943615913,
+          "query": 0.00393544789403677
+        },
+        {
+          "write": 0.0032746263314038515,
+          "query": 0.01765337958931923
+        }
+      ]
+    }
+  },
+  "Q4-0": {
+    "preflight": {
+      "fixture_positions": 17527,
+      "parameters_total": 2992992,
+      "parameters_trainable": 2992992,
+      "static_buffer_bytes": 256,
+      "logical_forward_flops": {
+        "backbone_linear": 14501806080,
+        "attention_qk_av": 260308992,
+        "memory_linear": 40805760,
+        "bind_and_unbind": 1093120,
+        "serial_recurrence": 4194304
+      },
+      "parity": {
+        "max_abs_logits": 1.1920928955078125e-06,
+        "matched_queries": 5,
+        "fixture_fallbacks_per_block": [
+          128,
+          128
+        ],
+        "gradients": true,
+        "masks": true,
+        "cache": true,
+        "memory_off": true
+      },
+      "eval_forward": {
+        "seconds": 0.007423517992720008,
+        "peak_allocated_bytes": 135483392,
+        "peak_reserved_bytes": 406847488,
+        "sequences_per_s": 1077.6561743159145,
+        "positions_per_s": 551759.9612497482,
+        "state_bytes_per_block": [
+          1024,
+          1024
+        ],
+        "kv_and_position_bytes_per_block": [
+          33024,
+          33024
+        ],
+        "serial_max_abs_logits": 1.2516975402832031e-06,
+        "matched_queries": 16
+      },
+      "training": {
+        "exact_resume": true,
+        "fallback_count": 0,
+        "key_channels": 78080,
+        "positions_per_s": 149763.4406837921,
+        "peak_allocated_bytes": 330948096,
+        "peak_reserved_bytes": 406847488,
+        "max_grad_norm": 3.8389017581939697,
+        "max_key_grad_norm_by_block": [
+          {
+            "write": 0.0014073805650696158,
+            "query": 0.0013955715112388134
+          },
+          {
+            "write": 0.0014249931555241346,
+            "query": 0.0014500237302854657
+          }
+        ]
+      }
+    },
+    "fit": {
+      "updates": 245,
+      "train_sequences": 1960,
+      "train_queries": 11515,
+      "positions": 1003520,
+      "final_loss": 5.156590461730957,
+      "max_grad_norm": 5.746488094329834,
+      "key_channels": 9451264,
+      "fallback_count": 0,
+      "wall_seconds": 8.895506088039838,
+      "positions_per_s": 112812.01879556353,
+      "queries_per_s": 1294.4738484842494,
+      "peak_allocated_bytes": 332824576,
+      "peak_reserved_bytes": 429916160,
+      "state_bytes_per_block": [
+        1024,
+        1024
+      ],
+      "kv_and_position_bytes_per_block": [
+        33024,
+        33024
+      ],
+      "checkpoint_sha256": "1fb4815b84da7faa66a72510bc48a44ff13e33f4378fc1fef9f1d7dc36159736",
+      "max_key_grad_norm_by_block": [
+        {
+          "write": 0.002058680634945631,
+          "query": 0.0021684104576706886
+        },
+        {
+          "write": 0.0023657018318772316,
+          "query": 0.002428532810881734
+        }
+      ]
+    }
+  },
+  "D0": {
+    "preflight": {
+      "fixture_positions": 17493,
+      "parameters_total": 2992992,
+      "parameters_trainable": 2992992,
+      "static_buffer_bytes": 256,
+      "logical_forward_flops": {
+        "backbone_linear": 14501806080,
+        "attention_qk_av": 260308992,
+        "memory_linear": 40805760,
+        "bind_and_unbind": 156160,
+        "serial_recurrence": 4194304
+      },
+      "parity": {
+        "max_abs_logits": 1.3113021850585938e-06,
+        "matched_queries": 5,
+        "fixture_fallbacks_per_block": null,
+        "gradients": true,
+        "masks": true,
+        "cache": true,
+        "memory_off": true
+      },
+      "eval_forward": {
+        "seconds": 0.006741838005837053,
+        "peak_allocated_bytes": 135483392,
+        "peak_reserved_bytes": 406847488,
+        "sequences_per_s": 1186.6200275167746,
+        "positions_per_s": 607549.4540885886,
+        "state_bytes_per_block": [
+          1024,
+          1024
+        ],
+        "kv_and_position_bytes_per_block": [
+          33024,
+          33024
+        ],
+        "serial_max_abs_logits": 1.2516975402832031e-06,
+        "matched_queries": 16
+      },
+      "training": {
+        "exact_resume": true,
+        "fallback_count": 0,
+        "key_channels": 0,
+        "positions_per_s": 168170.6225148123,
+        "peak_allocated_bytes": 329447936,
+        "peak_reserved_bytes": 406847488,
+        "max_grad_norm": 3.8386495113372803
+      }
+    },
+    "fit": {
+      "updates": 245,
+      "train_sequences": 1960,
+      "train_queries": 11515,
+      "positions": 1003520,
+      "final_loss": 5.1570329666137695,
+      "max_grad_norm": 5.746347427368164,
+      "key_channels": 0,
+      "fallback_count": 0,
+      "wall_seconds": 7.472610861004796,
+      "positions_per_s": 134293.08961300077,
+      "queries_per_s": 1540.960745071054,
+      "peak_allocated_bytes": 330191872,
+      "peak_reserved_bytes": 429916160,
+      "state_bytes_per_block": [
+        1024,
+        1024
+      ],
+      "kv_and_position_bytes_per_block": [
+        33024,
+        33024
+      ],
+      "checkpoint_sha256": "c80bef3a335f9ef12d4e341f5372c98e2f5f6136b83f8ebf0253238c29180052"
+    }
+  },
+  "M0": {
+    "preflight": {
+      "fixture_positions": 17493,
+      "parameters_total": 2910976,
+      "parameters_trainable": 2910976,
+      "static_buffer_bytes": 128,
+      "logical_forward_flops": {
+        "backbone_linear": 14501806080,
+        "attention_qk_av": 260308992,
+        "memory_linear": 9994240,
+        "bind_and_unbind": 180160,
+        "serial_recurrence": 4194304
+      },
+      "parity": {
+        "max_abs_logits": 1.0132789611816406e-06,
+        "matched_queries": 5,
+        "fixture_fallbacks_per_block": null,
+        "gradients": true,
+        "masks": true,
+        "cache": true,
+        "memory_off": true
+      },
+      "eval_forward": {
+        "seconds": 0.006728686043061316,
+        "peak_allocated_bytes": 135153664,
+        "peak_reserved_bytes": 406847488,
+        "sequences_per_s": 1188.9394079026283,
+        "positions_per_s": 608736.9768461457,
+        "state_bytes_per_block": [
+          1024,
+          1024
+        ],
+        "kv_and_position_bytes_per_block": [
+          33024,
+          33024
+        ],
+        "serial_max_abs_logits": 1.430511474609375e-06,
+        "matched_queries": 16
+      },
+      "training": {
+        "exact_resume": true,
+        "fallback_count": 0,
+        "key_channels": 0,
+        "positions_per_s": 175326.79429126368,
+        "peak_allocated_bytes": 326998528,
+        "peak_reserved_bytes": 406847488,
+        "max_grad_norm": 3.8728179931640625
+      }
+    },
+    "fit": {
+      "updates": 245,
+      "train_sequences": 1960,
+      "train_queries": 11515,
+      "positions": 1003520,
+      "final_loss": 3.2324438095092773,
+      "max_grad_norm": 7.489690780639648,
+      "key_channels": 0,
+      "fallback_count": 0,
+      "wall_seconds": 5.507790050993208,
+      "positions_per_s": 182200.11850652104,
+      "queries_per_s": 2090.675187941037,
+      "peak_allocated_bytes": 326816768,
+      "peak_reserved_bytes": 429916160,
+      "state_bytes_per_block": [
+        1024,
+        1024
+      ],
+      "kv_and_position_bytes_per_block": [
+        33024,
+        33024
+      ],
+      "checkpoint_sha256": "9dd356178b3b91c2d7c95d441f0c44db0e8b7586a999e49ac74fdf9b69df21d9"
+    }
+  },
+  "T0": {
+    "preflight": {
+      "fixture_positions": 17493,
+      "parameters_total": 2886400,
+      "parameters_trainable": 2886400,
+      "static_buffer_bytes": 0,
+      "logical_forward_flops": {
+        "backbone_linear": 14501806080,
+        "attention_qk_av": 2151677952,
+        "memory_linear": 0,
+        "bind_and_unbind": 0,
+        "serial_recurrence": 0
+      },
+      "parity": {
+        "max_abs_logits": 1.0132789611816406e-06,
+        "matched_queries": 5,
+        "fixture_fallbacks_per_block": null,
+        "gradients": true,
+        "masks": true,
+        "cache": true,
+        "memory_off": true
+      },
+      "eval_forward": {
+        "seconds": 0.0043619979987852275,
+        "peak_allocated_bytes": 130329600,
+        "peak_reserved_bytes": 406847488,
+        "sequences_per_s": 1834.0219326620322,
+        "positions_per_s": 939019.2295229605,
+        "state_bytes_per_block": [
+          0,
+          0
+        ],
+        "kv_and_position_bytes_per_block": [
+          528384,
+          528384
+        ],
+        "serial_max_abs_logits": 1.5497207641601562e-06,
+        "matched_queries": 16
+      },
+      "training": {
+        "exact_resume": true,
+        "fallback_count": 0,
+        "key_channels": 0,
+        "positions_per_s": 262477.24927551515,
+        "peak_allocated_bytes": 321596928,
+        "peak_reserved_bytes": 406847488,
+        "max_grad_norm": 3.8375346660614014
+      }
+    },
+    "fit": {
+      "updates": 1220,
+      "train_sequences": 9760,
+      "train_queries": 57340,
+      "positions": 4997120,
+      "final_loss": 0.03193742036819458,
+      "max_grad_norm": 11.572370529174805,
+      "key_channels": 0,
+      "fallback_count": 0,
+      "wall_seconds": 19.44652200298151,
+      "positions_per_s": 256967.28696441706,
+      "queries_per_s": 2948.5992400702153,
+      "peak_allocated_bytes": 321596416,
+      "peak_reserved_bytes": 427819008,
+      "state_bytes_per_block": [
+        0,
+        0
+      ],
+      "kv_and_position_bytes_per_block": [
+        528384,
+        528384
+      ],
+      "checkpoint_sha256": "7be4fe4ea0426cd537dbaca70c2d45c671724e80c0b18886e2ed1cbfcd363bd0"
+    }
+  },
+  "T1": {
+    "preflight": {
+      "fixture_positions": 17493,
+      "parameters_total": 2886400,
+      "parameters_trainable": 2886400,
+      "static_buffer_bytes": 0,
+      "logical_forward_flops": {
+        "backbone_linear": 14501806080,
+        "attention_qk_av": 260308992,
+        "memory_linear": 0,
+        "bind_and_unbind": 0,
+        "serial_recurrence": 0
+      },
+      "parity": {
+        "max_abs_logits": 1.0132789611816406e-06,
+        "matched_queries": 5,
+        "fixture_fallbacks_per_block": null,
+        "gradients": true,
+        "masks": true,
+        "cache": true,
+        "memory_off": true
+      },
+      "eval_forward": {
+        "seconds": 0.004271967045497149,
+        "peak_allocated_bytes": 122403840,
+        "peak_reserved_bytes": 440401920,
+        "sequences_per_s": 1872.6736219635332,
+        "positions_per_s": 958808.894445329,
+        "state_bytes_per_block": [
+          0,
+          0
+        ],
+        "kv_and_position_bytes_per_block": [
+          33024,
+          33024
+        ],
+        "serial_max_abs_logits": 1.2516975402832031e-06,
+        "matched_queries": 16
+      },
+      "training": {
+        "exact_resume": true,
+        "fallback_count": 0,
+        "key_channels": 0,
+        "positions_per_s": 266339.37757501495,
+        "peak_allocated_bytes": 313595392,
+        "peak_reserved_bytes": 440401920,
+        "max_grad_norm": 3.8385326862335205
+      }
+    },
+    "fit": {
+      "updates": 1220,
+      "train_sequences": 9760,
+      "train_queries": 57340,
+      "positions": 4997120,
+      "final_loss": 2.9034547805786133,
+      "max_grad_norm": 14.6505765914917,
+      "key_channels": 0,
+      "fallback_count": 0,
+      "wall_seconds": 18.823624564043712,
+      "positions_per_s": 265470.65805516223,
+      "queries_per_s": 3046.1721017071836,
+      "peak_allocated_bytes": 326189056,
+      "peak_reserved_bytes": 432013312,
+      "state_bytes_per_block": [
+        0,
+        0
+      ],
+      "kv_and_position_bytes_per_block": [
+        33024,
+        33024
+      ],
+      "checkpoint_sha256": "dd813440e1f25842af8f47c702061879d704626af269dd2d82f12fea21a0405a"
+    }
+  }
+}
