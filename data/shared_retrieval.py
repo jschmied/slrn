@@ -144,8 +144,13 @@ def _prior(replay):
 
 def audit(check: Callable[[], None]) -> dict:
     """Bind the verified seed-62 train stream to six disjoint seed-82 manifests."""
+    return _audit(_Replay(check))
+
+
+def _audit(replay):
+    # Later audits extend the same public-history index after verifying this receipt.
+    check = replay.check
     check()
-    replay = _Replay(check)
     prior = _prior(replay)
     replay.alignment()
     recipes = _recipes()

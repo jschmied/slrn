@@ -334,11 +334,15 @@ def preflight(root, check):
         milestones=(245, 971, 1220),
         max_positions=10_076_160,
     )
-    fitting = 2 * probe.milestones[-1] * budget.BATCH_POSITIONS
+    return _run_probe(probe, NAMESPACE, 2, check)
+
+
+def _run_probe(probe, namespace, fits, check):
+    fitting = fits * probe.milestones[-1] * budget.BATCH_POSITIONS
     reserved = len(ARMS) * v2.LIMIT
     if (
         ARMS != probe.arms
-        or NAMESPACE != probe.namespace
+        or namespace != probe.namespace
         or fitting + reserved != probe.max_positions
         or (
             budget.BATCH_SEQUENCES,
