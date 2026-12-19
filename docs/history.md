@@ -956,3 +956,11 @@ training positions and left 17,709,568 available.
   checks. The canonical audit covers 46,000 fresh histories and
   9,000 paired edits including no-ops. Original-host archive checks
   and all device stages remain pending. No new training charge.
+
+## 2026-12-19 — Functional isolation passed, competition failed
+
+- [S32 and M0](results/functional-isolation-2026-12-19/README.md)
+  each switched all 1,000 isolated histories at 977 updates. At 16
+  and 32 writes S32 lost 18.34 pp pooled recall and 449 joint switches.
+- Closed this comparison at a7cb43a. The 21/22 pair leaves 11,536,896
+  positions and does not settle the broader question of shared storage.
