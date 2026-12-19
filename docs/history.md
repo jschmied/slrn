@@ -806,6 +806,16 @@ six lag pairs. The decision requires four correct full-vocabulary
 answers per history and accounts for near costs at every load.
 No model was run. The earlier G2a conclusion and budget stand.
 
+## 2026-12-19 — Implement the frozen crossed A-T diagnostic
+
+The [runner](at-h2t-crossed-run.md) checks both committed streams, the
+T0 checkpoint and the existing four memory arms. It scores strict and
+tolerance-adjusted quartets separately and checks near replay by load
+and lag. The CPU audit reproduced 8,000 near and 8,000 seen histories,
+including 870 primary and 127 replay quartets with distinct labels.
+The three equal-value cases remain integrity controls. These are input
+and software checks only. The diagnostic requires zero training positions.
+
 ---
 
 ## Next
