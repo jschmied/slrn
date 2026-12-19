@@ -244,14 +244,14 @@ def _judge(means, hist, leakage, count):
 
 
 @torch.inference_mode()
-def _run(models, root, check, cases, count):
+def _run(models, root, check, cases, count, *, namespace="cg-k-v1", seed=52):
     check()
     if set(models) != set(_ARMS):
         raise ValueError("expected exactly T0 and T1")
     for name, model in models.items():
         if (model.name, model.variant, model.task, model.permutation) != (
             name,
-            f"cg-k-v1/{name}",
+            f"{namespace}/{name}",
             "A-K",
             "P1",
         ):
@@ -259,7 +259,7 @@ def _run(models, root, check, cases, count):
     directory = Path(root) / "controls"
     directory.mkdir(mode=0o700)
     runs = {name: _Run(directory / name, models[name], check) for name in _ARMS}
-    recipes = frozen.recipes("A-K", 52, count)
+    recipes = frozen.recipes("A-K", seed, count)
     locked = {name: run.score(cases, recipes[:1]) for name, run in runs.items()}
     validation = _validation(runs, locked, count, check)
     passed = all(cell["passed"] for cell in validation.values())

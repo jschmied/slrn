@@ -82,8 +82,12 @@ def validate(folder, r, attempt):
 
 def prior(root, stage, sha):
     """Walk back through pinned reports before reserving a new stage."""
+    return _prior(root, stage, sha, STAGES, validate)
+
+
+def _prior(root, stage, sha, stages, verify):
     records = {}
-    for name in reversed(STAGES[: STAGES.index(stage)]):
+    for name in reversed(stages[: stages.index(stage)]):
         folder = root / name
         if folder.is_symlink():
             raise ValueError("invalid stage directory")
@@ -93,7 +97,7 @@ def prior(root, stage, sha):
         r = json.loads(body)
         if r["attempt"]["stage"] != name or r["passed"] is not True:
             raise ValueError("previous stage did not pass")
-        validate(folder, r, r["attempt"])
+        verify(folder, r, r["attempt"])
         records[name] = r
         sha = r["attempt"]["prior_sha256"]
     if sha is not None:
@@ -120,9 +124,14 @@ def forecast(stage, probe):
 
 
 def dispatch(args):
+    return _dispatch(args, LIMITS, prior, forecast, _worker, validate)
+
+
+def _dispatch(args, limits, chain, project, target, verify):
+    """Common admission and process guard. Each protocol owns its receipts and gates."""
     started = time.monotonic()
     stage = args.stage
-    cap, estimate, positions = LIMITS[stage]
+    cap, estimate, positions = limits[stage]
     remaining = args.remaining_seconds
     ticket = args.dispatcher_id.strip()
     if not ticket or not math.isfinite(remaining):
@@ -134,10 +143,10 @@ def dispatch(args):
         raise ValueError("use a private directory outside the checkout")
     if limit <= estimate + 2:
         raise TimeoutError("insufficient stage allocation")
-    records = prior(root, stage, args.prior_sha256)
+    records = chain(root, stage, args.prior_sha256)
     costs = {}
     if records:
-        costs = forecast(stage, records["preflight"]["probe"])
+        costs = project(stage, records["preflight"]["probe"])
         estimate = max(estimate, 1.35 * sum(costs.values()) + 300)
     if time.monotonic() + estimate + 2 >= deadline:
         raise TimeoutError("insufficient time for device forecast")
@@ -159,7 +168,7 @@ def dispatch(args):
     (folder / "attempt.json").write_text(json.dumps(attempt) + "\n")
     print(json.dumps(attempt), flush=True)
     worker = multiprocessing.get_context("spawn").Process(
-        target=_worker, args=(folder, deadline - 10, attempt, records)
+        target=target, args=(folder, deadline - 10, attempt, records)
     )
     try:
         worker.start()
@@ -169,7 +178,7 @@ def dispatch(args):
         if worker.exitcode != 0:
             raise RuntimeError(f"CG-K worker exit {worker.exitcode}")
         r = json.loads((folder / "candidate.json").read_bytes())
-        validate(folder, r, attempt)
+        verify(folder, r, attempt)
         r["elapsed_s"] = time.monotonic() - started
         temp = folder / "report.tmp"
         temp.write_text(json.dumps(r, allow_nan=False, indent=2) + "\n")
@@ -194,8 +203,12 @@ def _worker(*args):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("--stage", choices=STAGES, required=True)
+    return _cli(argv, __doc__, STAGES, dispatch)
+
+
+def _cli(argv, description, stages, run):
+    parser = argparse.ArgumentParser(description=description, allow_abbrev=False)
+    parser.add_argument("--stage", choices=stages, required=True)
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--prior-sha256")
     parser.add_argument("--dispatcher-id", required=True)
@@ -207,7 +220,7 @@ def main(argv=None):
 
     old = signal.signal(signal.SIGTERM, cancel)
     try:
-        if not dispatch(args):
+        if not run(args):
             raise SystemExit(1)
     finally:
         signal.signal(signal.SIGTERM, old)
