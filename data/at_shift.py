@@ -1,4 +1,4 @@
-"""Seed-11 at-shift-v1 streams. No general phase, split or offset selector.
+"""Seed-12 at-shift-v2 streams. No general phase, split or offset selector.
 
 Only train accepts a history limit. The short commitment is a prefix of that
 same stream. Count an intervention and its partner as one history throughout.
@@ -18,8 +18,8 @@ from . import manifests
 from .manifests import Case
 from .synthetic import LOADS, OFFSETS, Sample, change_offset, generate_at
 
-_NAMESPACE = "at-shift-v1"
-_SEED = 11
+SHIFT_ID = "at-shift-v2"
+SEED = 12
 _SHORT = 977 * 8
 _CAP = 2442 * 8
 _PER_CELL = 1000
@@ -47,12 +47,12 @@ def _recipe(stream, count=_DEFAULT):
         raise ValueError("only train accepts a positive history count up to the cap")
     if any(OFFSETS.get(split) != grid for split, grid in _GRID.items()):
         raise ValueError("unexpected A-T offset grid")
-    return {"seed": _SEED, "phase": phase, "stream": stream, "count": count}
+    return {"seed": SEED, "phase": phase, "stream": stream, "count": count}
 
 
 def _domain(used, recipe, purpose, *parts):
     # Neither the requested prefix length nor a model enters the derivation.
-    key = manifests._id(_NAMESPACE, _SEED, recipe["phase"], recipe["stream"], purpose, *parts)
+    key = manifests._id(SHIFT_ID, SEED, recipe["phase"], recipe["stream"], purpose, *parts)
     if used is not None:
         value = int(key, 16)
         if value in used:
@@ -65,7 +65,7 @@ def _old_domains():
     """Reconstruct only v0.11 mixed IDs and seeds, without drawing a history."""
     used = set()
     for phase, total in (("train", _CAP), ("validation", len(_MIXED) * _PER_CELL)):
-        root = manifests._id(_SEED, phase, "A-T")
+        root = manifests._id(11, phase, "A-T")
         used.add(int(root, 16))
         used.update(int(manifests._id(root, *cell), 16) for cell in _MIXED)
         for i, cell in enumerate(manifests._balanced(_MIXED, total, root)):
@@ -287,7 +287,7 @@ def _canonical(record):
 
 def _registry(records, repeats):
     payload = {
-        "namespace": _NAMESPACE,
+        "namespace": SHIFT_ID,
         "manifests": records,
         "digests": {name: record["sha256"] for name, record in records.items()},
         "prefix_repeats_by_load": repeats,
@@ -341,7 +341,7 @@ def validate_pinned_manifest(record: dict) -> dict:
     The caller must compare against its trusted pin and verify ordered digests
     during consumption. The registry checksum alone does not establish origin.
     """
-    if type(record) is not dict or record.get("namespace") != _NAMESPACE:
+    if type(record) is not dict or record.get("namespace") != SHIFT_ID:
         raise ValueError("invalid at-shift manifest")
     try:
         # Rebuild all metadata from the fixed recipes. Only the fingerprints

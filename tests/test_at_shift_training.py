@@ -24,7 +24,7 @@ class _Control(torch.nn.Module):
 
     def __init__(self, variant="T0"):
         super().__init__()
-        self.task, self.variant, self.permutation = "A-T", variant, "at-shift-v1"
+        self.task, self.variant, self.permutation = "A-T", variant, "at-shift-v2"
         self.blocks = [SimpleNamespace(query_shift=True) for _ in range(2)]
         self.scores = torch.nn.Parameter(torch.zeros(256))
 
@@ -79,11 +79,15 @@ def _run(model, directory, updates, hashes, config="fixed", check=lambda: None):
 
 
 def test_native_identity_unchanged_and_shift_is_distinct():
-    state = checkpoint.ResumeState("A-T", 11)
+    state = checkpoint.ResumeState("A-T", 12)
     native = ToyModel("T1", "A-T")
     shifted = ShiftModel("T1")
     assert checkpoint._identity(native, state) == ("A-T", "T1", "P1")
-    assert checkpoint._identity(shifted, state) == ("A-T", "T1", "at-shift-v1")
+    assert checkpoint._identity(shifted, state) == ("A-T", "T1", "at-shift-v2")
+    shifted.permutation = "at-shift-v1"
+    with pytest.raises(ValueError, match="shifted"):
+        fit._identity(shifted, "fixed", {})
+    shifted.permutation = "at-shift-v2"
     shifted.blocks[1].query_shift = False
     with pytest.raises(ValueError, match="shifted"):
         fit._identity(shifted, "fixed", {})
@@ -99,7 +103,7 @@ def test_native_and_shifted_checkpoints_cannot_cross_load(tmp_path, from_native)
     shifted = objects(ShiftModel("T1"))
     src, dst = (native, shifted) if from_native else (shifted, native)
     path = tmp_path / "source.pt"
-    checkpoint.save_checkpoint(path, *src, checkpoint.ResumeState("A-T", 11))
+    checkpoint.save_checkpoint(path, *src, checkpoint.ResumeState("A-T", 12))
     with pytest.raises(ValueError, match="variant or permutation"):
         checkpoint.load_checkpoint(path, *dst)
 
@@ -193,7 +197,8 @@ def test_interleaved_controls_exact_continuation(tmp_path, stream, monkeypatch):
             assert stats["step_978_parity"] is (True if count == 3 else None)
             assert stats["positions_per_s"] == count * 4096 / stats["wall_seconds"] > 0
             saved = torch.load(path, weights_only=True)
-            assert saved["identity"] == ("A-T", name, "at-shift-v1")
+            assert saved["state"]["seed"] == stats["seed"] == 12
+            assert saved["identity"] == ("A-T", name, "at-shift-v2")
             assert saved["cursor"] == stats["train_sequences"] == count * 8
             assert saved["scheduler"]["last_epoch"] == count
             assert saved["optimizer"]["state"][0]["step"].item() == count

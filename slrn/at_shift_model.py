@@ -4,13 +4,11 @@ import torch
 from torch import Tensor, nn
 from torch.nn import functional as F
 
+from data.at_shift import SHIFT_ID
+
 from . import attention
 from .attention import KV
 from .model import Cache, ToyModel
-
-# T0/T1 have no spectral permutation. Use this otherwise unused identity
-# field so the native checkpoint loader rejects shape-compatible cross-loads.
-SHIFT_ID = "at-shift-v1"
 
 
 class ShiftAttention(nn.Module):
@@ -105,6 +103,7 @@ class ShiftModel(ToyModel):
         if variant not in ("T0", "T1"):
             raise ValueError("expected an A-T T0 or T1 control")
         super().__init__(variant, "A-T")
+        # Bind shape-compatible T0/T1 checkpoints to this protocol.
         self.permutation = SHIFT_ID
         self.blocks = nn.ModuleList(ShiftBlock(block) for block in self.blocks)
 

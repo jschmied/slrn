@@ -37,7 +37,7 @@ class Probe(torch.nn.Module):
         super().__init__()
         self.variant = variant
         self.task = "A-T"
-        self.permutation = "at-shift-v1"
+        self.permutation = "at-shift-v2"
         self.blocks = [SimpleNamespace(query_shift=True) for _ in range(2)]
         self.bias = torch.nn.Parameter(torch.zeros(256))
         self.batches = []
@@ -118,15 +118,19 @@ def test_whole_matrix_and_paired_rows(matrix, tmp_path):
     cells = {(c["model"], c["stream"], c["n"]): c for c in report["cells"]}
     assert len(cells) == 44
     assert len(report["capacity"]) == 20
-    # Four histories cannot pass the zero-hit bound. All ten distant cells
-    # fail independently, with all other gates and diagnostics still present.
+    # Forty histories cannot pass the pooled zero-hit bound.
     assert report["passed"] is False
-    assert len(report["reasons"]) == 10
-    assert all("upper95" in reason for reason in report["reasons"])
+    assert len(report["reasons"]) == 1 and "pooled upper95" in report["reasons"][0]
+    pooled = report["pooled_t1_seen"]
+    assert pooled["numerator"] == 0 and pooled["denominator"] == 40
+    excess = report["t1_seen_excess"]
+    assert excess["passed"] and len(excess["cells"]) == 10
+    assert all(c["tail"] == 1 for c in excess["cells"])
+    assert pooled["upper95"] == pytest.approx(1 - 0.025 ** (1 / 40))
     for stream, loads in (("seen", LOADS), ("replication", (2, 4))):
         for n in loads:
             metrics = cells["T1", stream, n]["metrics"]
-            assert metrics["upper95"] == pytest.approx(1 - 0.025 ** (1 / 4))
+            assert "upper95" not in metrics
             assert metrics["edit_max_abs"] == 0
             assert metrics["wrong_unstored"]["numerator"] == 4
     near = cells["T1", "near", 4]
@@ -269,5 +273,103 @@ def test_exact_floors_and_decision_scope():
     assert len(misses("intervention-seen", 4, "T0")) == 3
     assert not misses("intervention-seen", 4, "T1")
     for n in LOADS:
-        assert len(misses("seen", n, "T1")) == 1
-    assert len(misses("replication", 4, "T1")) == 1
+        assert not misses("seen", n, "T1")
+    assert not misses("replication", 4, "T1")
+
+
+def _counts(hits):
+    return [
+        dict(
+            model="T1",
+            stream=stream,
+            n=n,
+            by_offset={
+                str(d): dict(accuracy=dict(numerator=hits, denominator=250))
+                for d in (128, 160, 192, 224)
+            },
+        )
+        for stream, loads in (("seen", LOADS), ("replication", (2, 4)))
+        for n in loads
+    ]
+
+
+def test_pooled_bootstrap_preserves_replications_and_offsets():
+    cells = _counts(1)
+    # A localized excess can pass the average. Keep all four strata separate.
+    for group in cells[-1]["by_offset"].values():
+        group["accuracy"]["numerator"] = 12
+    pooled, excess, reasons = screen._negative_controls(cells)
+    assert not excess["passed"]
+    assert reasons == ["T1 replication N=4 excess hits 48/1000 (stop at 11)"]
+    assert pooled["passed"] and pooled["numerator"] == 84 and pooled["denominator"] == 10000
+    assert pooled["bootstrap"]["groups"] == 40
+    assert pooled["bootstrap"]["draws"] == 10000
+    rng = np.random.default_rng(11)
+    totals = np.zeros(10000)
+    for k in [1] * 4 + [12] * 4 + [1] * 32:
+        totals += rng.multinomial(250, [1 - k / 250, k / 250], size=10000)[:, 1]
+    assert pooled["upper95"] == pytest.approx(np.quantile(totals / 10000, 0.975))
+    pooled, excess, reasons = screen._negative_controls(_counts(4))
+    assert not pooled["passed"] and not excess["passed"]
+    assert len(reasons) == 11 and "pooled" in reasons[-1]
+    pooled, excess, reasons = screen._negative_controls(_counts(0))
+    assert pooled["upper95"] == pytest.approx(1 - 0.025 ** (1 / 10000))
+    assert excess["passed"] and not reasons
+
+
+@pytest.mark.parametrize(
+    "k,tail,passed",
+    [
+        (10, 0.006846237816908, True),
+        (11, 0.002323047604231, False),
+    ],
+)
+def test_exact_excess_cutoff_in_every_cell(k, tail, passed):
+    cells = _counts(2)
+    for cell in cells:
+        cell["by_offset"]["128"]["accuracy"]["numerator"] = k - 6
+    pooled, excess, reasons = screen._negative_controls(cells)
+    assert pooled["passed"]
+    assert excess["p0"] == 1 / 256 and excess["alpha"] == 0.005
+    assert excess["histories_per_cell"] == 1000 and excess["stop_at"] == 11
+    assert excess["passed"] is passed
+    assert len(excess["cells"]) == 10
+    assert len(reasons) == (0 if passed else 10)
+    for cell in excess["cells"]:
+        assert cell["hits"] == k and cell["passed"] is passed
+        assert cell["tail"] == pytest.approx(tail, abs=1e-14)
+
+
+def test_incomplete_or_duplicated_pool_refused():
+    cells = _counts(0)
+    for bad in (cells[:-1], [*cells, cells[-1]], [*cells[:-1], cells[2]]):
+        with pytest.raises(ValueError, match="strat"):
+            screen._negative_controls(bad)
+    cells[-1]["by_offset"]["224"]["accuracy"]["denominator"] = 249
+    with pytest.raises(ValueError, match="stratum"):
+        screen._negative_controls(cells)
+
+
+def test_single_inclusive_bound_and_independent_replication_veto(matrix, tmp_path, monkeypatch):
+    models, _, digests = matrix
+    calls = []
+
+    def bound(strata, queries_per_case):
+        calls.append((len(strata), queries_per_case))
+        return 1 / 256 + 0.01
+
+    monkeypatch.setattr(screen, "_upper95", bound)
+    assert screen.screen(models, tmp_path / "ok", digests, lambda: None)["passed"]
+    assert calls == [(40, 1)]
+    batch = screen._batch
+
+    def perturb(*args):
+        for row in batch(*args):
+            if row["stream"] == "replication" and row["n"] == 4 and row["offset"] == 224:
+                row["T1"]["edit_max_abs"] = 1.01e-5
+            yield row
+
+    monkeypatch.setattr(screen, "_batch", perturb)
+    with pytest.raises(ValueError, match="target leakage in replication"):
+        screen.screen(models, tmp_path / "leak", digests, lambda: None)
+    assert calls == [(40, 1)]

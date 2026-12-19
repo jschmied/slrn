@@ -13,9 +13,9 @@ from slrn import at_shift_training
 
 
 def test_allocation_and_timeout(monkeypatch):
-    assert runner.allowance(800) == 360
-    assert runner.allowance(180) == 180
-    for bad in (0, -1, float("inf"), float("nan")):
+    assert runner.allowance(800) == runner.allowance(360) == 350
+    assert runner.allowance(180) == 170
+    for bad in (10, 1, 0, -1, float("inf"), float("nan")):
         with pytest.raises(ValueError):
             runner.allowance(bad)
     monkeypatch.setattr(runner.time, "monotonic", lambda: 20)
@@ -84,6 +84,14 @@ def test_receipt_binding(tmp_path, monkeypatch):
         cpu,
         dict(source="rev", passed=True, config=runner.CONFIG, schema=runner.SCHEMA, reports=checks),
     )
+    assert runner.SCHEMA == runner.CONFIG["namespace"] == "at-shift-v2"
+    assert runner.CONFIG["seed"] == 12
+    current = json.loads(cpu.read_text())
+    for change in ({"schema": "at-shift-v1"}, {"config": dict(runner.CONFIG, seed=11)}):
+        runner.write_json(cpu, current | change)
+        with pytest.raises(ValueError, match="identity"):
+            runner.preflight(tmp_path, runner.file_hash(cpu), "rev")
+    runner.write_json(cpu, current)
     sha = runner.file_hash(cpu)
     monkeypatch.setattr(at_shift, "validate_pinned_manifest", lambda record: record)
     assert runner.preflight(tmp_path, sha, "rev") == {"train": "test"}
@@ -139,9 +147,28 @@ def test_shared_escalation(tmp_path, monkeypatch, marks, lock):
     assert not marks
 
 
+@pytest.mark.parametrize("flags", [[], ["--protocol", "at-shift-v1"]])
+def test_archived_commands_cannot_launch_v2(flags, monkeypatch):
+    monkeypatch.setattr(runner, "cpu", lambda *args: pytest.fail("opened CPU stage"))
+    with pytest.raises(SystemExit):
+        runner.main([*flags, "cpu", "--root", "unused", "--original", "unused"])
+
+
 def test_refuse_stream_override():
     with pytest.raises(SystemExit):
-        runner.main(["cpu", "--root", "unused", "--original", "unused", "--split", "forbidden"])
+        runner.main(
+            [
+                "--protocol",
+                "at-shift-v2",
+                "cpu",
+                "--root",
+                "unused",
+                "--original",
+                "unused",
+                "--split",
+                "forbidden",
+            ]
+        )
 
 
 def test_cpu_receipt_only_after_four_successes(tmp_path, monkeypatch):
@@ -168,7 +195,13 @@ def test_cpu_receipt_only_after_four_successes(tmp_path, monkeypatch):
     monkeypatch.setattr(at_shift, "audit_streams", lambda: {"digests": check("streams")})
     monkeypatch.setattr(at_shift, "validate_pinned_manifest", lambda r: r)
     root = tmp_path / "pass"
-    runner.cpu(root, tmp_path)
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "")
+    assert (
+        runner.main(
+            ["--protocol", "at-shift-v2", "cpu", "--root", str(root), "--original", str(tmp_path)]
+        )
+        == 0
+    )
     assert calls == list(runner.CHECKS)
     result = runner.preflight(root, runner.file_hash(root / "cpu.json"), "rev")
     assert result == {"passed": True}
@@ -179,3 +212,21 @@ def test_cpu_receipt_only_after_four_successes(tmp_path, monkeypatch):
         runner.cpu(tmp_path / "fail", tmp_path)
     assert calls == ["replay", "geometry"]
     assert not (tmp_path / "fail/cpu.json").exists()
+
+
+def test_matched_seed_before_each_model_construction(monkeypatch):
+    calls = []
+
+    class BeforeDevice(Exception):
+        pass
+
+    def init(name):
+        calls.append(name)
+        raise BeforeDevice
+
+    monkeypatch.setattr(runner, "prepare", lambda seed, device: calls.append((seed, device)))
+    monkeypatch.setattr(runner, "ShiftModel", init)
+    for name in ("T0", "T1"):
+        with pytest.raises(BeforeDevice):
+            runner.parity(name)
+    assert calls == [(12, "cuda"), "T0", (12, "cuda"), "T1"]

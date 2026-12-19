@@ -1,4 +1,4 @@
-"""One locked at-shift-v1 screen. One paired JSONL row per original history.
+"""One locked at-shift-v2 screen. One paired JSONL row per original history.
 
 Only the runner selects the budget. Integrity failures raise, retaining the
 evidence so far. Performance misses are collected across the full matrix.
@@ -13,6 +13,7 @@ from pathlib import Path
 
 import numpy as np
 import torch
+from scipy.stats import binom
 
 from data import at_shift
 from data.manifests import Case, check_sample
@@ -286,8 +287,7 @@ def _capacity(points):
 def _gates(stream, n, name, metrics):
     cell = f"{name} {stream} N={n}"
     if name == "T1" and stream in ("seen", "replication"):
-        if metrics["upper95"] > CHANCE_LIMIT:
-            yield f"{cell} upper95 exceeds {CHANCE_LIMIT}"
+        # _negative_controls checks original hits. _consume checks edits on every row.
         return
     if n not in (2, 4) or (name == "T1" and stream == "intervention-seen"):
         return
@@ -301,6 +301,75 @@ def _gates(stream, n, name, metrics):
     for key, floor in floors.items():
         if metrics[key]["value"] < floor:
             yield f"{cell} {key} below {floor:.0%}"
+
+
+def _negative_controls(results):
+    """Use the same original T1 counts for the cell vetoes and the pooled bound."""
+    strata = {}
+    hits = {}
+    offsets = OFFSETS["seen"]
+    for cell in results:
+        stream, n = cell["stream"], cell["n"]
+        if cell["model"] != "T1" or stream not in ("seen", "replication"):
+            continue
+        if (stream, n) in hits:
+            raise ValueError("duplicate T1 seen stratum")
+        hits[stream, n] = 0
+        for offset, metrics in cell["by_offset"].items():
+            key = stream, n, int(offset)
+            accuracy = metrics["accuracy"]
+            k = accuracy["numerator"]
+            if key in strata or accuracy["denominator"] != _PER_OFFSET or not 0 <= k <= _PER_OFFSET:
+                raise ValueError("invalid T1 seen stratum")
+            # Omit empty bins so _upper95 recognizes the all-zero fallback.
+            strata[key] = +Counter({0: _PER_OFFSET - k, 1: k})
+            hits[stream, n] += k
+    expected = {
+        (stream, n, offset)
+        for stream, loads in (("seen", LOADS), ("replication", (2, 4)))
+        for n in loads
+        for offset in offsets
+    }
+    if strata.keys() != expected or len(hits) != 10:
+        raise ValueError("incomplete T1 seen strata")
+
+    # sf(k - 1) includes k. Derive the first strictly significant count.
+    size = _PER_OFFSET * len(offsets)
+    p0 = 1 / 256
+    alpha = 0.05 / len(hits)
+    cutoff = next(k for k in range(1, size + 1) if binom.sf(k - 1, size, p0) < alpha)
+    reasons = []
+    cells = []
+    for (stream, n), k in hits.items():
+        tail = float(binom.sf(k - 1, size, p0))
+        cells.append(dict(stream=stream, n=n, hits=k, tail=tail, passed=k < cutoff))
+        if k >= cutoff:
+            reasons.append(f"T1 {stream} N={n} excess hits {k}/{size} (stop at {cutoff})")
+    excess = dict(
+        p0=p0, alpha=alpha, histories_per_cell=size, stop_at=cutoff, cells=cells, passed=not reasons
+    )
+
+    count = len(strata) * _PER_OFFSET
+    upper = _upper95(strata, 1)
+    total = sum(hits.values())
+    pooled = dict(
+        numerator=total,
+        denominator=count,
+        value=total / count,
+        upper95=upper,
+        passed=upper <= CHANCE_LIMIT,
+        bootstrap=dict(
+            seed=11,
+            draws=10_000,
+            unit="history",
+            strata=["stream", "n", "offset"],
+            groups=len(strata),
+            per_group=_PER_OFFSET,
+        ),
+    )
+    if not pooled["passed"]:
+        reasons.append(f"T1 seen pooled upper95 exceeds {CHANCE_LIMIT}")
+    return pooled, excess, reasons
 
 
 def _report(cells, check_budget):
@@ -320,13 +389,6 @@ def _report(cells, check_budget):
                     continue
                 if "edited_accuracy" in metrics:
                     metrics["edit_max_abs"] = max(r[name]["edit_max_abs"] for r in rows)
-                if name == "T1" and stream in ("seen", "replication"):
-                    hist = defaultdict(Counter)
-                    for row in rows:
-                        hist[row["offset"]][row[name]["correct"]] += 1
-                    # Reproduce decision.py's exact multinomial RNG path and
-                    # conservative zero-hit bound for the negative control.
-                    metrics["upper95"] = _upper95(hist, 1)
                 reasons.extend(_gates(stream, n, name, metrics))
                 results.append(
                     dict(
@@ -344,8 +406,13 @@ def _report(cells, check_budget):
         for (name, stream, offset), points in curves.items()
     ]
     check_budget()
+    pooled, excess, misses = _negative_controls(results)
+    reasons.extend(misses)
+    check_budget()
     return dict(
         passed=not reasons,
+        pooled_t1_seen=pooled,
+        t1_seen_excess=excess,
         reasons=reasons,
         cells=results,
         capacity=capacity,

@@ -19,18 +19,19 @@ from data import at_shift
 from data.synthetic import LOADS, QUERY, TIME, _events
 
 from . import budget
-from .at_shift_model import SHIFT_ID, ShiftModel
+from .at_shift_model import ShiftModel
 from .train import digest, file_hash, prepare, revision, write_json
 
-SCHEMA = SHIFT_ID
+SCHEMA = at_shift.SHIFT_ID
 CONTROLS = ("T0", "T1")
 STEPS = (977, 2442)
 MAX_SECONDS = 360
+CLEANUP_SECONDS = 10
 CHECKS = ("replay", "geometry", "isolation", "streams")
 CONFIG = dict(
     namespace=SCHEMA,
     task="A-T",
-    seed=11,
+    seed=at_shift.SEED,
     variants=list(CONTROLS),
     query_shift=True,
     updates=list(STEPS),
@@ -44,6 +45,7 @@ CONFIG = dict(
     clip=budget.GRAD_CLIP,
     min_correct=900,
     max_seconds=MAX_SECONDS,
+    cleanup_seconds=CLEANUP_SECONDS,
 )
 
 
@@ -70,7 +72,7 @@ def cpu(root: Path, original: Path):
     torch.set_num_threads(1)
     head = source()
     root.mkdir(exist_ok=False, parents=True)
-    prepare(11, "cpu")
+    prepare(at_shift.SEED, "cpu")
     reports = {}
     for key, check in zip(
         CHECKS,
@@ -143,9 +145,9 @@ class Budget:
 
 
 def allowance(seconds):
-    if not math.isfinite(seconds) or seconds <= 0:
+    if not math.isfinite(seconds) or seconds <= CLEANUP_SECONDS:
         raise ValueError("invalid remaining allocation")
-    return min(MAX_SECONDS, seconds)
+    return min(MAX_SECONDS, seconds) - CLEANUP_SECONDS
 
 
 def forecast(updates, finished, rates, eval_seconds, extra):
@@ -226,7 +228,7 @@ def validate(models, expected, destination, check):
 
 def parity(name):
     """Only hand-built near/seen requests. Keep the validation stream closed."""
-    prepare(11, "cuda")
+    prepare(at_shift.SEED, "cuda")
     model = ShiftModel(name)
     cases = []
     for split, grid in (("near", (8, 16, 24, 31)), ("seen", (128, 160, 192, 224))):
@@ -293,7 +295,7 @@ def run_screen(root, preflight_root, cpu_sha, ticket, deadline):
         check(forecast(target, finished, rates, seconds, validation))
         records = {}
         for name in CONTROLS:
-            prepare(11, "cuda")
+            prepare(at_shift.SEED, "cuda")
             binding = digest([CONFIG, head, cpu_sha, hardware, digests, name])
             records[name] = train_to(models[name], root / name, target, binding, digests, check)
             rates[name] = records[name]["positions_per_s"]
@@ -382,6 +384,8 @@ def dispatch(args, started):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    # An archived v1 invocation must never launch a fresh confirmation.
+    parser.add_argument("--protocol", choices=[SCHEMA], required=True)
     actions = parser.add_subparsers(dest="action", required=True)
     audit = actions.add_parser("cpu", allow_abbrev=False)
     audit.add_argument("--root", type=Path, required=True)

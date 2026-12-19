@@ -25,10 +25,10 @@ def test_only_shifted_temporal_controls():
 @pytest.mark.parametrize("variant", ["T0", "T1"])
 def test_shift_reuses_native_initialization_and_rng(variant):
     with torch.random.fork_rng(devices=[]):
-        torch.manual_seed(11)
+        torch.manual_seed(12)
         native = ToyModel(variant, "A-T")
         expected = torch.get_rng_state()
-        torch.manual_seed(11)
+        torch.manual_seed(12)
         shifted = ShiftModel(variant)
         assert torch.equal(torch.get_rng_state(), expected)
         for (a, x), (b, y) in zip(

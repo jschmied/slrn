@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 import torch
 
-from data import synthetic
+from data import at_shift, synthetic
 from data.synthetic import QUERY, TIME, WRITE, _events, change_offset
 from slrn import at_shift_model, attention, model
 from slrn.at_shift_model import ShiftModel
@@ -32,7 +32,7 @@ def _cpu():
         ):
             if torch.get_default_dtype() != torch.float32:
                 raise ValueError("A-T checks require FP32")
-            torch.random.default_generator.manual_seed(11)
+            torch.random.default_generator.manual_seed(at_shift.SEED)
             yield
     finally:
         if threads != 1:
@@ -53,7 +53,7 @@ def _record(digest):
             path.name: sha256(path.read_bytes()).hexdigest() for path in map(Path, files)
         },
         "config": {
-            "seed": 11,
+            "seed": at_shift.SEED,
             "grids": {k: list(v) for k, v in _GRIDS.items()},
             "times": list(_TIMES),
             "task": "A-T",
