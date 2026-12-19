@@ -665,12 +665,22 @@ The v1 result remains STOP.
 
 ---
 
+## 2026-12-19 — A-T shifted controls pass the v2 screen
+
+The [seed-12 confirmation](results/at-shift-v2-2026-12-19/README.md)
+at `1e17bc6` locked both controls at 977 updates. All positive cells,
+interventions and edited-label checks passed. T1 seen scored 46/10,000
+with a pooled upper bound of 0.60%. No cell exceeded eight hits and
+distant target edits changed no T1 query logit. This closes the shifted
+control test only. The native and v1 stops remain in force.
+
+---
+
 ## Next
 
 - Retain native D0, its learned gate and the fixed decoder. Keep G2b
   unchanged and the 41/42 repeat ineligible. A-K training stays closed.
-- Review the v2 CPU evidence before one exclusive confirmation screen.
-  Any final miss or interruption stops it without retry. A pass closes
-  only the control test. H2-T, holdout and spacing stay closed.
+- Decide separately how to match the local backbone across all ten A-T
+  configurations before any H2-T comparison. Holdout and spacing stay sealed.
 - Keep the single-write failures of A0 and D1 separate from D0's loss
   on the isolated target and the additional cost of competing writes.
