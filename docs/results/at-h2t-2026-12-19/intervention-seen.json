@@ -1,0 +1,402 @@
+[
+  {
+    "model": "T0",
+    "stream": "intervention-seen",
+    "split": "seen",
+    "n": 2,
+    "histories": 1000,
+    "metrics": {
+      "accuracy": {"numerator":2000,"denominator":2000,"value":1.0,"ci95":[1.0,1.0]},
+      "winner_changed": {"numerator":1000,"denominator":1000,"value":1.0,"ci95":[1.0,1.0]},
+      "both_correct": {"numerator":1000,"denominator":1000,"value":1.0,"ci95":[1.0,1.0]},
+      "all_correct": {"numerator":1000,"denominator":1000,"value":1.0,"ci95":[1.0,1.0]},
+      "log_probability_lift": {"numerator":11128.449322654691,"denominator":1000,"value":11.12844932265469,"ci95":[11.081755415670592,11.174761678332892]}
+    },
+    "by_offset": {
+      "128": {"accuracy":{"numerator":500,"denominator":500,"value":1.0,"ci95":[1.0,1.0]},"winner_changed":{"numerator":250,"denominator":250,"value":1.0,"ci95":[1.0,1.0]},"both_correct":{"numerator":250,"denominator":250,"value":1.0,"ci95":[1.0,1.0]},"all_correct":{"numerator":250,"denominator":250,"value":1.0,"ci95":[1.0,1.0]},"log_probability_lift":{"numerator":2767.089761127252,"denominator":250,"value":11.068359044509009,"ci95":[10.970942317009811,11.165498901812779]}},
+      "160": {"accuracy":{"numerator":500,"denominator":500,"value":1.0,"ci95":[1.0,1.0]},"winner_changed":{"numerator":250,"denominator":250,"value":1.0,"ci95":[1.0,1.0]},"both_correct":{"numerator":250,"denominator":250,"value":1.0,"ci95":[1.0,1.0]},"all_correct":{"numerator":250,"denominator":250,"value":1.0,"ci95":[1.0,1.0]},"log_probability_lift":{"numerator":2760.253100749571,"denominator":250,"value":11.041012402998284,"ci95":[10.947491891697748,11.136142520574527]}},
+      "192": {"accuracy":{"numerator":500,"denominator":500,"value":1.0,"ci95":[1.0,1.0]},"winner_changed":{"numerator":250,"denominator":250,"value":1.0,"ci95":[1.0,1.0]},"both_correct":{"numerator":250,"denominator":250,"value":1.0,"ci95":[1.0,1.0]},"all_correct":{"numerator":250,"denominator":250,"value":1.0,"ci95":[1.0,1.0]},"log_probability_lift":{"numerator":2813.7407968162443,"denominator":250,"value":11.254963187264977,"ci95":[11.164824026817282,11.343628444256819]}},
+      "224": {"accuracy":{"numerator":500,"denominator":500,"value":1.0,"ci95":[1.0,1.0]},"winner_changed":{"numerator":250,"denominator":250,"value":1.0,"ci95":[1.0,1.0]},"both_correct":{"numerator":250,"denominator":250,"value":1.0,"ci95":[1.0,1.0]},"all_correct":{"numerator":250,"denominator":250,"value":1.0,"ci95":[1.0,1.0]},"log_probability_lift":{"numerator":2787.365663961624,"denominator":250,"value":11.149462655846495,"ci95":[11.05920832234252,11.240108704675304]}}
+    }
+  },
+  {
+    "model": "T1",
+    "stream": "intervention-seen",
+    "split": "seen",
+    "n": 2,
+    "histories": 1000,
+    "metrics": {
+      "accuracy": {"numerator":7,"denominator":2000,"value":0.0035,"ci95":[0.001,0.0065]},
+      "winner_changed": {"numerator":495,"denominator":1000,"value":0.495,"ci95":[0.47,0.521]},
+      "both_correct": {"numerator":0,"denominator":1000,"value":0.0,"ci95":[0.0,0.0]},
+      "all_correct": {"numerator":0,"denominator":1000,"value":0.0,"ci95":[0.0,0.0]},
+      "log_probability_lift": {"numerator":-0.26960469386537866,"denominator":1000,"value":-0.0002696046938653787,"ci95":[-0.0015573183439671976,0.0010087287112342965]}
+    },
+    "by_offset": {
+      "128": {"accuracy":{"numerator":2,"denominator":500,"value":0.004,"ci95":[0.0,0.01]},"winner_changed":{"numerator":250,"denominator":250,"value":1.0,"ci95":[1.0,1.0]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":-0.2004333121003441,"denominator":250,"value":-0.0008017332484013764,"ci95":[-0.004598188186611368,0.0028214937732206472]}},
+      "160": {"accuracy":{"numerator":3,"denominator":500,"value":0.006,"ci95":[0.0,0.014]},"winner_changed":{"numerator":72,"denominator":250,"value":0.288,"ci95":[0.232,0.344]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":0.1632687733508673,"denominator":250,"value":0.0006530750934034692,"ci95":[-0.0009892973105365653,0.0024113919084251152]}},
+      "192": {"accuracy":{"numerator":2,"denominator":500,"value":0.004,"ci95":[0.0,0.01]},"winner_changed":{"numerator":85,"denominator":250,"value":0.34,"ci95":[0.284,0.4]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":-0.14406768605112408,"denominator":250,"value":-0.0005762707442044964,"ci95":[-0.0028602022746577367,0.0016807782407617022]}},
+      "224": {"accuracy":{"numerator":0,"denominator":500,"value":0.0,"ci95":[0.0,0.0]},"winner_changed":{"numerator":88,"denominator":250,"value":0.352,"ci95":[0.292,0.412]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":-0.0883724690647778,"denominator":250,"value":-0.0003534898762591112,"ci95":[-0.0025760773217072598,0.0018625360796461557]}}
+    }
+  },
+  {
+    "model": "A0",
+    "stream": "intervention-seen",
+    "split": "seen",
+    "n": 2,
+    "histories": 1000,
+    "metrics": {
+      "accuracy": {"numerator":7,"denominator":2000,"value":0.0035,"ci95":[0.001,0.0065]},
+      "winner_changed": {"numerator":495,"denominator":1000,"value":0.495,"ci95":[0.47,0.521]},
+      "both_correct": {"numerator":0,"denominator":1000,"value":0.0,"ci95":[0.0,0.0]},
+      "all_correct": {"numerator":0,"denominator":1000,"value":0.0,"ci95":[0.0,0.0]},
+      "log_probability_lift": {"numerator":0.009080746532155182,"denominator":1000,"value":9.080746532155181e-06,"ci95":[-0.00187602545481338,0.0018569406502210986]}
+    },
+    "by_offset": {
+      "128": {"accuracy":{"numerator":2,"denominator":500,"value":0.004,"ci95":[0.0,0.01]},"winner_changed":{"numerator":250,"denominator":250,"value":1.0,"ci95":[1.0,1.0]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":-0.08735950350728938,"denominator":250,"value":-0.00034943801402915754,"ci95":[-0.005768948928911408,0.004976804776035082]}},
+      "160": {"accuracy":{"numerator":3,"denominator":500,"value":0.006,"ci95":[0.0,0.014]},"winner_changed":{"numerator":72,"denominator":250,"value":0.288,"ci95":[0.232,0.344]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":0.32894945552197896,"denominator":250,"value":0.0013157978220879158,"ci95":[-0.0012642168448255978,0.004020637470088131]}},
+      "192": {"accuracy":{"numerator":2,"denominator":500,"value":0.004,"ci95":[0.0,0.01]},"winner_changed":{"numerator":85,"denominator":250,"value":0.34,"ci95":[0.284,0.4]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":-0.21158490056404933,"denominator":250,"value":-0.0008463396022561973,"ci95":[-0.0042389849026920395,0.0025326708262727758]}},
+      "224": {"accuracy":{"numerator":0,"denominator":500,"value":0.0,"ci95":[0.0,0.0]},"winner_changed":{"numerator":88,"denominator":250,"value":0.352,"ci95":[0.292,0.412]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":-0.02092430491848507,"denominator":250,"value":-8.369721967394029e-05,"ci95":[-0.0030670738641171854,0.0028729491541882174]}}
+    }
+  },
+  {
+    "model": "D0",
+    "stream": "intervention-seen",
+    "split": "seen",
+    "n": 2,
+    "histories": 1000,
+    "metrics": {
+      "accuracy": {"numerator":7,"denominator":2000,"value":0.0035,"ci95":[0.001,0.0065]},
+      "winner_changed": {"numerator":495,"denominator":1000,"value":0.495,"ci95":[0.47,0.521]},
+      "both_correct": {"numerator":0,"denominator":1000,"value":0.0,"ci95":[0.0,0.0]},
+      "all_correct": {"numerator":0,"denominator":1000,"value":0.0,"ci95":[0.0,0.0]},
+      "log_probability_lift": {"numerator":-0.2619921371915206,"denominator":1000,"value":-0.0002619921371915206,"ci95":[-0.0016213931691760161,0.001087935076936488]}
+    },
+    "by_offset": {
+      "128": {"accuracy":{"numerator":2,"denominator":500,"value":0.004,"ci95":[0.0,0.01]},"winner_changed":{"numerator":250,"denominator":250,"value":1.0,"ci95":[1.0,1.0]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":-0.16749859688207547,"denominator":250,"value":-0.0006699943875283019,"ci95":[-0.004610272931409395,0.0031181013171622937]}},
+      "160": {"accuracy":{"numerator":3,"denominator":500,"value":0.006,"ci95":[0.0,0.014]},"winner_changed":{"numerator":72,"denominator":250,"value":0.288,"ci95":[0.232,0.344]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":0.21633908385411527,"denominator":250,"value":0.0008653563354164611,"ci95":[-0.0008586019293870743,0.0027177587312879753]}},
+      "192": {"accuracy":{"numerator":2,"denominator":500,"value":0.004,"ci95":[0.0,0.01]},"winner_changed":{"numerator":85,"denominator":250,"value":0.34,"ci95":[0.284,0.4]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":-0.1956749681266734,"denominator":250,"value":-0.0007826998725066936,"ci95":[-0.003306343397113828,0.001694229975633945]}},
+      "224": {"accuracy":{"numerator":0,"denominator":500,"value":0.0,"ci95":[0.0,0.0]},"winner_changed":{"numerator":88,"denominator":250,"value":0.352,"ci95":[0.292,0.412]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":-0.11515765603688699,"denominator":250,"value":-0.00046063062414754795,"ci95":[-0.0027561420131590017,0.0017650330075558646]}}
+    }
+  },
+  {
+    "model": "D0-L",
+    "stream": "intervention-seen",
+    "split": "seen",
+    "n": 2,
+    "histories": 1000,
+    "metrics": {
+      "accuracy": {"numerator":7,"denominator":2000,"value":0.0035,"ci95":[0.001,0.0065]},
+      "winner_changed": {"numerator":495,"denominator":1000,"value":0.495,"ci95":[0.47,0.521]},
+      "both_correct": {"numerator":0,"denominator":1000,"value":0.0,"ci95":[0.0,0.0]},
+      "all_correct": {"numerator":0,"denominator":1000,"value":0.0,"ci95":[0.0,0.0]},
+      "log_probability_lift": {"numerator":-0.17266889126040486,"denominator":1000,"value":-0.00017266889126040487,"ci95":[-0.0013699904292298268,0.0010045936184411338]}
+    },
+    "by_offset": {
+      "128": {"accuracy":{"numerator":2,"denominator":500,"value":0.004,"ci95":[0.0,0.01]},"winner_changed":{"numerator":250,"denominator":250,"value":1.0,"ci95":[1.0,1.0]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":-0.1608767318539348,"denominator":250,"value":-0.0006435069274157392,"ci95":[-0.004080502570630052,0.0026355091292411064]}},
+      "160": {"accuracy":{"numerator":3,"denominator":500,"value":0.006,"ci95":[0.0,0.014]},"winner_changed":{"numerator":72,"denominator":250,"value":0.288,"ci95":[0.232,0.344]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":0.17221148451790214,"denominator":250,"value":0.0006888459380716086,"ci95":[-0.0008235160156851003,0.0023083541252184284]}},
+      "192": {"accuracy":{"numerator":2,"denominator":500,"value":0.004,"ci95":[0.0,0.01]},"winner_changed":{"numerator":85,"denominator":250,"value":0.34,"ci95":[0.284,0.4]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":-0.11749462434090763,"denominator":250,"value":-0.0004699784973636305,"ci95":[-0.0026289933949708104,0.0016672049035085731]}},
+      "224": {"accuracy":{"numerator":0,"denominator":500,"value":0.0,"ci95":[0.0,0.0]},"winner_changed":{"numerator":88,"denominator":250,"value":0.352,"ci95":[0.292,0.412]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":-0.06650901958346456,"denominator":250,"value":-0.0002660360783338582,"ci95":[-0.002274936587316953,0.001687351194326739]}}
+    }
+  },
+  {
+    "model": "D1-L-P1",
+    "stream": "intervention-seen",
+    "split": "seen",
+    "n": 2,
+    "histories": 1000,
+    "metrics": {
+      "accuracy": {"numerator":7,"denominator":2000,"value":0.0035,"ci95":[0.001,0.0065]},
+      "winner_changed": {"numerator":495,"denominator":1000,"value":0.495,"ci95":[0.47,0.521]},
+      "both_correct": {"numerator":0,"denominator":1000,"value":0.0,"ci95":[0.0,0.0]},
+      "all_correct": {"numerator":0,"denominator":1000,"value":0.0,"ci95":[0.0,0.0]},
+      "log_probability_lift": {"numerator":0.7923037834698308,"denominator":1000,"value":0.0007923037834698307,"ci95":[-0.00045972180380196445,0.002027392109771603]}
+    },
+    "by_offset": {
+      "128": {"accuracy":{"numerator":2,"denominator":500,"value":0.004,"ci95":[0.0,0.01]},"winner_changed":{"numerator":250,"denominator":250,"value":1.0,"ci95":[1.0,1.0]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":0.07782690867316866,"denominator":250,"value":0.00031130763469267464,"ci95":[-0.0033706183237023008,0.003851444908871829]}},
+      "160": {"accuracy":{"numerator":3,"denominator":500,"value":0.006,"ci95":[0.0,0.014]},"winner_changed":{"numerator":72,"denominator":250,"value":0.288,"ci95":[0.232,0.344]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":0.3913412205874929,"denominator":250,"value":0.0015653648823499716,"ci95":[3.1211951747109947e-06,0.003244374812534074]}},
+      "192": {"accuracy":{"numerator":2,"denominator":500,"value":0.004,"ci95":[0.0,0.01]},"winner_changed":{"numerator":85,"denominator":250,"value":0.34,"ci95":[0.284,0.4]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":0.11860968335531386,"denominator":250,"value":0.0004744387334212554,"ci95":[-0.001703469752450468,0.0026635193869471606]}},
+      "224": {"accuracy":{"numerator":0,"denominator":500,"value":0.0,"ci95":[0.0,0.0]},"winner_changed":{"numerator":88,"denominator":250,"value":0.352,"ci95":[0.292,0.412]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":0.20452597085385538,"denominator":250,"value":0.0008181038834154215,"ci95":[-0.0013257445474622056,0.002946186333755014]}}
+    }
+  },
+  {
+    "model": "D1-L-P2",
+    "stream": "intervention-seen",
+    "split": "seen",
+    "n": 2,
+    "histories": 1000,
+    "metrics": {
+      "accuracy": {"numerator":7,"denominator":2000,"value":0.0035,"ci95":[0.001,0.0065]},
+      "winner_changed": {"numerator":495,"denominator":1000,"value":0.495,"ci95":[0.47,0.521]},
+      "both_correct": {"numerator":0,"denominator":1000,"value":0.0,"ci95":[0.0,0.0]},
+      "all_correct": {"numerator":0,"denominator":1000,"value":0.0,"ci95":[0.0,0.0]},
+      "log_probability_lift": {"numerator":0.12011951845485669,"denominator":1000,"value":0.00012011951845485669,"ci95":[-0.0011614377559395594,0.001386672183500165]}
+    },
+    "by_offset": {
+      "128": {"accuracy":{"numerator":2,"denominator":500,"value":0.004,"ci95":[0.0,0.01]},"winner_changed":{"numerator":250,"denominator":250,"value":1.0,"ci95":[1.0,1.0]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":-0.11037957784720387,"denominator":250,"value":-0.00044151831138881546,"ci95":[-0.004178653254173776,0.0031450431952718075]}},
+      "160": {"accuracy":{"numerator":3,"denominator":500,"value":0.006,"ci95":[0.0,0.014]},"winner_changed":{"numerator":72,"denominator":250,"value":0.288,"ci95":[0.232,0.344]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":0.23008689680136563,"denominator":250,"value":0.0009203475872054625,"ci95":[-0.0007241278289584134,0.002675167749915255]}},
+      "192": {"accuracy":{"numerator":2,"denominator":500,"value":0.004,"ci95":[0.0,0.01]},"winner_changed":{"numerator":85,"denominator":250,"value":0.34,"ci95":[0.284,0.4]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":-0.029837198264453413,"denominator":250,"value":-0.00011934879305781366,"ci95":[-0.0023604853030061977,0.0021100265401531376]}},
+      "224": {"accuracy":{"numerator":0,"denominator":500,"value":0.0,"ci95":[0.0,0.0]},"winner_changed":{"numerator":88,"denominator":250,"value":0.352,"ci95":[0.292,0.412]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":0.030249397765148345,"denominator":250,"value":0.00012099759106059338,"ci95":[-0.0020653204971022416,0.002283053972685544]}}
+    }
+  },
+  {
+    "model": "L16-L",
+    "stream": "intervention-seen",
+    "split": "seen",
+    "n": 2,
+    "histories": 1000,
+    "metrics": {
+      "accuracy": {"numerator":7,"denominator":2000,"value":0.0035,"ci95":[0.001,0.0065]},
+      "winner_changed": {"numerator":653,"denominator":1000,"value":0.653,"ci95":[0.623,0.682]},
+      "both_correct": {"numerator":0,"denominator":1000,"value":0.0,"ci95":[0.0,0.0]},
+      "all_correct": {"numerator":0,"denominator":1000,"value":0.0,"ci95":[0.0,0.0]},
+      "log_probability_lift": {"numerator":0.720486535326951,"denominator":1000,"value":0.000720486535326951,"ci95":[-0.0017773711109839987,0.0032127720064932144]}
+    },
+    "by_offset": {
+      "128": {"accuracy":{"numerator":2,"denominator":500,"value":0.004,"ci95":[0.0,0.01]},"winner_changed":{"numerator":161,"denominator":250,"value":0.644,"ci95":[0.584,0.7]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":-0.24488409591140137,"denominator":250,"value":-0.0009795363836456056,"ci95":[-0.0072483640299819,0.005227996149001358]}},
+      "160": {"accuracy":{"numerator":3,"denominator":500,"value":0.006,"ci95":[0.0,0.014]},"winner_changed":{"numerator":161,"denominator":250,"value":0.644,"ci95":[0.584,0.704]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":0.9862500207527862,"denominator":250,"value":0.0039450000830111446,"ci95":[0.00039041855372488947,0.007546440789230139]}},
+      "192": {"accuracy":{"numerator":1,"denominator":500,"value":0.002,"ci95":[0.0,0.006]},"winner_changed":{"numerator":169,"denominator":250,"value":0.676,"ci95":[0.616,0.732]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":-0.33494036169939356,"denominator":250,"value":-0.0013397614467975743,"ci95":[-0.005348920451032216,0.0026243473458431514]}},
+      "224": {"accuracy":{"numerator":1,"denominator":500,"value":0.002,"ci95":[0.0,0.006]},"winner_changed":{"numerator":162,"denominator":250,"value":0.648,"ci95":[0.588,0.708]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":0.31406097218495965,"denominator":250,"value":0.0012562438887398387,"ci95":[-0.004320031950827265,0.006798248657707165]}}
+    }
+  },
+  {
+    "model": "M0",
+    "stream": "intervention-seen",
+    "split": "seen",
+    "n": 2,
+    "histories": 1000,
+    "metrics": {
+      "accuracy": {"numerator":21,"denominator":2000,"value":0.0105,"ci95":[0.0065,0.015]},
+      "winner_changed": {"numerator":286,"denominator":1000,"value":0.286,"ci95":[0.259,0.313]},
+      "both_correct": {"numerator":0,"denominator":1000,"value":0.0,"ci95":[0.0,0.0]},
+      "all_correct": {"numerator":0,"denominator":1000,"value":0.0,"ci95":[0.0,0.0]},
+      "log_probability_lift": {"numerator":7.6036043429485325,"denominator":1000,"value":0.007603604342948532,"ci95":[-0.00804121850240663,0.02302468815751997]}
+    },
+    "by_offset": {
+      "128": {"accuracy":{"numerator":9,"denominator":500,"value":0.018,"ci95":[0.008,0.03]},"winner_changed":{"numerator":115,"denominator":250,"value":0.46,"ci95":[0.4,0.52]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":2.3513431794708675,"denominator":250,"value":0.00940537271788347,"ci95":[-0.030347767209820437,0.04956019847360439]}},
+      "160": {"accuracy":{"numerator":5,"denominator":500,"value":0.01,"ci95":[0.002,0.02]},"winner_changed":{"numerator":52,"denominator":250,"value":0.208,"ci95":[0.16,0.26]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":5.548236879389155,"denominator":250,"value":0.02219294751755662,"ci95":[-0.004342134962398327,0.04879999958921983]}},
+      "192": {"accuracy":{"numerator":3,"denominator":500,"value":0.006,"ci95":[0.0,0.014]},"winner_changed":{"numerator":62,"denominator":250,"value":0.248,"ci95":[0.196,0.304]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":-2.2885780730866894,"denominator":250,"value":-0.009154312292346757,"ci95":[-0.03926607454805635,0.021804268968763002]}},
+      "224": {"accuracy":{"numerator":4,"denominator":500,"value":0.008,"ci95":[0.002,0.016]},"winner_changed":{"numerator":57,"denominator":250,"value":0.228,"ci95":[0.176,0.28]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":1.9926023571751996,"denominator":250,"value":0.007970409428700798,"ci95":[-0.01752256165938459,0.03352568315819369]}}
+    }
+  },
+  {
+    "model": "M0-d",
+    "stream": "intervention-seen",
+    "split": "seen",
+    "n": 2,
+    "histories": 1000,
+    "metrics": {
+      "accuracy": {"numerator":10,"denominator":2000,"value":0.005,"ci95":[0.002,0.0085]},
+      "winner_changed": {"numerator":680,"denominator":1000,"value":0.68,"ci95":[0.651,0.7090249999999997]},
+      "both_correct": {"numerator":0,"denominator":1000,"value":0.0,"ci95":[0.0,0.0]},
+      "all_correct": {"numerator":0,"denominator":1000,"value":0.0,"ci95":[0.0,0.0]},
+      "log_probability_lift": {"numerator":-0.20264740788843927,"denominator":1000,"value":-0.00020264740788843928,"ci95":[-0.009129872227646435,0.008713946934483813]}
+    },
+    "by_offset": {
+      "128": {"accuracy":{"numerator":2,"denominator":500,"value":0.004,"ci95":[0.0,0.01]},"winner_changed":{"numerator":164,"denominator":250,"value":0.656,"ci95":[0.596,0.716]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":0.5451530936406854,"denominator":250,"value":0.0021806123745627417,"ci95":[-0.020089715092757282,0.02393252211950018]}},
+      "160": {"accuracy":{"numerator":4,"denominator":500,"value":0.008,"ci95":[0.002,0.016]},"winner_changed":{"numerator":178,"denominator":250,"value":0.712,"ci95":[0.656,0.768]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":1.2522823967738095,"denominator":250,"value":0.005009129587095238,"ci95":[-0.009421910496114183,0.019811371794843595]}},
+      "192": {"accuracy":{"numerator":2,"denominator":500,"value":0.004,"ci95":[0.0,0.01]},"winner_changed":{"numerator":166,"denominator":250,"value":0.664,"ci95":[0.604,0.72]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":0.4884009030647585,"denominator":250,"value":0.0019536036122590338,"ci95":[-0.013891007851681209,0.01831338785734266]}},
+      "224": {"accuracy":{"numerator":2,"denominator":500,"value":0.004,"ci95":[0.0,0.01]},"winner_changed":{"numerator":172,"denominator":250,"value":0.688,"ci95":[0.628,0.744]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":-2.4884838013676926,"denominator":250,"value":-0.009953935205470771,"ci95":[-0.027382308595604324,0.00732947684287796]}}
+    }
+  },
+  {
+    "model": "T0",
+    "stream": "intervention-seen",
+    "split": "seen",
+    "n": 4,
+    "histories": 1000,
+    "metrics": {
+      "accuracy": {"numerator":3000,"denominator":3000,"value":1.0,"ci95":[1.0,1.0]},
+      "winner_changed": {"numerator":1000,"denominator":1000,"value":1.0,"ci95":[1.0,1.0]},
+      "both_correct": {"numerator":1000,"denominator":1000,"value":1.0,"ci95":[1.0,1.0]},
+      "all_correct": {"numerator":1000,"denominator":1000,"value":1.0,"ci95":[1.0,1.0]},
+      "log_probability_lift": {"numerator":11114.820000832146,"denominator":1000,"value":11.114820000832145,"ci95":[11.08659109534508,11.143504864973776]}
+    },
+    "by_offset": {
+      "128": {"accuracy":{"numerator":750,"denominator":750,"value":1.0,"ci95":[1.0,1.0]},"winner_changed":{"numerator":250,"denominator":250,"value":1.0,"ci95":[1.0,1.0]},"both_correct":{"numerator":250,"denominator":250,"value":1.0,"ci95":[1.0,1.0]},"all_correct":{"numerator":250,"denominator":250,"value":1.0,"ci95":[1.0,1.0]},"log_probability_lift":{"numerator":2770.8040057000494,"denominator":250,"value":11.083216022800197,"ci95":[11.027700923554361,11.137712991442251]}},
+      "160": {"accuracy":{"numerator":750,"denominator":750,"value":1.0,"ci95":[1.0,1.0]},"winner_changed":{"numerator":250,"denominator":250,"value":1.0,"ci95":[1.0,1.0]},"both_correct":{"numerator":250,"denominator":250,"value":1.0,"ci95":[1.0,1.0]},"all_correct":{"numerator":250,"denominator":250,"value":1.0,"ci95":[1.0,1.0]},"log_probability_lift":{"numerator":2783.1846125767443,"denominator":250,"value":11.132738450306977,"ci95":[11.074670770716256,11.19066871242959]}},
+      "192": {"accuracy":{"numerator":750,"denominator":750,"value":1.0,"ci95":[1.0,1.0]},"winner_changed":{"numerator":250,"denominator":250,"value":1.0,"ci95":[1.0,1.0]},"both_correct":{"numerator":250,"denominator":250,"value":1.0,"ci95":[1.0,1.0]},"all_correct":{"numerator":250,"denominator":250,"value":1.0,"ci95":[1.0,1.0]},"log_probability_lift":{"numerator":2782.4440929139764,"denominator":250,"value":11.129776371655906,"ci95":[11.073991312547301,11.186774753821965]}},
+      "224": {"accuracy":{"numerator":750,"denominator":750,"value":1.0,"ci95":[1.0,1.0]},"winner_changed":{"numerator":250,"denominator":250,"value":1.0,"ci95":[1.0,1.0]},"both_correct":{"numerator":250,"denominator":250,"value":1.0,"ci95":[1.0,1.0]},"all_correct":{"numerator":250,"denominator":250,"value":1.0,"ci95":[1.0,1.0]},"log_probability_lift":{"numerator":2778.3872896413764,"denominator":250,"value":11.113549158565505,"ci95":[11.05875627290528,11.170375822444985]}}
+    }
+  },
+  {
+    "model": "T1",
+    "stream": "intervention-seen",
+    "split": "seen",
+    "n": 4,
+    "histories": 1000,
+    "metrics": {
+      "accuracy": {"numerator":14,"denominator":3000,"value":0.004666666666666667,"ci95":[0.0023333333333333335,0.007333333333333333]},
+      "winner_changed": {"numerator":497,"denominator":1000,"value":0.497,"ci95":[0.47,0.524]},
+      "both_correct": {"numerator":0,"denominator":1000,"value":0.0,"ci95":[0.0,0.0]},
+      "all_correct": {"numerator":0,"denominator":1000,"value":0.0,"ci95":[0.0,0.0]},
+      "log_probability_lift": {"numerator":-0.4933945755279842,"denominator":1000,"value":-0.0004933945755279842,"ci95":[-0.001678777364849022,0.0006963219204656432]}
+    },
+    "by_offset": {
+      "128": {"accuracy":{"numerator":3,"denominator":750,"value":0.004,"ci95":[0.0,0.009333333333333334]},"winner_changed":{"numerator":229,"denominator":250,"value":0.916,"ci95":[0.88,0.948]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":-0.3594200673978692,"denominator":250,"value":-0.0014376802695914767,"ci95":[-0.004082181752007394,0.0010727840567900503]}},
+      "160": {"accuracy":{"numerator":3,"denominator":750,"value":0.004,"ci95":[0.0,0.009333333333333334]},"winner_changed":{"numerator":91,"denominator":250,"value":0.364,"ci95":[0.304,0.424]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":0.06787534065856352,"denominator":250,"value":0.00027150136263425406,"ci95":[-0.0018433443125997066,0.0025367924894109817]}},
+      "192": {"accuracy":{"numerator":5,"denominator":750,"value":0.006666666666666667,"ci95":[0.0013333333333333333,0.013333333333333334]},"winner_changed":{"numerator":85,"denominator":250,"value":0.34,"ci95":[0.284,0.4]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":-0.07274480264942615,"denominator":250,"value":-0.0002909792105977046,"ci95":[-0.002489380411609655,0.0019635806578290134]}},
+      "224": {"accuracy":{"numerator":3,"denominator":750,"value":0.004,"ci95":[0.0,0.009333333333333334]},"winner_changed":{"numerator":92,"denominator":250,"value":0.368,"ci95":[0.308,0.428]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":-0.1291050461392524,"denominator":250,"value":-0.0005164201845570095,"ci95":[-0.002988157389831071,0.001999522514749889]}}
+    }
+  },
+  {
+    "model": "A0",
+    "stream": "intervention-seen",
+    "split": "seen",
+    "n": 4,
+    "histories": 1000,
+    "metrics": {
+      "accuracy": {"numerator":14,"denominator":3000,"value":0.004666666666666667,"ci95":[0.0023333333333333335,0.007333333333333333]},
+      "winner_changed": {"numerator":495,"denominator":1000,"value":0.495,"ci95":[0.468,0.521]},
+      "both_correct": {"numerator":0,"denominator":1000,"value":0.0,"ci95":[0.0,0.0]},
+      "all_correct": {"numerator":0,"denominator":1000,"value":0.0,"ci95":[0.0,0.0]},
+      "log_probability_lift": {"numerator":-0.24778802163065203,"denominator":1000,"value":-0.000247788021630652,"ci95":[-0.0017841000899598745,0.00128464337073215]}
+    },
+    "by_offset": {
+      "128": {"accuracy":{"numerator":3,"denominator":750,"value":0.004,"ci95":[0.0,0.009333333333333334]},"winner_changed":{"numerator":235,"denominator":250,"value":0.94,"ci95":[0.908,0.968]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":-0.29646825156912404,"denominator":250,"value":-0.001185873006276496,"ci95":[-0.004630928713436368,0.002164375505884527]}},
+      "160": {"accuracy":{"numerator":3,"denominator":750,"value":0.004,"ci95":[0.0,0.009333333333333334]},"winner_changed":{"numerator":87,"denominator":250,"value":0.348,"ci95":[0.288,0.408]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":0.2942979876455355,"denominator":250,"value":0.001177191950582142,"ci95":[-0.0015908978343585362,0.004141577703565433]}},
+      "192": {"accuracy":{"numerator":5,"denominator":750,"value":0.006666666666666667,"ci95":[0.0013333333333333333,0.013333333333333334]},"winner_changed":{"numerator":83,"denominator":250,"value":0.332,"ci95":[0.272,0.392]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":-0.19148554553976632,"denominator":250,"value":-0.0007659421821590653,"ci95":[-0.0038523478593231156,0.0022726604047968828]}},
+      "224": {"accuracy":{"numerator":3,"denominator":750,"value":0.004,"ci95":[0.0,0.009333333333333334]},"winner_changed":{"numerator":90,"denominator":250,"value":0.36,"ci95":[0.3,0.42]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":-0.054132212167297154,"denominator":250,"value":-0.00021652884866918862,"ci95":[-0.003068209802564068,0.0026239910220229043]}}
+    }
+  },
+  {
+    "model": "D0",
+    "stream": "intervention-seen",
+    "split": "seen",
+    "n": 4,
+    "histories": 1000,
+    "metrics": {
+      "accuracy": {"numerator":14,"denominator":3000,"value":0.004666666666666667,"ci95":[0.0023333333333333335,0.007333333333333333]},
+      "winner_changed": {"numerator":496,"denominator":1000,"value":0.496,"ci95":[0.469,0.522]},
+      "both_correct": {"numerator":0,"denominator":1000,"value":0.0,"ci95":[0.0,0.0]},
+      "all_correct": {"numerator":0,"denominator":1000,"value":0.0,"ci95":[0.0,0.0]},
+      "log_probability_lift": {"numerator":-0.5316295813042543,"denominator":1000,"value":-0.0005316295813042543,"ci95":[-0.0015736827466906968,0.0005243741172484927]}
+    },
+    "by_offset": {
+      "128": {"accuracy":{"numerator":3,"denominator":750,"value":0.004,"ci95":[0.0,0.009333333333333334]},"winner_changed":{"numerator":236,"denominator":250,"value":0.944,"ci95":[0.912,0.9680999999999985]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":-0.1893784207398651,"denominator":250,"value":-0.0007575136829594604,"ci95":[-0.0030882246310405762,0.0015013263624816184]}},
+      "160": {"accuracy":{"numerator":3,"denominator":750,"value":0.004,"ci95":[0.0,0.009333333333333334]},"winner_changed":{"numerator":88,"denominator":250,"value":0.352,"ci95":[0.292,0.412]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":-0.08402381448347887,"denominator":250,"value":-0.0003360952579339155,"ci95":[-0.0021299128818297185,0.0014842505553155573]}},
+      "192": {"accuracy":{"numerator":5,"denominator":750,"value":0.006666666666666667,"ci95":[0.0013333333333333333,0.013333333333333334]},"winner_changed":{"numerator":83,"denominator":250,"value":0.332,"ci95":[0.272,0.392]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":-0.18534547941972482,"denominator":250,"value":-0.0007413819176788993,"ci95":[-0.0028144330247324837,0.0013042201182015298]}},
+      "224": {"accuracy":{"numerator":3,"denominator":750,"value":0.004,"ci95":[0.0,0.009333333333333334]},"winner_changed":{"numerator":89,"denominator":250,"value":0.356,"ci95":[0.296,0.416]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":-0.07288186666118554,"denominator":250,"value":-0.00029152746664474214,"ci95":[-0.0024921875389295337,0.001926358503154979]}}
+    }
+  },
+  {
+    "model": "D0-L",
+    "stream": "intervention-seen",
+    "split": "seen",
+    "n": 4,
+    "histories": 1000,
+    "metrics": {
+      "accuracy": {"numerator":14,"denominator":3000,"value":0.004666666666666667,"ci95":[0.0023333333333333335,0.007333333333333333]},
+      "winner_changed": {"numerator":499,"denominator":1000,"value":0.499,"ci95":[0.472,0.525]},
+      "both_correct": {"numerator":0,"denominator":1000,"value":0.0,"ci95":[0.0,0.0]},
+      "all_correct": {"numerator":0,"denominator":1000,"value":0.0,"ci95":[0.0,0.0]},
+      "log_probability_lift": {"numerator":-0.3167594227513104,"denominator":1000,"value":-0.0003167594227513104,"ci95":[-0.0012011416245630638,0.0005890457636579581]}
+    },
+    "by_offset": {
+      "128": {"accuracy":{"numerator":3,"denominator":750,"value":0.004,"ci95":[0.0,0.009333333333333334]},"winner_changed":{"numerator":236,"denominator":250,"value":0.944,"ci95":[0.912,0.972]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":-0.13501221050198003,"denominator":250,"value":-0.0005400488420079201,"ci95":[-0.002600259710444787,0.0014865120215884302]}},
+      "160": {"accuracy":{"numerator":3,"denominator":750,"value":0.004,"ci95":[0.0,0.009333333333333334]},"winner_changed":{"numerator":87,"denominator":250,"value":0.348,"ci95":[0.288,0.408]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":-0.054833000331816456,"denominator":250,"value":-0.00021933200132726583,"ci95":[-0.0017828946093601968,0.001353200153470913]}},
+      "192": {"accuracy":{"numerator":5,"denominator":750,"value":0.006666666666666667,"ci95":[0.0013333333333333333,0.013333333333333334]},"winner_changed":{"numerator":84,"denominator":250,"value":0.336,"ci95":[0.276,0.396]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":-0.16732635182174402,"denominator":250,"value":-0.0006693054072869761,"ci95":[-0.002315876183810237,0.001014266044114865]}},
+      "224": {"accuracy":{"numerator":3,"denominator":750,"value":0.004,"ci95":[0.0,0.009333333333333334]},"winner_changed":{"numerator":92,"denominator":250,"value":0.368,"ci95":[0.308,0.428]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":0.04041213990423009,"denominator":250,"value":0.00016164855961692037,"ci95":[-0.0016653259470573662,0.0019878251850683317]}}
+    }
+  },
+  {
+    "model": "D1-L-P1",
+    "stream": "intervention-seen",
+    "split": "seen",
+    "n": 4,
+    "histories": 1000,
+    "metrics": {
+      "accuracy": {"numerator":14,"denominator":3000,"value":0.004666666666666667,"ci95":[0.0023333333333333335,0.007333333333333333]},
+      "winner_changed": {"numerator":517,"denominator":1000,"value":0.517,"ci95":[0.49,0.544]},
+      "both_correct": {"numerator":0,"denominator":1000,"value":0.0,"ci95":[0.0,0.0]},
+      "all_correct": {"numerator":0,"denominator":1000,"value":0.0,"ci95":[0.0,0.0]},
+      "log_probability_lift": {"numerator":0.5308430024985664,"denominator":1000,"value":0.0005308430024985664,"ci95":[-0.0006261506018286919,0.0016887255689335523]}
+    },
+    "by_offset": {
+      "128": {"accuracy":{"numerator":3,"denominator":750,"value":0.004,"ci95":[0.0,0.009333333333333334]},"winner_changed":{"numerator":235,"denominator":250,"value":0.94,"ci95":[0.908,0.968]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":-0.11115656533123724,"denominator":250,"value":-0.000444626261324949,"ci95":[-0.0031139459537536766,0.0021588394357511917]}},
+      "160": {"accuracy":{"numerator":3,"denominator":750,"value":0.004,"ci95":[0.0,0.009333333333333334]},"winner_changed":{"numerator":98,"denominator":250,"value":0.392,"ci95":[0.332,0.452]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":0.3872335777074706,"denominator":250,"value":0.0015489343108298823,"ci95":[-0.0003852151473362885,0.0035733025488443237]}},
+      "192": {"accuracy":{"numerator":5,"denominator":750,"value":0.006666666666666667,"ci95":[0.0013333333333333333,0.013333333333333334]},"winner_changed":{"numerator":92,"denominator":250,"value":0.368,"ci95":[0.308,0.428]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":0.14135190684465707,"denominator":250,"value":0.0005654076273786283,"ci95":[-0.0017634175639259682,0.002838401831476007]}},
+      "224": {"accuracy":{"numerator":3,"denominator":750,"value":0.004,"ci95":[0.0,0.009333333333333334]},"winner_changed":{"numerator":92,"denominator":250,"value":0.368,"ci95":[0.308,0.428]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":0.11341408327767596,"denominator":250,"value":0.0004536563331107039,"ci95":[-0.0018052196343835453,0.002731268512682756]}}
+    }
+  },
+  {
+    "model": "D1-L-P2",
+    "stream": "intervention-seen",
+    "split": "seen",
+    "n": 4,
+    "histories": 1000,
+    "metrics": {
+      "accuracy": {"numerator":14,"denominator":3000,"value":0.004666666666666667,"ci95":[0.0023333333333333335,0.007333333333333333]},
+      "winner_changed": {"numerator":500,"denominator":1000,"value":0.5,"ci95":[0.473,0.527]},
+      "both_correct": {"numerator":0,"denominator":1000,"value":0.0,"ci95":[0.0,0.0]},
+      "all_correct": {"numerator":0,"denominator":1000,"value":0.0,"ci95":[0.0,0.0]},
+      "log_probability_lift": {"numerator":-0.048997059740915574,"denominator":1000,"value":-4.8997059740915575e-05,"ci95":[-0.0012489120951109983,0.001169370640840297]}
+    },
+    "by_offset": {
+      "128": {"accuracy":{"numerator":3,"denominator":750,"value":0.004,"ci95":[0.0,0.009333333333333334]},"winner_changed":{"numerator":232,"denominator":250,"value":0.928,"ci95":[0.896,0.96]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":-0.3359953865292478,"denominator":250,"value":-0.0013439815461169912,"ci95":[-0.00415686818833927,0.0013219583073708228]}},
+      "160": {"accuracy":{"numerator":3,"denominator":750,"value":0.004,"ci95":[0.0,0.009333333333333334]},"winner_changed":{"numerator":92,"denominator":250,"value":0.368,"ci95":[0.308,0.428]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":0.19480794514433525,"denominator":250,"value":0.000779231780577341,"ci95":[-0.0013337512206581974,0.003020255144121461]}},
+      "192": {"accuracy":{"numerator":5,"denominator":750,"value":0.006666666666666667,"ci95":[0.0013333333333333333,0.013333333333333334]},"winner_changed":{"numerator":85,"denominator":250,"value":0.34,"ci95":[0.28,0.4]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":0.04635188051423053,"denominator":250,"value":0.00018540752205692211,"ci95":[-0.0021282656277433263,0.0024953086234784936]}},
+      "224": {"accuracy":{"numerator":3,"denominator":750,"value":0.004,"ci95":[0.0,0.009333333333333334]},"winner_changed":{"numerator":91,"denominator":250,"value":0.364,"ci95":[0.304,0.424]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":0.045838501129766465,"denominator":250,"value":0.00018335400451906586,"ci95":[-0.0022915448505130822,0.0026546550278832935]}}
+    }
+  },
+  {
+    "model": "L16-L",
+    "stream": "intervention-seen",
+    "split": "seen",
+    "n": 4,
+    "histories": 1000,
+    "metrics": {
+      "accuracy": {"numerator":9,"denominator":3000,"value":0.003,"ci95":[0.0013333333333333333,0.005]},
+      "winner_changed": {"numerator":642,"denominator":1000,"value":0.642,"ci95":[0.612,0.672]},
+      "both_correct": {"numerator":0,"denominator":1000,"value":0.0,"ci95":[0.0,0.0]},
+      "all_correct": {"numerator":0,"denominator":1000,"value":0.0,"ci95":[0.0,0.0]},
+      "log_probability_lift": {"numerator":0.48686343441233587,"denominator":1000,"value":0.0004868634344123359,"ci95":[-0.0013363389515681037,0.002372142624822523]}
+    },
+    "by_offset": {
+      "128": {"accuracy":{"numerator":3,"denominator":750,"value":0.004,"ci95":[0.0,0.009333333333333334]},"winner_changed":{"numerator":164,"denominator":250,"value":0.656,"ci95":[0.596,0.712]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":-0.11714571143906108,"denominator":250,"value":-0.00046858284575624433,"ci95":[-0.004291347689094281,0.0031887625787761983]}},
+      "160": {"accuracy":{"numerator":1,"denominator":750,"value":0.0013333333333333333,"ci95":[0.0,0.004]},"winner_changed":{"numerator":156,"denominator":250,"value":0.624,"ci95":[0.564,0.684]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":0.40642828554458144,"denominator":250,"value":0.0016257131421783257,"ci95":[-0.0021341480179262865,0.005507732012914011]}},
+      "192": {"accuracy":{"numerator":3,"denominator":750,"value":0.004,"ci95":[0.0,0.009333333333333334]},"winner_changed":{"numerator":170,"denominator":250,"value":0.68,"ci95":[0.624,0.736]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":-0.2695399650353187,"denominator":250,"value":-0.0010781598601412748,"ci95":[-0.0047716396817945785,0.0026369162496652247]}},
+      "224": {"accuracy":{"numerator":2,"denominator":750,"value":0.0026666666666666666,"ci95":[0.0,0.006666666666666667]},"winner_changed":{"numerator":152,"denominator":250,"value":0.608,"ci95":[0.5479,0.668]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":0.46712082534213417,"denominator":250,"value":0.0018684833013685367,"ci95":[-0.0018869360412849486,0.005651723184179519]}}
+    }
+  },
+  {
+    "model": "M0",
+    "stream": "intervention-seen",
+    "split": "seen",
+    "n": 4,
+    "histories": 1000,
+    "metrics": {
+      "accuracy": {"numerator":31,"denominator":3000,"value":0.010333333333333333,"ci95":[0.007,0.014]},
+      "winner_changed": {"numerator":341,"denominator":1000,"value":0.341,"ci95":[0.312,0.37]},
+      "both_correct": {"numerator":0,"denominator":1000,"value":0.0,"ci95":[0.0,0.0]},
+      "all_correct": {"numerator":0,"denominator":1000,"value":0.0,"ci95":[0.0,0.0]},
+      "log_probability_lift": {"numerator":6.845244171456814,"denominator":1000,"value":0.006845244171456814,"ci95":[-0.0031837003763704494,0.016902515452332817]}
+    },
+    "by_offset": {
+      "128": {"accuracy":{"numerator":11,"denominator":750,"value":0.014666666666666666,"ci95":[0.006666666666666667,0.024]},"winner_changed":{"numerator":127,"denominator":250,"value":0.508,"ci95":[0.444,0.568]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":2.2474910001328694,"denominator":250,"value":0.008989964000531477,"ci95":[-0.012177162875939422,0.030388077599992794]}},
+      "160": {"accuracy":{"numerator":10,"denominator":750,"value":0.013333333333333334,"ci95":[0.005333333333333333,0.021333333333333333]},"winner_changed":{"numerator":64,"denominator":250,"value":0.256,"ci95":[0.204,0.312]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":-0.14672487226198333,"denominator":250,"value":-0.0005868994890479333,"ci95":[-0.019877037192451305,0.018762109224057844]}},
+      "192": {"accuracy":{"numerator":5,"denominator":750,"value":0.006666666666666667,"ci95":[0.0013333333333333333,0.013333333333333334]},"winner_changed":{"numerator":82,"denominator":250,"value":0.328,"ci95":[0.268,0.388]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":2.0789263704209446,"denominator":250,"value":0.00831570548168378,"ci95":[-0.012853561442787832,0.02884585879265984]}},
+      "224": {"accuracy":{"numerator":5,"denominator":750,"value":0.006666666666666667,"ci95":[0.0013333333333333333,0.013333333333333334]},"winner_changed":{"numerator":68,"denominator":250,"value":0.272,"ci95":[0.22,0.328]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":2.665551673164984,"denominator":250,"value":0.010662206692659935,"ci95":[-0.008810955899324246,0.029858283434599675]}}
+    }
+  },
+  {
+    "model": "M0-d",
+    "stream": "intervention-seen",
+    "split": "seen",
+    "n": 4,
+    "histories": 1000,
+    "metrics": {
+      "accuracy": {"numerator":9,"denominator":3000,"value":0.003,"ci95":[0.0013333333333333333,0.005]},
+      "winner_changed": {"numerator":653,"denominator":1000,"value":0.653,"ci95":[0.623,0.683]},
+      "both_correct": {"numerator":0,"denominator":1000,"value":0.0,"ci95":[0.0,0.0]},
+      "all_correct": {"numerator":0,"denominator":1000,"value":0.0,"ci95":[0.0,0.0]},
+      "log_probability_lift": {"numerator":3.714646168208374,"denominator":1000,"value":0.003714646168208374,"ci95":[-0.002354312451618386,0.00970981788911545]}
+    },
+    "by_offset": {
+      "128": {"accuracy":{"numerator":2,"denominator":750,"value":0.0026666666666666666,"ci95":[0.0,0.006666666666666667]},"winner_changed":{"numerator":167,"denominator":250,"value":0.668,"ci95":[0.608,0.724]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":-0.7769806236804755,"denominator":250,"value":-0.003107922494721902,"ci95":[-0.015930249743854253,0.009267141298484093]}},
+      "160": {"accuracy":{"numerator":1,"denominator":750,"value":0.0013333333333333333,"ci95":[0.0,0.004]},"winner_changed":{"numerator":160,"denominator":250,"value":0.64,"ci95":[0.58,0.7]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":1.344040819793007,"denominator":250,"value":0.005376163279172028,"ci95":[-0.006186588606665239,0.01705842673690448]}},
+      "192": {"accuracy":{"numerator":4,"denominator":750,"value":0.005333333333333333,"ci95":[0.0013333333333333333,0.010666666666666666]},"winner_changed":{"numerator":161,"denominator":250,"value":0.644,"ci95":[0.584,0.704]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":0.008757843946435834,"denominator":250,"value":3.5031375785743334e-05,"ci95":[-0.01156880485423213,0.01208154823255032]}},
+      "224": {"accuracy":{"numerator":2,"denominator":750,"value":0.0026666666666666666,"ci95":[0.0,0.006666666666666667]},"winner_changed":{"numerator":165,"denominator":250,"value":0.66,"ci95":[0.6,0.716]},"both_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"all_correct":{"numerator":0,"denominator":250,"value":0.0,"ci95":[0.0,0.0]},"log_probability_lift":{"numerator":3.138828128149407,"denominator":250,"value":0.012555312512597627,"ci95":[0.0005606152200721496,0.024539204967522456]}}
+    }
+  }
+]
