@@ -912,3 +912,12 @@ training positions and left 17,709,568 available.
 - **Result:** 119 focused and 1,648 CPU tests pass on the review host. No fit yet.
 - **Consequence:** the comparison costs at most 10,076,160 positions and leaves 7,633,408 of the
   approved budget. One seed, exploratory; the decision table is frozen in c3fd1b7.
+
+## 2026-12-19 — Shared retrieval stopped at 245
+
+- The [signal results](results/shared-retrieval-2026-12-19/README.md) at
+  288a106 show 74 versus 65 isolated distant full hits for S32 versus M0.
+  The mean direct rank gap of 2.0703125 exceeded the frozen limit of 2.
+- Both fits ended. Commit c5dce8d freezes a [CPU diagnostic](shared-causal.md)
+  to test whether recovered answers track a controlled byte substitution.
+  The remaining budget is 15,620,608 positions.
