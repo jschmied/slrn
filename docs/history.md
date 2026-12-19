@@ -835,6 +835,15 @@ against the paired byte. Neither won a quartet against all labels.
 Both lost near hits. The diagnostic stops without training or a gain
 recommendation.
 
+## 2026-12-19 — The CG-K control failure follows the fitted T0
+
+CG-K v1 stopped before fitting memory arms. In the
+[frozen validation cross](results/cg-t0-cross-2026-12-19/README.md),
+pilot T0 cleared 98% on both far N=16 streams and CG-K T0 stayed
+below 11% on both. The largest difference in target-write rank
+appeared in the second block. The comparison cannot separate
+initialization, training data and length. No training was added.
+
 ---
 
 ## Next
