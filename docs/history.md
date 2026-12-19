@@ -937,3 +937,11 @@ training positions and left 17,709,568 available.
   answers at far/1. Both sites together yielded 49 versus 42 for M0.
 - Review a separate functional isolation proposal. The stopped fits
   stay closed and 15,620,608 training positions remain.
+
+## 2026-12-19 — Proposed functional isolation comparison
+
+- Following e1ab2bd, the [separate proposal](functional-isolation.md)
+  pairs a fresh S32 fit with verified native 21/22 references. Full
+  recall and strict paired switches determine isolation. The exhaustive
+  direct rank probe remains descriptive.
+- The ceiling is 4,083,712 positions. No fit or dispatch has occurred.
