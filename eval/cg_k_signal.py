@@ -227,8 +227,18 @@ def _forward(model, inputs, check, gain=None):
     if len(traces) != 2 or logits.dtype != torch.float32:
         raise ValueError("missing FP32 memory forward")
     outputs = [logits]
-    for c, tr in zip(cache, traces, strict=True):
-        outputs.extend((c.state, c.kv.keys, c.kv.values, tr.reads, tr.local, tr.states))
+    for i, (c, tr) in enumerate(zip(cache, traces, strict=True)):
+        outputs.extend((c.kv.keys, c.kv.values, tr.local))
+        if i == 1 and model.name == "S32":
+            if c.state is not None or any(
+                getattr(tr, key) is not getattr(traces[0], key)
+                for key in ("reads", "states", "writes")
+            ):
+                raise ValueError("invalid shared replay state")
+        else:
+            if c.state is None:
+                raise ValueError("missing replay state")
+            outputs.extend((c.state, tr.reads, tr.states))
     if not torch.stack([x.isfinite().all() for x in outputs]).all():
         raise FloatingPointError("nonfinite signal output")
     check()
