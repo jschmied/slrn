@@ -1,0 +1,13 @@
+cell,arm,baseline,retained,gained,lost,neither
+far/1,S32,mask_10,27,22,0,79
+far/1,S32,mask_01,15,34,0,79
+far/1,M0,mask_10,9,33,0,86
+far/1,M0,mask_01,0,42,0,86
+far/4,S32,mask_10,21,22,0,85
+far/4,S32,mask_01,11,32,0,85
+far/4,M0,mask_10,9,19,0,100
+far/4,M0,mask_01,0,28,0,100
+far/16,S32,mask_10,15,9,0,104
+far/16,S32,mask_01,8,16,0,104
+far/16,M0,mask_10,1,17,0,110
+far/16,M0,mask_01,0,18,0,110
