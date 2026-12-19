@@ -319,13 +319,17 @@ def _summary(pairs):
     return result
 
 
-@torch.inference_mode()
 def measure(model, cases, root: Path, check) -> dict:
     """Write private signal.jsonl exclusively. Use a fresh per-arm directory at each milestone."""
+    return _measure(model, cases, root, check, _ARMS, "cg-k-v1")
+
+
+@torch.inference_mode()
+def _measure(model, cases, root, check, arms, namespace):
     check()
     if (
-        model.name not in _ARMS
-        or model.variant != f"cg-k-v1/{model.name}"
+        model.name not in arms
+        or model.variant != f"{namespace}/{model.name}"
         or model.task != "A-K"
         or model.permutation != "P1"
         or len(model.blocks) != 2
@@ -368,11 +372,15 @@ def decide(summaries) -> dict:
     """Compare paired unity medians. Neither controls nor amplified scores vote."""
     if set(summaries) != set(_ARMS):
         raise ValueError("expected exactly eight memory summaries")
+    return _decide(summaries, _ARMS, _PRIMARY)
+
+
+def _decide(summaries, arms, primary):
     medians = {}
     for name, summary in summaries.items():
         if summary["name"] != name or set(summary["cells"]) != set(_CELLS):
             raise ValueError("invalid signal arm or cell set")
-    for name in _ARMS:
+    for name in arms:
         summary = summaries[name]
         medians[name] = {}
         for cell, stats in summary["cells"].items():
@@ -397,8 +405,8 @@ def decide(summaries) -> dict:
         for name, cells in medians.items()
     }
     return {
-        "stop": all(weak[name] for name in _PRIMARY),
+        "stop": all(weak[name] for name in primary),
         "weak": weak,
         "median_over_m0": relative,
-        "isolated_rescue": {name: summaries[name]["cells"]["far/1"]["gains"] > 0 for name in _ARMS},
+        "isolated_rescue": {name: summaries[name]["cells"]["far/1"]["gains"] > 0 for name in arms},
     }

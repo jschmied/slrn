@@ -7,6 +7,7 @@ dispatch. Checkpoints never leave memory. No manifest iterator is opened.
 
 import math
 import random
+from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path
 from time import perf_counter
@@ -26,6 +27,17 @@ from .model import ToyModel, query_loss
 
 _DEVICE = "cuda"
 LIMIT = 5 * 4096
+
+
+@dataclass(frozen=True)
+class _Probe:
+    model: type[CGModel]
+    namespace: str
+    arms: tuple[str, ...]
+    init_seed: int
+    data_seed: int
+    milestones: tuple[int, ...]
+    max_positions: int
 
 
 class _Work:
@@ -60,18 +72,18 @@ def _close(actual, expected, tolerance=0):
     torch.testing.assert_close(actual, expected, atol=tolerance, rtol=0, check_device=False)
 
 
-def _initialize(name, device, check):
-    torch.manual_seed(51)
-    model = CGModel(name, check=check)
+def _initialize(name, device, check, probe):
+    torch.manual_seed(probe.init_seed)
+    model = probe.model(name, check=check)
     if (model.name, model.variant, model.task, model.permutation) != (
         name,
-        f"cg-k-v1/{name}",
+        f"{probe.namespace}/{name}",
         "A-K",
         "P1",
     ):
         raise ValueError("CG-K model identity mismatch")
-    # D0 supplies the canonical seed-51 backbone and all seven projection tensors.
-    torch.manual_seed(51)
+    # D0 supplies the canonical seeded backbone and all seven projection tensors.
+    torch.manual_seed(probe.init_seed)
     native = ToyModel("D0" if name in CG_ARMS else name)
     _close(dict(model.named_parameters()), dict(native.named_parameters()))
     params = sum(p.numel() for p in model.parameters())
@@ -106,8 +118,8 @@ def _initialize(name, device, check):
                 theta.zero_()
             _close(m.a, decay)
             _close(m.theta, theta)
-    torch.manual_seed(51)
-    cpu = CGModel(name, check=check) if name in CG_ARMS else native
+    torch.manual_seed(probe.init_seed)
+    cpu = probe.model(name, check=check) if name in CG_ARMS else native
     info = {
         "variant": model.variant,
         "parameters_trainable": params,
@@ -400,7 +412,7 @@ def _draw(device):
     return random.random(), np.random.random(), torch.rand(3), torch.rand(3, device=device)
 
 
-def _training(model, batches, work):
+def _training(model, batches, work, probe):
     device = model.key.weight.device
 
     def step(objects, update):
@@ -411,7 +423,7 @@ def _training(model, batches, work):
 
     objects = _objects(model)
     warm = step(objects, 1)
-    boundary = ResumeState("A-K", 52, 1)
+    boundary = ResumeState("A-K", probe.data_seed, 1)
     stream = BytesIO()
     work.check()
     save_checkpoint(stream, *objects, boundary)
@@ -424,7 +436,7 @@ def _training(model, batches, work):
         ):
             raise ValueError("disconnected memory gradient")
 
-    fresh = _objects(CGModel(model.name, check=work.check).to(device))
+    fresh = _objects(probe.model(model.name, check=work.check).to(device))
     stream.seek(0)
     if load_checkpoint(stream, *fresh) != boundary or boundary.cursor != 8:
         raise ValueError("fixture checkpoint progress mismatch")
@@ -444,8 +456,7 @@ def _training(model, batches, work):
         rates,
         updates_per_s=1 / seconds,
         positions_per_s=4096 / seconds,
-        projected_245_seconds=245 * seconds,
-        projected_971_seconds=971 * seconds,
+        **{f"projected_{n}_seconds": n * seconds for n in probe.milestones},
         steps=[warm, row],
         exact_resume=True,
         fallback_count=fallback,
@@ -489,13 +500,13 @@ def _flops(name, kind):
     }
 
 
-def _arm(name, device, batches, check):
+def _arm(name, device, batches, check, probe):
     work = _Work(check)
-    model, cpu, report = _initialize(name, device, check)
+    model, cpu, report = _initialize(name, device, check, probe)
     report["logical_forward_flops"] = _flops(name, batches[0][0]["kind"])
     report["parity"] = _parity(model, cpu, work)
     report["eval_forward"] = _evaluate(model, cpu, batches[0], work)
-    report["training"] = _training(model, batches, work)
+    report["training"] = _training(model, batches, work, probe)
     report["fixture_positions"] = work.positions
     check()
     return report
@@ -508,9 +519,24 @@ def preflight(root, check):
     the pilot optimizer after one warmup step. Evaluation uses resident input
     tensors. Projections exclude data generation, checkpoint I/O and scoring.
     """
+    probe = _Probe(
+        model=CGModel,
+        namespace="cg-k-v1",
+        arms=(*CG_ARMS, "D0", "M0-d", "M0", "T0", "T1"),
+        init_seed=51,
+        data_seed=52,
+        milestones=(245, 971),
+        max_positions=39_976_960,
+    )
+    return _preflight(root, check, ARMS, probe)
+
+
+def _preflight(root, check, arms, probe):
     check()
     if not Path(root).is_dir():
         raise NotADirectoryError(root)
+    fitting = len(arms) * probe.milestones[-1] * budget.BATCH_POSITIONS
+    reserved = len(arms) * LIMIT
     if (
         (
             budget.BATCH_SEQUENCES,
@@ -524,8 +550,8 @@ def preflight(root, check):
         != (8, 512, 4096, 122, 3e-4, 1.0, 0.1)
         or filters.PERMUTATIONS["P1"] != (10, 15, 9, 12, 3, 4, 14, 2, 6, 13, 5, 8, 11, 1, 0, 7)
         or CG_ARMS != ("C2-0", "C2-theta", "Q4-0", "Q4-theta", "R4-0")
-        or ARMS != (*CG_ARMS, "D0", "M0-d", "M0", "T0", "T1")
-        or len(ARMS) * (971 * 4096 + LIMIT) != 39_976_960
+        or arms != probe.arms
+        or fitting + reserved != probe.max_positions
     ):
         raise ValueError("CG-K budget or optimizer drift")
     batches = _batch(0), _batch(1)
@@ -533,22 +559,22 @@ def preflight(root, check):
         "passed": False,
         "arms": {},
         "device": _DEVICE,
-        "init_seed": 51,
-        "data_seed": 52,
-        "reserved_positions": len(ARMS) * LIMIT,
+        "init_seed": probe.init_seed,
+        "data_seed": probe.data_seed,
+        "reserved_positions": reserved,
         "position_limit_per_arm": LIMIT,
         "eval_batch": 8,
         "train_batch": 8,
         "context": 512,
         "timed_steps": 1,
         "timed_eval_forwards": 1,
-        "fitting_positions": 10 * 971 * 4096,
-        "max_total_positions": 39_976_960,
+        "fitting_positions": fitting,
+        "max_total_positions": probe.max_positions,
     }
-    for name in ARMS:
+    for name in arms:
         check()
         try:
-            report["arms"][name] = _arm(name, torch.device(_DEVICE), batches, check)
+            report["arms"][name] = _arm(name, torch.device(_DEVICE), batches, check, probe)
         except (ValueError, AssertionError, FloatingPointError) as error:
             report.update(failed_arm=name, error=str(error))
             return report

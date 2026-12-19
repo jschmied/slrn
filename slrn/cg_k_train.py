@@ -3,6 +3,7 @@
 import json
 import math
 from collections.abc import Callable
+from dataclasses import dataclass
 from hashlib import sha256
 from io import BytesIO
 from itertools import islice
@@ -17,13 +18,32 @@ from data.synthetic import IGNORE, QUERY, WRITE
 from eval.state_memory import cache_bytes
 
 from . import budget, training
-from .cg_k import ARMS, CG_ARMS, CGModel
+from .cg_k import ARMS, CG_ARMS, NAMESPACE, CGModel
 from .checkpoint import ResumeState, load_checkpoint, save_checkpoint
 from .model import query_loss
 from .train import prepare
 
 _STAGE, _FINAL = 245, 971
 _DEVICE = "cuda"
+
+
+@dataclass(frozen=True)
+class _Protocol:
+    namespace: str
+    arms: tuple[str, ...]
+    model: type[CGModel]
+    seed: int
+    data_seed: int
+    training_samples: Callable
+    milestones: tuple[int, ...]
+    device: str
+    record_hashes: bool = False
+
+
+def _v1():
+    return _Protocol(
+        NAMESPACE, ARMS, CGModel, 51, 52, data.training_samples, (_STAGE, _FINAL), _DEVICE
+    )
 
 
 def _json(obj):
@@ -38,20 +58,21 @@ def _state_hash(model):
     return digest.hexdigest()
 
 
-def _batches(start, target, check):
-    """Pin the complete stream before either fit. Keep just this stage's CPU tensors.
+def _batches(start, target, check, protocol=None):
+    """Pin the complete stream before each fit. Keep just this stage's CPU tensors.
 
     Reconstruct the pilot mixed-stream IDs from the same index, load and split
     as data.manifests._mixed so these hashes can be checked against the audit.
     """
-    samples = iter(data.training_samples(check=check))
-    stream = manifests._id(52, "train", "A-K")
+    protocol = protocol or _v1()
+    samples = iter(protocol.training_samples(check=check))
+    stream = manifests._id(protocol.data_seed, "train", "A-K")
     ids = sha256()
     digest = sha256()
     hashes = {}
     batches = []
     size = budget.BATCH_SEQUENCES
-    for update in range(1, _FINAL + 1):
+    for update in range(1, protocol.milestones[-1] + 1):
         check()
         batch = list(islice(samples, size))
         if len(batch) != size:
@@ -70,7 +91,7 @@ def _batches(start, target, check):
             raise ValueError("invalid A-K lag or target mask")
         if start < update <= target:
             batches.append((inputs, targets))
-        if update in (_STAGE, _FINAL):
+        if update in protocol.milestones:
             hashes[update] = digest.hexdigest()
     if list(islice(samples, 1)):
         raise ValueError("extra training samples")
@@ -209,8 +230,8 @@ def _save(root, objects, state, report, check):
     _write(record.with_suffix(".sha256"), sha256(metadata).hexdigest().encode())
 
 
-def _resume(root, objects, identity, hashes, check):
-    path, record = training.checkpoint_paths(root, _STAGE)
+def _read_checkpoint(root, identity, state, hashes, final, check):
+    path, record = training.checkpoint_paths(root, state.updates)
     metadata = record.read_bytes()
     if record.with_suffix(".sha256").read_bytes() != sha256(metadata).hexdigest().encode():
         raise ValueError("checkpoint record checksum mismatch")
@@ -219,23 +240,40 @@ def _resume(root, objects, identity, hashes, check):
         raise ValueError("stage reservation checksum mismatch")
     if _json({k: report[k] for k in identity}) != _json(identity):
         raise ValueError("checkpoint identity or binding mismatch")
-    state = ResumeState("A-K", 52, _STAGE)
     if (report["updates"], report["cursor"], report["positions"]) != (
         state.updates,
         state.cursor,
         state.positions,
     ):
         raise ValueError("checkpoint receipt progress mismatch")
-    if report["train_data_hash"] != hashes[_STAGE] or report["stream_sha256"] != hashes[_FINAL]:
+    if (
+        report["train_data_hash"] != hashes[state.updates]
+        or report["stream_sha256"] != hashes[final]
+    ):
         raise ValueError("training stream changed")
     check()
     payload = path.read_bytes()
     if sha256(payload).hexdigest() != report["checkpoint_sha256"]:
         raise ValueError("checkpoint checksum mismatch")
     check()
+    return report, payload
+
+
+def _resume(objects, identity, hashes, ancestors, final, check):
+    # Verify the full chain, restoring optimizer and RNG only from the last checkpoint.
+    parent = None
+    for updates, root in ancestors.items():
+        state = ResumeState("A-K", identity["data_seed"], updates)
+        report, payload = _read_checkpoint(root, identity, state, hashes, final, check)
+        if parent is not None and (
+            report.get("parent_checkpoint_sha256") != parent["checkpoint_sha256"]
+            or report["steps"][: parent["updates"]] != parent["steps"]
+        ):
+            raise ValueError("checkpoint parent mismatch")
+        parent = report
     if load_checkpoint(BytesIO(payload), *objects) != state:
         raise ValueError("checkpoint progress mismatch")
-    _check_progress(objects, _STAGE)
+    _check_progress(objects, state.updates)
     if _state_hash(objects[0]) != report["state_sha256"]:
         raise ValueError("restored model state mismatch")
     return report
@@ -252,8 +290,26 @@ def fit(
     check() to abort. A started marker reserves the entire stage on interruption.
     Rates cover training including transfers, excluding stream checks and file I/O.
     """
+    return _fit(_v1(), name, root, binding, target, check, prepared)
+
+
+def _check_files(root, milestones):
+    expected = set()
+    for updates in milestones:
+        path, record = training.checkpoint_paths(root, updates)
+        expected.update(
+            (path, record, record.with_suffix(".sha256"), record.with_suffix(".started"))
+        )
+    if set(root.glob("checkpoint-*")) != expected or any(
+        p.is_symlink() or not p.is_file() for p in expected
+    ):
+        raise ValueError("unexpected or missing checkpoint files")
+
+
+def _fit(protocol, name, root, binding, target, check, prepared, *, signal_root=None):
     check()
-    if name not in ARMS or type(target) is not int or target not in (_STAGE, _FINAL):
+    milestones = protocol.milestones
+    if name not in protocol.arms or type(target) is not int or target not in milestones:
         raise ValueError("invalid CG-K arm or update target")
     if not isinstance(binding, dict):
         raise TypeError("expected a JSON training binding")
@@ -261,20 +317,19 @@ def fit(
     root = Path(root)
     if not root.is_dir():
         raise ValueError("missing per-arm directory")
-    start = _STAGE if target == _FINAL else 0
-    expected = set()
-    if start:
-        path, record = training.checkpoint_paths(root, start)
-        expected = {path, record, record.with_suffix(".sha256"), record.with_suffix(".started")}
-    if set(root.glob("checkpoint-*")) != expected or any(
-        p.is_symlink() or not p.is_file() for p in expected
-    ):
-        raise ValueError("unexpected or missing checkpoint files")
+    previous = milestones[: milestones.index(target)]
+    start = previous[-1] if previous else 0
+    ancestors = dict.fromkeys(previous, root)
+    if signal_root is not None:
+        ancestors[milestones[0]] = signal_root
+        _check_files(signal_root, milestones[:1])
+        previous = previous[1:]
+    _check_files(root, previous)
 
-    prepare(51, _DEVICE)
-    model = CGModel(name, check=check).to(_DEVICE).train()
+    prepare(protocol.seed, protocol.device)
+    model = protocol.model(name, check=check).to(protocol.device).train()
     device = next(model.parameters()).device
-    variant = f"cg-k-v1/{name}"
+    variant = f"{protocol.namespace}/{name}"
     if (model.name, model.variant, model.task, model.permutation) != (name, variant, "A-K", "P1"):
         raise ValueError("unexpected CG-K model identity")
     if any(
@@ -288,8 +343,8 @@ def fit(
         "variant": variant,
         "task": "A-K",
         "permutation": "P1",
-        "seed": 51,
-        "data_seed": 52,
+        "seed": protocol.seed,
+        "data_seed": protocol.data_seed,
         "device": str(device),
         "initial_state_sha256": _state_hash(model),
         "parameters_trainable": sum(p.numel() for p in model.parameters()),
@@ -299,7 +354,9 @@ def fit(
     )
     objects = model, optimizer, budget.make_scheduler(optimizer)
     check()
-    batches, hashes, ids = _batches(start, target, check) if prepared is None else prepared
+    batches, hashes, ids = (
+        _batches(start, target, check, protocol) if prepared is None else prepared
+    )
     if len(batches) != target - start:
         raise ValueError("incomplete prepared stream")
     identity["ordered_train_ids_sha256"] = ids
@@ -308,14 +365,18 @@ def fit(
     audit_hashes = {str(k): v for k, v in hashes.items()}
     if "train_sha256" in binding and binding["train_sha256"] != audit_hashes:
         raise ValueError("training audit digest mismatch")
+    if protocol.record_hashes:
+        if set(hashes) != set(milestones):
+            raise ValueError("incomplete training hash map")
+        identity["training_hashes"] = audit_hashes
     report = dict(
         identity, steps=[], wall_seconds=0.0, peak_allocated_bytes=None, peak_reserved_bytes=None
     )
     if start:
-        report = _resume(root, objects, identity, hashes, check)
+        report = _resume(objects, identity, hashes, ancestors, milestones[-1], check)
         report["parent_checkpoint_sha256"] = report["checkpoint_sha256"]
     _finite(objects)
-    state = ResumeState("A-K", 52, target)
+    state = ResumeState("A-K", protocol.data_seed, target)
     check()
     _, record = training.checkpoint_paths(root, target)
     reservation = _json(
@@ -363,7 +424,7 @@ def fit(
         positions=state.positions,
         train_queries=queries,
         train_data_hash=hashes[target],
-        stream_sha256=hashes[_FINAL],
+        stream_sha256=hashes[milestones[-1]],
         state_sha256=_state_hash(model),
         state_bytes_per_block=states,
         kv_and_position_bytes_per_block=kv,

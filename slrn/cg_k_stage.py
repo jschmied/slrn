@@ -29,12 +29,12 @@ def check_streams(result, audit):
         raise ValueError("missing control screen")
 
 
-def signal_inputs(audit, check):
+def signal_inputs(audit, check, *, cases=data.cases):
     """Check all validation rows once, retaining only the paired diagnostic subset."""
     history, ids = sha256(), sha256()
 
     def stream():
-        for case in data.cases("validation", check):
+        for case in cases("validation", check):
             history.update(fingerprint(case))
             ids.update(case.case_id.encode())
             yield case
