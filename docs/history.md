@@ -757,6 +757,35 @@ zero training positions. This H2-T line stops at G2a as
 inconclusive. The 245-update check stays deferred. The remaining G2a
 budget is **23,584,768 A-T training positions** out of 100,024,320.
 
+## 2026-12-19 — G-C0 CPU reference for complex and quaternion binding
+
+The [reference](../research/clifford/ref.py) starts after the projections
+and returns all states and ungated reads. The [CPU tests](../tests/test_clifford_ref.py)
+compare explicit products with FP64 real matrix actions. Run
+`python -m pytest -q -s tests/test_clifford_ref.py` from the repository root.
+The existing pilot and its checkpoint format are unchanged.
+
+Limits fixed before testing with seed 20261218 were 1e−12 and 1e−6 absolute
+error for FP64 and FP32 unit products, 1e−12 and 1e−4 for short histories
+through 512 steps, and 1e−3 each for peak relative norm drift and Euclidean
+trajectory error over 8,192 unit rotations without decay or renormalization.
+The trajectory reference applies FP64 matrices to the original FP64 inputs.
+FP32 starts from their casts. Each series has eight independent trajectories.
+
+| Left action | Peak drift | Peak error |
+| --- | ---: | ---: |
+| Repeated | 1.57411e−4 | 2.70812e−4 |
+| Changing | 5.12804e−6 | 6.52330e−6 |
+
+All 19 checks passed, including masks, resets, gradients, the fallback
+switch and fixed-axis equivalence to two complex blocks. A matched key
+removes the isolated binding up to decay and rotation. A wrong key can
+preserve the entire norm. The two-write test reconstructs each intact
+ungated read as target plus distractor, so norm preservation alone
+cannot establish selectivity. Measure those terms separately before
+gating and after projection in any CG-K screen. No GPU or training
+positions were used. G-C1 needs its own reviewed protocol.
+
 ---
 
 ## Next
