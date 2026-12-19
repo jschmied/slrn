@@ -1,0 +1,68 @@
+{
+  "commit": "fe4230aed869bc54f1b44af9edc131a00448b3e7",
+  "torch": "2.15.0+cu132",
+  "cuda": "13.2",
+  "device": "NVIDIA GB10",
+  "forward_positions": 22528000,
+  "elapsed_s": 39.36527827102691,
+  "passed": true,
+  "validation_sha256": {
+    "11": "7699af627b67c221f77566010bc3a2c4bf031e3a903ad5a57072a5934a34f3e8",
+    "52": "06c2affd5c8b282986df12d003c844baea19b59a4e5f7a16fe1db2d1c0b71526"
+  },
+  "checkpoints": {
+    "11": [
+      "a1be7f00036f0f1f7ed8bc45c2f87f099968cc30bb58b9ec03cf856fbe06cf47",
+      977,
+      "T0"
+    ],
+    "52": [
+      "fda1ed5645eda295b65248070796494ea2b3a62fadc6ed86dcc26f5e5c83d6df",
+      971,
+      "cg-k-v1/T0"
+    ]
+  },
+  "charged_train_positions": 0,
+  "report_sha256": "4c3c7ccb6337509b50f2bffcf52e47b49efe06325f193bde530dcf1e41dbab87",
+  "attempt_sha256": "b019c30a70574fe5def11b9809162b1c5c2618c3f3cba9b1d7632843b605dd7a",
+  "external_elapsed_s": 39.96,
+  "external_exit": 0,
+  "cleanup": "confirmed by operator",
+  "results": {
+    "pilot-s11-data11": {
+      "rows_sha256": "8a831cbe31e612ba23896b0883c57737cb19ec83d8fac843c46756ba6cbbf098",
+      "sequences": 16000,
+      "cells": 16
+    },
+    "cg-s51-data11": {
+      "rows_sha256": "743c2eecd907f94077f506616fa19d1f2151c8c1de7712920539a86a7c07f5df",
+      "sequences": 6000,
+      "cells": 6
+    },
+    "pilot-s11-data52": {
+      "rows_sha256": "a75ef142eab886ab6261bd71387c8a3876e63769ccfd2c858a42ce94e8e862d9",
+      "sequences": 6000,
+      "cells": 6
+    },
+    "cg-s51-data52": {
+      "rows_sha256": "23660375e1f4884390d08711507ca2ef4cc7d71b6825784359a932d4dabdb22b",
+      "sequences": 16000,
+      "cells": 16
+    }
+  },
+  "far16_paired": {
+    "11": {
+      "pilot_only": 7076,
+      "both": 818,
+      "neither": 98,
+      "cg_only": 8
+    },
+    "52": {
+      "pilot_only": 7055,
+      "both": 827,
+      "neither": 107,
+      "cg_only": 11
+    }
+  },
+  "far16_decision": "follows fitted state"
+}
