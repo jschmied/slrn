@@ -42,7 +42,11 @@ class Spec:
             or type(self.value_dim) is not int
             or self.key_dim <= 0
             or self.state_bytes not in (1024, 2048)
-            or (self.family != "matrix" and (self.key_dim, self.value_dim) != (16, 16))
+            or (self.family in SPECTRAL and (self.key_dim, self.value_dim) != (16, 16))
+            or (
+                self.family == "delta"
+                and (self.key_dim, self.value_dim) not in ((16, 16), (32, 16))
+            )
             or not isinstance(self.reference, str)
             or type(self.calibrated) is not bool
             or (self.calibrated and self.family == "matrix")
@@ -76,7 +80,7 @@ def score_specs(specs):
     return tuple(arms)
 
 
-def load(path):
+def load(path, *, prior_specs=()):
     if path.is_symlink() or not path.is_file():
         raise ValueError("need a regular config file")
     rows = json.loads(path.read_bytes(), object_pairs_hook=_unique)
@@ -87,8 +91,9 @@ def load(path):
     except TypeError as exc:
         raise ValueError("invalid sweep entry") from exc
     scored = score_specs(specs)
-    known = set(aspect_run.ARMS) | {s.name for s in scored}
-    used = {name.casefold() for name in aspect_run.ARMS}
+    archives = set(aspect_run.ARMS) | {s.name for s in prior_specs}
+    known = archives | {s.name for s in scored}
+    used = {name.casefold() for name in archives}
     used.update(("attempt.json", "report.json", "candidate.json", "interrupted.json", "report.tmp"))
     for spec in scored:
         if (
@@ -110,9 +115,12 @@ def fingerprint(specs):
     return functional_run._digest(manifest(specs))
 
 
-def limits(specs):
+def limits(specs, *, reused=()):
     n = len(specs)
-    calibrations = sum(s.calibrated or s.family in SPECTRAL for s in specs)
+    calibrated = {s.name for s in specs if s.calibrated or s.family in SPECTRAL}
+    if not set(reused) <= calibrated:
+        raise ValueError("unexpected prior calibration")
+    calibrations = len(calibrated.difference(reused))
     return {
         "preflight": (max(900, 180 * n), 300, n * 20480 + calibrations * 3 * 64 * 512),
         "fit": (max(2400, 600 * n), 900, sum(s.updates for s in specs) * 4096),

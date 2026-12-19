@@ -3,6 +3,7 @@
 import json
 import math
 from contextlib import ExitStack
+from dataclasses import dataclass
 from hashlib import sha256
 from io import BytesIO
 from itertools import batched
@@ -100,8 +101,19 @@ def _endpoints(standard, audit, count, names=ARMS, pairs=_PAIRS, namespace=NAMES
             yield cell
 
 
-def _prior(root, audit, standard, count):
+@dataclass
+class _Prior:
+    rows: BytesIO
+    cells: dict
+    names: tuple[str, ...]
+    pairs: dict[str, tuple[str, str]]
+
+
+def _prior(root, audit, standard, count, prior_specs=()):
     """The stage authenticates the parent report. Bind its exact grid bytes to this screen."""
+    names = tuple(s.name for s in prior_specs) + ARMS
+    namespace = sweep_config.NAMESPACE if prior_specs else NAMESPACE
+    pairs = c2_screen._sweep_pairs(prior_specs) if prior_specs else _PAIRS
     report = json.loads((root / "report.json").read_bytes())
     grid, old = report["grid"], report["screen"]
     path = "grid/paired.jsonl"
@@ -111,35 +123,40 @@ def _prior(root, audit, standard, count):
         report["passed"] is not True
         or report["files"][path] != checksum
         or grid["files_sha256"] != {path: checksum}
-        or grid["namespace"] != NAMESPACE
+        or grid["namespace"] != namespace
         or grid["audit_sha256"] != digest(audit)
         or grid["data_seed"] != audit["data_seed"]
         or grid["standard_sha256"] != old["decision_sha256"]
-        or old["models"] != {a: standard["models"][a] for a in ARMS}
+        or old["models"] != {a: standard["models"][a] for a in names}
+        or (prior_specs and old["paired_changes"].keys() != pairs.keys())
     ):
         raise ValueError("unmatched prior grid receipts")
     cells = {decision._key(c): c for c in grid["cells"]}
     if len(cells) != len(grid["cells"]):
         raise ValueError("duplicate prior grid cell")
-    for cell in _endpoints(old, audit, count):
+    for cell in _endpoints(old, audit, count, names, pairs, namespace):
         if cells.pop(decision._key(cell), None) != cell:
             raise ValueError("unmatched prior grid endpoint")
     if set(cells) != {
         (name, split, n) for name, split in aspect.SPLITS.items() for n in aspect.LOADS
     }:
         raise ValueError("incomplete prior grid")
-    return BytesIO(raw), cells
+    return _Prior(BytesIO(raw), cells, names, pairs)
 
 
-def _join(source, row):
-    line = source.readline()
+def _join(prior, row):
+    line = prior.rows.readline()
     if not line:
         raise ValueError("incomplete prior grid rows")
     saved = json.loads(line)
     predictions, losses = saved.pop("predictions", {}), saved.pop("nll", {})
-    if _json(saved) != _json(row) or set(predictions) != set(ARMS) or set(losses) != set(ARMS):
+    if (
+        _json(saved) != _json(row)
+        or set(predictions) != set(prior.names)
+        or set(losses) != set(prior.names)
+    ):
         raise ValueError("unmatched prior grid history or arms")
-    for a in ARMS:
+    for a in prior.names:
         if (
             not isinstance(predictions[a], list)
             or not isinstance(losses[a], list)
@@ -154,8 +171,8 @@ def _join(source, row):
 
 def _score(arms, key, seed, count, seen, out, checksum, check, pairs=_PAIRS, prior=None):
     name, split, n = key
-    names = (*arms, *ARMS) if prior else tuple(arms)
-    comparisons = {**_PAIRS, **pairs} if prior else pairs
+    names = (*arms, *prior.names) if prior else tuple(arms)
+    comparisons = {**prior.pairs, **pairs} if prior else pairs
     totals = {a: screen._Totals() for a in names}
     changes = {p: {"gained": 0, "lost": 0} for p in comparisons}
     ids, fingerprints = sha256(), sha256()
@@ -185,7 +202,7 @@ def _score(arms, key, seed, count, seen, out, checksum, check, pairs=_PAIRS, pri
                 "writes": [q.write_position for q in x.queries],
                 "targets": x.targets[positions].tolist(),
             }
-            row["predictions"], row["nll"] = _join(prior[0], row) if prior else ({}, {})
+            row["predictions"], row["nll"] = _join(prior, row) if prior else ({}, {})
             rows.append(row)
         for a, arm in arms.items():
             results = screen._batch(arm, batch, arm.device, False, None)
@@ -212,38 +229,56 @@ def _score(arms, key, seed, count, seen, out, checksum, check, pairs=_PAIRS, pri
     scores = {a: t.row(key) for a, t in totals.items()}
     hashes = {"ordered_ids_sha256": ids.hexdigest(), "sha256": fingerprints.hexdigest()}
     if prior:
-        old = _cell(key, {a: scores[a] for a in ARMS}, changes, count)
-        if dict(old, **hashes) != prior[1][key]:
+        old = _cell(key, {a: scores[a] for a in prior.names}, changes, count, prior.pairs)
+        if dict(old, **hashes) != prior.cells[key]:
             raise ValueError(f"inconsistent prior grid summary for {key}")
     return dict(_cell(key, scores, changes, count, pairs), **hashes)
 
 
-def _validate_models(models, specs):
-    names = tuple(s.name for s in specs) + ARMS
-    if len(set(names)) != len(names) or set(models) != set(names):
+def _validate_models(models, specs, *, prior_specs=()):
+    fresh = tuple(s.name for s in specs)
+    names = fresh + tuple(s.name for s in prior_specs) + ARMS
+    if len(set(names)) != len(names) or set(models) != set(fresh if prior_specs else names):
+        if prior_specs:
+            raise ValueError("expected only distinct new sweep fits")
         raise ValueError("expected all six aspect arms and exactly the requested fits")
-    for a in ARMS:
-        c2_screen._validate_model(a, models[a], NAMESPACE if a in FITS else c2_screen.NAMESPACE)
+    if not prior_specs:
+        for a in ARMS:
+            c2_screen._validate_model(a, models[a], NAMESPACE if a in FITS else c2_screen.NAMESPACE)
     for spec in specs:
         c2_screen._validate_sweep(spec, models[spec.name])
     return names
 
 
 @torch.inference_mode()
-def _run(models, folder, audit, check, standard, count, *, specs=(), prior_grid=None):
+def _run(
+    models,
+    folder,
+    audit,
+    check,
+    standard,
+    count,
+    *,
+    specs=(),
+    prior_grid=None,
+    prior_specs=(),
+    extra_pairs=None,
+):
     check()
-    names = _validate_models(models, specs)
+    if not specs and (prior_specs or extra_pairs is not None):
+        raise ValueError("expected new sweep specs")
     if bool(specs) != (prior_grid is not None):
         raise ValueError("sweep requires both specs and prior grid")
+    names = _validate_models(models, specs, prior_specs=prior_specs)
     namespace, pairs = NAMESPACE, _PAIRS
     if specs:
         namespace = sweep_config.NAMESPACE
-        pairs = c2_screen._sweep_pairs(specs)
+        pairs = c2_screen._sweep_pairs(specs, prior_specs=prior_specs, extra_pairs=extra_pairs)
     cells = list(_endpoints(standard, audit, count, names, pairs, namespace))
     for a, model in models.items():
         if standard["models"][a]["variant"] != model.variant:
             raise ValueError("grid model differs from standard screen")
-    prior = _prior(Path(prior_grid), audit, standard, count) if specs else None
+    prior = _prior(Path(prior_grid), audit, standard, count, prior_specs) if specs else None
     path = Path(folder) / "grid/paired.jsonl"
     path.parent.mkdir(mode=0o700)
     checksum, seen = sha256(), set()
@@ -264,7 +299,7 @@ def _run(models, folder, audit, check, standard, count, *, specs=(), prior_grid=
                 cells.append(
                     _score(arms, key, seed, count, seen, out, checksum, check, pairs, prior)
                 )
-        if prior and prior[0].read(1):
+        if prior and prior.rows.read(1):
             raise ValueError("unexpected extra prior grid rows")
     check()
     cg_k_controls._verify(path, checksum.hexdigest())
@@ -284,7 +319,25 @@ def evaluate(models, folder, audit, check, standard):
     return _run(models, folder, audit, check, standard, _COUNT)
 
 
-def sweep(models, folder, audit, check, standard, specs, prior_grid):
-    """Rescore only fresh fits, joining the six archived arms by ordered query identity."""
+def sweep(
+    models, folder, audit, check, standard, specs, prior_grid, *, prior_specs=(), extra_pairs=None
+):
+    """Join archived scores by query identity.
+
+    With prior_specs, pass the previous sweep's screen directory as prior_grid
+    and supply only the new scored models. Otherwise use the aspect screen
+    and include all six aspect models alongside the new fits.
+    """
     c2_screen._check_audit(audit, check)
-    return _run(models, folder, audit, check, standard, _COUNT, specs=specs, prior_grid=prior_grid)
+    return _run(
+        models,
+        folder,
+        audit,
+        check,
+        standard,
+        _COUNT,
+        specs=specs,
+        prior_grid=prior_grid,
+        prior_specs=prior_specs,
+        extra_pairs=extra_pairs,
+    )

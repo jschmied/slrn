@@ -8,6 +8,7 @@ from functools import partial
 from . import aspect_run as aspect
 from . import c2_run, functional_run
 from . import cg_k_run as guard
+from . import sweep_reuse as reuse
 from .shared_run import _read
 from .sweep_config import NAMESPACE, SPECTRAL, fingerprint, limits, load, manifest, score_specs
 
@@ -50,16 +51,16 @@ def binding(report, spec, arm, stream):
         "cpu_sha256": report["cpu_sha256"],
         "audit_sha256": functional_run.AUDIT,
         "attempt_sha256": functional_run._digest(report["attempt"]),
-        "previous_screen_sha256": ASPECT,
+        "previous_screen_sha256": report["previous_screen_sha256"],
         "preflight_sha256": report["attempt"]["prior_sha256"],
         **{k: arm[k] for k in ("calibration", "initial_state_sha256", "backbone_sha256")},
         **stream,
     }
 
 
-def _probe(r, specs):
+def _probe(r, specs, *, reused=()):
     p = r["probe"]
-    alloc = limits(specs)
+    alloc = limits(specs, reused=reused)
     if (
         p["reserved_positions"] != alloc["preflight"][2]
         or p["fitting_positions"] != alloc["fit"][2]
@@ -167,31 +168,51 @@ def _fit(folder, r, audit, specs):
     return True
 
 
-def validate(folder, r, attempt, *, cpu, sha, specs):
-    audit = c2_run._common(folder, r, attempt, cpu, sha, NAMESPACE, limits=limits(specs))
+def validate(folder, r, attempt, *, cpu, sha, specs, old_probe=None):
+    matched = old_probe is not None
+    reused = reuse.REUSE if matched else ()
+    if matched and (
+        fingerprint(specs) != reuse.REPLICATION or r.get("replication") != reuse.plan()
+    ):
+        raise ValueError("changed replication protocol")
+    audit = c2_run._common(
+        folder, r, attempt, cpu, sha, NAMESPACE, limits=limits(specs, reused=reused)
+    )
     if (
         attempt["config_sha256"] != fingerprint(specs)
         or r["specs"] != manifest(specs)
-        or r["previous_screen_sha256"] != ASPECT
+        or r["previous_screen_sha256"] != (reuse.SCREEN if matched else ASPECT)
     ):
         raise ValueError("sweep plan or source changed")
     if attempt["stage"] == "preflight":
-        valid = _probe(r, specs)
+        valid = _probe(r, specs, reused=reused)
+        if matched and valid:
+            reuse.verify_probe(r["probe"], old_probe)
     elif attempt["stage"] == "fit":
         valid = _fit(folder, r, audit, specs)
     else:
         scored = score_specs(specs)
         names = tuple(s.name for s in scored)
-        reverse = {"Delta", "Delta-lowbeta", "M0", *(s.name for s in scored if s.family == "delta")}
+        prior = score_specs(reuse.original()) if matched else ()
+        reverse = {
+            "Delta",
+            "Delta-lowbeta",
+            "M0",
+            *(s.name for s in (*scored, *prior) if s.family == "delta"),
+        }
         valid = aspect._screen(
             folder,
             r,
             audit,
-            arms=(*names, *aspect.ARMS),
+            arms=(*names, *(s.name for s in prior), *aspect.ARMS),
             written=names,
             namespace=NAMESPACE,
             reverse=reverse,
         )
+        if matched:
+            from eval import sweep_bootstrap
+
+            sweep_bootstrap.validate(r["bootstrap"], r["screen"], reuse.PAIRS)
     if valid is not r["passed"]:
         raise ValueError("inconsistent sweep integrity status")
 
@@ -203,8 +224,18 @@ def _worker(*args, **kwargs):
 
 
 def dispatch(args):
-    functional_run.separate(args.archive, args.cpu_root, args.root, args.c2_root, args.aspect_root)
-    specs = load(args.config)
+    sweep = getattr(args, "sweep_root", None)
+    roots = (args.archive, args.cpu_root, args.root, args.c2_root, args.aspect_root)
+    functional_run.separate(*roots, *((sweep,) if sweep is not None else ()))
+    old_probe = None
+    if sweep is None:
+        specs = load(args.config)
+    else:
+        sweep = sweep.resolve(strict=True)
+        specs = load(args.config, prior_specs=score_specs(reuse.original()))
+        if fingerprint(specs) != reuse.REPLICATION:
+            raise ValueError("use configs/replication.json with --sweep-root")
+        old_probe = reuse.probe_source(sweep)
     archive, cpu, c2, asp = (
         p.resolve(strict=True)
         for p in (args.archive, args.cpu_root, args.c2_root, args.aspect_root)
@@ -212,14 +243,23 @@ def dispatch(args):
     sha = args.cpu_sha256
     functional_run.cpu_receipt(cpu, sha)
     if args.stage == "preflight":
-        previous(c2, asp, cpu, sha)
-    verify = partial(validate, cpu=cpu, sha=sha, specs=specs)
+        _, aspect_records = previous(c2, asp, cpu, sha)
+        if sweep is not None:
+            reuse.read(sweep, cpu, sha, aspect_records)
+    verify = partial(validate, cpu=cpu, sha=sha, specs=specs, old_probe=old_probe)
     worker = partial(
-        _worker, archive=archive, cpu=cpu, sha=sha, c2_root=c2, aspect_root=asp, specs=specs
+        _worker,
+        archive=archive,
+        cpu=cpu,
+        sha=sha,
+        c2_root=c2,
+        aspect_root=asp,
+        specs=specs,
+        sweep_root=sweep,
     )
     return guard._dispatch(
         args,
-        limits(specs),
+        limits(specs, reused=reuse.REUSE if sweep is not None else ()),
         partial(aspect.prior, verify=verify),
         partial(forecast, specs=specs),
         worker,

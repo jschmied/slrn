@@ -1,0 +1,8 @@
+[
+  {"name":"Delta-b10-seed23","family":"delta","beta":0.1,"calibrated":true,"seed":23,"reference":"M0-seed23"},
+  {"name":"Delta-b10-seed24","family":"delta","beta":0.1,"calibrated":true,"seed":24,"reference":"M0-seed24"},
+  {"name":"M0-seed24","family":"matrix","seed":24},
+  {"name":"Delta-b10-32x16","family":"delta","beta":0.1,"calibrated":true,"key_dim":32,"value_dim":16,"reference":"M0-32x16"},
+  {"name":"Delta-b10-long","family":"delta","beta":0.1,"calibrated":true,"updates":1954,"reference":"Delta-b10"},
+  {"name":"M0-16x32","family":"matrix","key_dim":16,"value_dim":32,"reference":"M0-32x16"}
+]

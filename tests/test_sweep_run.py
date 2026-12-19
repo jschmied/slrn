@@ -61,6 +61,17 @@ def test_bad_row(tmp_path, row):
         cfg.load(path)
 
 
+@pytest.mark.usefixtures("cpu_fixture")
+def test_wider_values_with_native_key_width(tmp_path):
+    spec = cfg.Spec("M0-16x32", "matrix", key_dim=16, value_dim=32)
+    result = sweep_preflight.preflight(tmp_path, lambda: None, (spec,))
+    assert result["passed"], result.get("error")
+    arm = result["arms"][spec.name]
+    assert arm["parameters_trainable"] == 2910976 + 16384
+    assert arm["eval_forward"]["state_bytes_per_block"] == [2048, 2048]
+    assert arm["training"]["exact_resume"]
+
+
 @pytest.mark.usefixtures("cpu_fixture", "synthetic")
 def test_disposable_plan(tmp_path):
     specs = cfg.load(CONFIG)
@@ -214,6 +225,72 @@ def test_stage_chain(chain, monkeypatch):  # noqa: F811
         previous = checksum(folder / "report.json")
     with pytest.raises(ValueError, match="plan"):
         verify(folder, r, attempt, specs=specs[::-1])
+    history = {"screen": job._read(old / "screen/report.json")}
+    monkeypatch.setattr(job.reuse, "original", lambda: specs)
+    monkeypatch.setattr(job.reuse, "SCREEN", previous)
+    monkeypatch.setattr(job.reuse, "COMMIT", r["commit"])
+    records = job.reuse.read(root, chain.cpu_root, sha, history)
+    assert records["screen"] == r
     (root / "fit/long/checkpoint-0977.pt").write_text("changed")
     with pytest.raises(ValueError, match="stage evidence"):
         job.aspect.prior(root, "screen", attempt["prior_sha256"], verify=verify)
+
+    with pytest.raises(ValueError, match="stage evidence"):
+        job.reuse.read(root, chain.cpu_root, sha, history)
+
+
+@pytest.mark.usefixtures("cpu_fixture")
+def test_replication_preflight(tmp_path, synthetic, monkeypatch):  # noqa: F811
+    reuse = job.reuse
+    specs = cfg.load(
+        CONFIG.with_name("replication.json"), prior_specs=cfg.score_specs(reuse.original())
+    )
+    assert cfg.fingerprint(specs) == reuse.REPLICATION
+    assert len(specs) == 6 and len(cfg.score_specs(specs)) == 7
+    pilot = next(s for s in reuse.original() if s.name == "Delta-b10")
+    old = sweep_preflight.preflight(tmp_path, lambda: None, (pilot,))["arms"]
+    synthetic.clear()
+    reused = reuse.pilots(old)
+    p = sweep_preflight.preflight(tmp_path, lambda: None, specs, reused=reused)
+    assert p["passed"], p.get("error")
+    assert len(synthetic) == 3
+    assert (p["reserved_positions"], p["fitting_positions"]) == (221184, 28012544)
+    assert sum(row[2] for row in cfg.limits(specs, reused=reused).values()) == 28233728
+    report = {"probe": p, "archive": {"backbone_sha256": old["Delta-b10"]["backbone_sha256"]}}
+    assert job._probe(report, specs, reused=reused)
+    old["M0-seed23"] = {"backbone_sha256": p["arms"]["Delta-b10-seed23"]["backbone_sha256"]}
+    reuse.verify_probe(p, old)
+    assert p["arms"]["Delta-b10-32x16"]["parameters_trainable"] == 2919682
+    saved = tmp_path / "preflight/report.json"
+    saved.parent.mkdir()
+    write_json(saved, {"probe": {"arms": old}})
+    monkeypatch.setattr(reuse, "PROBE", checksum(saved))
+    assert reuse.probe_source(tmp_path) == old
+    saved.write_text("{}")
+    with pytest.raises(ValueError, match="probe mismatch"):
+        reuse.probe_source(tmp_path)
+    old["M0-seed23"]["backbone_sha256"] = "changed"
+    with pytest.raises(ValueError, match="backbone"):
+        reuse.verify_probe(p, old)
+
+
+def test_reject_stale_replication_before_allocation(tmp_path, monkeypatch):
+    root = tmp_path / "new"
+    paths = ["archive", "cpu_root", "c2_root", "aspect_root", "sweep_root"]
+    args = SimpleNamespace(root=root, config=CONFIG, **{name: tmp_path / name for name in paths})
+    for name in paths:
+        getattr(args, name).mkdir()
+    monkeypatch.setattr(
+        job.guard, "_dispatch", lambda *_a, **_k: pytest.fail("unexpected allocation")
+    )
+    with pytest.raises(ValueError):
+        job.dispatch(args)
+    args.config = CONFIG.with_name("replication.json")
+    (args.sweep_root / "preflight").mkdir()
+    (args.sweep_root / "preflight/report.json").write_text("{}")
+    with pytest.raises(ValueError, match="probe mismatch"):
+        job.dispatch(args)
+    args.root = args.sweep_root / "nested"
+    with pytest.raises(ValueError, match="separate"):
+        job.dispatch(args)
+    assert not root.exists()
