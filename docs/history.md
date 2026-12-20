@@ -1035,3 +1035,12 @@ training positions and left 17,709,568 available.
   The raw query-position trend in loss largely disappeared after
   accounting for write age and lag band.
 - All stages passed. The reported balance is 301,184 training positions.
+
+## 2026-12-20 · Frozen A-K follow-up
+
+- Added [two guarded inference stages](ak-frozen.md) for the six archived wide
+  fits. Preflight checks the source chain, recurrence and seed-192 score prefix.
+- The fresh screen tests accuracy and NLL on the oldest eight writes. It also
+  isolates nearby query context and probes half prediction subtraction on
+  frozen b10 weights.
+- Zero new training positions. Device results and any later fit decision remain open.
