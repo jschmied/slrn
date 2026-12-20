@@ -1053,3 +1053,15 @@ training positions and left 17,709,568 available.
   One untouched natural sample compares all nine models under preset gates.
 - The budget reserves 12,066,816 positions including disposable probes.
   Device results and the resulting retention decision remain open.
+
+## 2026-12-20 · A-K retention results
+
+- The [frozen and trained comparisons](results/ak-retention-2026-12-20/README.md)
+  confirmed the b10 deficit on writes 1–8. NLL remained higher than
+  M0’s when the target query came first in the constructed order test.
+- On seed 195, trained half subtraction improved oldest-write accuracy
+  by 1.658 percentage points over b10. It lost 0.719 points overall and
+  1.619 points on strict switches. Both retention margins against M0
+  also failed. All device stages completed, and the decision is **hold**.
+- Keep b10 as the aggregate recall reference and M0 as the oldest-write
+  reference. The remaining training budget is 234,368 positions.
