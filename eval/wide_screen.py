@@ -117,7 +117,7 @@ def _wrap(arms, check, *, specs=None):
     return result
 
 
-def _score(arm, inputs, edited, rows, targets, check):
+def _score(arm, inputs, edited, rows, targets, check, *, shared_leakage=None):
     import torch
 
     from .cg_alignment_path import _rank
@@ -132,9 +132,15 @@ def _score(arm, inputs, edited, rows, targets, check):
     logits = _forward(arm, inputs, (ids[:, None], times))
     after = _forward(arm, edited, chosen)
     # Earlier queries may be local to this write. Test only its own distant query.
-    off = _forward(arm, inputs, chosen, True)
-    off_edit = _forward(arm, edited, chosen, True)
-    leakage = (off.double() - off_edit.double()).abs().amax(1)
+    if shared_leakage is None:
+        off = _forward(arm, inputs, chosen, True)
+        off_edit = _forward(arm, edited, chosen, True)
+        leakage = (off.double() - off_edit.double()).abs().amax(1)
+    else:
+        # Split diagnostics change only the memory-on path of this same frozen arm.
+        leakage = torch.tensor(shared_leakage, dtype=torch.float64)
+        if leakage.shape != (len(rows),) or (leakage < 0).any():
+            raise ValueError("invalid shared leakage")
     if not (leakage <= _TOLERANCE).all():
         raise ValueError("memory-off payload leakage")
     batch = torch.arange(len(rows))
