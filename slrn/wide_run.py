@@ -154,7 +154,7 @@ def _fit(folder, report, *, specs=SPECS):
             "ordered_train_ids_sha256": stream["ordered_ids_sha256"]["train"],
             "initial_state_sha256": arm["initial_state_sha256"],
             "parameters_trainable": arm["parameters_trainable"],
-            "state_bytes_per_block": [2048, 2048],
+            "state_bytes_per_block": [spec.state_bytes] * 2,
             "checkpoint_sha256": files[stem + ".pt"],
             "started_sha256": files[stem + ".started"],
         }

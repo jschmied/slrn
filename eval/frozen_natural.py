@@ -20,16 +20,18 @@ _QUARTILES = ("oldest", "q2", "q3", "q4")
 _ACC_MARGIN, _NLL_MARGIN = -0.5, 0.02
 
 
-def _slots(seed=None):
+def _slots(seed=None, *, count=None):
     rng = np.random.Generator(np.random.PCG64(_SLOT_SEED if seed is None else seed))
-    return rng.permutation(np.tile(np.arange(8), _COUNT // 8)).tolist()
+    return rng.permutation(
+        np.tile(np.arange(8), (_COUNT if count is None else count) // 8)
+    ).tolist()
 
 
-def _cases(seed=None):
+def _cases(seed=None, *, count=None):
     from data.manifests import Case
     from data.synthetic import generate_ak
 
-    for i in range(_COUNT):
+    for i in range(_COUNT if count is None else count):
         key = wide._id(i, seed=_DATA if seed is None else seed)
         sample = generate_ak(32, seed=int(key, 16), lag_bin="far", full_load=True)
         yield Case(key, sample, source="A1", phase="screening")
@@ -158,8 +160,8 @@ def _read(path, check):
     return _read_rows(path, check, wide._names(PAIRS), _DATA, _slots(), _PREFIX)
 
 
-def _read_rows(path, check, names, seed, slots, prefix):
-    """Use one parser for both natural studies. Only A has additional replay rows."""
+def _read_rows(path, check, names, seed, slots, prefix, *, count=None):
+    """Use one parser for all natural studies. Only A has additional replay rows."""
     if path.is_symlink() or not path.is_file():
         raise ValueError("expected regular natural evidence")
     scores = {a: [] for a in names}
@@ -203,7 +205,7 @@ def _read_rows(path, check, names, seed, slots, prefix):
                         if (hit and values[1] < 0) or (not hit and values[1] > 0):
                             raise ValueError("margin disagrees with prediction")
                     margins[name].append(pair)
-        if stream.read(1) or len(quartiles) != _COUNT:
+        if stream.read(1) or len(quartiles) != (_COUNT if count is None else count):
             raise ValueError("wrong natural history count")
     return (
         scores,

@@ -41,10 +41,11 @@ class Spec:
             or type(self.key_dim) is not int
             or type(self.value_dim) is not int
             or self.key_dim <= 0
-            or self.state_bytes not in (1024, 2048)
+            or (not isinstance(self, CapacitySpec) and self.state_bytes not in (1024, 2048))
             or (self.family in SPECTRAL and (self.key_dim, self.value_dim) != (16, 16))
             or (
                 self.family == "delta"
+                and not isinstance(self, CapacitySpec)
                 and (self.key_dim, self.value_dim) not in ((16, 16), (32, 16))
             )
             or not isinstance(self.reference, str)
@@ -60,6 +61,22 @@ class Spec:
                 or not 0 < value < 1
             ):
                 raise ValueError("invalid initial gate")
+
+
+@dataclass(frozen=True)
+class CapacitySpec(Spec):
+    """Separate from JSON-loaded sweeps and the archived wide protocol."""
+
+    def __post_init__(self):
+        super().__post_init__()
+        if (
+            (self.key_dim, self.value_dim, self.updates) != (64, 16, 977)
+            or self.family not in ("matrix", "delta")
+            or self.alpha is not None
+            or (self.family == "delta") != self.calibrated
+            or (self.calibrated and self.beta != 0.1)
+        ):
+            raise ValueError("invalid capacity shape or write rule")
 
 
 @dataclass(frozen=True)

@@ -13,7 +13,7 @@ from data.synthetic import IGNORE
 from . import budget, c2_train, checkpoint
 from . import cg_k_train as core
 from . import sweep_train as sweep
-from .sweep_config import NAMESPACE, HalfSpec, Spec
+from .sweep_config import NAMESPACE, CapacitySpec, HalfSpec, Spec
 
 _DEVICE = "cuda"
 
@@ -115,6 +115,10 @@ def _validate(path, binding, spec):
     allowed = _pair(seed)
     if isinstance(spec, HalfSpec):
         from .retention_run import SPECS
+
+        allowed = tuple(s for s in SPECS if s.seed + 100 == seed)
+    elif isinstance(spec, CapacitySpec):
+        from .capacity_run import SPECS
 
         allowed = tuple(s for s in SPECS if s.seed + 100 == seed)
     if spec not in allowed:
