@@ -14,7 +14,7 @@ from .c2_preflight import _initial_ratios, _Oracle
 from .cg_k_train import _state_hash
 from .model import ToyModel
 from .shared_train import _backbone
-from .sweep_config import NAMESPACE, SPECTRAL, limits
+from .sweep_config import NAMESPACE, SPECTRAL, HalfSpec, Spec, limits
 from .sweep_model import make
 from .train import digest
 
@@ -29,6 +29,8 @@ def _oracle(spec, calibration):
         return cpu
     cpu = _Oracle(bias=spec.beta is not None, state_shape=(spec.key_dim, spec.value_dim))
     for b in cpu.blocks:
+        if isinstance(spec, HalfSpec):
+            b.memory.prediction_scale = 0.5
         if spec.alpha is not None:
             b.memory.alpha_logit = nn.Parameter(torch.zeros(()))
         if calibration is not None:
@@ -39,8 +41,9 @@ def _oracle(spec, calibration):
     return cpu
 
 
-def _arm(name, device, batches, check, plan, *, spec, calibration):
+def _arm(name, device, batches, check, plan, *, spec, calibration, precheck=None):
     work = probe._Work(check)
+    source = precheck(spec, work) if precheck is not None else None
     torch.manual_seed(spec.seed)
     model = plan.model(name, check=check)
     torch.manual_seed(spec.seed)
@@ -48,6 +51,14 @@ def _arm(name, device, batches, check, plan, *, spec, calibration):
     backbone = _backbone(model)
     if backbone != _backbone(native):
         raise ValueError("unmatched sweep backbone")
+    initial = _state_hash(model)
+    if isinstance(spec, HalfSpec) and (
+        source is None
+        or initial != source["initial_state_sha256"]
+        or backbone != source["backbone_sha256"]
+        or any(b.memory.prediction_scale != 0.5 for b in model.blocks)
+    ):
+        raise ValueError("half probe disagrees with archived b10 initialization")
     params = sum(p.numel() for p in model.parameters() if p.requires_grad)
     expected = 2886400 + 512 * (spec.key_dim + 2 * spec.value_dim)
     if spec.family in SPECTRAL:
@@ -70,7 +81,9 @@ def _arm(name, device, batches, check, plan, *, spec, calibration):
         if (spec.key_dim, spec.value_dim) != (16, 16):
             torch.manual_seed(spec.seed)
             reference = make(
-                replace(spec, family="matrix", beta=None, alpha=None, calibrated=False)
+                Spec(spec.name, "matrix", key_dim=spec.key_dim, value_dim=spec.value_dim)
+                if isinstance(spec, HalfSpec)
+                else replace(spec, family="matrix", beta=None, alpha=None, calibrated=False)
             )
         probe._close(weights, dict(reference.named_parameters()))
     elif (spec.key_dim, spec.value_dim) == (16, 16):
@@ -82,7 +95,7 @@ def _arm(name, device, batches, check, plan, *, spec, calibration):
     report = {
         "variant": model.variant,
         "seed": spec.seed,
-        "initial_state_sha256": _state_hash(model),
+        "initial_state_sha256": initial,
         "backbone_sha256": backbone,
         "parameters_trainable": params,
         "calibration": calibration,
@@ -98,7 +111,7 @@ def _arm(name, device, batches, check, plan, *, spec, calibration):
     return report
 
 
-def preflight(root, check, specs, *, reused=None):
+def preflight(root, check, specs, *, reused=None, precheck=None):
     reused = reused or {}
     allocations = limits(specs, reused=reused)
     report = {
@@ -112,6 +125,8 @@ def preflight(root, check, specs, *, reused=None):
     for spec in specs:
         check()
         calibration = reused.get(spec.name)
+        if isinstance(spec, HalfSpec) and (calibration is None or precheck is None):
+            raise ValueError("half probe requires archived gains and parity check")
         if calibration is None and (spec.calibrated or spec.family in SPECTRAL):
             calibration = sweep_d0.calibrate(check, family=spec.family, factory=partial(make, spec))
 
@@ -130,7 +145,11 @@ def preflight(root, check, specs, *, reused=None):
             max_positions=probe.LIMIT + spec.updates * 4096,
         )
         result = probe._preflight(
-            root, check, plan.arms, plan, run_arm=partial(_arm, spec=spec, calibration=calibration)
+            root,
+            check,
+            plan.arms,
+            plan,
+            run_arm=partial(_arm, spec=spec, calibration=calibration, precheck=precheck),
         )
         if not result["passed"]:
             return dict(report, failed_arm=spec.name, error=result["error"])

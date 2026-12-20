@@ -20,17 +20,17 @@ _QUARTILES = ("oldest", "q2", "q3", "q4")
 _ACC_MARGIN, _NLL_MARGIN = -0.5, 0.02
 
 
-def _slots():
-    rng = np.random.Generator(np.random.PCG64(_SLOT_SEED))
+def _slots(seed=None):
+    rng = np.random.Generator(np.random.PCG64(_SLOT_SEED if seed is None else seed))
     return rng.permutation(np.tile(np.arange(8), _COUNT // 8)).tolist()
 
 
-def _cases():
+def _cases(seed=None):
     from data.manifests import Case
     from data.synthetic import generate_ak
 
     for i in range(_COUNT):
-        key = wide._id(i, seed=_DATA)
+        key = wide._id(i, seed=_DATA if seed is None else seed)
         sample = generate_ak(32, seed=int(key, 16), lag_bin="far", full_load=True)
         yield Case(key, sample, source="A1", phase="screening")
 
@@ -155,12 +155,17 @@ def _collect(records, scores, targets, slot, replacement):
 
 
 def _read(path, check):
+    return _read_rows(path, check, wide._names(PAIRS), _DATA, _slots(), _PREFIX)
+
+
+def _read_rows(path, check, names, seed, slots, prefix):
+    """Use one parser for both natural studies. Only A has additional replay rows."""
     if path.is_symlink() or not path.is_file():
         raise ValueError("expected regular natural evidence")
-    scores = {a: [] for a in wide._names(PAIRS)}
+    scores = {a: [] for a in names}
     half = {a: [] for a in _DELTAS}
     margins = {a: [] for a in _DELTAS}
-    slots, quartiles = _slots(), []
+    quartiles = []
     digest, ids, seen = sha256(), sha256(), set()
     with path.open("rb") as stream:
         for i, slot in enumerate(slots):
@@ -171,15 +176,15 @@ def _read(path, check):
             if not isinstance(row, dict) or wide._json(row) + b"\n" != line:
                 raise ValueError("noncanonical natural history")
             digest.update(line)
-            replay = row.pop("half") if i < _PREFIX else None
-            probe = row.pop("margin_probe") if i < _PREFIX else None
-            targets, _ = wide._history(row, i, slot, seen, seed=_DATA)
+            replay = row.pop("half") if i < prefix else None
+            probe = row.pop("margin_probe") if i < prefix else None
+            targets, _ = wide._history(row, i, slot, seen, seed=seed)
             ids.update(row["case_id"].encode())
             # Writes are in chronological order. Query slot does not determine age.
             group = {key: j // 8 for j, (_, key, _) in enumerate(row["writes"])}
             quartiles.append([group[key] for _, key in row["queries"]])
             _collect(scores, row["scores"], targets, slot, row["replacement"])
-            if i < _PREFIX:
+            if i < prefix:
                 _collect(half, replay, targets, slot, row["replacement"])
                 _, focal = _oldest(row)
                 if probe.keys() != margins.keys():

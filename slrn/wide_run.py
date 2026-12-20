@@ -124,13 +124,13 @@ def _streams(streams):
             unique.add(value)
 
 
-def _fit(folder, report):
+def _fit(folder, report, *, specs=SPECS):
     _streams(report["streams"])
     arms = _read(folder.parent / "preflight/report.json")["probe"]["arms"]
-    if set(report["fit"]) != {s.name for s in SPECS}:
+    if set(report["fit"]) != {s.name for s in specs}:
         raise ValueError("incomplete wide pairs")
     expected = {"attempt.json"}
-    for spec in SPECS:
+    for spec in specs:
         name = spec.name
         arm = arms[name]
         stream = report["streams"][str(spec.seed + 100)]

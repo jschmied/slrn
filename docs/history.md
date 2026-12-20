@@ -1044,3 +1044,12 @@ training positions and left 17,709,568 available.
   isolates nearby query context and probes half prediction subtraction on
   frozen b10 weights.
 - Zero new training positions. Device results and any later fit decision remain open.
+
+## 2026-12-20 · A-K retention confirmation protocol
+
+- Added [three guarded stages](ak-retention.md) for a single trained
+  half-subtraction candidate across three matched initializations and streams.
+- Reuse the six frozen wide models and the authenticated seed-11 gains.
+  One untouched natural sample compares all nine models under preset gates.
+- The budget reserves 12,066,816 positions including disposable probes.
+  Device results and the resulting retention decision remain open.
