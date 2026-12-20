@@ -1106,3 +1106,9 @@ training positions and left 17,709,568 available.
   erasing more hits. Close this split proposal at 2,048 bytes per block.
   Learned specialization remains untested. No training positions spent,
   2,432 left.
+
+## 2026-12-20 · README status
+
+- The README front page still showed the 12-18/19 state (Plan v0.12 options, the replication result).
+  Added a current-status section linking the wide, capacity, retention and load/split results, and
+  relabelled the replication section as superseded. Docs only, no runs.

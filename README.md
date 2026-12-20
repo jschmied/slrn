@@ -25,13 +25,27 @@ The longer-term goal is reasoning in that state: a small compute core that works
 before answering, compared with models that think out loud in text. That comes only after this memory pilot passes,
 because a reasoning loop needs a memory it can rely on.
 
-> The [A-K read gain amendment](docs/ak-read-gain-proposal.md) is approved and calibrated.
-> A-T remains stopped. See the [G2a screening guide](docs/screening.md).
-> Plan v0.12 (2026-12-18) is available in [English chapters](docs/plan/README.md)
-> and in the [German original](docs/experiment-plan-v0.12.de.md).
-> [Chapter 9](docs/plan/09-later-experiments.md) adds two proposals, G2-Clifford and SIR at G3.
-> **Neither is approved.** Each requires a new decision after G2. Neither adds training or budget.
-> The v0.11 pilot, configurations, thresholds and budgets remain unchanged.
+## Current status (2026-12-20)
+
+The pilot has moved past the plan's first steps. In short:
+
+- **Works:** a matrix memory recalls independent key-value facts and switches answers after an edit.
+  Calibrated Delta-b10 (delta rule, write gate starting at 0.1) beats additive M0 overall at the same state size
+  ([wide results](docs/results/ak-wide-2026-12-19/README.md)).
+- **Its weakness:** Delta-b10 loses accuracy on the oldest writes. At 32x16 and 32 writes the oldest-eight gap
+  against M0 is −2.31 points. Widening keys to 64x16 brings it within margin at 32 writes (+0.04 points,
+  [capacity](docs/results/ak-capacity-2026-12-20/README.md)), but at 64 writes it returns: −2.05 points on the
+  oldest quarter while overall accuracy is still +3.71 ([load and split](docs/results/ak-load-split-2026-12-20/README.md)).
+- **Closed:** half subtraction (λ = 0.5) only trades recent for old answers
+  ([retention](docs/results/ak-retention-2026-12-20/README.md)); fixed 8+8 delta/additive channel splits lose
+  against it at 2,048 bytes per block. The spectral time-addressed arm A-T stays stopped
+  ([history](docs/history.md)), and the shared S32 memory failed under competition.
+  The G2-Clifford and SIR options of Plan v0.12 were never approved and are not planned.
+- **Next (design only, not started):** transferring M0 and Delta-b10 into a frozen pretrained language model as a
+  small memory adapter. No runs are approved yet. The training budget has 2,432 positions left.
+
+Older plan pointers: Plan v0.12 (2026-12-18) in [English chapters](docs/plan/README.md) and the
+[German original](docs/experiment-plan-v0.12.de.md); [screening guide](docs/screening.md).
 
 ## Questions
 
@@ -111,7 +125,9 @@ real-matrix counterpart SAM (Vishwakarma and Agostino 2026), Echo (Sridhar and J
 2026). A possible contribution is a quality / state-bytes / FLOP / latency Pareto comparison of a small,
 multiply-addressable state, not a positive H2-T on its own.
 
-## A-K results at 32 far writes
+## Earlier A-K result: sweep and replication (2026-12-19)
+
+Superseded by the status above; kept for the record.
 
 The [sweep](docs/results/ak-sweep-2026-12-19/README.md) selected Delta-b10.
 In the [replication](docs/results/ak-replication-2026-12-19/README.md),
