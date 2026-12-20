@@ -9,8 +9,10 @@ from .matrix_state import MatrixState, linear, rmsnorm_fixed
 from .shared_model import _SharedBlock
 
 
-def _delta(state, key, value, beta):
+def _delta(state, key, value, beta, *, prediction_scale=1.0):
     prediction = (key.unsqueeze(-2) @ state).squeeze(-2)
+    if prediction_scale != 1.0:
+        prediction = prediction * prediction_scale
     return (beta * key).unsqueeze(-1) * (value - prediction).unsqueeze(-2)
 
 
@@ -32,6 +34,8 @@ class _DeltaMatrix(MatrixState):
 
 
 class DeltaMemory(_DeltaMatrix):
+    prediction_scale = 1.0  # Overridden only during the inference-only frozen replay.
+
     def __init__(self, *, state_shape=MatrixState.state_shape):
         super().__init__(state_shape=state_shape)
         self.variant = "Delta"
@@ -52,7 +56,9 @@ class DeltaMemory(_DeltaMatrix):
         key, value, beta = self._project(k, v)
         if state is None:
             state = key.new_zeros(*key.shape[:-1], *self.state_shape)
-        return _delta(state, key, value, beta).masked_fill(~mask[..., None, None], 0)
+        return _delta(state, key, value, beta, prediction_scale=self.prediction_scale).masked_fill(
+            ~mask[..., None, None], 0
+        )
 
     def forward(self, f, write, query, reset, initial, memory_off, trace, check, *, read_gain=None):
         # Slot zero is the incoming matrix. A simultaneous reset and write
@@ -86,7 +92,9 @@ class DeltaMemory(_DeltaMatrix):
         for i, factors in enumerate(packed.unbind()):
             if clear is not None:
                 state = state.masked_fill(clear[i], 0)
-            update = _delta(state, *factors.split(sizes, -1))
+            update = _delta(
+                state, *factors.split(sizes, -1), prediction_scale=self.prediction_scale
+            )
             # Prediction above always uses the state before write-time decay.
             if retention is not None:
                 state = retention[i] * state

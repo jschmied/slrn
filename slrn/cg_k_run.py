@@ -208,13 +208,15 @@ def main(argv=None):
     return _cli(argv, __doc__, STAGES, dispatch)
 
 
-def _cli(argv, description, stages, run):
+def _cli(argv, description, stages, run, *, wide_root=False):
     parser = argparse.ArgumentParser(description=description, allow_abbrev=False)
     parser.add_argument("--stage", choices=stages, required=True)
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--prior-sha256")
     parser.add_argument("--dispatcher-id", required=True)
     parser.add_argument("--remaining-seconds", type=float, required=True)
+    if wide_root:
+        parser.add_argument("--wide-root", type=Path, required=True)
     args = parser.parse_args(argv)
 
     def cancel(*_):

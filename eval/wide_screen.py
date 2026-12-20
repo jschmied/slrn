@@ -42,9 +42,11 @@ def _json(obj):
     return json.dumps(obj, sort_keys=True, allow_nan=False, separators=(",", ":")).encode()
 
 
-def _id(index):
+def _id(index, *, seed=None):
     # Same seed derivation as data.manifests._id, also available in the parent.
-    return sha256(_json([_DATA, "screening", "A1", 32, "far", index])).hexdigest()
+    return sha256(
+        _json([_DATA if seed is None else seed, "screening", "A1", 32, "far", index])
+    ).hexdigest()
 
 
 def _slots():
@@ -64,14 +66,14 @@ def _cases():
         yield Case(key, sample, source="A1", phase="screening")
 
 
-def _prepare(case, index, slot):
+def _prepare(case, index, slot, *, seed=None):
     import torch
 
     from data import aspect, manifests
     from data.oracles import dictionary_oracle
     from data.synthetic import WRITE
 
-    aspect.validate(case, "A1", 32, _DATA, index)
+    aspect.validate(case, "A1", 32, _DATA if seed is None else seed, index)
     x = case.sample
     q = x.queries[slot]
     target = int(x.targets[q.position])
@@ -153,6 +155,27 @@ def _score(arm, inputs, edited, rows, targets, check):
             "new": values[1][i],
             "leakage": leakage[i].item(),
         }
+    return logits
+
+
+def _inputs(batch, slots, device, *, seed=None):
+    import torch
+
+    rows, values = zip(*(_prepare(c, i, slots[i], seed=seed) for i, c in batch), strict=True)
+    samples = [c.sample for _, c in batch]
+    inputs = {
+        k: torch.stack([x.public()[k] for x in samples]).to(device) for k in samples[0].public()
+    }
+    edited = dict(inputs, value=torch.stack(values).to(device))
+    targets = torch.tensor([[int(x.targets[q.position]) for q in x.queries] for x in samples])
+    return rows, inputs, edited, targets
+
+
+def _score_batch(batch, slots, wrapped, device, check):
+    rows, inputs, edited, targets = _inputs(batch, slots, device)
+    for arm in wrapped.values():
+        _score(arm, inputs, edited, rows, targets, check)
+    return rows
 
 
 def evaluate(arms, folder, pairs, check):
@@ -179,18 +202,7 @@ def evaluate(arms, folder, pairs, check):
     with torch.inference_mode(), (folder / _FILE).open("xb") as out:
         for batch in batched(enumerate(_cases()), 32):
             check()
-            rows, values = zip(*(_prepare(c, i, slots[i]) for i, c in batch), strict=True)
-            samples = [c.sample for _, c in batch]
-            inputs = {
-                k: torch.stack([x.public()[k] for x in samples]).to(device)
-                for k in samples[0].public()
-            }
-            edited = dict(inputs, value=torch.stack(values).to(device))
-            targets = torch.tensor(
-                [[int(x.targets[q.position]) for q in x.queries] for x in samples]
-            )
-            for arm in wrapped.values():
-                _score(arm, inputs, edited, rows, targets, check)
+            rows = _score_batch(batch, slots, wrapped, device, check)
             for row in rows:
                 line = _json(row) + b"\n"
                 out.write(line)
@@ -209,7 +221,7 @@ def _finite(x):
     return type(x) in (float, int) and math.isfinite(x)
 
 
-def _history(row, index, slot, seen):
+def _history(row, index, slot, seen, *, seed=None):
     """Reconstruct the manifest fingerprint and labels from sparse public events."""
     import numpy as np
 
@@ -217,7 +229,7 @@ def _history(row, index, slot, seen):
     if (
         len(writes) != 32
         or len(queries) != 8
-        or row["case_id"] != _id(index)
+        or row["case_id"] != _id(index, seed=seed)
         or set(row)
         != {
             "case_id",
