@@ -1065,3 +1065,22 @@ training positions and left 17,709,568 available.
   also failed. All device stages completed, and the decision is **hold**.
 - Keep b10 as the aggregate recall reference and M0 as the oldest-write
   reference. The remaining training budget is 234,368 positions.
+
+## 2026-12-20 · A-K capacity at 32 writes
+
+- The [capacity runner](ak-capacity.md) paired six new 64×16 fits with
+  the six archived 32×16 models. On the same frozen 32×16 weights,
+  masking 16 later distractors improved b10’s oldest-write gap by
+  2.095 percentage points. The mask requires future query knowledge.
+- On [16,384 fresh histories](results/ak-capacity-2026-12-20/README.md)
+  the oldest b10 minus M0 accuracy gap moved from −2.307 to
+  +0.038 points. Wider b10 also improved overall accuracy by
+  4.796 points over its own baseline. All ten checks passed.
+  The mean oldest gap fell within margin with net hits of −32, +25
+  and +24. Relative reduction in M0 errors rose from 32.95% to 55.36%
+  overall. The exploratory excess age penalty stayed at 0.659 points.
+  Both interventions support load sensitivity. Width also changes the
+  projections and calibration, so the role of bytes alone is unresolved.
+- **Stop** at this load. The wider state costs 4,096 extra bytes per
+  sequence. The result leaves the age effect at higher loads open.
+  No hybrid fit was triggered. The remaining budget is 2,432 positions.
