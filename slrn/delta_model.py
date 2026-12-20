@@ -34,7 +34,7 @@ class _DeltaMatrix(MatrixState):
 
 
 class DeltaMemory(_DeltaMatrix):
-    prediction_scale = 1.0  # Overridden only during the inference-only frozen replay.
+    prediction_scale = 1.0  # Full subtraction unless the experiment explicitly changes it.
 
     def __init__(self, *, state_shape=MatrixState.state_shape):
         super().__init__(state_shape=state_shape)

@@ -21,6 +21,8 @@ from .model import ToyModel
 class _SerialMatrix(_DeltaMatrix):
     """Emit the correction at each write for the native token-by-token scan."""
 
+    prediction_scale = 1.0
+
     def __init__(self, *, bias=False, state_shape=MatrixState.state_shape):
         super().__init__(state_shape=state_shape)
         self.W_beta = nn.Linear(256, 1, bias=bias)
@@ -40,7 +42,10 @@ class _SerialMatrix(_DeltaMatrix):
                     else k.new_zeros(self.state_shape)
                 )
                 last = doc
-            delta = torch.outer(keys[i], values[i] - keys[i] @ state) * beta[i]
+            prediction = keys[i] @ state
+            if self.prediction_scale != 1.0:
+                prediction = prediction * self.prediction_scale
+            delta = torch.outer(keys[i], values[i] - prediction) * beta[i]
             if hasattr(self, "alpha_logit"):
                 delta = delta + (self.alpha_logit.sigmoid() - 1) * state
             state = state + delta

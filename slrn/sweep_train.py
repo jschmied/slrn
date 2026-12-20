@@ -14,7 +14,7 @@ from . import c2_train as shared
 from . import cg_k_train as core
 from . import functional_train as prefix
 from .shared_train import _backbone
-from .sweep_config import NAMESPACE, SPECTRAL, Spec
+from .sweep_config import NAMESPACE, SPECTRAL, HalfSpec, Spec
 
 _DEVICE = "cuda"
 
@@ -99,6 +99,8 @@ def _initialize(name, *, spec, binding, check):
         "P1",
     ):
         raise ValueError("wrong sweep identity")
+    if isinstance(spec, HalfSpec) and any(b.memory.prediction_scale != 0.5 for b in model.blocks):
+        raise ValueError("half fit lost its subtraction scale")
     if calibration is None:
         shared._check_ungained(model)
     else:

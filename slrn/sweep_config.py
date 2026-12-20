@@ -62,6 +62,18 @@ class Spec:
                 raise ValueError("invalid initial gate")
 
 
+@dataclass(frozen=True)
+class HalfSpec(Spec):
+    """Keep the original wide manifests byte-stable. Only B binds this extra field."""
+
+    prediction_scale: float = 0.5
+
+    def __post_init__(self):
+        super().__post_init__()
+        if self.family != "delta" or self.prediction_scale != 0.5:
+            raise ValueError("half subtraction requires a delta arm at 0.5")
+
+
 def _unique(items):
     if len(dict(items)) != len(items):
         raise ValueError("duplicate config key")

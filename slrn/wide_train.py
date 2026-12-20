@@ -13,7 +13,7 @@ from data.synthetic import IGNORE
 from . import budget, c2_train, checkpoint
 from . import cg_k_train as core
 from . import sweep_train as sweep
-from .sweep_config import NAMESPACE, Spec
+from .sweep_config import NAMESPACE, HalfSpec, Spec
 
 _DEVICE = "cuda"
 
@@ -111,7 +111,13 @@ def metadata(prepared: _Prepared) -> dict:
 
 
 def _validate(path, binding, spec):
-    if not isinstance(binding, dict) or spec not in _pair(binding.get("data_seed")):
+    seed = binding.get("data_seed") if isinstance(binding, dict) else None
+    allowed = _pair(seed)
+    if isinstance(spec, HalfSpec):
+        from .retention_run import SPECS
+
+        allowed = tuple(s for s in SPECS if s.seed + 100 == seed)
+    if spec not in allowed:
         raise ValueError("wide spec and data seed mismatch")
     stream, ids = sweep._validate_binding(path, binding, spec)
     if spec.calibrated and binding["calibration"].get("init_seed") != 11:

@@ -100,13 +100,13 @@ def _prepare(case, index, slot, *, seed=None):
     return row, value
 
 
-def _wrap(arms, check):
+def _wrap(arms, check, *, specs=None):
     from slrn.wide_run import SPECS
 
     from .c2_screen import _SweepArm, _validate_sweep
 
     result = {}
-    for spec in SPECS:
+    for spec in SPECS if specs is None else specs:
         model = arms[spec.name]
         if model.training:
             raise ValueError("expected restored evaluation models")
@@ -171,8 +171,8 @@ def _inputs(batch, slots, device, *, seed=None):
     return rows, inputs, edited, targets
 
 
-def _score_batch(batch, slots, wrapped, device, check):
-    rows, inputs, edited, targets = _inputs(batch, slots, device)
+def _score_batch(batch, slots, wrapped, device, check, *, seed=None):
+    rows, inputs, edited, targets = _inputs(batch, slots, device, seed=seed)
     for arm in wrapped.values():
         _score(arm, inputs, edited, rows, targets, check)
     return rows

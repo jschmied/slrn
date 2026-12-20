@@ -9,7 +9,7 @@ from .cg_k import CGModel, _noop
 from .delta_model import DeltaMemory, _DeltaBlock
 from .matrix_state import MatrixState, linear
 from .shared_model import SharedMemory
-from .sweep_config import NAMESPACE, SPECTRAL, Spec
+from .sweep_config import NAMESPACE, SPECTRAL, HalfSpec, Spec
 from .train import digest
 
 
@@ -40,6 +40,8 @@ class SweepDelta(DeltaMemory):
     def __init__(self, spec: Spec):
         super().__init__(state_shape=(spec.key_dim, spec.value_dim))
         self.variant = spec.name
+        if isinstance(spec, HalfSpec):
+            self.prediction_scale = spec.prediction_scale
         weight = self.W_beta.weight
         if spec.beta is not None:
             self.W_beta.bias = nn.Parameter(weight.new_full((1,), _logit(spec.beta)))
