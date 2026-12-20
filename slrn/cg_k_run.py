@@ -208,7 +208,7 @@ def main(argv=None):
     return _cli(argv, __doc__, STAGES, dispatch)
 
 
-def _cli(argv, description, stages, run, *, wide_root=False, capacity_root=False):
+def _cli(argv, description, stages, run, *, wide_root=False, capacity_root=False, load_root=False):
     parser = argparse.ArgumentParser(description=description, allow_abbrev=False)
     parser.add_argument("--stage", choices=stages, required=True)
     parser.add_argument("--root", type=Path, required=True)
@@ -219,6 +219,8 @@ def _cli(argv, description, stages, run, *, wide_root=False, capacity_root=False
         parser.add_argument("--wide-root", type=Path, required=True)
     if capacity_root:
         parser.add_argument("--capacity-root", type=Path, required=True)
+    if load_root:
+        parser.add_argument("--load-root", type=Path, required=True)
     args = parser.parse_args(argv)
 
     def cancel(*_):
