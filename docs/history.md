@@ -1093,3 +1093,16 @@ training positions and left 17,709,568 available.
   absolute 1–8 cut and report lag and slot balance. Separate detection
   of an oldest-quarter deficit from the practical margins.
 - Both stages reserve zero training positions. No new results yet.
+
+## 2026-12-20 · A-K at 64 writes and the frozen split
+
+- The [load and split screens](results/ak-load-split-2026-12-20/README.md)
+  ran on `acc09f7` and `c43e696`. At 64 writes and K=64, b10 gained
+  3.713 points overall against M0 but lost 2.045 on the oldest quarter
+  with +0.10127 nats NLL. Both gaps fall outside the practical margins.
+  Keep the earlier stop at 32 writes scoped to that load.
+- Both fixed 8+8 splits lost overall against uniform half subtraction at
+  both widths and loads. They rescued some additional old answers while
+  erasing more hits. Close this split proposal at 2,048 bytes per block.
+  Learned specialization remains untested. No training positions spent,
+  2,432 left.
