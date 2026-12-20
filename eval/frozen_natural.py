@@ -27,13 +27,13 @@ def _slots(seed=None, *, count=None):
     ).tolist()
 
 
-def _cases(seed=None, *, count=None):
+def _cases(seed=None, *, count=None, load=32):
     from data.manifests import Case
     from data.synthetic import generate_ak
 
     for i in range(_COUNT if count is None else count):
-        key = wide._id(i, seed=_DATA if seed is None else seed)
-        sample = generate_ak(32, seed=int(key, 16), lag_bin="far", full_load=True)
+        key = wide._id(i, seed=_DATA if seed is None else seed, load=load)
+        sample = generate_ak(load, seed=int(key, 16), lag_bin="far", full_load=True)
         yield Case(key, sample, source="A1", phase="screening")
 
 
@@ -160,7 +160,7 @@ def _read(path, check):
     return _read_rows(path, check, wide._names(PAIRS), _DATA, _slots(), _PREFIX)
 
 
-def _read_rows(path, check, names, seed, slots, prefix, *, count=None):
+def _read_rows(path, check, names, seed, slots, prefix, *, count=None, load=32, observe=None):
     """Use one parser for all natural studies. Only A has additional replay rows."""
     if path.is_symlink() or not path.is_file():
         raise ValueError("expected regular natural evidence")
@@ -180,10 +180,12 @@ def _read_rows(path, check, names, seed, slots, prefix, *, count=None):
             digest.update(line)
             replay = row.pop("half") if i < prefix else None
             probe = row.pop("margin_probe") if i < prefix else None
-            targets, _ = wide._history(row, i, slot, seen, seed=seed)
+            targets, _ = wide._history(row, i, slot, seen, seed=seed, load=load)
+            if observe is not None:
+                observe(row)
             ids.update(row["case_id"].encode())
             # Writes are in chronological order. Query slot does not determine age.
-            group = {key: j // 8 for j, (_, key, _) in enumerate(row["writes"])}
+            group = {key: j // (load // 4) for j, (_, key, _) in enumerate(row["writes"])}
             quartiles.append([group[key] for _, key in row["queries"]])
             _collect(scores, row["scores"], targets, slot, row["replacement"])
             if i < prefix:

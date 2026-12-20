@@ -83,20 +83,27 @@ def _frozen(arms, fit, wide):
             c2_train._check_gains(model, fit["fit"][spec.name]["binding"]["calibration"])
 
 
-def _screen(folder, records, wide_root, wide, check):
-    from eval import capacity_screen
-
+def restore(fit_root, records, wide_root, wide, check):
+    """Load both complete families and verify all twelve frozen checkpoints."""
     arms = frozen_stage._restore(wide_root, wide, check)
     fit = records["fit"]
     probe = records["preflight"]["probe"]
     for s in job.SPECS:
         stream = fit["streams"][str(s.seed + 100)]
         binding = sweep_run.binding(fit, s, probe["arms"][s.name], stream)
-        model, receipt = wide_train.restore(folder.parent / "fit" / s.name, binding, check, spec=s)
+        model, receipt = wide_train.restore(fit_root / s.name, binding, check, spec=s)
         if fit["fit"][s.name] != {k: v for k, v in receipt.items() if k != "steps"}:
             raise ValueError("changed capacity checkpoint")
         arms[s.name] = model.to("cuda")
     _frozen(arms, fit, wide)
+    return arms
+
+
+def _screen(folder, records, wide_root, wide, check):
+    from eval import capacity_screen
+
+    arms = restore(folder.parent / "fit", records, wide_root, wide, check)
+    fit = records["fit"]
     result = capacity_screen.evaluate(arms, folder, check)
     _frozen(arms, fit, wide)
     return result

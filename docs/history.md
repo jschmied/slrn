@@ -1084,3 +1084,12 @@ training positions and left 17,709,568 available.
 - **Stop** at this load. The wider state costs 4,096 extra bytes per
   sequence. The result leaves the age effect at higher loads open.
   No hybrid fit was triggered. The remaining budget is 2,432 positions.
+
+## 2026-12-20 · Frozen A-K load protocol
+
+- [Test 64 writes](ak-load64.md) on the same twelve frozen models.
+  Replay the first archived seed-196 batch before opening seed 198.
+  Compare chronological ranks 1–16 with the earlier 1–8, retain the
+  absolute 1–8 cut and report lag and slot balance. Separate detection
+  of an oldest-quarter deficit from the practical margins.
+- Both stages reserve zero training positions. No new results yet.

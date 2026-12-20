@@ -42,10 +42,12 @@ def _json(obj):
     return json.dumps(obj, sort_keys=True, allow_nan=False, separators=(",", ":")).encode()
 
 
-def _id(index, *, seed=None):
+def _id(index, *, seed=None, load=32):
+    if load not in (32, 64):
+        raise ValueError("unsupported natural write count")
     # Same seed derivation as data.manifests._id, also available in the parent.
     return sha256(
-        _json([_DATA if seed is None else seed, "screening", "A1", 32, "far", index])
+        _json([_DATA if seed is None else seed, "screening", "A1", load, "far", index])
     ).hexdigest()
 
 
@@ -66,14 +68,14 @@ def _cases():
         yield Case(key, sample, source="A1", phase="screening")
 
 
-def _prepare(case, index, slot, *, seed=None):
+def _prepare(case, index, slot, *, seed=None, load=32):
     import torch
 
     from data import aspect, manifests
     from data.oracles import dictionary_oracle
     from data.synthetic import WRITE
 
-    aspect.validate(case, "A1", 32, _DATA if seed is None else seed, index)
+    aspect.validate(case, "A1", load, _DATA if seed is None else seed, index)
     x = case.sample
     q = x.queries[slot]
     target = int(x.targets[q.position])
@@ -158,10 +160,12 @@ def _score(arm, inputs, edited, rows, targets, check):
     return logits
 
 
-def _inputs(batch, slots, device, *, seed=None):
+def _inputs(batch, slots, device, *, seed=None, load=32):
     import torch
 
-    rows, values = zip(*(_prepare(c, i, slots[i], seed=seed) for i, c in batch), strict=True)
+    rows, values = zip(
+        *(_prepare(c, i, slots[i], seed=seed, load=load) for i, c in batch), strict=True
+    )
     samples = [c.sample for _, c in batch]
     inputs = {
         k: torch.stack([x.public()[k] for x in samples]).to(device) for k in samples[0].public()
@@ -171,8 +175,8 @@ def _inputs(batch, slots, device, *, seed=None):
     return rows, inputs, edited, targets
 
 
-def _score_batch(batch, slots, wrapped, device, check, *, seed=None):
-    rows, inputs, edited, targets = _inputs(batch, slots, device, seed=seed)
+def _score_batch(batch, slots, wrapped, device, check, *, seed=None, load=32):
+    rows, inputs, edited, targets = _inputs(batch, slots, device, seed=seed, load=load)
     for arm in wrapped.values():
         _score(arm, inputs, edited, rows, targets, check)
     return rows
@@ -221,15 +225,15 @@ def _finite(x):
     return type(x) in (float, int) and math.isfinite(x)
 
 
-def _history(row, index, slot, seen, *, seed=None):
+def _history(row, index, slot, seen, *, seed=None, load=32):
     """Reconstruct the manifest fingerprint and labels from sparse public events."""
     import numpy as np
 
     writes, queries = row["writes"], row["queries"]
     if (
-        len(writes) != 32
+        len(writes) != load
         or len(queries) != 8
-        or row["case_id"] != _id(index, seed=seed)
+        or row["case_id"] != _id(index, seed=seed, load=load)
         or set(row)
         != {
             "case_id",
@@ -260,7 +264,7 @@ def _history(row, index, slot, seen, *, seed=None):
             raise ValueError("invalid A1 write")
         last = pos
         events[:3, pos] = (1, key, value)
-        bindings[key] = (pos, value, 31 - j)
+        bindings[key] = (pos, value, load - 1 - j)
     targets, older, metadata = [], [], []
     for pos, key in queries:
         if not _integer(pos, 512) or pos <= last or not _integer(key, 4095) or key not in bindings:
@@ -272,12 +276,12 @@ def _history(row, index, slot, seen, *, seed=None):
         events[:2, pos] = (2, key)
         events[4, pos] = target
         targets.append(target)
-        older.append(later >= 16)
+        older.append(later >= load // 2)
         metadata.append(
             {
                 "position": pos,
                 "write_position": write,
-                "load_at_query": 32,
+                "load_at_query": load,
                 "intervening_writes": later,
             }
         )
