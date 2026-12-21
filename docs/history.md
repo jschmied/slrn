@@ -1305,5 +1305,12 @@ training positions and left 17,709,568 available.
 - The [frozen rank diagnostic](adapter-lm-ranks.md) replays the LM gates,
   measures the two-answer switch in both directions and subtracts a
   fixed calibration-only mean from restricted logits for analysis.
-  No weights change. GB10 rank results remain open. Test and confirmation
+  At `c4ebbbb` centering moved median rank from 116, 122.5 and 92
+  to 84, 94 and 71. Correct switches rose from 1715, 1657 and 2016
+  to 2120, 2070 and 2398 of 4088. Strict remained 0/512 and collateral
+  rose by 5.1–6.1 percentage points. Even centered privileged reads
+  recovered just 69, 54 and 69 of 4096 words.
+- The [privileged direct fit](adapter-direct-fit.md) crosses projection
+  training and evaluation inputs using the two saved original cells
+  and three new W fits. GB10 results remain open. Test and confirmation
   stay sealed.

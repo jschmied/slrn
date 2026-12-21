@@ -82,7 +82,7 @@ def test_paired_limits_and_calibration():
     assert Paired(64)(changes, mask) == expected
 
 
-def test_frozen_rank_replay(tmp_path):
+def rank_fixture(tmp_path):
     torch.manual_seed(65)
     model = (
         hf.Qwen2ForCausalLM(
@@ -130,6 +130,12 @@ def test_frozen_rank_replay(tmp_path):
     out = tmp_path / "audit"
     out.mkdir()
     r = generate(*args, out, Progress(out), previous, root)
+    return args, previous, root, out, r
+
+
+def test_frozen_rank_replay(tmp_path):
+    args, _, _, out, r = rank_fixture(tmp_path)
+    old = args[3]
     assert (
         r["frozen"]
         and r["diagnostic_only"]
