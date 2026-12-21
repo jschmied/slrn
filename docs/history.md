@@ -1395,3 +1395,18 @@ new results. Test and confirmation stay sealed.
   endpoints on all 1888 train histories and the same 512 dev histories
   to measure the gap directly. GB10 results for this comparison remain
   open. Test and confirmation stay sealed.
+
+## 2026-12-21 · Site by scale results and fixed H2 ridge comparison
+
+- The [site by scale panel](adapter-site-scale.md) at `dd9891c`
+  reproduced all 40 artifact hashes and 60 primary paired contrasts.
+  H2 recovered 2151, 2078 and 2544 of 4096 full dev answers in GADD,
+  GDELTA and COMMON order. The accuracy interaction favored doubling
+  at H by 12.48, 16.77 and 14.26 percentage points more than at M.
+  The COMMON NLL interaction interval included zero. GDELTA had 36
+  more collateral flips at H2 than H1.
+- The [fixed H2 diagnostic](adapter-h2-ridge.md) checks frozen ridge
+  substitution before three new ridge fits. It crosses the inputs at
+  the same scalar, separates calibration-only norm sensitivity and
+  counts earlier ridge flips. GB10 results remain open. No selection.
+  Test and confirmation stay sealed.
