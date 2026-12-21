@@ -45,8 +45,14 @@ The pilot has moved past the plan's first steps. In short:
   adapter. Stage 0 checked that the frozen model can do the task with every fact in context. With natural questions
   both Qwen2.5-0.5B and 1.5B missed the 80% floors ([revision 5](docs/adapter-stage0-r5-results.md)). Asking with
   the fact's exact wording, 1.5B passed: 86–88% recall and 83–84% edit switches, and every adapter wiring check
-  ([revision 6](docs/adapter-stage0-r6-results.md)). Next is stage 1, adapter-only training on frozen 1.5B
-  ([design](docs/adapter-r6.md)). The A-K training budget has 2,432 positions left.
+  ([revision 6](docs/adapter-stage0-r6-results.md)). Stage 1, adapter-only training on frozen 1.5B
+  ([design](docs/adapter-r6.md)), has not passed: the learned writes stored values but did not bind keys.
+  A run of frozen development diagnostics then found the causes (scan overwrite of earlier slots, interference in
+  the additive read). A 64 KiB ridge write with context-free stem addresses passed every gate under linear probes
+  (about 91% recall, 83% edit switches, 2–3% collateral; [shared address](docs/adapter-stable-address.md)).
+  Read through the language model, recall is still only 27–80 of 4,096 and edits do not switch; training had not
+  converged, so a longer schedule comes next ([history](docs/history.md)). Test data stays sealed.
+  The A-K training budget has 2,432 positions left.
 
 Older plan pointers: Plan v0.12 (2026-12-18) in [English chapters](docs/plan/README.md) and the
 [German original](docs/experiment-plan-v0.12.de.md); [screening guide](docs/screening.md).

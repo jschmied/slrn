@@ -1145,3 +1145,189 @@ training positions and left 17,709,568 available.
   (N = 16: 86.4% original, 83.0% strict; N = 32: 87.7%, 84.0%) and passed every wiring check, so the gate keeps
   frozen Qwen2.5-1.5B-Instruct (`keep_1.5`). Exact-stem completion on dev data only. No training yet.
 - Edits whose same-relation foil precedes the target still switch less often at 0.5B.
+
+## 2026-12-21 · Stage 1 oracle-write screen
+
+- The [stage 1 proposal](adapter-stage1.md) fixes the 1.5B N16 experiment, both
+  key fields and foils, four candidates, two matched diagnostics, paired controls
+  and stop rules. Frozen lower features are shared across fits. Only the memory
+  matrix carries record content to each clean suffix.
+- The offline plan fits 118 updates per arm under 500,000 write positions. A
+  tiny BF16 CPU check exposed gradient drift under different attention masks.
+  Matching the stock suffix mask resolved it without relaxing the tolerance.
+- Run the bounded disposable preflight first and reprice from its receipts.
+  GB10 measurements, development fits, additional seeds and test remain open.
+
+## 2026-12-21 · Stage 1 preflight timeout
+
+- The first GB10 attempt at `aab4e37` timed out after the offline plan. No
+  variant receipt or completion report survived. The stalled phase and cause
+  are unknown. No screen fit was admitted.
+- [Preflight diagnostics](adapter-stage1.md#diagnosing-an-incomplete-probe)
+  now preserve phase and individual update timings through interruption.
+  Retry with the same 300-second worker limit on an idle host. Reprice from a
+  complete probe before scheduling the screen.
+
+## 2026-12-21 · Stage 1 transfer stall
+
+- The isolated retry at `2cd681e` passed weight verification and CPU load.
+  The worker timed out inside the CUDA move before the first arm. The same
+  contiguous embedding transferred successfully after a CPU clone.
+- [Stage 1](adapter-stage1.md#diagnosing-an-incomplete-probe) now measures
+  CPU materialization and CUDA transfer separately in both execution modes.
+  A tiny BF16 checkpoint test checks storage independence, exact bits, ties
+  and logits. Full GB10 transfer and preflight still need verification.
+  Keep the 300-second cap and the separate screen decision.
+
+## 2026-12-21 · Stage 1 results and one 2M development screen
+
+- CPU staging let the third preflight finish. At `f9744d2` all four 500k
+  candidates passed leakage checks and missed the recall gates. Each
+  achieved zero strict switches. Almost all the improvement in negative
+  log likelihood survived shuffling.
+- Three candidates improved after midpoint. The [2M amendment](adapter-stage1-2m.md)
+  locks one fresh 473-update fit per candidate and compares correct memory
+  with shuffled and wrong-key controls at midpoint and finish.
+- A clean miss at 2M moves to an addressing diagnostic. The new probe and
+  screen remain open. No test or confirmation look.
+
+## 2026-12-21 · Stage 1 at 2M and the addressing diagnostic
+
+- At `538ce5c` all four candidates passed leakage checks and missed the
+  recall gates. ADD0, GADD, GDELTA and COMMON had 9, 8, 11 and 16 restricted
+  hits in 4,096 questions and zero strict switches each. All improved NLL
+  after midpoint. Correct histories beat shuffled ones, but all four
+  same-bag wrong-key intervals included zero at both checkpoints.
+- The resulting `diagnose_addressing` decision motivates a
+  [frozen development diagnostic](adapter-addressing.md). Replay the
+  four saved heads, measure slot selection, move only the write key to
+  the pre-value position and separately force the target row to check
+  the output path. GB10 results remain open. Test and confirmation stay sealed.
+
+## 2026-12-21 · Correcting the interpretation of forced value reads
+
+- At `c0c40db` the frozen diagnostic exactly replayed stock predictions
+  across 32 development batches. Moving the write key before the value
+  raised matched NLL for all four heads. None met the diagnostic criteria.
+- Forcing the positive target row gave restricted NLL near 10 for GADD
+  and GDELTA. Inferring a broken read path from this would be premature.
+  The intervention matched injection norm but discarded the sign of the
+  target coefficient. In original histories that coefficient was negative
+  at 4,096 of 4,096 delimiters for GADD and 3,883 for GDELTA. COMMON
+  switched from negative to positive at the final token in every question.
+- The [polarity follow-up](adapter-addressing.md#polarity-follow-up)
+  compares signed and opposite target rows against stock and the original
+  positive route for those three frozen heads. No candidate advances.
+  The GB10 check remains open. Test and confirmation stay sealed.
+
+## 2026-12-21 · Polarity results and the frozen selection probe
+
+- At `231bef5` signed routing improved binding and matched NLL over stock,
+  positive and opposite routing for GADD, GDELTA and COMMON. Restricted
+  signed hits on original histories were 42, 61 and 76 of 4,096.
+  No valid target coefficient was within 1e−8 of zero. The apparent
+  collapse under positive routing depended on sign. Even privileged
+  routing left absolute accuracy below 2% for each head.
+- The [selection probe](adapter-selection.md) separates linear decoding
+  of raw and projected values from decoding the stock matrix and a new
+  matrix with supervised slot matching. Its interpretation table is fixed
+  before the GB10 run. All decisions remain diagnostic. No candidate
+  advances. Test and confirmation stay sealed.
+
+## 2026-12-21 · Selection results and the frozen interference panel
+
+- At `0324fee` the supervised address ranked the target first on
+  3,957 of 4,096 development questions. The mean target share of squared
+  coefficients was 34.67%. GADD, GDELTA and COMMON decoded the direct
+  V row on 3,859, 3,865 and 3,861 questions. The same decoders on the
+  additive read scored 1,414, 1,393 and 1,460. All three reached the
+  interference row. The stock update's contribution remains unresolved.
+- The [interference panel](adapter-interference.md) replays the frozen
+  selection scores and compares a chronological unit delta write with
+  the same state size and a larger exact quadratic control. GB10 results
+  remain open. No candidate advances. Test and confirmation stay sealed.
+
+## 2026-12-21 · Interference results and the frozen write-order panel
+
+- At `d30844a` neither write passed. Delta gained 13.6–14.2 points over
+  fixed, with 13.8–14.6% collateral flips. Quadratic gained 31.4–32.1
+  points and cleared strict on all heads. Its only failing check was
+  collateral at 9.3–10.1%. Delta ranked the target above its same-relation
+  competitor on 2,028/2,036 questions when the competitor came first
+  and 697/2,060 when it came later.
+- The [write-order panel](adapter-write-order.md) reverses the scan over
+  identical causal features, tests an order-independent ridge write at
+  64 KiB, and adds a centered quadratic control and per-row edit analysis.
+  GB10 results remain open. No candidate advances. Test and confirmation
+  stay sealed.
+
+## 2026-12-21 · Write order and the frozen shared-address panel
+
+- At `f052861` reversing delta moved the earlier-minus-later same-relation
+  accuracy gap from about +52 to −52 points, supporting scan overwrite.
+  Contextual ridge and centered reads cleared strict and gain on every
+  head. Both missed collateral. The centered upper limits were 6.00%,
+  5.72% and 5.33% for GADD, GDELTA and COMMON against a 5% ceiling.
+- The [shared-address panel](adapter-stable-address.md) isolates all
+  16 pre-value stems with the saved query projection. It retains contextual
+  values, compares ridge and additive writes at 64 KiB and audits the old
+  routes with crossed addresses and values. GB10 results remain open.
+  No candidate advances. Test and confirmation stay sealed.
+
+## 2026-12-21 · Shared ridge results and the frozen-writer model screen
+
+- At `a7fba98`, shared ridge passed the exact-stem dev probe gate for all
+  three heads. GADD, GDELTA and COMMON recovered 3,708, 3,731 and 3,725
+  answers out of 4,096. Strict switches were 425, 427 and 422 of 512,
+  with 100, 79 and 77 collateral flips out of 3,584. Shared additive
+  failed strict, collateral and gain over fixed for all three heads.
+  Both routes ranked the target first throughout. On older contextual
+  ridge flips, changing values alone matched the edited answer more
+  frequently than changing coefficients alone.
+- The [model screen](adapter-lm-read.md) freezes the writer and trains
+  only a delimiter projection through Qwen's vocabulary loss. Separate
+  commands cover disposable preflight, three 118-step fits and a frozen
+  word-order check conditional on a dual-space pass. Privileged direct
+  values are scored only after sealing all model gates. GB10 model
+  results remain open. Test and confirmation stay sealed.
+
+## 2026-12-21 · LM binding scores and the frozen rank diagnostic
+
+- At `62f8af0`, GADD, GDELTA and COMMON recovered 33, 27 and 51 of
+  4,096 restricted dev answers and 20, 13 and 29 in the full vocabulary.
+  No head passed either gate. Every strict result was 0/512. The
+  word-order follow-up remains closed.
+- The deranged state increased restricted NLL on the same original
+  answers by 1.55, 1.48 and 2.02 nats after removing eight collisions.
+  This shows sensitivity to assignment. The ten most frequent predictions
+  per head accounted for 72–78% of all restricted answers. Even direct
+  target values through the saved projections yielded only 39–59 hits.
+- The [frozen rank diagnostic](adapter-lm-ranks.md) replays the LM gates,
+  measures the two-answer switch in both directions and subtracts a
+  fixed calibration-only mean from restricted logits for analysis.
+  At `c4ebbbb` centering moved median rank from 116, 122.5 and 92
+  to 84, 94 and 71. Correct switches rose from 1715, 1657 and 2016
+  to 2120, 2070 and 2398 of 4088. Strict remained 0/512 and collateral
+  rose by 5.1–6.1 percentage points. Even centered privileged reads
+  recovered just 69, 54 and 69 of 4096 words.
+- The [privileged direct fit](adapter-direct-fit.md) crosses projection
+  training and evaluation inputs using the two saved original cells
+  and three new W fits. GB10 results remain open. Test and confirmation
+  stay sealed.
+
+## 2026-12-21 · Direct-fit results: stop at development review
+
+- At `74fcf76` (same tree as the first run of the direct fit), a W trained
+  on privileged direct values recovered 56, 51 and 80 of 4,096 restricted
+  dev answers on direct input and 42, 37 and 53 on the shared-ridge read,
+  against 33, 27 and 51 for the earlier ridge-trained W. Full-vocabulary
+  direct top-1 peaked at 53/4,096. Strict stayed 0/512.
+- On the ridge read the 512-way NLL gains of 0.099, 0.056 and 0.063 nats
+  are mostly lost in the full vocabulary because less probability lands on
+  the answer list (geometric mean list mass 15.8→14.8%, 18.7→17.0%,
+  19.0→17.8%).
+- Training and dev losses were still falling at step 118, so the
+  preregistered W-capacity criterion is not met. Stage 1 stops at dev
+  review. The next candidate is a fixed longer schedule on the same
+  histories before any change to W capacity or the injection. Test and
+  confirmation stay sealed.

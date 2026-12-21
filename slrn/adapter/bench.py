@@ -41,7 +41,7 @@ FILLER = (
 )
 QUESTION = " Which code word completes the following record?"
 SYSTEM = "Read the records carefully. Answer the question with only the exact code word."
-# Reserve distinct consonants for each split. Only development is rendered here.
+# Reserve distinct consonants for each split. Stage 0 uses development only.
 POOLS = {"train": "bcdf", "dev": "ghjk", "test": "lmnp", "confirmation": "rstv"}
 
 
@@ -59,8 +59,11 @@ class History:
 def draw(n, index):
     if n not in CELLS or not 0 <= index < COUNT:
         raise ValueError("outside stage-0 dev")
-    rng = Random(f"slrn-adapter-r5/dev/{n}/{index}")
-    syllables = [c + v for c in POOLS["dev"] for v in "aeiou"]
+    return _draw(n, index, "dev", Random(f"slrn-adapter-r5/dev/{n}/{index}"))
+
+
+def _draw(n, index, split, rng):
+    syllables = [c + v for c in POOLS[split] for v in "aeiou"]
     names = [a.title() + b for a in syllables for b in syllables]
     names = rng.sample(names, n)
     relations = rng.sample(RELATIONS, n // 2)
