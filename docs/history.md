@@ -1331,3 +1331,41 @@ training positions and left 17,709,568 available.
   review. The next candidate is a fixed longer schedule on the same
   histories before any change to W capacity or the injection. Test and
   confirmation stay sealed.
+
+## 2026-12-21 · Direct-value panel proposal and open questions
+
+The [proposed development panel](adapter-direct-panel.md) starts with
+one repeated training batch, then compares depth, initialization, scale
+and a nonlinear bridge with a matched linear control. A separate
+236-step comparison keeps the existing injection and histories fixed.
+The old dev checkpoints establish improvement between 59 and 118.
+They leave the slope near the endpoint open. This proposal has no
+new results. Test and confirmation stay sealed.
+
+- **Streaming remains open.** The [shared writer](adapter-stable-address.md)
+  knows the write locations, exact stems and history length. It builds
+  all addresses and performs a batch Cholesky solve. The 64 KiB figure
+  covers only the resulting FP32 matrix. An online recursive least
+  squares or Woodbury variant must account for evolving addresses,
+  any inverse or factors, update work, scratch space, precision drift
+  and reset cost. Compare against the batch solution after each prefix.
+- **Explicit attention remains open.** Compare ordinary softmax attention
+  over the same 128-dimensional keys and values with the same queries,
+  frozen readout, controls and scoring. Fix the attention scale before
+  evaluation. Two FP32 vectors per record cost 1024 bytes. At 16 records
+  (eight relation types) that is 16 KiB, versus 64 KiB for the ridge
+  matrix. Payloads tie at 64 records. Ridge uses fewer payload bytes
+  above 64. Measure metadata, build and query cost separately. The
+  additive matrix and linear probe controls do not supply this baseline.
+- **Persistent edits remain open.** The current edit re-encodes the
+  changed causal history and rebuilds the memory. Later contextual
+  values may also change. Define the allowed edit message, retained
+  state and target semantics before testing a replacement without
+  history replay. Compare target recovery, collateral changes, bytes
+  and latency against a full rebuild.
+- **Independent replication remains open.** Selection, interference,
+  write-order, shared-address and model diagnostics reused the same
+  512 dev histories. The 3708, 3731 and 3725 correct answers out of
+  4096 under the supervised probe are exploratory. Lock a protocol
+  before replication on fresh histories. Evaluate paraphrase transfer
+  separately. Neither follow-up belongs to the direct-value panel.
