@@ -1314,3 +1314,20 @@ training positions and left 17,709,568 available.
   training and evaluation inputs using the two saved original cells
   and three new W fits. GB10 results remain open. Test and confirmation
   stay sealed.
+
+## 2026-12-21 · Direct-fit results: stop at development review
+
+- At `74fcf76` (same tree as the first run of the direct fit), a W trained
+  on privileged direct values recovered 56, 51 and 80 of 4,096 restricted
+  dev answers on direct input and 42, 37 and 53 on the shared-ridge read,
+  against 33, 27 and 51 for the earlier ridge-trained W. Full-vocabulary
+  direct top-1 peaked at 53/4,096. Strict stayed 0/512.
+- On the ridge read the 512-way NLL gains of 0.099, 0.056 and 0.063 nats
+  are mostly lost in the full vocabulary because less probability lands on
+  the answer list (geometric mean list mass 15.8→14.8%, 18.7→17.0%,
+  19.0→17.8%).
+- Training and dev losses were still falling at step 118, so the
+  preregistered W-capacity criterion is not met. Stage 1 stops at dev
+  review. The next candidate is a fixed longer schedule on the same
+  histories before any change to W capacity or the injection. Test and
+  confirmation stay sealed.
