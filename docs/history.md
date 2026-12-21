@@ -1190,3 +1190,16 @@ training positions and left 17,709,568 available.
   with shuffled and wrong-key controls at midpoint and finish.
 - A clean miss at 2M moves to an addressing diagnostic. The new probe and
   screen remain open. No test or confirmation look.
+
+## 2026-12-21 · Stage 1 at 2M and the addressing diagnostic
+
+- At `538ce5c` all four candidates passed leakage checks and missed the
+  recall gates. ADD0, GADD, GDELTA and COMMON had 9, 8, 11 and 16 restricted
+  hits in 4,096 questions and zero strict switches each. All improved NLL
+  after midpoint. Correct histories beat shuffled ones, but all four
+  same-bag wrong-key intervals included zero at both checkpoints.
+- The resulting `diagnose_addressing` decision motivates a
+  [frozen development diagnostic](adapter-addressing.md). Replay the
+  four saved heads, measure slot selection, move only the write key to
+  the pre-value position and separately force the target row to check
+  the output path. GB10 results remain open. Test and confirmation stay sealed.
