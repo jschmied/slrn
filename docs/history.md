@@ -1246,3 +1246,17 @@ training positions and left 17,709,568 available.
   selection scores and compares a chronological unit delta write with
   the same state size and a larger exact quadratic control. GB10 results
   remain open. No candidate advances. Test and confirmation stay sealed.
+
+## 2026-12-21 · Interference results and the frozen write-order panel
+
+- At `d30844a` neither write passed. Delta gained 13.6–14.2 points over
+  fixed, with 13.8–14.6% collateral flips. Quadratic gained 31.4–32.1
+  points and cleared strict on all heads. Its only failing check was
+  collateral at 9.3–10.1%. Delta ranked the target above its same-relation
+  competitor on 2,028/2,036 questions when the competitor came first
+  and 697/2,060 when it came later.
+- The [write-order panel](adapter-write-order.md) reverses the scan over
+  identical causal features, tests an order-independent ridge write at
+  64 KiB, and adds a centered quadratic control and per-row edit analysis.
+  GB10 results remain open. No candidate advances. Test and confirmation
+  stay sealed.
