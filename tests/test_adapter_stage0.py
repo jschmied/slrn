@@ -179,6 +179,11 @@ def test_fallback_requires_intact_complete_miss(tiny, tmp_path):
     report = tmp_path / "report.json"
     report.write_text(json.dumps(data))
     s.verify_fallback(tmp_path, cells, values)
+    old = dict(data, data_sha256="f5a22654a795926754c1922566e1befee5dd5df61f8d8bf08c81aeeb32888a59")
+    report.write_text(json.dumps(old))
+    with pytest.raises(ValueError, match="primary miss"):
+        s.verify_fallback(tmp_path, cells, values)
+    report.write_text(json.dumps(data))
     f.write_text("")
     with pytest.raises(ValueError, match="evidence"):
         s.verify_fallback(tmp_path, cells, values)
@@ -193,7 +198,8 @@ def test_stage0_parameter_counts():
         assert sum(p.numel() for p in Memory(arm, 896, 64).parameters()) == expected
 
 
-def test_renderer_rejects_bad_boundaries():
+@pytest.fixture
+def renderer():
     # Offline fixture with distinct whitespace-prefixed words and character offsets.
     import re
     from types import SimpleNamespace
@@ -220,8 +226,11 @@ def test_renderer_rejects_bad_boundaries():
                 "<|im_start|>" + m["role"] + "\n" + m["content"] for m in messages
             )
 
-    tok = Tokenizer()
-    renderer = Renderer(tok)
+    return Renderer(Tokenizer())
+
+
+def test_renderer_rejects_bad_boundaries(renderer):
+    tok = renderer.tok
     h = draw(16, 0)
     row = renderer.render(h)
     assert len(row.gap) == 512 and len(row.writes) == 16
@@ -232,3 +241,61 @@ def test_renderer_rejects_bad_boundaries():
     tok.apply_chat_template = lambda *a, **k: "wrong"
     with pytest.raises(ValueError, match="template"):
         renderer.render(h)
+
+
+@pytest.mark.parametrize("n", CELLS)
+def test_r6_exact_stems_and_label_independence(renderer, n):
+    h = draw(n, 5)
+    row = renderer.render(h)
+    for q, suffix in zip(h.queries, row.suffixes, strict=True):
+        name, rel = h.keys[q]
+        stem = f" The {rel} code for {name} is"
+        ids = renderer.encode(stem)
+        assert suffix == renderer.encode(
+            " Which code word completes the following record?"
+            "<|im_end|>\n<|im_start|>assistant\nAnswer:" + stem
+        )
+        assert suffix[-len(ids) :] == ids
+        mark = row.writes[q]
+        for write in (row.original, row.edited):
+            assert write[mark - len(ids) : mark] == ids
+    other = replace(h, labels=tuple((x + 1) % 512 for x in h.labels), new=(h.new + 1) % 512)
+    assert renderer.render(other).suffixes == row.suffixes
+    with pytest.raises(ValueError, match="duplicate record"):
+        renderer.render(replace(h, keys=(h.keys[1], *h.keys[1:])))
+
+
+@pytest.mark.parametrize("where", ["fact", "answer"])
+def test_r6_rejects_context_dependent_stem_ids(renderer, where):
+    # Same text, different IDs only in the actual context of the key.
+    h = draw(16, 3)
+    call = type(renderer.tok).__call__
+
+    def corrupt(self, text, **kw):
+        enc = call(self, text, **kw)
+        if (
+            where == "fact"
+            and text.startswith(renderer.header)
+            and "<|im_start|>assistant" not in text
+        ):
+            at = text.index(" The ")
+        elif where == "answer" and "Answer: The " in text:
+            at = text.index(" The ", text.index("Answer:"))
+        else:
+            return enc
+        index = next(i for i, (start, _) in enumerate(enc.offset_mapping) if start == at)
+        enc.input_ids[index] += 5000
+        return enc
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(type(renderer.tok), "__call__", corrupt)
+        with pytest.raises(ValueError, match=where + " stem IDs changed"):
+            renderer.render(h)
+
+
+def test_r6_rejects_changed_write_or_gap_digest(renderer, monkeypatch):
+    from slrn.adapter import bench
+
+    monkeypatch.setattr(bench, "COUNT", 1)
+    with pytest.raises(ValueError, match="r5 draws or write/gap IDs changed"):
+        bench.prepare(renderer.tok)

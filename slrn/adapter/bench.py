@@ -8,6 +8,8 @@ from random import Random
 CELLS = (16, 32)
 COUNT = 512
 GAP = 512
+# Hash of (draw, both writes, write indices, gap) from the r5 renderer at 20fa335.
+R5_PAIRS_SHA = "f0248b97639c6aac9407e59b44201682407503bc7717bce174081f06140658d3"
 WORDS = Path(__file__).with_name("values.txt").read_text().split()
 RELATIONS = [
     "locker",
@@ -37,6 +39,7 @@ FILLER = (
     " It was cold.",
     " It was dark.",
 )
+QUESTION = " Which code word completes the following record?"
 SYSTEM = "Read the records carefully. Answer the question with only the exact code word."
 # Reserve distinct consonants for each split. Only development is rendered here.
 POOLS = {"train": "bcdf", "dev": "ghjk", "test": "lmnp", "confirmation": "rstv"}
@@ -105,6 +108,11 @@ def require(ok, message):
         raise ValueError(message)
 
 
+def stem(name, relation):
+    """The public two-field cue, including the leading space but no answer."""
+    return f" The {relation} code for {name} is"
+
+
 class Renderer:
     def __init__(self, tok):
         self.tok = tok
@@ -119,10 +127,11 @@ class Renderer:
         self.header = "<|im_start|>system\n" + SYSTEM + "<|im_end|>\n<|im_start|>user\nRecords:"
         self.tail = "<|im_end|>\n<|im_start|>assistant\nAnswer:"
         # Check all labels, even if a particular draw never queries them.
+        sample = stem("Gaha Jaki", "desk")
         for word, token in zip(WORDS, self.values):
             for left, right in [
-                (self.header + " The desk code for Gaha Jaki is", "."),
-                (self.tail, ""),
+                (self.header + sample, "."),
+                (self.tail + sample, ""),
             ]:
                 require(
                     self.encode(left + " " + word + right)
@@ -134,6 +143,10 @@ class Renderer:
         return tuple(self.tok.encode(text, add_special_tokens=False, truncation=False))
 
     def render(self, h):
+        require(len(set(h.keys)) == len(h.keys), "duplicate record key")
+        stems = [stem(*key) for key in h.keys]
+        cues = [self.encode(text) for text in stems]
+        require(all(cues) and len(set(cues)) == len(cues), "ambiguous stem IDs")
         gap = self.encode(h.gap)
         require(len(gap) == GAP, "gap length changed")
         suffixes, variants = [], []
@@ -143,10 +156,10 @@ class Renderer:
                 labels[h.queries[h.change]] = h.new
             text = self.header
             writes = []
-            for i, ((name, rel), label) in enumerate(zip(h.keys, labels, strict=True)):
+            for i, (cue, label) in enumerate(zip(stems, labels, strict=True)):
                 if i:
                     text += h.filler[i - 1]
-                text += f" The {rel} code for {name} is"
+                text += cue
                 writes.append(len(text))
                 text += " " + WORDS[label] + "."
             enc = self.tok(
@@ -155,12 +168,13 @@ class Renderer:
             prefix = tuple(enc.input_ids)
             offsets = {a: (j, b) for j, (a, b) in enumerate(enc.offset_mapping)}
             indices = []
-            for start, label in zip(writes, labels, strict=True):
+            for start, label, cue in zip(writes, labels, cues, strict=True):
                 j, end = offsets[start]
                 require(
                     end == start + 1 + len(WORDS[label]) and prefix[j] == self.values[label],
                     "fact boundary",
                 )
+                require(prefix[j - len(cue) : j] == cue, "fact stem IDs changed")
                 indices.append(j)
             if not edited:
                 marks = tuple(indices)
@@ -168,19 +182,19 @@ class Renderer:
                 require(tuple(indices) == marks, "edit moved writes")
             variants.append(prefix)
             for j, q in enumerate(h.queries):
-                name, rel = h.keys[q]
-                question = f" Question: What is the {rel} code for {name}?"
-                user = text[len(self.header) :] + h.gap + question
+                user = text[len(self.header) :] + h.gap + QUESTION
                 messages = [
                     {"role": "system", "content": SYSTEM},
                     {"role": "user", "content": "Records:" + user},
-                    {"role": "assistant", "content": "Answer:"},
+                    {"role": "assistant", "content": "Answer:" + stems[q]},
                 ]
                 rendered = self.tok.apply_chat_template(
                     messages, tokenize=False, continue_final_message=True
                 )
-                require(rendered == text + h.gap + question + self.tail, "unexpected chat template")
-                suffix = self.encode(question + self.tail)
+                ending = QUESTION + self.tail + stems[q]
+                require(rendered == text + h.gap + ending, "unexpected chat template")
+                suffix = self.encode(ending)
+                require(suffix[-len(cues[q]) :] == cues[q], "answer stem IDs changed")
                 if edited:
                     require(suffix == suffixes[j], "edit changed question")
                 else:
@@ -214,10 +228,16 @@ def prepare(tok):
     renderer = Renderer(tok)
     cells = {}
     digest = sha256(str(renderer.values).encode())
+    invariant = sha256()
     for n in CELLS:
         cells[n] = []
         for i in range(COUNT):
-            row = renderer.render(draw(n, i))
+            history = draw(n, i)
+            row = renderer.render(history)
+            invariant.update(
+                repr((history, row.original, row.edited, row.writes, row.gap)).encode()
+            )
             digest.update(repr(row).encode())
             cells[n].append(row)
+    require(invariant.hexdigest() == R5_PAIRS_SHA, "r5 draws or write/gap IDs changed")
     return cells, renderer.values, digest.hexdigest()

@@ -1122,3 +1122,19 @@ training positions and left 17,709,568 available.
   exercise a synthetic tiny Qwen2. Pretrained accuracy, strict switches,
   throughput and GPU memory remain unmeasured.
 - Start with 0.5B. Only a completed dev gate miss permits 1.5B. No training.
+
+## 2026-12-21 · Revision 5 full-context results
+
+- The [natural-question gate](adapter-stage0-r5-results.md) returned
+  `try_1.5` and then `stop_simplify`. Both models missed both 80% floors
+  at both loads. The fallback's most common error matched the relation
+  and missed the name. No adapter training or pretrained wiring checks.
+
+## 2026-12-21 · Revision 6 exact-stem completion
+
+- [Revision 6](adapter-r6.md) repeats the public two-field record stem
+  immediately before the answer. Both tokenizer snapshots preserved the
+  revision 5 draws, write positions, write IDs and gaps. Each question
+  grew by four tokens. Tests reject altered stem IDs and stale gate evidence.
+- This is an easier exact-match ceiling. Start a fresh development gate
+  with 0.5B and keep 1.5B conditional. Pretrained results remain open.

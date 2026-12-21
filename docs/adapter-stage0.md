@@ -1,5 +1,11 @@
 # SLRN-Adapter stage 0 · frozen Qwen development gate
 
+> **Version note.** This is the original protocol at `20fa335`. See the
+> [revision 5 results](adapter-stage0-r5-results.md) and the [revision 6
+> amendment](adapter-r6.md) for the current renderer, costs and interpretation.
+> The commands below use the renderer of the checked-out revision. Use a
+> fresh output root for each revision.
+
 This implements revision 5, SHA-256
 `e1cbaf01369d35ed3a063c458eab7172722e07d581ef4d7df3cc7f340a021ebe`,
 sections 3, 4.7, 6 and 11. The question is whether a frozen full-context

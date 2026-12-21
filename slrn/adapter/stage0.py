@@ -11,7 +11,7 @@ from pathlib import Path
 import torch
 from transformers import Qwen2Config, Qwen2ForCausalLM, Qwen2TokenizerFast
 
-from .bench import CELLS, COUNT, prepare, require
+from .bench import CELLS, COUNT, R5_PAIRS_SHA, prepare, require
 from .evaluate import aggregate, full_context, score
 from .hook import probe
 
@@ -25,7 +25,7 @@ LIBS = {
     "safetensors": "0.7.0",
     "jinja2": "3.1.6",
 }
-DATA_SHA = "f5a22654a795926754c1922566e1befee5dd5df61f8d8bf08c81aeeb32888a59"
+DATA_SHA = "c5e7691ff4e83500d204b7154fb019685ce34548ff4ba9e43a4fadc0bafb8cc0"
 
 
 def sha(path):
@@ -118,6 +118,8 @@ def execute(args):
     out.mkdir(parents=True, exist_ok=False)
     report = {
         "model": PINS[size],
+        "renderer": "r6-exact-stem",
+        "r5_pairs_sha256": R5_PAIRS_SHA,
         "libraries": libs,
         "python": platform.python_version(),
         "torch_git": torch.version.git_version,
