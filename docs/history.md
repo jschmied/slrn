@@ -1425,3 +1425,23 @@ new results. Test and confirmation stay sealed.
   extends that setting to every control and separates moving frozen
   value rows from re-encoding. GB10 results remain open. No training
   or selection. Test and confirmation stay sealed.
+
+## 2026-12-22 · H2 edit interference and the Stage 1 comparator
+
+- The [assignment run](adapter-h2-assignment.md) at `1cb9446` passed
+  the joint permutation tolerance. Hit counts held, though two full
+  top IDs and two list top IDs changed between misses. The largest
+  absolute list logit change was 0.25. With frozen reassignment the
+  full preference for the new answer over the old one remained positive
+  across all heads and paths. Matching DR to the direct norm added
+  18, 23 and 25 strict edits, alongside 76, 47 and 66 extra collateral
+  flips in GADD, GDELTA and COMMON order.
+- RR changed 155, 175 and 173 earlier full answers among 1774.
+  The [interference panel](adapter-h2-interference.md) separates
+  the edited row from subsequent re-encoding and checks one smaller
+  ridge penalty with the same frozen projections. GB10 results remain
+  open. Test and confirmation stay sealed.
+- The external review's **P3 baseline is explicit key/value attention**.
+  Stage 1 must eventually beat it on a comparable task and budget.
+  The direct known-slot control supplies the correct address externally.
+  P3 must retrieve by content. This panel leaves that comparison open.
