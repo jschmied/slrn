@@ -1167,3 +1167,14 @@ training positions and left 17,709,568 available.
   now preserve phase and individual update timings through interruption.
   Retry with the same 300-second worker limit on an idle host. Reprice from a
   complete probe before scheduling the screen.
+
+## 2026-12-21 · Stage 1 transfer stall
+
+- The isolated retry at `2cd681e` passed weight verification and CPU load.
+  The worker timed out inside the CUDA move before the first arm. The same
+  contiguous embedding transferred successfully after a CPU clone.
+- [Stage 1](adapter-stage1.md#diagnosing-an-incomplete-probe) now measures
+  CPU materialization and CUDA transfer separately in both execution modes.
+  A tiny BF16 checkpoint test checks storage independence, exact bits, ties
+  and logits. Full GB10 transfer and preflight still need verification.
+  Keep the 300-second cap and the separate screen decision.

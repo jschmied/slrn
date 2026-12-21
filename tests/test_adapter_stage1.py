@@ -318,3 +318,68 @@ def test_preflight_load_failure(tmp_path, monkeypatch):
         ("load_model", "start"),
     ]
     assert not list(tmp_path.glob("*.json"))
+
+
+@pytest.mark.parametrize("replace_on_move", [False, True])
+def test_safetensors_staging_preserves_bits_and_tied_parameters(
+    model, tmp_path, monkeypatch, replace_on_move
+):
+    import json
+
+    from slrn.adapter.stage1 import Progress, load_model, stage_backbone
+
+    snapshot = tmp_path / "snapshot"
+    model.bfloat16().save_pretrained(snapshot, safe_serialization=True)
+    loaded = load_model(snapshot).eval().requires_grad_(False)
+    assert loaded.model.embed_tokens.weight is loaded.lm_head.weight
+    tensors = [*loaded.parameters(), *loaded.buffers()]
+    # Hold the original mappings so allocator address reuse cannot mask a no-op.
+    before = [t.detach() for t in tensors]
+    ids = torch.tensor([[2, 3, 5, 7]])
+    expected = loaded(ids, use_cache=False).logits
+    calls = []
+
+    def inspect_move(device):
+        calls.append(device)
+        current = [*loaded.parameters(), *loaded.buffers()]
+        for new, old, obj in zip(current, before, tensors, strict=True):
+            assert new is obj and not new.requires_grad
+            assert new.data_ptr() != old.data_ptr()
+            assert new.shape == old.shape and new.dtype == old.dtype
+            assert torch.equal(new.view(torch.uint8), old.view(torch.uint8))
+        if replace_on_move:
+            loaded.lm_head.weight = torch.nn.Parameter(
+                loaded.lm_head.weight.clone(), requires_grad=False
+            )
+        return loaded
+
+    monkeypatch.setattr(loaded, "to", inspect_move)
+    staged, receipt = stage_backbone(loaded, Progress(tmp_path))
+    assert calls == ["cuda"]
+    assert staged.model.embed_tokens.weight is staged.lm_head.weight
+    assert receipt["tensors"] == len(tensors)
+    assert receipt["bytes"] == sum(t.nbytes for t in before)
+    assert torch.equal(expected, staged(ids, use_cache=False).logits)
+    events = [json.loads(line) for line in (tmp_path / "progress.jsonl").read_text().splitlines()]
+    assert [(e["phase"], e["event"]) for e in events] == [
+        ("materialize_cpu", "start"),
+        ("materialize_cpu", "done"),
+        ("to_cuda", "start"),
+        ("to_cuda", "done"),
+    ]
+    assert events[1]["seconds"] == receipt["materialize_cpu_s"]
+    assert events[2]["bytes"] == receipt["bytes"]
+    assert events[3]["seconds"] == receipt["to_cuda_s"]
+
+
+def test_staging_rejects_trainable_and_untied_weights(model, tmp_path, monkeypatch):
+    from slrn.adapter.stage1 import Progress, stage_backbone
+
+    monkeypatch.setattr(model, "to", lambda device: pytest.fail("unexpected transfer"))
+    model.model.embed_tokens.weight.requires_grad_(True)
+    with pytest.raises(ValueError, match="frozen CPU tensors"):
+        stage_backbone(model, Progress(tmp_path))
+    model.requires_grad_(False)
+    model.lm_head.weight = torch.nn.Parameter(model.lm_head.weight.clone(), requires_grad=False)
+    with pytest.raises(ValueError, match="tied embedding"):
+        stage_backbone(model, Progress(tmp_path))

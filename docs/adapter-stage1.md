@@ -186,11 +186,21 @@ means inconclusive. Keep partial files. No command resumes or overwrites a run.
 
 ### Diagnosing an incomplete probe
 
-Keep the original interrupted run. Retry in a fresh directory with an idle host
-and GPU, using the same 300-second worker limit. The earlier timeout left no
-complete arm. Its plan preceded the interruption by about 303 seconds, so the
-CPU plan alone cannot explain the timeout. A larger budget would be speculative
-until the worker shows where the time went.
+Keep both original attempts. Use a fresh directory, an idle host and GPU and
+the same 300-second worker limit. The first attempt left no phase evidence.
+On the second, the worker was still inside the CUDA move at 240 seconds.
+A direct transfer from a contiguous, file-backed embedding timed out.
+A cloned embedding transferred in 0.2 s, excluding the CPU copy. These
+observations isolate a transfer path. The underlying cause remains open.
+
+Preflight and screen both verify the pinned snapshot, load on CPU and clone
+each unique frozen parameter and registered buffer into fresh CPU storage
+before the CUDA move. This adds one host copy of about 2.88 GiB per process.
+The embedding and output projection share one parameter. Check the
+`materialize_cpu` and `to_cuda` timings separately in `progress.jsonl`.
+The transfer start records the tensor count and payload bytes. The completed
+report includes them and both durations under `staging`. Budget for the
+temporary host allocation separately from the training feature cache.
 
 Keep `progress.jsonl` even on failure. Each start and completion is appended and
 synced separately. The parent records plan time, spawn and exit. The worker logs

@@ -9,6 +9,7 @@ import multiprocessing
 import os
 import platform
 import time
+from itertools import chain
 from pathlib import Path
 
 import numpy as np
@@ -246,6 +247,39 @@ def probe_worker(snapshot, out, sets, metadata):
             faulthandler.cancel_dump_traceback_later()
 
 
+@torch.no_grad()
+def materialize_cpu(model):
+    """Detach the frozen checkpoint from file mappings before any CUDA transfer."""
+    require(
+        not model.training and model.model.embed_tokens.weight is model.lm_head.weight,
+        "expected frozen Qwen with tied embedding",
+    )
+    count = size = 0
+    # parameters() and buffers() each deduplicate by identity. Rebind storage in
+    # place so the tied embedding stays one Parameter. contiguous() can be a no-op.
+    for tensor in chain(model.parameters(), model.buffers()):
+        require(
+            tensor.device.type == "cpu" and not tensor.requires_grad, "expected frozen CPU tensors"
+        )
+        tensor.set_(tensor.clone())
+        count += 1
+        size += tensor.nbytes
+    return {"tensors": count, "bytes": size}
+
+
+def stage_backbone(model, log):
+    staged, cpu_s = log.measure("materialize_cpu", materialize_cpu, model)
+    model, cuda_s = log.measure("to_cuda", model.to, "cuda", **staged)
+    # A device conversion may replace Parameters. Only restore the tie verified above.
+    if model.model.embed_tokens.weight is not model.lm_head.weight:
+        model.tie_weights()
+    require(
+        model.model.embed_tokens.weight is model.lm_head.weight,
+        "CUDA conversion broke embedding tie",
+    )
+    return model, {**staged, "materialize_cpu_s": cpu_s, "to_cuda_s": cuda_s}
+
+
 def worker(mode, snapshot, out, sets, metadata, receipt_hash):
     start = time.monotonic()
 
@@ -259,16 +293,16 @@ def worker(mode, snapshot, out, sets, metadata, receipt_hash):
     def load():
         return load_model(snapshot).eval().requires_grad_(False)
 
+    log = Progress(out)
     if mode == "preflight":
-        log = Progress(out)
         (free, total), _ = log.measure("cuda_init", setup)
         log.measure("verify_weights", verify, snapshot, "1.5", True)
         model, _ = log.measure("load_model", load)
-        model, _ = log.measure("to_cuda", model.to, "cuda")
     else:
         free, total = setup()
         verify(snapshot, "1.5", True)
-        model = load().to("cuda")
+        model = load()
+    model, staging = stage_backbone(model, log)
     require(
         model.dtype == torch.bfloat16
         and model.config._attn_implementation == "sdpa"
@@ -297,6 +331,7 @@ def worker(mode, snapshot, out, sets, metadata, receipt_hash):
         mode=mode,
         preflight_sha256=receipt_hash,
         frozen=True,
+        staging=staging,
         device=torch.cuda.get_device_name(),
         cuda=torch.version.cuda,
         free_before=free,
