@@ -1,4 +1,4 @@
-# Stage 1 proposal · Can the frozen decoder use a known value?
+# Stage 1 · Can the frozen decoder use a known value?
 
 **Start with one fixed batch and four linear injection sites.** At the
 measured layer-14 rate those four fits cost about 136 seconds with
@@ -6,8 +6,8 @@ features resident. They test whether the existing path can memorize
 128 answers and whether moving the same signal downstream helps. The
 complete proposal adds initialization, scale, nonlinearity and a longer
 training comparison. Budget **16–20 minutes on one idle GB10**, including
-planning. This is a proposed development protocol. No new run or result
-is recorded here.
+planning. The runner implements the protocol registered at `30ba4fb`.
+GB10 results remain open.
 
 The [previous fit](adapter-direct-fit.md) scored at most 53/4096 in
 full vocabulary even with the true slot. Between steps 59 and 118 the
@@ -213,3 +213,61 @@ case IDs. A successful worker must record all 15 fits, counts above,
 a clean exit and a diagnostic-only stop for review. A failed validation
 invalidates the affected comparison. Preserve the log and partial files.
 No split release, checkpoint choice or publication follows this proposal.
+
+## Run and verify
+
+Use the pinned offline environment, one idle GB10 and the same snapshot
+and run root as the direct fit. Keep the three original per-head NPZs
+in the direct-fit directory along with all other parent artifacts.
+Use a fresh output directory and keep both logs. Only the original
+train, calibration and dev cases are materialized. Parent writer plans
+are checked via pinned receipts. Direct injection needs contextual
+values only, so there is no new stem-address pass or ridge solve.
+
+```bash
+export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false
+python -m slrn.adapter.direct_panel --snapshot "$LARGE" --screen "$RUN2/screen" \
+  --selection "$RUN2/selection" --stable-address "$RUN2/stable-address" \
+  --lm-screen "$RUN2/lm-screen" --lm-ranks "$RUN2/lm-ranks" \
+  --direct-fit "$RUN2/direct-fit" --out "$RUN2/direct-panel" \
+  >"$RUN2/direct-panel.out" 2>"$RUN2/direct-panel.log"
+```
+
+Check exit zero and printed `stop_for_review` plus SHA-256 of
+`report.json`. Check the following before interpreting results.
+
+- Inspect `plan.json`, `completed.json`, their hashes, `worker-stack.log`
+  and `progress.jsonl`. A successful run has no `interrupted.json`.
+  Preserve any failed attempt separately. Check the baseline verified
+  event precedes the first fit. Count 113 completed score events, 15
+  fits, 15 recounts and worker exit 0. Fit time includes nested scores.
+- The report must have true `diagnostic_only`, `baseline_verified` and
+  `frozen`, with no winner or pass list. Check `direct_sha256` against
+  the pin above, parent hashes and source, `updates=2124`,
+  `tiny_passes=85`, `dev_passes=28`, `tiny_questions=128`,
+  `train_questions=15104` per pass, `calibration_questions=512`,
+  `questions=4096` and `changed=4088`. Check `total_s`, overall and
+  per-fit memory peaks, `cache_bytes` for the four input banks and
+  `artifact_bytes`.
+- Verify all 47 hashes in `files`. The two shared archives `tiny.npz`
+  and `dev.npz` contain indices, assignments, token IDs and off. Each
+  key in `fits` has a matching JSONL step log, safetensors weights and
+  NPZ. Expect 118 rows with batch 0 for each small fit and 236 rows
+  with batches 0–117 repeated twice for each long fit. Inspect gradients,
+  post-update ratios, initial and final calibration, scale, checks and
+  the long fits' matched batch loss reductions. Only factor and SiLU
+  weights include A and B in addition to weight.
+- Small NPZs have the index and six arrays per key for 0, 59, 102, 118,
+  shuffle, wrong and edited (43 arrays). Long NPZs have 55 arrays
+  covering old118, 59, 118, 177, 220, 236 and the three controls. Each
+  set contains logits, log_z, top, rank, ties and rival. Only logits
+  are restricted. The 118 key belongs to the new cosine schedule.
+- Load archives with `allow_pickle=False`. Use
+  `slrn.adapter.direct_panel.metrics.summarize(shared, raw, tiny)`
+  with dictionaries from the corresponding shared and per-fit NPZs.
+  Check the returned fields against that fit, allowing floating reduction
+  roundoff. Review `full`, `restricted`, `switch`, `mean_log_list_mass`,
+  the two descriptive small-sample checks and the long `paired` entries
+  for old118 and 220. The switch is common to both raw score spaces.
+  Strict and collateral estimates include their denominators. Only
+  development comparisons have bootstrap intervals.

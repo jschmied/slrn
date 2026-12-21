@@ -1369,3 +1369,11 @@ new results. Test and confirmation stay sealed.
   4096 under the supervised probe are exploratory. Lock a protocol
   before replication on fresh histories. Evaluate paraphrase transfer
   separately. Neither follow-up belongs to the direct-value panel.
+
+## 2026-12-21 · Direct-value panel implementation
+
+- The [registered panel](adapter-direct-panel.md) now has a bounded
+  runner with the twelve GADD overfit fits and three fixed 236-step
+  comparisons. It replays the prior direct baseline before training,
+  verifies each cached injection against a stock hook and retains all
+  scores. No cell selects a winner. GB10 results remain open.
