@@ -1,5 +1,7 @@
 # Stage 1 proposal · can a frozen Qwen read an edited binding through state alone?
 
+See the [500k results and 2M amendment](adapter-stage1-2m.md) for the next screen.
+
 **Cost first.** Estimate **13–50 GB10 minutes for the seed-1 screen**, plus setup and preflight. No
 new download with the pinned 1.5B snapshot cached. The six-fit upper budget covers 1,394,889
 lower-layer forward positions, 2,192,910 upper-layer training positions with backward and 2,464,950

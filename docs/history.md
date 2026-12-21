@@ -1178,3 +1178,15 @@ training positions and left 17,709,568 available.
   A tiny BF16 checkpoint test checks storage independence, exact bits, ties
   and logits. Full GB10 transfer and preflight still need verification.
   Keep the 300-second cap and the separate screen decision.
+
+## 2026-12-21 · Stage 1 results and one 2M development screen
+
+- CPU staging let the third preflight finish. At `f9744d2` all four 500k
+  candidates passed leakage checks and missed the recall gates. Each
+  achieved zero strict switches. Almost all the improvement in negative
+  log likelihood survived shuffling.
+- Three candidates improved after midpoint. The [2M amendment](adapter-stage1-2m.md)
+  locks one fresh 473-update fit per candidate and compares correct memory
+  with shuffled and wrong-key controls at midpoint and finish.
+- A clean miss at 2M moves to an addressing diagnostic. The new probe and
+  screen remain open. No test or confirmation look.

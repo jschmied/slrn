@@ -8,8 +8,8 @@ from safetensors.torch import save_file
 from torch.nn import functional as F
 
 from .bench import require
-from .s1_data import batches
-from .s1_metrics import arrays, bounds, records, select, summary
+from .s1_data import CAP, EXTENDED_CAP, batches
+from .s1_metrics import arrays, binding_nll, bounds, records, select, summary
 from .s1_model import CANDIDATES, DIAGNOSTICS, cache, calibrated, logits
 from .stage0 import save, sha
 
@@ -80,7 +80,9 @@ def evaluate(model, adapter, features, cases, values, variants):
     return results
 
 
-def screen(model, sets, values, out):
+def screen(model, sets, values, out, cap=CAP):
+    require(cap in (CAP, EXTENDED_CAP), "unregistered budget")
+    extended = cap == EXTENDED_CAP
     calibration = [cache(model, b) for b in batches(sets["calibration"])]
     train = [(cache(model, b), labels(b, values)) for b in batches(sets["train"])]
     dev = sets["dev"]
@@ -101,7 +103,11 @@ def screen(model, sets, values, out):
                 step = update(model, adapter, opt, f, target, i, len(train))
                 print(json.dumps(step, allow_nan=False), file=stream, flush=True)
                 if diagnostic is None and i + 1 == len(train) // 2:
-                    mid = evaluate(model, adapter, features, dev, values, ["original"])
+                    variants = ["original", "wrong", "shuffle"] if extended else ["original"]
+                    mid = evaluate(model, adapter, features, dev, values, variants)
+                    if extended:
+                        report["midpoint_step"] = i + 1
+                        report["binding_nll"] = {"midpoint": binding_nll(dev, mid)}
                     save(out / f"{key}-mid.json", mid)
                     report["midpoint_nll"] = float(
                         arrays(dev, mid["original"], "restricted")[1].mean()
@@ -116,6 +122,8 @@ def screen(model, sets, values, out):
         path = out / f"{key}-predictions.json"
         save(path, result)
         if diagnostic is None:
+            if extended:
+                report["binding_nll"]["final"] = binding_nll(dev, result)
             result.update(off)
             report["gate"] = bounds(dev, result)
         for space in ("restricted", "full"):
@@ -128,7 +136,7 @@ def screen(model, sets, values, out):
 
     for candidate in CANDIDATES:
         fit(candidate)
-    decision = select(reports)
+    decision = select(reports, cap)
     if decision in CANDIDATES:
         for diagnostic in DIAGNOSTICS:
             fit(decision, diagnostic)

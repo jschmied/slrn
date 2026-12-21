@@ -6,7 +6,7 @@ import numpy as np
 import torch
 
 from .bench import require
-from .s1_data import SEEDS
+from .s1_data import CAP, EXTENDED_CAP, SEEDS
 from .s1_model import CANDIDATES
 
 
@@ -37,10 +37,10 @@ def records(logits, cases, values, variant):
     return rows
 
 
-def arrays(cases, rows, space):
+def arrays(cases, rows, space, loss_field="nll"):
     require([r["index"] for r in rows] == [c.index for c in cases], "incomplete or mispaired")
     top = np.asarray([r[space]["top"] for r in rows])
-    loss = np.asarray([r[space]["nll"] for r in rows])
+    loss = np.asarray([r[space][loss_field] for r in rows])
     require(
         top.shape == loss.shape == (len(cases), 8) and np.isfinite(loss).all(), "invalid receipts"
     )
@@ -116,6 +116,56 @@ def summary(cases, results, values, space):
     return report
 
 
+def paired_limits(n, terms, denom, tail):
+    """Fixed whole-pair resamples. Recompute denominators after exclusions."""
+    require(n > 0 and n % 2 == 0, "invalid donor count")
+
+    def totals(x):
+        return x.reshape(n // 2, -1).sum(axis=1)
+
+    rng = np.random.default_rng(SEEDS["bootstrap"])
+    draws = rng.integers(0, n // 2, size=(10000, n // 2))
+    limits = {}
+    for k, x in terms.items():
+        num = totals(x)
+        den = totals(denom.get(k, np.ones(x.shape, dtype=int)))
+        d = den[draws].sum(1)
+        require(np.all(d > 0), "undefined paired contrast")
+        samples = num[draws].sum(1) / d
+        lo, hi = np.quantile(samples, [tail, 1 - tail])
+        limits[k] = {
+            "estimate": float(num.sum() / den.sum()),
+            "denominator": int(den.sum()),
+            "lower": float(lo),
+            "upper": float(hi),
+            "degenerate": bool(lo == hi),
+        }
+    return limits
+
+
+def binding_nll(cases, results):
+    """Positive control-minus-memory differences favor the correct bindings."""
+    require(len({c.index for c in cases}) == len(cases), "duplicate history")
+    valid = np.array([c.row.targets for c in cases]) != np.array(
+        [c.targets("wrong") for c in cases]
+    )
+    report = {}
+    for space in ("restricted", "full"):
+        _, original = arrays(cases, results["original"], space)
+        _, shuffled = arrays(cases, results["shuffle"], space)
+        # Compare against the same target on both sides, never the reassigned label.
+        _, wrong = arrays(cases, results["wrong"], space, "original_nll")
+        terms = {"shuffle": shuffled - original, "wrong_original": (wrong - original) * valid}
+        limits = paired_limits(len(cases), terms, {"wrong_original": valid}, 0.025)
+        for key, control in (("shuffle", shuffled), ("wrong_original", wrong)):
+            mask = valid if key == "wrong_original" else np.ones_like(valid)
+            limits[key].update(
+                memory_nll=float(original[mask].mean()), control_nll=float(control[mask].mean())
+            )
+        report[space] = limits
+    return report
+
+
 def bounds(cases, results):
     """The shuffled control swaps adjacent rows. Ratios resample both rows together."""
     n = len(cases)
@@ -142,26 +192,7 @@ def bounds(cases, results):
     }
     denom = {"strict": mask, "flips": ~mask, "gain_wrong": valid}
 
-    def totals(x):
-        return x.reshape(n // 2, -1).sum(axis=1)
-
-    rng = np.random.default_rng(SEEDS["bootstrap"])
-    draws = rng.integers(0, n // 2, size=(10000, n // 2))
-    limits = {}
-    for k, x in terms.items():
-        num = totals(x)
-        den = totals(denom.get(k, np.ones_like(gold)))
-        d = den[draws].sum(1)
-        require(np.all(d > 0), "undefined paired contrast")
-        samples = num[draws].sum(1) / d
-        lo, hi = np.quantile(samples, [0.05, 0.95])
-        limits[k] = {
-            "estimate": float(num.sum() / den.sum()),
-            "denominator": int(den.sum()),
-            "lower": float(lo),
-            "upper": float(hi),
-            "degenerate": bool(lo == hi),
-        }
+    limits = paired_limits(n, terms, denom, 0.05)
     clean = all(limits[k]["upper"] <= 0.01 for k in ("off", "shuffle"))
     passed = (
         clean
@@ -173,7 +204,8 @@ def bounds(cases, results):
     return {"clean": clean, "passed": passed, "limits": limits}
 
 
-def select(reports):
+def select(reports, cap=CAP):
+    require(cap in (CAP, EXTENDED_CAP), "unregistered budget")
     require(set(reports) == set(CANDIDATES), "missing candidate")
     eligible = [k for k in CANDIDATES if reports[k]["gate"]["passed"]]
     if eligible:
@@ -186,6 +218,9 @@ def select(reports):
     clean = [r for r in reports.values() if r["gate"]["clean"]]
     if not clean:
         return "stop_leakage"
+    if cap == EXTENDED_CAP:
+        # A lower NLL can be pure prior adaptation. No further budget escalation.
+        return "diagnose_addressing"
     if any(r["restricted"]["original"]["nll"] < r["midpoint_nll"] for r in clean):
         return "consider_2M"
     return "consider_layers_8_16"

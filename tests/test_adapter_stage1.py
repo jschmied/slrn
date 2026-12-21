@@ -4,7 +4,7 @@ import pytest
 import torch
 
 from slrn.adapter.bench import Rendered, draw
-from slrn.adapter.s1_data import BATCH, budgeted, make_case, sample
+from slrn.adapter.s1_data import BATCH, CAP, EXTENDED_CAP, budgeted, make_case, sample
 from slrn.adapter.s1_model import CANDIDATES, cache, calibrated
 
 
@@ -127,30 +127,36 @@ def test_paired_contrasts_and_decisions():
         assert sum(g["queries"] for g in report["foils"].values()) == len(cases) * 16
     reports = {k: {"gate": gate, "restricted": report, "midpoint_nll": 1} for k in CANDIDATES}
     assert select(reports) == "ADD0"
+    assert select(reports, EXTENDED_CAP) == "ADD0"
     with pytest.raises(ValueError, match="mispaired"):
         bounds(cases, {**results, "off": results["off"][::-1]})
     leak = bounds(cases, {**results, "shuffle": results["original"]})
     assert not leak["clean"] and not leak["passed"]
+    assert select({k: {"gate": leak} for k in CANDIDATES}, EXTENDED_CAP) == "stop_leakage"
     assert select({k: {"gate": leak} for k in CANDIDATES}) == "stop_leakage"
     unchanged = bounds(cases, {**results, "edited": results["original"]})
     assert unchanged["clean"] and not unchanged["passed"]
     for r in reports.values():
         r["gate"] = unchanged
     assert select(reports) == "consider_2M"
+    assert select(reports, EXTENDED_CAP) == "diagnose_addressing"
     for r in reports.values():
         r["midpoint_nll"] = 0
     assert select(reports) == "consider_layers_8_16"
+    assert select(reports, EXTENDED_CAP) == "diagnose_addressing"
 
 
-def test_cpu_preflight_and_receipt(model, tmp_path):
+@pytest.mark.parametrize(("cap", "updates"), [(CAP, 118), (EXTENDED_CAP, 473)])
+def test_cpu_preflight_and_receipt(model, tmp_path, cap, updates):
     import json
+    import math
 
     from slrn.adapter.s1_data import counts
     from slrn.adapter.stage1 import admit, preflight, sha
 
     cases = examples(2 * BATCH)
     data = {k: counts(cases) for k in ("dev", "calibration", "probe", "train")}
-    manifest = {"data": data, "updates": 2}
+    manifest = {"data": data, "updates": updates, "cap": cap}
     result = preflight(
         model, {"calibration": cases, "probe": cases}, manifest, torch.arange(512) + 20, tmp_path
     )
@@ -159,7 +165,14 @@ def test_cpu_preflight_and_receipt(model, tmp_path):
     done = [e for e in events if e["event"] == "done"]
     assert len(events) == 2 * len(done) and all(e["seconds"] > 0 for e in done)
     assert sum(e["seconds"] for e in done if e["phase"] == "probe_cache") == result["lower_s"]
+    passes = 33 if cap == EXTENDED_CAP else 25
+    assert result["projected_seconds"]["evaluate"] == pytest.approx(
+        passes * data["dev"]["queries"] / result["rates"]["evaluate"]
+    )
     for key, arm in result["arms"].items():
+        assert arm["steps"][1]["lr"] == pytest.approx(
+            0.0005 * (1 + math.cos(math.pi / updates)), abs=1e-14, rel=1e-12
+        )
         rows = [e for e in done if e.get("arm") == key]
         assert [e["phase"] for e in rows] == [
             "calibrate",
@@ -179,6 +192,8 @@ def test_cpu_preflight_and_receipt(model, tmp_path):
     result.update(mode="preflight", metadata=manifest, frozen=True, elapsed_s=12)
     path.write_text(json.dumps(result, allow_nan=False))
     admit(path, sha(path), manifest)
+    with pytest.raises(ValueError, match="stale"):
+        admit(path, sha(path), {**manifest, "cap": EXTENDED_CAP if cap == CAP else CAP})
     with pytest.raises(ValueError, match="hash"):
         admit(path, "wrong", manifest)
     with pytest.raises(ValueError, match="stale"):
@@ -193,19 +208,36 @@ def test_cpu_preflight_and_receipt(model, tmp_path):
         admit(path, sha(path), manifest)
 
 
-def test_tiny_screen_and_diagnostics(model, tmp_path, monkeypatch):
+@pytest.mark.parametrize("cap", [CAP, EXTENDED_CAP])
+def test_tiny_screen_and_diagnostics(model, tmp_path, monkeypatch, cap):
+    import json
+
     from slrn.adapter import s1_fit
+    from slrn.adapter.s1_metrics import binding_nll
 
     cases = examples(2 * BATCH)
     before = [p.clone() for p in model.parameters()]
     # Exercise both diagnostic fits irrespective of this random model's dev result.
-    monkeypatch.setattr(s1_fit, "select", lambda reports: "COMMON")
+    monkeypatch.setattr(s1_fit, "select", lambda reports, cap: "COMMON")
     report = s1_fit.screen(
         model,
         {"calibration": cases, "dev": cases, "train": cases},
         torch.arange(512) + 20,
         tmp_path,
+        cap,
     )
+    for k in CANDIDATES:
+        mid = json.loads((tmp_path / f"{k}-mid.json").read_text())
+        arm = report["arms"][k]
+        if cap == EXTENDED_CAP:
+            final = json.loads((tmp_path / f"{k}-predictions.json").read_text())
+            assert set(mid) == {"original", "wrong", "shuffle"}
+            assert arm["binding_nll"] == {
+                "midpoint": binding_nll(cases, mid),
+                "final": binding_nll(cases, final),
+            }
+        else:
+            assert set(mid) == {"original"} and "binding_nll" not in arm
     assert set(report["arms"]) == {*CANDIDATES, "BLIND", "MARK"}
     for k in report["arms"]:
         assert (tmp_path / f"{k}.safetensors").exists()
@@ -383,3 +415,61 @@ def test_staging_rejects_trainable_and_untied_weights(model, tmp_path, monkeypat
     model.lm_head.weight = torch.nn.Parameter(model.lm_head.weight.clone(), requires_grad=False)
     with pytest.raises(ValueError, match="tied embedding"):
         stage_backbone(model, Progress(tmp_path))
+
+
+def test_correct_label_contrasts_and_exclusions():
+    from dataclasses import replace
+
+    from slrn.adapter.s1_metrics import binding_nll
+
+    cases = examples(4)
+    results = {k: [] for k in ("original", "shuffle", "wrong")}
+    for i, c in enumerate(cases):
+        # One colliding label in every row. Its large effect must cancel on both sides.
+        reassigned = c.targets("wrong")
+        cases[i] = replace(
+            c, row=replace(c.row, targets=(reassigned[0], *[(x + 1) % 512 for x in reassigned[1:]]))
+        )
+        for k, loss in (
+            ("original", [99] + [4] * 7),
+            ("shuffle", [100] + [5] * 7),
+            ("wrong", [0] * 8),
+        ):
+            data = {"top": [0] * 8, "nll": loss, "original_nll": [0] + [6] * 7}
+            results[k].append({"index": i, "restricted": data, "full": data})
+    for space in binding_nll(cases, results).values():
+        assert space["shuffle"]["denominator"] == 32
+        assert space["shuffle"]["estimate"] == 1
+        w = space["wrong_original"]
+        assert w["denominator"] == 28 and w["memory_nll"] == 4 and w["control_nll"] == 6
+        assert w["lower"] == w["upper"] == w["estimate"] == 2
+    results["wrong"][0]["restricted"]["original_nll"][0] = float("nan")
+    with pytest.raises(ValueError, match="invalid receipts"):
+        binding_nll(cases, results)
+
+
+def test_extended_budget_and_schedule(model, monkeypatch):
+    import math
+
+    from slrn.adapter import stage1
+    from slrn.adapter.s1_data import counts
+    from slrn.adapter.s1_fit import labels, optimizer, update
+
+    cases = examples()
+    data = {key: counts(cases) for key in ("train", "dev", "calibration", "probe")}
+    for cap, passes in ((CAP, 25), (EXTENDED_CAP, 33)):
+        work = stage1.workload(data, cap)
+        assert work["positions"]["evaluate"] == passes * data["dev"]["queries"]
+        assert work["padded"]["evaluate"] == passes * data["dev"]["padded_queries"]
+    m = {"cap": EXTENDED_CAP, "updates": 473}
+    monkeypatch.setattr(stage1, "EXTENDED_SHA", stage1.digest(m))
+    stage1.check_manifest(m, EXTENDED_CAP)
+    for wrong in ({"cap": CAP, "updates": 118}, {**m, "updates": 472}):
+        with pytest.raises(ValueError, match="drift"):
+            stage1.check_manifest(wrong, EXTENDED_CAP)
+    f = cache(model, cases)
+    adapter, _ = calibrated(model, [f], "ADD0")
+    opt = optimizer(adapter)
+    for i in (0, 117, 235, 472):
+        step = update(model, adapter, opt, f, labels(cases, torch.arange(512) + 20), i, 473)
+        assert step["lr"] == pytest.approx(0.0005 * (1 + math.cos(math.pi * i / 473)))

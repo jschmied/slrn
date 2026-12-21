@@ -8,6 +8,7 @@ from .bench import COUNT, History, Rendered, Renderer, _draw, draw, prepare, req
 
 BATCH = 16
 CAP = 500_000
+EXTENDED_CAP = 2_000_000
 SEEDS = {"calibration": 60, "probe": 59, "train": 61, "donors": 64, "bootstrap": 65}
 
 
@@ -86,7 +87,8 @@ def counts(cases):
     }
 
 
-def plan(tok, expected):
+def plan(tok, expected, cap=CAP):
+    require(cap in (CAP, EXTENDED_CAP), "unregistered budget")
     renderer = Renderer(tok)
     (period,) = renderer.encode(".")
     cells, values, digest = prepare(tok)
@@ -99,7 +101,7 @@ def plan(tok, expected):
         h = sample(split, i)
         return make_case(i, h, renderer.render(h), period)
 
-    train, excluded = budgeted(lambda i: generate("train", i))
+    train, excluded = budgeted(lambda i: generate("train", i), cap)
     sets = {
         "dev": dev,
         "train": train,
@@ -113,7 +115,7 @@ def plan(tok, expected):
         "values": values,
         "dev_sha256": digest,
         "batch": BATCH,
-        "cap": CAP,
+        "cap": cap,
         "next_batch_writes": excluded,
         "updates": len(train) // BATCH,
         "donor_order": [c.index for c in dev],

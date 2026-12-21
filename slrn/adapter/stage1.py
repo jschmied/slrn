@@ -17,7 +17,7 @@ import torch
 
 from .bench import require
 from .s1_check import check_arm, check_inputs
-from .s1_data import SEEDS, batches, plan
+from .s1_data import CAP, EXTENDED_CAP, SEEDS, batches, plan
 from .s1_fit import evaluate, labels, optimizer, screen, update
 from .s1_model import CANDIDATES, DIAGNOSTICS, cache, calibrated, tap
 from .stage0 import (
@@ -33,6 +33,8 @@ from .stage0 import (
 )
 
 MANIFEST_SHA = "463df316f3d355cf7ef65d5c23f6a3c539bc8d4907b0f1952a3d2677a588442a"
+EXTENDED_SHA = "175233d5a1fd368fcef0de15aa5be19cf61086262ad42ebb2683f12e6b778bfd"
+BUDGETS = {"500k": CAP, "2M": EXTENDED_CAP}
 TIMEOUT = 300
 
 
@@ -40,7 +42,18 @@ def digest(obj):
     return hashlib.sha256(json.dumps(obj, sort_keys=True, allow_nan=False).encode()).hexdigest()
 
 
-def workload(data):
+def check_manifest(manifest, cap):
+    expected = {CAP: MANIFEST_SHA, EXTENDED_CAP: EXTENDED_SHA}
+    require(
+        cap in expected and manifest["cap"] == cap and digest(manifest) == expected[cap],
+        "stage 1 manifest drift",
+    )
+
+
+def workload(data, cap=CAP):
+    require(cap in (CAP, EXTENDED_CAP), "unregistered budget")
+    # Four candidates each add a midpoint wrong-key and shuffled pass at 2M.
+    passes = 33 if cap == EXTENDED_CAP else 25
     t, c, d = [data[k] for k in ("train", "calibration", "dev")]
     cache_size = sum(
         (x["histories"] * 32 * copies + x["padded_queries"]) * 3072
@@ -55,7 +68,7 @@ def workload(data):
                 for x, copies in ((t, 1), (c, 1), (d, 3))
             ),
             "train": 6 * t[p + "queries"],
-            "evaluate": 25 * d[p + "queries"],
+            "evaluate": passes * d[p + "queries"],
         }
 
     return {"cache_bytes": cache_size, "positions": positions(""), "padded": positions("padded_")}
@@ -175,7 +188,7 @@ def preflight(model, sets, manifest, values, out):
     rates = {"lower": lower_rate}
     for metric in ("train", "evaluate"):
         rates[metric] = min(r[metric] for r in receipts.values())
-    cost = workload(manifest["data"])
+    cost = workload(manifest["data"], manifest["cap"])
     projection = {k: v / rates[k] for k, v in cost["positions"].items()}
     return {
         "arms": receipts,
@@ -318,7 +331,7 @@ def worker(mode, snapshot, out, sets, metadata, receipt_hash):
         report = preflight(model, sets, manifest, values, out)
     else:
         require(mode == "screen" and receipt_hash, "screen needs preflight")
-        report = screen(model, sets, values, out)
+        report = screen(model, sets, values, out, manifest["cap"])
         require(report["cache_bytes"] == metadata["workload"]["cache_bytes"], "feature accounting")
     torch.cuda.synchronize()
     require(
@@ -364,8 +377,9 @@ def execute(args):
         libs = libraries()
         verify(args.snapshot, "1.5", False)
         tok = Qwen2TokenizerFast.from_pretrained(args.snapshot, local_files_only=True)
-        sets, manifest = plan(tok, DATA_SHA)
-        require(digest(manifest) == MANIFEST_SHA, "stage 1 manifest drift")
+        cap = BUDGETS[args.budget]
+        sets, manifest = plan(tok, DATA_SHA, cap)
+        check_manifest(manifest, cap)
         metadata = {
             "model": PINS["1.5"],
             "libraries": libs,
@@ -374,7 +388,7 @@ def execute(args):
             "torch_git": torch.version.git_version,
             "source": source_hashes(),
             "manifest": manifest,
-            "workload": workload(manifest["data"]),
+            "workload": workload(manifest["data"], cap),
         }
         save(out / "plan.json", metadata)
         if args.mode == "plan":
@@ -406,6 +420,7 @@ def execute(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=("plan", "preflight", "screen"))
+    parser.add_argument("--budget", choices=BUDGETS, default="500k")
     parser.add_argument("--snapshot", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--preflight", type=Path)
