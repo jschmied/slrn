@@ -1138,3 +1138,10 @@ training positions and left 17,709,568 available.
   grew by four tokens. Tests reject altered stem IDs and stale gate evidence.
 - This is an easier exact-match ceiling. Start a fresh development gate
   with 0.5B and keep 1.5B conditional. Pretrained results remain open.
+
+## 2026-12-21 · Revision 6 results: stage 0 passes on 1.5B
+
+- [Revision 6 results](adapter-stage0-r6-results.md): 0.5B missed both floors (`try_1.5`); 1.5B met all four
+  (N = 16: 86.4% original, 83.0% strict; N = 32: 87.7%, 84.0%) and passed every wiring check, so the gate keeps
+  frozen Qwen2.5-1.5B-Instruct (`keep_1.5`). Exact-stem completion on dev data only. No training yet.
+- Edits whose same-relation foil precedes the target still switch less often at 0.5B.

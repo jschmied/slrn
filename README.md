@@ -25,7 +25,7 @@ The longer-term goal is reasoning in that state: a small compute core that works
 before answering, compared with models that think out loud in text. That comes only after this memory pilot passes,
 because a reasoning loop needs a memory it can rely on.
 
-## Current status (2026-12-20)
+## Current status (2026-12-21)
 
 The pilot has moved past the plan's first steps. In short:
 
@@ -41,8 +41,12 @@ The pilot has moved past the plan's first steps. In short:
   against it at 2,048 bytes per block. The spectral time-addressed arm A-T stays stopped
   ([history](docs/history.md)), and the shared S32 memory failed under competition.
   The G2-Clifford and SIR options of Plan v0.12 were never approved and are not planned.
-- **Next (design only, not started):** transferring M0 and Delta-b10 into a frozen pretrained language model as a
-  small memory adapter. No runs are approved yet. The training budget has 2,432 positions left.
+- **SLRN-Adapter (started 2026-12-21):** transferring the memory into a frozen pretrained language model as a small
+  adapter. Stage 0 checked that the frozen model can do the task with every fact in context. With natural questions
+  both Qwen2.5-0.5B and 1.5B missed the 80% floors ([revision 5](docs/adapter-stage0-r5-results.md)). Asking with
+  the fact's exact wording, 1.5B passed: 86–88% recall and 83–84% edit switches, and every adapter wiring check
+  ([revision 6](docs/adapter-stage0-r6-results.md)). Next is stage 1, adapter-only training on frozen 1.5B
+  ([design](docs/adapter-r6.md)). The A-K training budget has 2,432 positions left.
 
 Older plan pointers: Plan v0.12 (2026-12-18) in [English chapters](docs/plan/README.md) and the
 [German original](docs/experiment-plan-v0.12.de.md); [screening guide](docs/screening.md).
