@@ -1,10 +1,12 @@
 """Offline Stage 1. A bounded disposable preflight and a separately invoked seed-1 screen."""
 
 import argparse
+import faulthandler
 import hashlib
 import json
 import math
 import multiprocessing
+import os
 import platform
 import time
 from pathlib import Path
@@ -58,44 +60,105 @@ def workload(data):
     return {"cache_bytes": cache_size, "positions": positions(""), "padded": positions("padded_")}
 
 
-def timed(fn):
-    if torch.cuda.is_available():
-        torch.cuda.synchronize()
-    start = time.monotonic()
-    value = fn()
-    if torch.cuda.is_available():
-        torch.cuda.synchronize()
-    return value, time.monotonic() - start
+class Progress:
+    """Append start and completion separately so a killed worker leaves useful evidence."""
+
+    def __init__(self, out):
+        self.path = out / "progress.jsonl"
+
+    def event(self, phase, event, **fields):
+        row = {
+            "phase": phase,
+            "event": event,
+            "monotonic_s": time.monotonic(),
+            "unix_s": time.time(),
+            "pid": os.getpid(),
+            **fields,
+        }
+        with self.path.open("a") as f:
+            print(json.dumps(row, allow_nan=False), file=f, flush=True)
+            os.fsync(f.fileno())
+
+    def measure(self, phase, fn, *args, **fields):
+        # Start is durable even if CUDA initialization or the first fence hangs.
+        self.event(phase, "start", **fields)
+        if torch.cuda.is_initialized():
+            torch.cuda.synchronize()
+        start = time.monotonic()
+        value = fn(*args)
+        if torch.cuda.is_initialized():
+            torch.cuda.synchronize()
+        seconds = time.monotonic() - start
+        self.event(phase, "done", seconds=seconds, **fields)
+        return value, seconds
 
 
 def preflight(model, sets, manifest, values, out):
-    calibration = [cache(model, b) for b in batches(sets["calibration"])]
+    log = Progress(out)
+    calibration = []
+    for i, group in enumerate(batches(sets["calibration"]), 1):
+        f, _ = log.measure("calibration_cache", cache, model, group, batch=i)
+        calibration.append(f)
     cases = sets["probe"]
     groups = list(batches(cases))
-    features, seconds = timed(lambda: [cache(model, b) for b in groups])
+    features = []
+    seconds = 0.0
+    for i, group in enumerate(groups, 1):
+        f, elapsed = log.measure("probe_cache", cache, model, group, batch=i)
+        features.append(f)
+        seconds += elapsed
     probe = manifest["data"]["probe"]
     lower_rate = (probe["writes"] + probe["queries"]) / seconds
-    reference = check_inputs(model, groups[0], features[0], values)
+    reference, _ = log.measure("check_inputs", check_inputs, model, groups[0], features[0], values)
     targets = [labels(b, values) for b in groups]
     receipts = {}
     for candidate in CANDIDATES:
         for diagnostic in (None, *DIAGNOSTICS):
             key = candidate + "-" + (diagnostic or "VALUE")
-            adapter, init = calibrated(model, calibration, candidate, diagnostic)
-            checks = check_arm(model, adapter, groups[0], features[0], values, reference)
-            opt = optimizer(adapter)
-
-            def disposable(adapter=adapter, opt=opt):
-                return [
-                    update(model, adapter, opt, f, y, i, manifest["updates"])
-                    for i, (f, y) in enumerate(zip(features, targets, strict=True))
-                ]
-
-            steps, train_s = timed(disposable)
-            _, eval_s = timed(
-                lambda adapter=adapter: evaluate(
-                    model, adapter, features, cases, values, ["original"]
+            (adapter, init), _ = log.measure(
+                "calibrate", calibrated, model, calibration, candidate, diagnostic, arm=key
+            )
+            checks, _ = log.measure(
+                "check_arm",
+                check_arm,
+                model,
+                adapter,
+                groups[0],
+                features[0],
+                values,
+                reference,
+                arm=key,
+            )
+            opt, _ = log.measure("optimizer", optimizer, adapter, arm=key)
+            steps = []
+            for i, (f, y) in enumerate(zip(features, targets, strict=True)):
+                row, elapsed = log.measure(
+                    "update",
+                    update,
+                    model,
+                    adapter,
+                    opt,
+                    f,
+                    y,
+                    i,
+                    manifest["updates"],
+                    arm=key,
+                    step=i + 1,
+                    positions=sum(len(q) for c in groups[i] for q in c.row.suffixes),
                 )
+                steps.append({**row, "seconds": elapsed})
+            train_s = sum(step["seconds"] for step in steps)
+            _, eval_s = log.measure(
+                "evaluate",
+                evaluate,
+                model,
+                adapter,
+                features,
+                cases,
+                values,
+                ["original"],
+                arm=key,
+                positions=probe["queries"],
             )
             record = {
                 "init": init,
@@ -160,6 +223,8 @@ def admit(receipt, expected_sha, metadata):
         )
         require(
             len(record["steps"]) == 2
+            and all(0 < step["seconds"] < math.inf for step in record["steps"])
+            and sum(step["seconds"] for step in record["steps"]) == record["train_s"]
             and all(
                 record["checks"][flag + "_exact"]
                 for flag in ("reset", "predecessor", "bypass", "zero", "cached")
@@ -168,15 +233,42 @@ def admit(receipt, expected_sha, metadata):
         )
 
 
+def probe_worker(snapshot, out, sets, metadata):
+    log = Progress(out)
+    log.event("worker", "entered", threads=torch.get_num_threads())
+    # Independent of the Python main thread and diagnostic only. Never extend the watchdog.
+    with (out / "worker-stack.log").open("x") as stack:
+        faulthandler.dump_traceback_later(240, file=stack)
+        try:
+            worker("preflight", snapshot, out, sets, metadata, None)
+            log.event("worker", "finished")
+        finally:
+            faulthandler.cancel_dump_traceback_later()
+
+
 def worker(mode, snapshot, out, sets, metadata, receipt_hash):
     start = time.monotonic()
-    require(torch.cuda.is_available() and torch.cuda.is_bf16_supported(), "requires BF16 CUDA")
-    verify(snapshot, "1.5", True)
-    torch.manual_seed(SEEDS["probe" if mode == "preflight" else "train"])
-    torch.set_float32_matmul_precision("highest")
-    torch.cuda.reset_peak_memory_stats()
-    free, total = torch.cuda.mem_get_info()
-    model = load_model(snapshot).eval().requires_grad_(False).to("cuda")
+
+    def setup():
+        require(torch.cuda.is_available() and torch.cuda.is_bf16_supported(), "requires BF16 CUDA")
+        torch.manual_seed(SEEDS["probe" if mode == "preflight" else "train"])
+        torch.set_float32_matmul_precision("highest")
+        torch.cuda.reset_peak_memory_stats()
+        return torch.cuda.mem_get_info()
+
+    def load():
+        return load_model(snapshot).eval().requires_grad_(False)
+
+    if mode == "preflight":
+        log = Progress(out)
+        (free, total), _ = log.measure("cuda_init", setup)
+        log.measure("verify_weights", verify, snapshot, "1.5", True)
+        model, _ = log.measure("load_model", load)
+        model, _ = log.measure("to_cuda", model.to, "cuda")
+    else:
+        free, total = setup()
+        verify(snapshot, "1.5", True)
+        model = load().to("cuda")
     require(
         model.dtype == torch.bfloat16
         and model.config._attn_implementation == "sdpa"
@@ -255,9 +347,14 @@ def execute(args):
         if args.mode == "preflight":
             subset = {k: sets[k] for k in ("calibration", "probe")}
             proc = multiprocessing.get_context("spawn").Process(
-                target=worker, args=("preflight", args.snapshot, out, subset, metadata, None)
+                target=probe_worker, args=(args.snapshot, out, subset, metadata)
             )
-            bounded(proc, TIMEOUT)
+            log = Progress(out)
+            log.event("spawn", "start", timeout_s=TIMEOUT, plan_s=time.monotonic() - start)
+            try:
+                bounded(proc, TIMEOUT)
+            finally:
+                log.event("spawn", "exit", rc=proc.exitcode)
         else:
             admit(args.preflight, args.receipt_sha256, metadata)
             worker("screen", args.snapshot, out, sets, metadata, args.receipt_sha256)

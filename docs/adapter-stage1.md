@@ -184,6 +184,32 @@ Device contention needs the queue log. Require exit zero, a complete report and
 `stop_for_repricing`. Missing completion, a watchdog kill or `interrupted.json`
 means inconclusive. Keep partial files. No command resumes or overwrites a run.
 
+### Diagnosing an incomplete probe
+
+Keep the original interrupted run. Retry in a fresh directory with an idle host
+and GPU, using the same 300-second worker limit. The earlier timeout left no
+complete arm. Its plan preceded the interruption by about 303 seconds, so the
+CPU plan alone cannot explain the timeout. A larger budget would be speculative
+until the worker shows where the time went.
+
+Keep `progress.jsonl` even on failure. Each start and completion is appended and
+synced separately. The parent records plan time, spawn and exit. The worker logs
+entry, CUDA setup, weight verification, model loading, transfer, cache batches,
+input checks and per-arm calibration, checks, optimizer creation, each disposable
+update and evaluation. Read the last unmatched start to locate interrupted work.
+Use only completed durations for estimates. The timestamps use Unix and monotonic
+seconds. Compute timings exclude journal I/O and synchronize initialized CUDA
+around each measurement. Each arm's train time sums both step durations.
+The watchdog still includes logging overhead. At 240 seconds after worker entry,
+a still-running worker attempts one Python stack dump to `worker-stack.log`.
+An empty stack log is normal for a shorter probe. Preserve it privately.
+
+An interruption gives no decision. Neither partial events nor a completed arm can
+admit a screen. Reassess the deadline only with measured forward progress and
+a projection for the remaining work.
+
+### Separate screen
+
 Only after reviewing the receipts and updating the cost, use a separate invocation
 with the printed hash in `$SHA` on the same sources and environment.
 

@@ -155,6 +155,26 @@ def test_cpu_preflight_and_receipt(model, tmp_path):
         model, {"calibration": cases, "probe": cases}, manifest, torch.arange(512) + 20, tmp_path
     )
     assert result["decision"] == "stop_for_repricing" and len(result["arms"]) == 12
+    events = [json.loads(line) for line in (tmp_path / "progress.jsonl").read_text().splitlines()]
+    done = [e for e in events if e["event"] == "done"]
+    assert len(events) == 2 * len(done) and all(e["seconds"] > 0 for e in done)
+    assert sum(e["seconds"] for e in done if e["phase"] == "probe_cache") == result["lower_s"]
+    for key, arm in result["arms"].items():
+        rows = [e for e in done if e.get("arm") == key]
+        assert [e["phase"] for e in rows] == [
+            "calibrate",
+            "check_arm",
+            "optimizer",
+            "update",
+            "update",
+            "evaluate",
+        ]
+        steps = rows[3:5]
+        assert [e["step"] for e in steps] == [1, 2]
+        assert sum(e["positions"] for e in steps) == data["probe"]["queries"]
+        assert [e["seconds"] for e in steps] == [x["seconds"] for x in arm["steps"]]
+        assert sum(e["seconds"] for e in steps) == arm["train_s"]
+        assert rows[-1]["seconds"] == arm["eval_s"]
     path = tmp_path / "report.json"
     result.update(mode="preflight", metadata=manifest, frozen=True, elapsed_s=12)
     path.write_text(json.dumps(result, allow_nan=False))
@@ -231,3 +251,70 @@ def test_bf16_reencoding_and_shuffle(model):
     assert result["shuffle"] == records(
         logits(model, f.questions, adapter, state), cases, values, "shuffle"
     )
+
+
+def test_interrupted_second_update_keeps_first_measurement(model, tmp_path, monkeypatch):
+    import json
+
+    from slrn.adapter import stage1
+    from slrn.adapter.s1_data import counts
+
+    cases = examples(2 * BATCH)
+    manifest = {"data": {"probe": counts(cases)}, "updates": 2}
+    original = stage1.update
+
+    def interrupt(model, adapter, opt, features, y, i, steps):
+        if i == 1:
+            raise TimeoutError("second update")
+        return original(model, adapter, opt, features, y, i, steps)
+
+    monkeypatch.setattr(stage1, "update", interrupt)
+    with pytest.raises(TimeoutError, match="second update"):
+        stage1.preflight(
+            model,
+            {"calibration": cases, "probe": cases},
+            manifest,
+            torch.arange(512) + 20,
+            tmp_path,
+        )
+    events = [json.loads(line) for line in (tmp_path / "progress.jsonl").read_text().splitlines()]
+    assert [(e["step"], e["event"]) for e in events[-3:]] == [
+        (1, "start"),
+        (1, "done"),
+        (2, "start"),
+    ]
+    assert events[-2]["seconds"] > 0
+    assert all(e["arm"] == "ADD0-VALUE" for e in events[-3:])
+    assert not list(tmp_path.glob("*.json"))
+
+
+def test_preflight_load_failure(tmp_path, monkeypatch):
+    import json
+
+    pytest.importorskip("transformers")
+    from slrn.adapter import stage1
+
+    # Exercise the actual worker entry point without initializing CUDA.
+    def fail(_):
+        raise RuntimeError("load failed")
+
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+    monkeypatch.setattr(torch.cuda, "is_bf16_supported", lambda: True)
+    monkeypatch.setattr(torch.cuda, "reset_peak_memory_stats", lambda: None)
+    monkeypatch.setattr(torch.cuda, "mem_get_info", lambda: (1, 1))
+    monkeypatch.setattr(stage1, "verify", lambda *args: None)
+    monkeypatch.setattr(stage1, "load_model", fail)
+    monkeypatch.setattr(torch, "manual_seed", lambda _: None)
+    monkeypatch.setattr(torch, "set_float32_matmul_precision", lambda _: None)
+    with pytest.raises(RuntimeError, match="load failed"):
+        stage1.probe_worker(None, tmp_path, {}, {})
+    events = [json.loads(line) for line in (tmp_path / "progress.jsonl").read_text().splitlines()]
+    assert [(e["phase"], e["event"]) for e in events] == [
+        ("worker", "entered"),
+        ("cuda_init", "start"),
+        ("cuda_init", "done"),
+        ("verify_weights", "start"),
+        ("verify_weights", "done"),
+        ("load_model", "start"),
+    ]
+    assert not list(tmp_path.glob("*.json"))

@@ -1157,3 +1157,13 @@ training positions and left 17,709,568 available.
   Matching the stock suffix mask resolved it without relaxing the tolerance.
 - Run the bounded disposable preflight first and reprice from its receipts.
   GB10 measurements, development fits, additional seeds and test remain open.
+
+## 2026-12-21 · Stage 1 preflight timeout
+
+- The first GB10 attempt at `aab4e37` timed out after the offline plan. No
+  variant receipt or completion report survived. The stalled phase and cause
+  are unknown. No screen fit was admitted.
+- [Preflight diagnostics](adapter-stage1.md#diagnosing-an-incomplete-probe)
+  now preserve phase and individual update timings through interruption.
+  Retry with the same 300-second worker limit on an idle host. Reprice from a
+  complete probe before scheduling the screen.
