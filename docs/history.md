@@ -1377,3 +1377,21 @@ new results. Test and confirmation stay sealed.
   comparisons. It replays the prior direct baseline before training,
   verifies each cached injection against a stock hook and retains all
   scores. No cell selects a winner. GB10 results remain open.
+
+## 2026-12-21 · Direct-value results and site by scale design
+
+- The [direct-value panel](adapter-direct-panel.md) completed at
+  `c130b0b`. All 47 artifacts and 36 paired intervals reproduced.
+  Eight small GADD fits reached the memorization and donor thresholds.
+  None reached the reassignment threshold. All scored 0/16 strict edits.
+- In GADD, GDELTA, COMMON order, full dev hits increased from 39, 28,
+  53 to 269, 260, 358 out of 4096 under the longer schedule. The new
+  midpoint already improved over the prior endpoint. All three late
+  accuracy intervals included zero. Both assignment preferences
+  switched correctly on 3312, 3280, 3484 of 4088 changed questions,
+  while both exact answers were correct on only 20, 14, 43.
+- The [site by scale comparison](adapter-site-scale.md) replays those
+  three baselines and adds nine fixed linear fits. It scores the frozen
+  endpoints on all 1888 train histories and the same 512 dev histories
+  to measure the gap directly. GB10 results for this comparison remain
+  open. Test and confirmation stay sealed.
