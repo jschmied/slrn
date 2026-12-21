@@ -1112,3 +1112,36 @@ training positions and left 17,709,568 available.
 - The README front page still showed the 12-18/19 state (Plan v0.12 options, the replication result).
   Added a current-status section linking the wide, capacity, retention and load/split results, and
   relabelled the replication section as superseded. Docs only, no runs.
+
+## 2026-12-21 · SLRN-Adapter stage 0
+
+- Added the [frozen Qwen dev gate](adapter-stage0.md), pinned snapshots,
+  paired fact renderer, isolated full-context scoring and backward-only
+  checks for ADD0, GADD and GDELTA.
+- Both tokenizer snapshots yielded the same 1,024 dev histories. CPU tests
+  exercise a synthetic tiny Qwen2. Pretrained accuracy, strict switches,
+  throughput and GPU memory remain unmeasured.
+- Start with 0.5B. Only a completed dev gate miss permits 1.5B. No training.
+
+## 2026-12-21 · Revision 5 full-context results
+
+- The [natural-question gate](adapter-stage0-r5-results.md) returned
+  `try_1.5` and then `stop_simplify`. Both models missed both 80% floors
+  at both loads. The fallback's most common error matched the relation
+  and missed the name. No adapter training or pretrained wiring checks.
+
+## 2026-12-21 · Revision 6 exact-stem completion
+
+- [Revision 6](adapter-r6.md) repeats the public two-field record stem
+  immediately before the answer. Both tokenizer snapshots preserved the
+  revision 5 draws, write positions, write IDs and gaps. Each question
+  grew by four tokens. Tests reject altered stem IDs and stale gate evidence.
+- This is an easier exact-match ceiling. Start a fresh development gate
+  with 0.5B and keep 1.5B conditional. Pretrained results remain open.
+
+## 2026-12-21 · Revision 6 results: stage 0 passes on 1.5B
+
+- [Revision 6 results](adapter-stage0-r6-results.md): 0.5B missed both floors (`try_1.5`); 1.5B met all four
+  (N = 16: 86.4% original, 83.0% strict; N = 32: 87.7%, 84.0%) and passed every wiring check, so the gate keeps
+  frozen Qwen2.5-1.5B-Instruct (`keep_1.5`). Exact-stem completion on dev data only. No training yet.
+- Edits whose same-relation foil precedes the target still switch less often at 0.5B.
