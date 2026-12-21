@@ -1290,3 +1290,20 @@ training positions and left 17,709,568 available.
   word-order check conditional on a dual-space pass. Privileged direct
   values are scored only after sealing all model gates. GB10 model
   results remain open. Test and confirmation stay sealed.
+
+## 2026-12-21 · LM binding scores and the frozen rank diagnostic
+
+- At `62f8af0`, GADD, GDELTA and COMMON recovered 33, 27 and 51 of
+  4,096 restricted dev answers and 20, 13 and 29 in the full vocabulary.
+  No head passed either gate. Every strict result was 0/512. The
+  word-order follow-up remains closed.
+- The deranged state increased restricted NLL on the same original
+  answers by 1.55, 1.48 and 2.02 nats after removing eight collisions.
+  This shows sensitivity to assignment. The ten most frequent predictions
+  per head accounted for 72–78% of all restricted answers. Even direct
+  target values through the saved projections yielded only 39–59 hits.
+- The [frozen rank diagnostic](adapter-lm-ranks.md) replays the LM gates,
+  measures the two-answer switch in both directions and subtracts a
+  fixed calibration-only mean from restricted logits for analysis.
+  No weights change. GB10 rank results remain open. Test and confirmation
+  stay sealed.
