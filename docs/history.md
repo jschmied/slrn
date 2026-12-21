@@ -1410,3 +1410,18 @@ new results. Test and confirmation stay sealed.
   the same scalar, separates calibration-only norm sensitivity and
   counts earlier ridge flips. GB10 results remain open. No selection.
   Test and confirmation stay sealed.
+
+## 2026-12-21 · H2 ridge results and frozen assignment controls
+
+- The [H2 ridge run](adapter-h2-ridge.md) at `195eaed` completed
+  in 268.55 s. All 24 artifacts, 163 replay hashes and 96 paired
+  intervals reproduced. In GADD, GDELTA and COMMON order, RR gained
+  59, 42 and 82 full dev hits over DR while list NLL worsened. RR
+  answered both assignments exactly on 326, 288 and 498 of 4088
+  changed questions. Strict edits reached 38, 26 and 70 of 512, with
+  443, 499 and 504 collateral flips on 3584 unchanged targets.
+- Frozen norm matching added 294, 246 and 254 full hits over DR on
+  original dev. The [assignment panel](adapter-h2-assignment.md)
+  extends that setting to every control and separates moving frozen
+  value rows from re-encoding. GB10 results remain open. No training
+  or selection. Test and confirmation stay sealed.
