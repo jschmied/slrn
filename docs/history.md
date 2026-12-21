@@ -1260,3 +1260,16 @@ training positions and left 17,709,568 available.
   64 KiB, and adds a centered quadratic control and per-row edit analysis.
   GB10 results remain open. No candidate advances. Test and confirmation
   stay sealed.
+
+## 2026-12-21 · Write order and the frozen shared-address panel
+
+- At `f052861` reversing delta moved the earlier-minus-later same-relation
+  accuracy gap from about +52 to −52 points, supporting scan overwrite.
+  Contextual ridge and centered reads cleared strict and gain on every
+  head. Both missed collateral. The centered upper limits were 6.00%,
+  5.72% and 5.33% for GADD, GDELTA and COMMON against a 5% ceiling.
+- The [shared-address panel](adapter-stable-address.md) isolates all
+  16 pre-value stems with the saved query projection. It retains contextual
+  values, compares ridge and additive writes at 64 KiB and audits the old
+  routes with crossed addresses and values. GB10 results remain open.
+  No candidate advances. Test and confirmation stay sealed.
