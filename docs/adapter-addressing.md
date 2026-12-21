@@ -117,3 +117,84 @@ review in every case. The recall gate remains unchanged.
 Retain the run directory, journal, worker stack log, stdout, stderr,
 return code and occupancy record even after interruption. Return partial
 files on failure and leave the original weights on the GB10.
+
+## Polarity follow-up
+
+The original forced route always used a positive multiplier on the
+target row. In the stock read the contribution of that row at position
+t is a(t) V[target], where a(t) = (q(t) C)[target]. Even the sign can
+vary inside one question. For example, COMMON had a negative coefficient
+just before the delimiter and a positive one at the delimiter in every
+original and deranged question. Poor positive-route NLL alone cannot
+establish a decoding failure.
+
+Use only GADD, GDELTA and COMMON from the same completed screen. Preserve
+both earlier directories. The original addressing report SHA-256 must be
+`ff35d77685f52ec4fff845ed02c3beea120c345439ed7633eb301401997defd8`.
+The follow-up checks its plan, completion and all 32 input batch digests,
+then compares the regenerated dev indices, targets, foils, lengths and
+permutations against the saved rows. Use the same offline environment,
+snapshot and parent directory as above. From the project root run
+
+```sh
+export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false
+python -m slrn.adapter.addressing --snapshot "$LARGE" --screen "$RUN2/screen" \
+  --polarity-from "$RUN2/addressing" --out "$RUN2/polarity"
+```
+
+Allow 3–5 minutes and 100 MB on an idle GB10. The same 480-second limit
+applies. Three heads × two histories × four routes again require 24
+upper passes. All interventions share the same stock scan, value vectors,
+output projection, learned alpha and saved scale. Every forced route is
+privileged because it receives the queried slot at every suffix token.
+
+| Route | Injection before the residual cast |
+|---|---|
+| stock | Ordinary mixture read |
+| positive | Previous oracle, projected target row scaled to stock norm |
+| signed | Positive route multiplied by the sign of a(t) at each token |
+| opposite | Negative of the signed route at each token |
+
+Signs come from the FP32 identity scan on each history separately. Use
+the sign of every nonzero coefficient, however small. For an exact zero
+use +1 for signed and −1 for opposite to preserve norm. Report exact ties
+and all |a(t)| ≤ 1e−8 separately. A zero stock injection stays zero.
+Stop on a projected target norm below 1e−8, failed reconstruction,
+nonfinite values, norm mismatch or replay drift. Stock and positive must
+reproduce prior top IDs and both label losses within 1e−5 in both score
+spaces. Compare delimiter coefficients, stem traces and valid suffix sums
+to the earlier archives at the same tolerance.
+
+### Polarity receipts and decision
+
+Expect exit zero, printed `stop_for_review` and report SHA-256. Retain all
+artifacts and apply the completion and interruption checks above. This
+report includes `addressing_sha256`, `screen_sha256`, `batches=32`,
+`questions=4096`, `changed=4088`, `valid_positions=98598`, `frozen=true`,
+`controls=true`, three arm JSONs and 32 numeric NPZ archives. Each archive
+stores the per-token stock target coefficient under `ARM/SIDE/coefficient`.
+Mask right padding using `tokens`. All routes retain top IDs, y and z
+losses, and injection RMS ratios.
+
+For each arm inspect `original` and `wrong` for reconstruction and replay
+maxima, RMS errors, small norms, mixed-sign queries, and sign counts at
+`suffix`, `stem` and `delimiter`. Negative, positive and zero counts sum
+to the denominator. The near-zero count includes exact zeros. Each
+history variant has 98,598 valid suffix positions and 4,096 delimiters.
+
+Use the same paired intervals and denominators as above. For both
+`restricted` and `full`, inspect `scores` and `intervals`. For example,
+`signed_B_gain` compares signed with stock, and
+`signed_vs_opposite_B_gain` compares signed with opposite on the 4,088
+changed pairs. A positive B gain means stronger binding. Positive
+`matched_gain` means lower mean matched NLL on all 4,096 pairs. Retain
+both B directions, signed versus positive, and absolute hits.
+
+If signed improves binding and matched NLL over stock and opposite,
+check both directions, uncertainty and absolute accuracy before prioritizing
+addressing. Beating only the positive route shows sensitivity to sign.
+Weak performance even with signed routing motivates examining value
+decoding, mixture dependence and injection scale too. Individual forced
+rows can be unlike trained mixtures. These contrasts cannot show that
+the model found the slot independently. Stop for review without changing
+the gate or opening test or confirmation data.

@@ -1,4 +1,4 @@
-"""One bounded offline development diagnostic on the four frozen 2M heads."""
+"""Bounded development diagnostics on frozen 2M heads."""
 
 import argparse
 import faulthandler
@@ -15,6 +15,7 @@ from ..s1_data import BATCH, SEEDS, batches
 from ..s1_model import CANDIDATES, tap
 from ..stage0 import Qwen2TokenizerFast, load_model, save, sha, verify
 from ..stage1 import Progress, stage_backbone
+from . import polarity
 from .inputs import ROUTES, SCREEN, SIDES, development, load_head, screen_receipt
 from .metrics import combine, margins, summarize
 from .readout import measure
@@ -32,9 +33,14 @@ def controls(data):
     )
 
 
-def evaluate(model, cases, lengths, heads, predictions, values, out, log):
+def evaluate(model, cases, lengths, heads, predictions, values, out, log, prior=None):
     modules = [model, *heads.values()]
-    require(set(heads) == set(CANDIDATES) and all(not m.training for m in modules), "invalid heads")
+    arms_to_run = polarity.ARMS if prior is not None else CANDIDATES
+    measure_batch = polarity.measure if prior is not None else measure
+    summary = polarity.summarize if prior is not None else summarize
+    require(
+        set(heads) == set(arms_to_run) and all(not m.training for m in modules), "invalid heads"
+    )
 
     def versions():
         return [p._version for m in modules for p in m.parameters()]
@@ -44,9 +50,10 @@ def evaluate(model, cases, lengths, heads, predictions, values, out, log):
     chunks, hashes = [], {}
     for i, group in enumerate(batches(cases)):
         start = i * BATCH
+        extra = () if prior is None else (polarity.load_batch(*prior, i),)
         data, _ = log.measure(
             "measure",
-            measure,
+            measure_batch,
             model,
             group,
             lengths[start : start + BATCH],
@@ -54,6 +61,7 @@ def evaluate(model, cases, lengths, heads, predictions, values, out, log):
             predictions,
             ids,
             start,
+            *extra,
             batch=i,
         )
         controls(data)
@@ -66,8 +74,8 @@ def evaluate(model, cases, lengths, heads, predictions, values, out, log):
     joined = combine(chunks)
     require([c.index for c in cases] == joined["index"].tolist(), "case order")
     arms = {}
-    for arm in CANDIDATES:
-        result, _ = log.measure("summary", summarize, joined, arm, values, arm=arm)
+    for arm in arms_to_run:
+        result, _ = log.measure("summary", summary, joined, arm, values, arm=arm)
         save(out / f"{arm}.json", result)
         hashes[arm + ".json"] = sha(out / f"{arm}.json")
         arms[arm] = result
@@ -87,9 +95,15 @@ def evaluate(model, cases, lengths, heads, predictions, values, out, log):
     }
 
 
-def worker(snapshot, screen, out):
+def worker(snapshot, screen, out, polarity_from):
     log = Progress(out)
     r, _ = log.measure("screen", screen_receipt, screen)
+    prior = None
+    arms_to_run = CANDIDATES
+    if polarity_from is not None:
+        hashes, _ = log.measure("addressing", polarity.admit, polarity_from)
+        prior = (polarity_from, hashes)
+        arms_to_run = polarity.ARMS
     manifest = r["metadata"]["manifest"]
     verify(snapshot, "1.5", False)
     tok = Qwen2TokenizerFast.from_pretrained(snapshot, local_files_only=True)
@@ -113,7 +127,7 @@ def worker(snapshot, screen, out):
         "device": r["device"],
         "cuda": r["cuda"],
         "dev": manifest["data"]["dev"],
-        "routes": ROUTES,
+        "routes": polarity.ROUTES if prior is not None else ROUTES,
         "histories": SIDES,
         "donor_order": manifest["donor_order"],
         "bootstrap_seed": SEEDS["bootstrap"],
@@ -126,8 +140,16 @@ def worker(snapshot, screen, out):
                 "scale": a["init"]["scale"],
             }
             for arm, a in r["arms"].items()
+            if arm in arms_to_run
         },
     }
+    if prior is not None:
+        meta.update(
+            addressing_sha256=polarity.PRIOR,
+            near_zero=polarity.EPS,
+            zero_sign=1,
+            sign_source="stock target coefficient per suffix token",
+        )
     save(out / "plan.json", meta)
     log.measure("weights", verify, snapshot, "1.5", True)
     base, _ = log.measure("load", load_model, snapshot)
@@ -141,11 +163,11 @@ def worker(snapshot, screen, out):
         "unexpected backbone",
     )
     heads, pred = {}, {}
-    for arm in CANDIDATES:
+    for arm in arms_to_run:
         (heads[arm], pred[arm]), _ = log.measure(
             "head", load_head, screen, model, arm, r["arms"][arm], arm=arm
         )
-    result = evaluate(model, cases, lengths, heads, pred, manifest["values"], out, log)
+    result = evaluate(model, cases, lengths, heads, pred, manifest["values"], out, log, prior)
     torch.cuda.synchronize()
     require(
         result["changed"] == 4088 and result["questions"] == 4096 and result["batches"] == 32,
@@ -161,29 +183,46 @@ def worker(snapshot, screen, out):
         peak_allocated=torch.cuda.max_memory_allocated(),
         peak_reserved=torch.cuda.max_memory_reserved(),
     )
+    if prior is not None:
+        result.update(
+            addressing_sha256=polarity.PRIOR, valid_positions=manifest["data"]["dev"]["queries"]
+        )
+        require(
+            all(
+                a[s]["suffix"]["count"] == result["valid_positions"]
+                and a[s]["delimiter"]["count"] == result["questions"]
+                for a in result["arms"].values()
+                for s in SIDES
+            ),
+            "invalid sign counts",
+        )
     save(out / "completed.json", result)
 
 
-def guarded(snapshot, screen, out):
+def guarded(snapshot, screen, out, polarity_from):
     with (out / "worker-stack.log").open("x") as f:
         faulthandler.dump_traceback_later(LIMIT - 60, file=f)
         try:
-            worker(snapshot, screen, out)
+            worker(snapshot, screen, out, polarity_from)
         finally:
             faulthandler.cancel_dump_traceback_later()
 
 
-def execute(snapshot, screen, out):
+def execute(snapshot, screen, out, polarity_from=None):
     start = time.monotonic()
     require(
-        all(not out.resolve().is_relative_to(root.resolve()) for root in (screen, snapshot)),
-        "output must be outside the snapshot and screen",
+        all(
+            not out.resolve().is_relative_to(root.resolve())
+            for root in (screen, snapshot, polarity_from)
+            if root is not None
+        ),
+        "output must be outside input directories",
     )
     out.mkdir(parents=True, exist_ok=False)
     log = Progress(out)
     try:
         proc = multiprocessing.get_context("spawn").Process(
-            target=guarded, args=(snapshot, screen, out)
+            target=guarded, args=(snapshot, screen, out, polarity_from)
         )
         log.event("worker", "start", limit_s=LIMIT)
         proc.start()
@@ -212,5 +251,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("snapshot", "screen", "out"):
         parser.add_argument("--" + name, type=Path, required=True)
+    parser.add_argument(
+        "--polarity-from",
+        type=Path,
+        help="run sign controls against the original addressing directory",
+    )
     args = parser.parse_args()
-    execute(args.snapshot, args.screen, args.out)
+    execute(args.snapshot, args.screen, args.out, args.polarity_from)

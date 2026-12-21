@@ -10,7 +10,7 @@ from .inputs import ROUTES, SIDES, SPACES
 def combine(chunks):
     def join(key):
         xs = [c[key] for c in chunks]
-        if "/stem_" in key:
+        if "/stem_" in key or key.endswith(("/coefficient", "/small_stock")):
             width = max(x.shape[-1] for x in xs)
             xs = [np.pad(x, ((0, 0), (0, 0), (0, width - x.shape[-1]))) for x in xs]
         return np.concatenate(xs)
@@ -120,11 +120,11 @@ def selection(data, arm, side):
     return report
 
 
-def functional(data, arm, space, values):
+def functional(data, arm, space, values, routes=ROUTES, contrasts=()):
     ids = np.asarray(values) if space == "full" else np.arange(len(values))
     valid = data["y"] != data["z"]
     terms, scores = {}, {}
-    for route in ROUTES:
+    for route in routes:
         losses = {}
         scores[route] = {}
         for side, matched in zip(SIDES, ("y", "z"), strict=True):
@@ -145,6 +145,10 @@ def functional(data, arm, space, values):
         if route != "stock":
             terms[route + "_B_gain"] = terms[route + "_B"] - terms["stock_B"]
             terms[route + "_matched_gain"] = terms["stock_matched"] - terms[route + "_matched"]
+    for test, ref in contrasts:
+        prefix = f"{test}_vs_{ref}"
+        terms[prefix + "_B_gain"] = terms[test + "_B"] - terms[ref + "_B"]
+        terms[prefix + "_matched_gain"] = terms[ref + "_matched"] - terms[test + "_matched"]
     masks = {k: valid for k in terms if "_matched" not in k}
     limits = paired_limits(
         len(valid), {k: v * masks.get(k, 1) for k, v in terms.items()}, masks, 0.025

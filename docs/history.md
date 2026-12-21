@@ -1203,3 +1203,19 @@ training positions and left 17,709,568 available.
   four saved heads, measure slot selection, move only the write key to
   the pre-value position and separately force the target row to check
   the output path. GB10 results remain open. Test and confirmation stay sealed.
+
+## 2026-12-21 · Correcting the interpretation of forced value reads
+
+- At `c0c40db` the frozen diagnostic exactly replayed stock predictions
+  across 32 development batches. Moving the write key before the value
+  raised matched NLL for all four heads. None met the diagnostic criteria.
+- Forcing the positive target row gave restricted NLL near 10 for GADD
+  and GDELTA. Inferring a broken read path from this would be premature.
+  The intervention matched injection norm but discarded the sign of the
+  target coefficient. In original histories that coefficient was negative
+  at 4,096 of 4,096 delimiters for GADD and 3,883 for GDELTA. COMMON
+  switched from negative to positive at the final token in every question.
+- The [polarity follow-up](adapter-addressing.md#polarity-follow-up)
+  compares signed and opposite target rows against stock and the original
+  positive route for those three frozen heads. No candidate advances.
+  The GB10 check remains open. Test and confirmation stay sealed.

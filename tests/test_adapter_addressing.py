@@ -13,11 +13,11 @@ pytest.importorskip("safetensors")
 
 from safetensors.torch import save_file
 
-from slrn.adapter.addressing import inputs
+from slrn.adapter.addressing import inputs, polarity
 from slrn.adapter.addressing.inputs import ROUTES, SIDES, indices, load_head, screen_receipt
 from slrn.adapter.addressing.metrics import combine, functional, margins, summarize
 from slrn.adapter.addressing.readout import features, mixture, oracle_delta, score
-from slrn.adapter.addressing.runner import controls, evaluate
+from slrn.adapter.addressing.runner import controls, evaluate, execute
 from slrn.adapter.bench import Rendered, draw
 from slrn.adapter.s1_data import BATCH, make_case
 from slrn.adapter.s1_fit import evaluate as screen_evaluate
@@ -237,3 +237,132 @@ def test_package_spawn_reaches_admission(tmp_path):
     assert [
         json.loads(row)["phase"] for row in (out / "progress.jsonl").read_text().splitlines()
     ] == ["worker", "screen", "worker"]
+
+
+def test_polarity_per_token():
+    target = torch.tensor([[2, 0], [1, 2]])
+    a = torch.ones(2, 2, 3, 3)
+    expected = torch.tensor(
+        [[[-0.2, 0.0, 0.4], [0.4, -0.01, -0.02]], [[0.1, -1e-10, 0.3], [-1.0, 2.0, -3.0]]]
+    )
+    a.scatter_(-1, target[:, :, None, None].expand(-1, -1, 3, 1), expected.unsqueeze(-1))
+    pos = torch.randn(2, 6, 9)
+    coef, deltas = polarity.force(a.flatten(1, 2), target, pos)
+    assert torch.equal(coef, expected)
+    assert torch.equal(deltas["positive"], pos)
+    assert torch.equal(deltas["opposite"], -deltas["signed"])
+    for b in range(2):
+        for j in range(2):
+            for t in range(3):
+                idx = j * 3 + t
+                expected_sign = -1 if expected[b, j, t] < 0 else 1
+                assert torch.equal(deltas["signed"][b, idx], expected_sign * pos[b, idx])
+    for delta in deltas.values():
+        torch.testing.assert_close(delta.norm(dim=-1), pos.norm(dim=-1))
+
+
+def test_polarity_padding_and_threshold():
+    weights = np.array([[[1.0, -1e-10, 0.0, -8.0], [-1.0, -2.0, 9.0, 8.0]]])
+    counts = polarity.counts(weights, np.array([[3, 2]]), np.array([[2, 1]]))
+    assert counts["suffix"] == {"count": 5, "negative": 3, "positive": 1, "zero": 1, "near_zero": 2}
+    assert counts["delimiter"]["negative"] == 1 and counts["delimiter"]["zero"] == 1
+    assert counts["stem"]["count"] == 3 and counts["mixed_sign_queries"] == 1
+    chunks = [{"index": np.array([j]), "head/coefficient": weights[:, :, :j]} for j in (2, 4)]
+    combined = combine(chunks)["head/coefficient"]
+    assert combined.shape == (2, 2, 4) and not combined[0, :, 2:].any()
+
+
+def test_polarity_contrasts():
+    data = indices(examples())
+    data["z"][:, 0] = data["y"][:, 0]
+    valid = data["y"] != data["z"]
+    # Matched costs are 2,3,1,5. Mismatched costs are 6,6,8,7.
+    for route, matched, other in zip(polarity.ROUTES, (2, 3, 1, 5), (6, 6, 8, 7), strict=True):
+        for s in SIDES:
+            prefix = f"GADD/{s}/{route}/restricted_"
+            data[prefix + "top"] = data["y"]
+            for field in ("y", "z"):
+                hit = (field == "y") == (s == "original")
+                data[prefix + field] = np.where(valid, matched if hit else other, matched)
+    report = functional(
+        data,
+        "GADD",
+        "restricted",
+        range(512),
+        polarity.ROUTES,
+        (("signed", "positive"), ("signed", "opposite")),
+    )["intervals"]
+    assert report["signed_B"]["estimate"] == 7
+    assert report["signed_vs_positive_B_gain"]["estimate"] == 4
+    assert report["signed_vs_opposite_B_gain"]["estimate"] == 5
+    assert report["signed_vs_opposite_B_gain"]["denominator"] == valid.sum()
+    assert report["signed_vs_opposite_matched_gain"]["denominator"] == valid.size
+    assert report["signed_vs_opposite_matched_gain"]["estimate"] == 4
+    assert report["signed_vs_positive_matched_gain"]["estimate"] == 2
+    assert report["signed_matched_gain"]["estimate"] == 1
+
+
+def test_polarity_rejects_stale_receipts(tmp_path):
+    (tmp_path / "report.json").write_text("{}")
+    with pytest.raises(ValueError, match="addressing receipt"):
+        polarity.admit(tmp_path)
+    (tmp_path / "batch-00.npz").write_bytes(b"bad")
+    with pytest.raises(ValueError, match="digest"):
+        polarity.load_batch(tmp_path, {"batch-00.npz": "bad"}, 0)
+    with pytest.raises(ValueError, match="outside input"):
+        execute(tmp_path / "snapshot", tmp_path / "screen", tmp_path / "old/new", tmp_path / "old")
+
+
+def test_polarity_end_to_end(model, tmp_path):
+    cases = examples()
+    lengths = np.full((BATCH, 8), 2)
+    values = list(range(20, 532))
+    model.to(torch.bfloat16)
+    f = cache(model, cases, True)
+    heads = {arm: Adapter(model, arm).eval().requires_grad_(False) for arm in CANDIDATES}
+    predictions = {
+        arm: screen_evaluate(model, h, [f], cases, torch.tensor(values), SIDES)
+        for arm, h in heads.items()
+    }
+    old = tmp_path / "addressing"
+    old.mkdir()
+    prior = evaluate(model, cases, lengths, heads, predictions, values, old, Progress(old))
+    out = tmp_path / "polarity"
+    out.mkdir()
+    subset = {arm: heads[arm] for arm in polarity.ARMS}
+    result = evaluate(
+        model,
+        cases,
+        lengths,
+        subset,
+        predictions,
+        values,
+        out,
+        Progress(out),
+        (old, prior["files"]),
+    )
+    assert result["frozen"] and result["controls"] and set(result["arms"]) == set(polarity.ARMS)
+    data = polarity.load_batch(out, result["files"], 0)
+    for arm in polarity.ARMS:
+        summary = polarity.summarize(data, arm, values)
+        assert summary == result["arms"][arm]
+        for side in SIDES:
+            diag = summary[side]
+            assert diag["suffix"]["count"] == data["tokens"].sum()
+            assert diag["stock/prior_error_max"] == diag["positive/prior_error_max"] == 0
+            assert diag["coefficient_error_max"] == 0 and diag["max_rms_error"] < 1e-5
+        for space in ("restricted", "full"):
+            previous = prior["arms"][arm][space]["scores"]
+            assert summary[space]["scores"]["stock"] == previous["stock"]
+            assert summary[space]["scores"]["positive"] == previous["oracle"]
+    changed = polarity.load_batch(old, prior["files"], 0)
+    changed["GADD/original/oracle/full_z"][0, 0] += 1
+    with pytest.raises(ValueError, match="loss drift"):
+        polarity.measure(
+            model, cases, lengths, subset, predictions, torch.tensor(values), 0, changed
+        )
+    changed["index"][0] += 1
+    with pytest.raises(ValueError, match="index drift"):
+        polarity.measure(
+            model, cases, lengths, subset, predictions, torch.tensor(values), 0, changed
+        )
