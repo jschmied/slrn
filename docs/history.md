@@ -1445,3 +1445,25 @@ new results. Test and confirmation stay sealed.
   Stage 1 must eventually beat it on a comparable task and budget.
   The direct known-slot control supplies the correct address externally.
   P3 must retrieve by content. This panel leaves that comparison open.
+
+## 2026-12-22 · H2 interference results and query sensitivity
+
+- The [interference run](adapter-h2-interference.md) at `03bdb96`
+  completed in 175.08 seconds. The recount verified 22 artifacts, 516
+  replay hashes and 1152 paired intervals. Reducing the ridge penalty
+  from 1/16 to 1/64 improved original recall, strict edits and exact
+  binding to both assignments. It reduced collateral and earlier flips
+  across all nine comparisons in both spaces. Full-vocabulary matched
+  direct projection hits rose from 1393, 1276, 1646 to 1789, 1691, 2159
+  of 4096 in GADD, GDELTA, COMMON order.
+- Replacing just the edited row produced the final top ID on 76–86%
+  of earlier full-vocabulary flips and 24–42% of later flips. Restoring
+  later contextual rows added 3.60–5.75 percentage points of collateral
+  flips in full vocabulary and 4.46–6.25 on the list. Similar contrasts
+  between penalties can obscure these within-cell costs. The number of
+  lost correct answers also depends on how many answers started correct.
+- The [sensitivity panel](adapter-h2-sensitivity.md) compares 1/256
+  with 1/64 at equal solver precision. It checks query amplification,
+  common initial hits and the same two edit paths. GB10 results and the
+  P3 explicit key/value attention comparison remain open. No training
+  or selection. Test and confirmation stay sealed.
