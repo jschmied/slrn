@@ -1112,3 +1112,13 @@ training positions and left 17,709,568 available.
 - The README front page still showed the 12-18/19 state (Plan v0.12 options, the replication result).
   Added a current-status section linking the wide, capacity, retention and load/split results, and
   relabelled the replication section as superseded. Docs only, no runs.
+
+## 2026-12-21 · SLRN-Adapter stage 0
+
+- Added the [frozen Qwen dev gate](adapter-stage0.md), pinned snapshots,
+  paired fact renderer, isolated full-context scoring and backward-only
+  checks for ADD0, GADD and GDELTA.
+- Both tokenizer snapshots yielded the same 1,024 dev histories. CPU tests
+  exercise a synthetic tiny Qwen2. Pretrained accuracy, strict switches,
+  throughput and GPU memory remain unmeasured.
+- Start with 0.5B. Only a completed dev gate miss permits 1.5B. No training.
