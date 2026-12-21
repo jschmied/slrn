@@ -1145,3 +1145,15 @@ training positions and left 17,709,568 available.
   (N = 16: 86.4% original, 83.0% strict; N = 32: 87.7%, 84.0%) and passed every wiring check, so the gate keeps
   frozen Qwen2.5-1.5B-Instruct (`keep_1.5`). Exact-stem completion on dev data only. No training yet.
 - Edits whose same-relation foil precedes the target still switch less often at 0.5B.
+
+## 2026-12-21 · Stage 1 oracle-write screen
+
+- The [stage 1 proposal](adapter-stage1.md) fixes the 1.5B N16 experiment, both
+  key fields and foils, four candidates, two matched diagnostics, paired controls
+  and stop rules. Frozen lower features are shared across fits. Only the memory
+  matrix carries record content to each clean suffix.
+- The offline plan fits 118 updates per arm under 500,000 write positions. A
+  tiny BF16 CPU check exposed gradient drift under different attention masks.
+  Matching the stock suffix mask resolved it without relaxing the tolerance.
+- Run the bounded disposable preflight first and reprice from its receipts.
+  GB10 measurements, development fits, additional seeds and test remain open.
