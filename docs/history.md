@@ -1219,3 +1219,17 @@ training positions and left 17,709,568 available.
   compares signed and opposite target rows against stock and the original
   positive route for those three frozen heads. No candidate advances.
   The GB10 check remains open. Test and confirmation stay sealed.
+
+## 2026-12-21 · Polarity results and the frozen selection probe
+
+- At `231bef5` signed routing improved binding and matched NLL over stock,
+  positive and opposite routing for GADD, GDELTA and COMMON. Restricted
+  signed hits on original histories were 42, 61 and 76 of 4,096.
+  No valid target coefficient was within 1e−8 of zero. The apparent
+  collapse under positive routing depended on sign. Even privileged
+  routing left absolute accuracy below 2% for each head.
+- The [selection probe](adapter-selection.md) separates linear decoding
+  of raw and projected values from decoding the stock matrix and a new
+  matrix with supervised slot matching. Its interpretation table is fixed
+  before the GB10 run. All decisions remain diagnostic. No candidate
+  advances. Test and confirmation stay sealed.
