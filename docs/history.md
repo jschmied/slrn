@@ -1273,3 +1273,20 @@ training positions and left 17,709,568 available.
   values, compares ridge and additive writes at 64 KiB and audits the old
   routes with crossed addresses and values. GB10 results remain open.
   No candidate advances. Test and confirmation stay sealed.
+
+## 2026-12-21 · Shared ridge results and the frozen-writer model screen
+
+- At `a7fba98`, shared ridge passed the exact-stem dev probe gate for all
+  three heads. GADD, GDELTA and COMMON recovered 3,708, 3,731 and 3,725
+  answers out of 4,096. Strict switches were 425, 427 and 422 of 512,
+  with 100, 79 and 77 collateral flips out of 3,584. Shared additive
+  failed strict, collateral and gain over fixed for all three heads.
+  Both routes ranked the target first throughout. On older contextual
+  ridge flips, changing values alone matched the edited answer more
+  frequently than changing coefficients alone.
+- The [model screen](adapter-lm-read.md) freezes the writer and trains
+  only a delimiter projection through Qwen's vocabulary loss. Separate
+  commands cover disposable preflight, three 118-step fits and a frozen
+  word-order check conditional on a dual-space pass. Privileged direct
+  values are scored only after sealing all model gates. GB10 model
+  results remain open. Test and confirmation stay sealed.
