@@ -1233,3 +1233,16 @@ training positions and left 17,709,568 available.
   matrix with supervised slot matching. Its interpretation table is fixed
   before the GB10 run. All decisions remain diagnostic. No candidate
   advances. Test and confirmation stay sealed.
+
+## 2026-12-21 · Selection results and the frozen interference panel
+
+- At `0324fee` the supervised address ranked the target first on
+  3,957 of 4,096 development questions. The mean target share of squared
+  coefficients was 34.67%. GADD, GDELTA and COMMON decoded the direct
+  V row on 3,859, 3,865 and 3,861 questions. The same decoders on the
+  additive read scored 1,414, 1,393 and 1,460. All three reached the
+  interference row. The stock update's contribution remains unresolved.
+- The [interference panel](adapter-interference.md) replays the frozen
+  selection scores and compares a chronological unit delta write with
+  the same state size and a larger exact quadratic control. GB10 results
+  remain open. No candidate advances. Test and confirmation stay sealed.

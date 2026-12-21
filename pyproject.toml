@@ -14,7 +14,7 @@ adapter = ["transformers==4.57.3", "tokenizers==0.22.1", "huggingface-hub==0.36.
 test = ["pytest>=8"]
 
 [tool.setuptools]
-packages = ["slrn", "slrn.adapter", "slrn.adapter.addressing", "slrn.adapter.selection", "data", "eval"]
+packages = ["slrn", "slrn.adapter", "slrn.adapter.addressing", "slrn.adapter.selection", "slrn.adapter.interference", "data", "eval"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
