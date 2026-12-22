@@ -1817,3 +1817,39 @@ This screen limits conclusions to these formats on the frozen 1.5B
 model. It did not test a latent interface.
 
 Report SHA256 `37c0347325e03cd678587f9ed010817799a33b4ebaa8ea6209e27dc80093b481`
+
+### Stage 2 · Conditional lookup often returned the alias
+
+The [conditional screen](adapter-stage2-conditional.md) at `064d596`
+asked for the code in the record named by a red or blue selector.
+Each of 128 training backgrounds crossed both selectors with all four
+assignments of two code words to the records. Strict requires all
+eight predictions correct. Forced scoring compares the two code
+logits at the same answer position.
+
+| Prediction | Hits / 1024 | Red / 512 | Blue / 512 | Equal / 512 | Different / 512 | Strict / 128 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Full vocabulary | 59 | 38 | 21 | 41 | 18 | 0 |
+| Forced | 916 | 447 | 469 | 510 | 406 | 48 |
+
+The full prediction was red 339 times and blue 616 times. Of these
+955 color answers, 789 matched the selector and 166 named the other
+record. The remaining outputs were 66 candidate codes and three
+instances of the token ` The`. Mean NLL was 4.5145 nats.
+
+In a post hoc breakdown by presentation order, all 166 wrong colors
+occurred with the selector first. With the selector last, 504/512
+answers repeated the selected alias and only eight gave the code.
+Each order used different backgrounds.
+
+The forced result also fell short of 922 hits. With differing codes,
+switching the selector produced two correct answers on 150/256 pairs
+under forced scoring and 0/256 with the full vocabulary. The forced
+choice stayed fixed on the other 106 pairs, so suppressing non-code
+outputs alone would still leave errors.
+
+The GB10 worker exited normally in 24.7 seconds with zero updates
+and zero teacher calls. No gate passed. Validation inputs were prepared
+but stayed unscored. No latent read or depth intervention ran.
+
+Report SHA256 `dd92a605505d217ac3972bfc222f40b716723e942bb6bab2f74f9e807efa0508`
