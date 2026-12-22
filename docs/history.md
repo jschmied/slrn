@@ -1962,3 +1962,46 @@ about 0.06 ms. The GB10 worker exited normally in 258.4 seconds
 with no updates or teacher calls and stopped for review.
 
 Report SHA256 `18a73331522835b53536293735e98dcd05aa0c9fac7acfe0b31a719b3f091068`
+
+### Stage 2 · The 64-row loss followed the retrieved value
+
+The [value and position cross](adapter-stage2-value-position.md) at
+`4b14ee9` paired 256 fresh development histories. The frozen 1.5B model
+retrieved all 2,048 target slots at both loads without a tie. After
+lookup we crossed each actual vector with the same isolated question
+at each natural starting position. Each cell gives full-vocabulary
+hits out of 2,048. V denotes the value source and P the question position.
+
+| Reader | a V16 P16 | b V64 P16 | c V16 P64 | d V64 P64 |
+| --- | ---: | ---: | ---: | ---: |
+| L | 1,567 | 1,359 | 1,564 | 1,355 |
+| KV | 1,294 | 1,217 | 1,291 | 1,206 |
+
+Positive drops mean fewer hits at 64. V and P average over the other
+factor. Q compares the last write quarter's natural drop with the
+first's. Intervals use 100,000 paired background resamples adjusted
+across twelve contrasts. All estimates are in percentage points.
+
+| Contrast | L | KV |
+| --- | ---: | ---: |
+| Natural drop a − d | 10.35 [7.03, 13.82] | 4.30 [0.78, 7.76] |
+| Value V | 10.18 [6.91, 13.55] | 3.96 [0.46, 7.42] |
+| Position P | 0.17 [−0.27, 0.66] | 0.34 [−0.15, 0.83] |
+| V − P | 10.01 [6.74, 13.33] | 3.61 [0.05, 7.13] |
+| Interaction | −0.05 [−0.83, 0.73] | −0.39 [−1.37, 0.59] |
+| Q | 33.59 [24.61, 42.58] | 15.82 [6.25, 25.20] |
+
+The value contribution was larger for both readers, narrowly for KV.
+Changing only position still flipped 28 and 33 L predictions and 46
+and 35 KV predictions at V16 and V64 respectively. Neither interaction
+was resolved. L gained 65 hits in the first write quarter and lost 107
+in the last. KV gained 36 and lost 45. Mean vector cosine was 0.710
+and mean relative L2 change was 0.782. The result localizes the larger
+effect to the retrieved vector. Preceding content and the writer's
+own position still varied together.
+
+First-batch diagonal parity and zero versus bypass passed for both
+readers. The GB10 worker exited normally in 86.23 seconds with zero
+updates and teacher calls and stopped for review.
+
+Report SHA256 `b8ab13075e70777d39f4529a547d74a394a474d73b3bfbc7391b76f65af93b42`
