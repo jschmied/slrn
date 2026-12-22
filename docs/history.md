@@ -2005,3 +2005,42 @@ readers. The GB10 worker exited normally in 86.23 seconds with zero
 updates and teacher calls and stopped for review.
 
 Report SHA256 `b8ab13075e70777d39f4529a547d74a394a474d73b3bfbc7391b76f65af93b42`
+
+### Stage 2 · Neither two-fact format cleared the frozen text screen
+
+The [text-only search](adapter-stage2-task-search.md) at `744aedc`
+ran all four panels in order. Each used 96 fresh development backgrounds
+with both presentations of every assignment. Path reversed the two
+arrow tables. Compass reversed the two move lines. Each entry gives
+forward / reversed hits. Full and forced used the same next-token logits.
+
+| Model | Task | Rows per order | Full | Forced |
+| --- | --- | ---: | ---: | ---: |
+| 1.5B | Path | 864 | 334 / 121 | 562 / 384 |
+| 1.5B | Compass | 384 | 130 / 77 | 202 / 169 |
+| 3B | Path | 864 | 690 / 66 | 734 / 453 |
+| 3B | Compass | 384 | 10 / 13 | 384 / 370 |
+
+Only 3B compass cleared the forced gates, with 754/768 hits and 83/96
+perfect backgrounds. Its 23 full-vocabulary hits were all northwest.
+No panel had a perfect full-vocabulary background.
+
+A post hoc check of the 745 other 3B compass predictions found 312
+cardinal words, 327 single letters, 96 occurrences of ` nord` and ten
+other tokens. Each intended answer appended as one token. All four
+answers together received 5.17% mean probability mass. Only the first
+token was scored, so partial strings cannot establish the completed
+answer. Even a compass pass could reflect lexical concatenation.
+
+On 3B path, reversal cost 631 previously correct answers and gained
+seven. Of those losses, 361 became the correct first-hop word and 192
+another intermediate. Across all reversed rows, 240 of 252 wrong
+intermediates copied the first line of the name table. When that line
+was not the requested start, its word appeared more often than the
+actual first hop (240 versus 167 in 576 rows).
+
+The GB10 worker exited normally in 75.79 seconds with zero updates or
+teacher calls. No format was nominated. The panels were disjoint, so
+differences across sizes are descriptive. No memory reader ran.
+
+Report SHA256 `0790781a3a2b2a13ce75bd82a62305e20a424c6cb689e8f97500daf6be1e5c12`
