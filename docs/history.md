@@ -1331,3 +1331,200 @@ training positions and left 17,709,568 available.
   review. The next candidate is a fixed longer schedule on the same
   histories before any change to W capacity or the injection. Test and
   confirmation stay sealed.
+
+## 2026-12-21 · Direct-value panel proposal and open questions
+
+The [proposed development panel](adapter-direct-panel.md) starts with
+one repeated training batch, then compares depth, initialization, scale
+and a nonlinear bridge with a matched linear control. A separate
+236-step comparison keeps the existing injection and histories fixed.
+The old dev checkpoints establish improvement between 59 and 118.
+They leave the slope near the endpoint open. This proposal has no
+new results. Test and confirmation stay sealed.
+
+- **Streaming remains open.** The [shared writer](adapter-stable-address.md)
+  knows the write locations, exact stems and history length. It builds
+  all addresses and performs a batch Cholesky solve. The 64 KiB figure
+  covers only the resulting FP32 matrix. An online recursive least
+  squares or Woodbury variant must account for evolving addresses,
+  any inverse or factors, update work, scratch space, precision drift
+  and reset cost. Compare against the batch solution after each prefix.
+- **Explicit attention remains open.** Compare ordinary softmax attention
+  over the same 128-dimensional keys and values with the same queries,
+  frozen readout, controls and scoring. Fix the attention scale before
+  evaluation. Two FP32 vectors per record cost 1024 bytes. At 16 records
+  (eight relation types) that is 16 KiB, versus 64 KiB for the ridge
+  matrix. Payloads tie at 64 records. Ridge uses fewer payload bytes
+  above 64. Measure metadata, build and query cost separately. The
+  additive matrix and linear probe controls do not supply this baseline.
+- **Persistent edits remain open.** The current edit re-encodes the
+  changed causal history and rebuilds the memory. Later contextual
+  values may also change. Define the allowed edit message, retained
+  state and target semantics before testing a replacement without
+  history replay. Compare target recovery, collateral changes, bytes
+  and latency against a full rebuild.
+- **Independent replication remains open.** Selection, interference,
+  write-order, shared-address and model diagnostics reused the same
+  512 dev histories. The 3708, 3731 and 3725 correct answers out of
+  4096 under the supervised probe are exploratory. Lock a protocol
+  before replication on fresh histories. Evaluate paraphrase transfer
+  separately. Neither follow-up belongs to the direct-value panel.
+
+## 2026-12-21 · Direct-value panel implementation
+
+- The [registered panel](adapter-direct-panel.md) now has a bounded
+  runner with the twelve GADD overfit fits and three fixed 236-step
+  comparisons. It replays the prior direct baseline before training,
+  verifies each cached injection against a stock hook and retains all
+  scores. No cell selects a winner. GB10 results remain open.
+
+## 2026-12-21 · Direct-value results and site by scale design
+
+- The [direct-value panel](adapter-direct-panel.md) completed at
+  `c130b0b`. All 47 artifacts and 36 paired intervals reproduced.
+  Eight small GADD fits reached the memorization and donor thresholds.
+  None reached the reassignment threshold. All scored 0/16 strict edits.
+- In GADD, GDELTA, COMMON order, full dev hits increased from 39, 28,
+  53 to 269, 260, 358 out of 4096 under the longer schedule. The new
+  midpoint already improved over the prior endpoint. All three late
+  accuracy intervals included zero. Both assignment preferences
+  switched correctly on 3312, 3280, 3484 of 4088 changed questions,
+  while both exact answers were correct on only 20, 14, 43.
+- The [site by scale comparison](adapter-site-scale.md) replays those
+  three baselines and adds nine fixed linear fits. It scores the frozen
+  endpoints on all 1888 train histories and the same 512 dev histories
+  to measure the gap directly. GB10 results for this comparison remain
+  open. Test and confirmation stay sealed.
+
+## 2026-12-21 · Site by scale results and fixed H2 ridge comparison
+
+- The [site by scale panel](adapter-site-scale.md) at `dd9891c`
+  reproduced all 40 artifact hashes and 60 primary paired contrasts.
+  H2 recovered 2151, 2078 and 2544 of 4096 full dev answers in GADD,
+  GDELTA and COMMON order. The accuracy interaction favored doubling
+  at H by 12.48, 16.77 and 14.26 percentage points more than at M.
+  The COMMON NLL interaction interval included zero. GDELTA had 36
+  more collateral flips at H2 than H1.
+- The [fixed H2 diagnostic](adapter-h2-ridge.md) checks frozen ridge
+  substitution before three new ridge fits. It crosses the inputs at
+  the same scalar, separates calibration-only norm sensitivity and
+  counts earlier ridge flips. GB10 results remain open. No selection.
+  Test and confirmation stay sealed.
+
+## 2026-12-21 · H2 ridge results and frozen assignment controls
+
+- The [H2 ridge run](adapter-h2-ridge.md) at `195eaed` completed
+  in 268.55 s. All 24 artifacts, 163 replay hashes and 96 paired
+  intervals reproduced. In GADD, GDELTA and COMMON order, RR gained
+  59, 42 and 82 full dev hits over DR while list NLL worsened. RR
+  answered both assignments exactly on 326, 288 and 498 of 4088
+  changed questions. Strict edits reached 38, 26 and 70 of 512, with
+  443, 499 and 504 collateral flips on 3584 unchanged targets.
+- Frozen norm matching added 294, 246 and 254 full hits over DR on
+  original dev. The [assignment panel](adapter-h2-assignment.md)
+  extends that setting to every control and separates moving frozen
+  value rows from re-encoding. GB10 results remain open. No training
+  or selection. Test and confirmation stay sealed.
+
+## 2026-12-22 · H2 edit interference and the Stage 1 comparator
+
+- The [assignment run](adapter-h2-assignment.md) at `1cb9446` passed
+  the joint permutation tolerance. Hit counts held, though two full
+  top IDs and two list top IDs changed between misses. The largest
+  absolute list logit change was 0.25. With frozen reassignment the
+  full preference for the new answer over the old one remained positive
+  across all heads and paths. Matching DR to the direct norm added
+  18, 23 and 25 strict edits, alongside 76, 47 and 66 extra collateral
+  flips in GADD, GDELTA and COMMON order.
+- RR changed 155, 175 and 173 earlier full answers among 1774.
+  The [interference panel](adapter-h2-interference.md) separates
+  the edited row from subsequent re-encoding and checks one smaller
+  ridge penalty with the same frozen projections. GB10 results remain
+  open. Test and confirmation stay sealed.
+- The external review's **P3 baseline is explicit key/value attention**.
+  Stage 1 must eventually beat it on a comparable task and budget.
+  The direct known-slot control supplies the correct address externally.
+  P3 must retrieve by content. This panel leaves that comparison open.
+
+## 2026-12-22 · H2 interference results and query sensitivity
+
+- The [interference run](adapter-h2-interference.md) at `03bdb96`
+  completed in 175.08 seconds. The recount verified 22 artifacts, 516
+  replay hashes and 1152 paired intervals. Reducing the ridge penalty
+  from 1/16 to 1/64 improved original recall, strict edits and exact
+  binding to both assignments. It reduced collateral and earlier flips
+  across all nine comparisons in both spaces. Full-vocabulary matched
+  direct projection hits rose from 1393, 1276, 1646 to 1789, 1691, 2159
+  of 4096 in GADD, GDELTA, COMMON order.
+- Replacing just the edited row produced the final top ID on 76–86%
+  of earlier full-vocabulary flips and 24–42% of later flips. Restoring
+  later contextual rows added 3.60–5.75 percentage points of collateral
+  flips in full vocabulary and 4.46–6.25 on the list. Similar contrasts
+  between penalties can obscure these within-cell costs. The number of
+  lost correct answers also depends on how many answers started correct.
+- The [sensitivity panel](adapter-h2-sensitivity.md) compares 1/256
+  with 1/64 at equal solver precision. It checks query amplification,
+  common initial hits and the same two edit paths. GB10 results and the
+  P3 explicit key/value attention comparison remain open. No training
+  or selection. Test and confirmation stay sealed.
+
+### Stage 1 · From ridge sensitivity to explicit memory
+
+- At matched solve precision, λ = 1/256 reduced mixing and raised
+  worst-direction relative gain. With matched additive norms the
+  three heads recovered 2046, 1987 and 2449 full-vocabulary answers
+  out of 4096. The zero-penalty endpoint follows from full row rank
+  and near-identical queries and target keys.
+- [P3](adapter-p3-kv.md) compares hard lookup and calibrated softmax
+  (16 KiB each) with ridge (64 KiB) under one cap. It fixes W and
+  scale and shares perturbations across readers. GB10 scores remain
+  open. Higher loads are a proposal only. No training or selection.
+  Test and confirmation remain sealed.
+
+### Stage 1 · Testing capacity after P3
+
+- At 16 facts hard lookup led both alternatives in exact recall,
+  strict edits and exact binding. It had zero clean earlier flips.
+  Restoring later contextual writes still changed 178, 229 and 188
+  full predictions. The directed rotation switched 2359 slots and
+  exposed substantially higher log loss for hard lookup.
+- The [load study](adapter-p3-load.md) compares 16–128 facts with
+  all-row BF16, explicit eviction controls and a known-slot diagnostic.
+  A separate 32 KiB comparison makes BF16 KV evict at 96 and 128.
+
+### Stage 1 · Ridge memory at 16–128 facts
+
+**Stop pursuing this frozen ridge reader for exact recall at these
+loads.** In the [load study](adapter-p3-load.md) at `3aa8e50`, ridge
+cleared none of the five loads. The 64 KiB criterion required a positive
+simultaneous lower bound against every capped KV reader at a load.
+All 24 one-sided bounds were below zero.
+
+Each load had 1024 development questions. The table counts clean
+full-vocabulary hits for COMMON with the direct-fit projection and
+H2 scale fixed.
+
+| Facts | FP32 ridge | All-row BF16 hard KV | Known slot | Ridge minus BF16 KV (pp) |
+| ---: | ---: | ---: | ---: | ---: |
+| 16 | 590 | 630 | 631 | −3.9 |
+| 32 | 578 | 661 | 661 | −8.1 |
+| 64 | 463 | 611 | 611 | −14.5 |
+| 96 | 299 | 564 | 564 | −25.9 |
+| 128 | 209 | 559 | 561 | −34.2 |
+
+All-row BF16 KV fit through 128 facts and selected the correct slot
+on all 5120 clean queries. At 128 facts, ridge got 13 answers right
+that BF16 hard lookup missed, while hard lookup got 363 that ridge
+missed. The gap grew even though the direct read still got 561 right.
+
+The exploratory **32 KiB** comparison covered only 96 and 128 facts.
+The matrix used BF16 and every explicit reader evicted rows. Ridge
+scored 297 and 209. It beat FP32 hard KV keeping 32 pairs, but trailed
+BF16 hard KV keeping the last 64 (342 and 245) or a uniform sample of
+64 (374 and 285). At 128 facts, ridge gained 109 hits on questions
+outside the sample but lost 185 on retained positions.
+
+This verdict covers the frozen Stage 1 setup and these development
+loads. Above 128 facts even all-row BF16 KV exceeds 64 KiB. Larger
+loads, other capacities and other writers remain open. No training
+or held-out evaluation. Test and confirmation remain sealed.
