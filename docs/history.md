@@ -1887,3 +1887,36 @@ This ends the registered 1.5B explicit two-fact screens. No latent
 composition or depth intervention ran.
 
 Report SHA256 `e6f95f98024fad13c72493a2e49d916067f148b123d4dc94d5027437df0b3cba`
+
+### Stage 2 · Frozen 3B passed only the forced-choice gate
+
+The [3B text baseline](adapter-stage2-3b.md) at `73c4734` used the
+plain `Answer:` prompt on 128 fresh training backgrounds. Each had
+eight assignments of selector and payloads. Strict requires all eight
+correct. Both hit totals exceeded the [1.5B plain screen](adapter-stage2-conditional.md)
+totals of 59 full and 916 forced. Different backgrounds prevent a
+paired estimate of the effect of model size.
+
+| Prediction | Hits / 1024 | Red / 512 | Blue / 512 | Equal / 512 | Different / 512 | Strict / 128 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Full vocabulary | 630 | 310 | 320 | 306 | 324 | 14 |
+| Forced | 938 | 472 | 466 | 512 | 426 | 67 |
+
+Only forced hits cleared the required 922. Full predictions missed
+922 overall, 436 each for red, blue and differing codes, and 77
+strict backgrounds. The model gave 678 candidate codes, 331 colors
+and 15 other tokens. Mean NLL was 2.797 nats.
+
+For differing codes, both answers across a selector flip were correct
+on 85/256 full pairs and 170/256 forced pairs. With the selector first,
+forced choices were correct on 49/128 questions targeting the first
+payload and 128/128 targeting the second. All 79 failed forced pairs kept
+the second code across the flip. With the selector last, forced choices
+were correct on 123/128 and 126/128 respectively. The target-position
+breakdown is descriptive. Different backgrounds occupied each layout.
+
+The GB10 worker exited normally in 41.1 seconds with zero updates
+and zero teacher calls. The screen stopped before validation. No 7B
+run, reader alignment or latent composition test followed.
+
+Report SHA256 `2030acfbec6a704932ae8dc28ab1774b76a04a66c473c472c7f0bfc2bfe8a68b`
