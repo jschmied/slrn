@@ -1467,3 +1467,16 @@ new results. Test and confirmation stay sealed.
   common initial hits and the same two edit paths. GB10 results and the
   P3 explicit key/value attention comparison remain open. No training
   or selection. Test and confirmation stay sealed.
+
+### Stage 1 · From ridge sensitivity to explicit memory
+
+- At matched solve precision, λ = 1/256 reduced mixing and raised
+  worst-direction relative gain. With matched additive norms the
+  three heads recovered 2046, 1987 and 2449 full-vocabulary answers
+  out of 4096. The zero-penalty endpoint follows from full row rank
+  and near-identical queries and target keys.
+- [P3](adapter-p3-kv.md) compares hard lookup and calibrated softmax
+  (16 KiB each) with ridge (64 KiB) under one cap. It fixes W and
+  scale and shares perturbations across readers. GB10 scores remain
+  open. Higher loads are a proposal only. No training or selection.
+  Test and confirmation remain sealed.
