@@ -1491,4 +1491,40 @@ new results. Test and confirmation stay sealed.
 - The [load study](adapter-p3-load.md) compares 16–128 facts with
   all-row BF16, explicit eviction controls and a known-slot diagnostic.
   A separate 32 KiB comparison makes BF16 KV evict at 96 and 128.
-  GPU scores remain open. No training or held-out evaluation.
+
+### Stage 1 · Ridge memory at 16–128 facts
+
+**Stop pursuing this frozen ridge reader for exact recall at these
+loads.** In the [load study](adapter-p3-load.md) at `3aa8e50`, ridge
+cleared none of the five loads. The 64 KiB criterion required a positive
+simultaneous lower bound against every capped KV reader at a load.
+All 24 one-sided bounds were below zero.
+
+Each load had 1024 development questions. The table counts clean
+full-vocabulary hits for COMMON with the direct-fit projection and
+H2 scale fixed.
+
+| Facts | FP32 ridge | All-row BF16 hard KV | Known slot | Ridge minus BF16 KV (pp) |
+| ---: | ---: | ---: | ---: | ---: |
+| 16 | 590 | 630 | 631 | −3.9 |
+| 32 | 578 | 661 | 661 | −8.1 |
+| 64 | 463 | 611 | 611 | −14.5 |
+| 96 | 299 | 564 | 564 | −25.9 |
+| 128 | 209 | 559 | 561 | −34.2 |
+
+All-row BF16 KV fit through 128 facts and selected the correct slot
+on all 5120 clean queries. At 128 facts, ridge got 13 answers right
+that BF16 hard lookup missed, while hard lookup got 363 that ridge
+missed. The gap grew even though the direct read still got 561 right.
+
+The exploratory **32 KiB** comparison covered only 96 and 128 facts.
+The matrix used BF16 and every explicit reader evicted rows. Ridge
+scored 297 and 209. It beat FP32 hard KV keeping 32 pairs, but trailed
+BF16 hard KV keeping the last 64 (342 and 245) or a uniform sample of
+64 (374 and 285). At 128 facts, ridge gained 109 hits on questions
+outside the sample but lost 185 on retained positions.
+
+This verdict covers the frozen Stage 1 setup and these development
+loads. Above 128 facts even all-row BF16 KV exceeds 64 KiB. Larger
+loads, other capacities and other writers remain open. No training
+or held-out evaluation. Test and confirmation remain sealed.
