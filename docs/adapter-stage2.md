@@ -64,7 +64,7 @@ with C's additional frozen teacher work accounted separately.
 ## Readout and decision
 
 Record stepwise CE, gradient norm and LR. Score dev full-vocabulary
-top-1 and NLL at 0, 16, 32 and 64, repeating the fixed KV row. At 64
+top-1 and CE at 0 and every eight steps through 64, repeating the fixed KV row. At 64
 also score the edited write and four substitutions against original gold.
 Wrong memory deranges value tokens before writing. Shuffled memory
 rotates the stored values by one slot with keys fixed. Zero removes the
@@ -77,10 +77,22 @@ unedited flips and originally correct answers lost, with denominators.
 Use 100000 shared paired bootstrap draws of 128 whole history pairs
 (seed 65). Report two-sided descriptive 95% intervals for clean accuracy
 and strict edit differences B−A, C−A, C−B and A/B/C−KV. The decision
-uses final clean accuracy only. Require positive one-sided simultaneous
-lower bounds (quantile 0.05/7) for B−A, C−A, C−B and C clean minus
-each of its four substitutions. If all seven pass, propose multi-fact
-reasoning and paraphrased questions next. Otherwise localize loss during
-write, carry or read-out before more training. A failed integrity check
-invalidates the screen. Bounds describe sampled histories conditional
-on one fit seed. No compression, rotation or alternative memory algebra.
+uses final clean accuracy only. For each of B−A, C−A and C−B
+require a positive clean lower bound and an upper bound below +1 pp
+on the same contrast under **each** substitution. The 1 pp tolerance
+defines disappearance of a material gain. Non-significance alone is
+insufficient. Also require positive clean minus substitution lower
+bounds for B and C for all four controls. Use 23 one-sided bounds at
+0.05/23 each (3 clean, 12 substituted, 8 within-arm). Include control
+scores for A and KV as well.
+
+If all pass, propose multi-fact reasoning and paraphrased questions.
+If every point estimate clears its threshold but a bound touches or
+crosses it, mark borderline and propose one new seed at the same
+horizon before deciding. Otherwise localize loss during write, carry
+or read-out before more training. No follow-up is automatic. A failed
+integrity check invalidates the screen. Report interval endpoints and
+distance to threshold. A bound that straddles the threshold leaves
+that difference unresolved. With 128 paired clusters the uncertainty
+depends on discordance, and a single seed cannot establish between-fit
+reproducibility. No compression, rotation or alternative memory algebra.
