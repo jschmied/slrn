@@ -2044,3 +2044,40 @@ teacher calls. No format was nominated. The panels were disjoint, so
 differences across sizes are descriptive. No memory reader ran.
 
 Report SHA256 `0790781a3a2b2a13ce75bd82a62305e20a424c6cb689e8f97500daf6be1e5c12`
+
+### Stage 2 · Longer compass replies recovered some words but missed the benchmark
+
+The [native continuation diagnostic](adapter-stage2-compass.md) at
+`880f15c` scored six greedy IDs at most, including the stop. Each
+frozen model saw 96 fresh backgrounds with four targets in both move
+orders. The first-token columns use the same initial logits. Forced
+ranking never selected a generated token. Each column counts rows
+out of 768. Abbreviations were scored separately.
+
+| Size | First full | First forced | Exact word | Abbreviation | Capped |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1.5B | 205 | 376 | 205 | 0 | 0 |
+| 3B | 11 | 754 | 95 | 69 | 4 |
+
+Both missed the 692-word benchmark. Neither got all eight words
+right on any background. Vertical-first / horizontal-first exact
+hits were 121 / 84 for 1.5B and 56 / 39 for 3B out of 384 per order.
+All first-token hits survived. On 1.5B, 328 replies said `diagonal`.
+
+On 3B, 84 of 389 literal off-list prefixes finished as exact words.
+They started with ` north` (44/44) or ` south` (40/43). None of the
+301 literal single-letter prefixes completed the required word.
+Of 69 correct abbreviations, 66 meant northwest. The four capped
+replies remain unresolved misses.
+
+Some rejected strings tracked the target. All 105 `s-w` replies
+targeted southwest and all 99 `eastnorth` replies targeted northeast.
+These post hoc observations add no credit. The strong forced ranking
+did not yield reliable native answers in the requested format.
+Lexical concatenation remains possible. The panels were disjoint
+and cannot isolate a model-size effect.
+
+The GB10 worker exited normally in 225.76 seconds. It made no updates
+or teacher calls, ran no memory readers and stopped for review.
+
+Report SHA256 `a7b518e1c095938316a63777a459a0c145f423de3118617f59d7028e36f9930e`
