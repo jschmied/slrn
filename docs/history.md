@@ -2123,3 +2123,43 @@ The GB10 worker exited normally in 95.04 seconds. Parity and bypass
 passed. There were no updates or teacher calls. Stopped for review.
 
 Report SHA256 `5c523607ce2619bc44213145bf00068929f5f03e73d61a0ea2016a05fa822ef4`
+
+### Stage 2 · Independent writes lost recall with all three frozen readers
+
+The [independent writer diagnostic](adapter-stage2-independent-writer.md)
+at `e28ef29` held the store at 16 rows and kept retrieval fixed.
+A and D wrote the same facts in 16- and 64-record histories. I wrote
+each fact alone with the standard header and reset positions. All
+2,048 lookups were exact, with no ties. Each hit count is out of 2,048
+on 256 fresh development backgrounds. Differences are percentage points
+with paired intervals adjusted across 24 contrasts.
+
+| Reader | A | D | I | I − D | I − A |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| L | 1,564 | 1,358 | 730 | −30.66 [−34.67, −26.71] | −40.72 [−44.24, −37.26] |
+| H | 1,550 | 1,408 | 876 | −25.98 [−30.22, −21.78] | −32.91 [−36.62, −29.15] |
+| KV | 1,264 | 1,180 | 845 | −16.36 [−20.41, −12.40] | −20.46 [−24.17, −16.60] |
+
+Both first and last quarters lost accuracy against both baselines
+for every reader. For L against D, first-quarter loss was 39.65 points
+and last-quarter loss was 22.27. The gain changed by +17.38 [6.25,
+28.52] points. The deficit narrowed but persisted. Against A the
+deficit grew from 30.27 to 42.77 points. A and I had identical
+first-row bank bits on every background. Both scored 50 of the 130
+first-row questions with L.
+
+Mean cosine on retrieved signals was 0.034 for I with D, 0.147 for
+I with A and 0.715 for A with D. In an exploratory check across all
+4,096 I rows, the nearest raw cosine neighbor from another background
+with a different key had the same value 3,656 times. Restricting
+neighbors to the opposite half of the shuffled backgrounds yielded
+3,205 matches. These checks used repeated values and gave no extra
+hits. Value information survived. The comparison measures compatibility
+with frozen readers and leaves performance after refitting open.
+
+The GB10 worker exited normally in 210.60 seconds. Parity, reverse
+write order and bypass checks passed. Matched padding and 16 separate
+passes made I expensive. There were no updates or teacher calls.
+Stopped for review.
+
+Report SHA256 `8a0cedd2c37bd178eeabaf773e2919fe7fde6689ea42912cf125bc7be11d2a1b`
