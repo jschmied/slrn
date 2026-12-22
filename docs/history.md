@@ -2210,3 +2210,43 @@ The GB10 worker exited normally in 259.05 seconds. All controls passed.
 No weights changed and no teacher ran. Stopped for review.
 
 Report SHA256 `3aec2e3956d478c2325864a4b0d15dd32a2cd7313f8336a079f63879326a8124`
+
+### Stage 2 · Neither frozen model passed the heading and turn screen
+
+The [forced-choice screen](adapter-stage2-forced-choice.md) at `8d8d6b7`
+asked each model to apply a turn to a heading and use a randomized
+card to give the resulting direction as a letter. Both saw the same
+6,144 prompts on 48 new development backgrounds. Heading came first
+in order 0. Order 1 swapped only the two reports. A uniform guess
+scores 25% in expectation.
+
+| Model | Heading first /3,072 | Turn first /3,072 | Total /6,144 | Accuracy with 95% interval | Cells passed /32 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1.5B | 798 | 814 | 1,612 | 26.24% [25.54, 26.95] | 0 |
+| 3B | 1,220 | 1,017 | 2,237 | 36.41% [35.09, 37.76] | 4 |
+
+The paired 3B gain was 10.17 percentage points [8.50, 11.87].
+Intervals are descriptive, using 100,000 paired draws of whole
+backgrounds. Each model needed 5,530 total hits and at least 164/192
+in every heading × turn cell in each order, among other checks.
+Only north with straight cleared the cell threshold in both orders
+for 3B. Neither model got a whole background right.
+
+Swapping the reports changed 454 answers for 1.5B (136 gains, 120
+losses) and 684 for 3B (105 gains, 308 losses). Matched hits in both
+orders were 678 and 912 out of 3,072. Only 71 and 126 of 768 groups
+were correct across all four card assignments and both orders.
+
+An exploratory split helps explain the larger model’s advantage.
+With north as the heading or straight as the turn, 3B got 1,827/2,688
+right versus 713 for 1.5B. On the other nine combinations 3B got
+410/3,456 right versus 899 for 1.5B. For example, 3B missed every
+west plus back prompt in both orders. The aggregate gain gives no
+evidence of reliable composition across the grid.
+
+Both passes completed in 173.43 seconds total on the GB10. Both
+first-batch replays matched. No updates or teacher calls occurred.
+This screen tested forced choice only. Neither model qualified for
+confirmation. Stopped for review.
+
+Report SHA256 `fce162f4e4374f82fbedb8538dae20f535b5b7c9fcd1ab35ce280c3a418b63cc`
