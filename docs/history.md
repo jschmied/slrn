@@ -1528,3 +1528,101 @@ This verdict covers the frozen Stage 1 setup and these development
 loads. Above 128 facts even all-row BF16 KV exceeds 64 KiB. Larger
 loads, other capacities and other writers remain open. No training
 or held-out evaluation. Test and confirmation remain sealed.
+
+### Stage 2 · Native latent communication
+
+Close the frozen ridge route for exact recall at 16–128 facts. Keep
+the Stage 1 results above. Explicit all-row BF16 hard KV is the
+retrieval reference in every result table going forward.
+
+The [Stage 2 plan](adapter-stage2.md) fixes a single fresh development
+screen on frozen Qwen2.5-1.5B. Compare H2 with a late residual bridge,
+then add training-only full-context alignment. Hold the retrieved signal
+and training budget constant. Require paired improvements and functional
+memory controls before moving to multi-fact and paraphrase questions.
+Otherwise diagnose write, carry and read-out losses first.
+
+### Stage 2 · Bridge screen at 64 updates
+
+**Diagnose before advancing.** On 256 development histories with
+16 facts each, all four readers used the same BF16 hard KV lookup.
+KV denotes the frozen Stage 1 COMMON-H2 reference. A learned a new
+projection after final RMSNorm (H2). B injected after block 26 and
+C added training-only alignment to B. Only A, B and C shared the
+64-update training budget.
+
+The [screen](adapter-stage2.md) at `b7d1c94` gave KV 1230, A 206,
+B 85 and C 91 full-vocabulary hits out of 2048. The substitution
+checks passed. Both late readers trailed A. C gained six hits over
+B (+0.293 percentage points), with a simultaneous lower bound of
+−0.049 percentage points. The registered clean comparisons failed.
+
+Report SHA256 `2f4cdebe831da0fb575ca8bce1e4c9f85d578e140816cdcc3bccfbe4a744968f`
+
+### Stage 2 · Frozen retrieval and logit trace
+
+The [trace](adapter-stage2-trace.md) at `a0ffafb` reproduced the
+screen. All 2048 retrieved slots matched their targets. Using FP32
+keys changed no selections. Replacing the stored BF16 values with
+their unrounded projections at fixed slots rescued zero A, two B
+and zero C misses overall.
+
+On the 1018 questions that only KV answered correctly, another listed
+value tied or beat gold on 957 A, 999 B and 998 C outputs. Value
+discrimination was the main observed problem. Each late reader also
+lacked a strict lead over both space and the strongest listed rival
+at injection on 43 of the 57 questions all four answered correctly.
+That early projection alone cannot locate a causal failure.
+
+Report SHA256 `3deb2930feaba784396b6b370953260fd146a117987463ed4134fca9dd3dcc2f`
+
+### Stage 2 · Frozen direction, strength and site swaps
+
+The [12-cell swap](adapter-stage2-swap.md) at `8cd2e92` varied
+projection direction, per-question relative magnitude and injection
+site. At H2, switching from A to KV magnitude added 701 hits with KV
+direction (529 to 1230) and 93 with A direction (206 to 299). The
+direction × strength interaction was **+608 hits** out of 2048.
+
+Neither factor cleared the 512-hit threshold at both levels of the
+other factor. The site comparison was mixed. At block 26, both KV
+and A directions with A magnitude tied bypass at zero hits. The
+next screen tested training duration and a fixed relative norm at H2.
+
+Report SHA256 `e1cb4903173d8b3a9e155004f4d5c2a9f3f06b1c746d2ea945ec3bce99278097`
+
+### Stage 2 · H2 training with a fixed relative norm
+
+**DEV USE 4, UNCONFIRMED.** The [H2 screen](adapter-stage2-h2.md)
+at `507beaa` reused the same 256 development histories. Four fits
+used the same 512 training histories for 256 updates each. C denotes
+four 64-step cosine cycles and L a single long cosine with the same
+summed learning rate. N learned the native projection. F constrained
+its relative norm during learning using the frozen KV calibration
+median. R applied the constraint to the trained N weights at inference.
+
+Step 256 was primary. Strict counts require correct answers to the
+changed question both before and after the edit.
+
+| Reader | Clean hits / 2048 | Top-1 | Strict / 256 |
+| --- | ---: | ---: | ---: |
+| KV | 1230 | 60.1% | 103 |
+| NC256 | 1150 | 56.2% | 100 |
+| FC256 | 1487 | 72.6% | 152 |
+| RC256 | 1092 | 53.3% | 86 |
+| NL256 | 1126 | 55.0% | 96 |
+| FL256 | 1462 | 71.4% | 150 |
+| RL256 | 1069 | 52.2% | 83 |
+
+NC at step 64 reproduced A exactly. At step 256, F improved clean
+hits and cross-entropy over N and R under both schedules. Rescaling
+N alone reduced hits. Every row above had at most five hits under
+each substitution. FC256 lost 15 of 639 initially correct answers
+to unchanged questions about facts written after the edited fact.
+
+This result concerns H2 after final RMSNorm. A matched fixed-norm
+residual fit remains open. A fresh, disjoint development draw must
+confirm the H2 comparison before it counts toward multi-fact or
+paraphrase work. Test and confirmation splits remain sealed.
+
+Report SHA256 `a0e7e350545eecdcc7d9ce78c8c6977f2fb8cec7fed82975cd2cd538f11a090a`
