@@ -1663,3 +1663,48 @@ memory before further attention and nonlinear computation. Injection
 after block 26 remains open. Test and confirmation splits stayed sealed.
 
 Report SHA256 `fa9f585a8bbe50f18407c56135107f47b866678ed3f38cd1cc60033ffe987dc9`
+
+### Stage 2 · Fixed relative norm before the last two blocks
+
+**Both intermediate readers qualified in the development screen.**
+The [registered comparison](adapter-stage2-intermediate.md) at
+`54a1921` used 512 new histories, disjoint from 10,096 previous key
+sets. All 4,096 exact-stem questions retrieved the correct slot.
+L and L-D applied one fixed-relative-norm addition after block 26,
+then ran frozen blocks 27 and 28. Each trained for 256 steps. L-D
+also matched a full-context teacher during training. H is the frozen
+FC256 diagnostic after final RMSNorm. KV is the Stage 1 reference.
+
+| Reader | Clean / 4096 | Top-1 | NLL (nats) | Strict / 512 | Later losses / initial hits |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| L | 3063 | 74.8% | 1.215 | 301 | 38 / 1405 |
+| L-D | 3095 | 75.6% | 1.235 | 306 | 44 / 1413 |
+| H | 3010 | 73.5% | 1.072 | 287 | 37 / 1356 |
+| KV | 2532 | 61.8% | 1.746 | 199 | 46 / 1154 |
+
+All 32 one-sided bounds passed on 100,000 paired resamples. Against
+H, lower bounds in percentage points for clean and strict accuracy
+were −0.68 and −3.52 for L and +0.20 and −2.54 for L-D, clearing the
+−5 and −10 tolerances. Against KV they were +10.57 and +12.70 for L
+and +11.45 and +14.06 for L-D. Both improved NLL over KV and had
+higher NLL than H. Each substitution produced at most 16 hits.
+
+No reader flipped any of the 1,800 unchanged answers about facts
+written before the edited fact. On 1,243 later queries that L-D and
+H both initially answered correctly, L-D lost 31 and H lost 29. This triggered
+the sole review flag. Seven losses overlapped.
+
+With the final RMSNorm and head applied as a probe after blocks 26,
+27 and 28, L's mean gold margin over the strongest other listed value
+improved by 7.79, 7.44 and 10.95 logits over bypass. Relative to shuffled
+memory, the corresponding differences were 10.92, 11.28 and 15.98.
+The final separation was larger. These probes cannot establish which
+internal computation produced the gain.
+
+The teacher cost 78.7 of 231.4 GB10 seconds. L-D minus L gained 0.78
+points clean and 0.98 strict. Both descriptive 95% intervals included
+zero. Teacher benefit remains unresolved. Replication on disjoint
+development histories and multi-fact composition remain open. Test
+and confirmation splits stayed sealed.
+
+Report SHA256 `2adedfe90b0ba52321f45fe84e09c50eb8f8ba4ce1731312fb1fa6c5affdd01b`
