@@ -1853,3 +1853,37 @@ and zero teacher calls. No gate passed. Validation inputs were prepared
 but stayed unscored. No latent read or depth intervention ran.
 
 Report SHA256 `dd92a605505d217ac3972bfc222f40b716723e942bb6bab2f74f9e807efa0508`
+
+### Stage 2 · The final 1.5B completion screen stopped on panel 1
+
+The [completion screen](adapter-stage2-completion.md) at `8f84adf`
+extended the assistant prefix to `Answer: The selected record's code word is`.
+It used 128 new training backgrounds with eight assignments each.
+Strict requires all eight correct. All six gates missed.
+
+| Prediction | Hits / 1024 | Red / 512 | Blue / 512 | Equal / 512 | Different / 512 | Strict / 128 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Full vocabulary | 10 | 7 | 3 | 6 | 4 | 0 |
+| Forced | 889 | 439 | 450 | 512 | 377 | 30 |
+
+The full prediction was red 464 times and blue 545 times. Of these
+1,009 color answers, 951 matched the selector and 58 named the other
+record. Eleven answers were candidate codes and four were a
+space followed by a quotation mark. Mean NLL was 5.2745 nats.
+
+When the codes differed, switching the selector gave two correct
+code answers on 1/256 pairs with the full vocabulary and 121/256
+when forced to choose between the codes. The full answer named the
+correct color on both sides of 238/256 pairs. On 132 of the 135
+forced errors the full answer named the right color, yet the model
+ranked the wrong code higher. Editing only the unused code changed
+135/512 forced choices.
+
+Both hit totals were below the [previous screen](adapter-stage2-conditional.md).
+The backgrounds differed, so this comparison cannot isolate the effect
+of the prefix. The GB10 worker exited normally in 27.2 seconds with
+zero updates and zero teacher calls. Validation stayed unscored.
+This ends the registered 1.5B explicit two-fact screens. No latent
+composition or depth intervention ran.
+
+Report SHA256 `e6f95f98024fad13c72493a2e49d916067f148b123d4dc94d5027437df0b3cba`
