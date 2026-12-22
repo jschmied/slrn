@@ -1920,3 +1920,45 @@ and zero teacher calls. The screen stopped before validation. No 7B
 run, reader alignment or latent composition test followed.
 
 Report SHA256 `2030acfbec6a704932ae8dc28ab1774b76a04a66c473c472c7f0bfc2bfe8a68b`
+
+### Stage 2 · Block 26 retained an edit advantage through 32 rows
+
+The [single-fact comparison](adapter-stage2-single-fact.md) at `4990d39`
+used the frozen 1.5B model on 256 new development histories. At each
+load, the same eight queries addressed one explicit BF16 bank. L injected
+after block 26 and KV after final RMSNorm. Both found the right slot
+on all 2,048 queries at every load. Each edit rebuilt the causal values.
+
+First strict requires correct answers at A and B on the edited key.
+Full sequence requires A, B, C and the return to A. Counts are L / KV.
+The last two columns give L minus KV in percentage points with the
+one-sided lower bound in parentheses, adjusted across six comparisons.
+
+| Rows | Original / 2048 | First strict / 256 | Full sequence / 256 | First difference | Full difference |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 16 | 1536 / 1260 | 144 / 104 | 114 / 76 | +15.63 (+7.81) | +14.84 (+7.03) |
+| 32 | 1517 / 1275 | 141 / 109 | 111 / 73 | +12.50 (+3.52) | +14.84 (+6.25) |
+| 64 | 1364 / 1207 | 116 / 95 | 83 / 64 | +8.20 (−0.39) | +7.42 (−0.78) |
+
+Both bounds cleared zero at 16 and 32. The 64-row lead remained
+uncertain. From 16 to 64 rows, original accuracy fell 8.40 points for
+L and 2.59 for KV. In a descriptive breakdown, L gained 74 correct
+answers in the first write quarter and lost 117 in the last, each
+out of 512. The larger bank also changed context and positions.
+
+No earlier answer flipped. At 32 rows, among later questions both
+readers initially got right, L and KV lost 10 and 8 of 483 from A to C.
+From C back to A they lost 11 and 9 of 485 common C hits. Both
+differences had descriptive paired 95% intervals spanning zero.
+Every restored bank and batch logit digest matched A. The second
+flag counts temporary gains that disappeared on return to A.
+Across B or C, L lost 24 of its 646 initially correct later answers
+at least once and KV lost 22 of 560.
+
+Each reader stored 8, 16 and 32 KiB per history. Warm batch-one CUDA
+median reads took 31.0, 30.0 and 34.6 ms for L versus 28.4, 26.2
+and 29.8 ms for KV, including L's inline checks. Lookup alone took
+about 0.06 ms. The GB10 worker exited normally in 258.4 seconds
+with no updates or teacher calls and stopped for review.
+
+Report SHA256 `18a73331522835b53536293735e98dcd05aa0c9fac7acfe0b31a719b3f091068`
