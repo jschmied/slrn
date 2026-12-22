@@ -2081,3 +2081,45 @@ The GB10 worker exited normally in 225.76 seconds. It made no updates
 or teacher calls, ran no memory readers and stopped for review.
 
 Report SHA256 `a7b518e1c095938316a63777a459a0c145f423de3118617f59d7028e36f9930e`
+
+### Stage 2 · Spacing and extra context both reduced the primary reader’s accuracy
+
+The [writer diagnostic](adapter-stage2-writer-position.md) at
+`8e1446b` changed the frozen 1.5B writer while keeping the same 16
+stored records and the same lookup. A used short histories, B shifted
+all positions together, C placed the short tokens at their positions
+in the long history and D included all 64 records during writing.
+The three readers shared each retrieved vector. All 2,048 lookups
+were correct with no ties. Each cell below counts full-vocabulary
+hits out of 2,048 across 256 fresh development backgrounds.
+
+| Reader | A | B | C | D |
+| --- | ---: | ---: | ---: | ---: |
+| L | 1,526 | 1,521 | 1,463 | 1,351 |
+| H | 1,510 | 1,504 | 1,488 | 1,383 |
+| KV | 1,253 | 1,262 | 1,206 | 1,193 |
+
+Losses in percentage points with paired intervals adjusted across
+21 contrasts follow. P measures A − C and X measures C − D.
+
+| Reader | Total A − D | P | X | X − P |
+| --- | ---: | ---: | ---: | ---: |
+| L | 8.54 [5.32, 11.77] | 3.08 [0.68, 5.47] | 5.47 [2.39, 8.59] | 2.39 [−2.10, 6.93] |
+| H | 6.20 [2.98, 9.38] | 1.07 [−1.22, 3.32] | 5.13 [2.05, 8.30] | 4.05 [−0.29, 8.59] |
+| KV | 2.93 [−0.34, 6.20] | 2.29 [−0.44, 5.03] | 0.63 [−2.88, 4.05] | −1.66 [−6.98, 3.66] |
+
+L lost accuracy on both steps. H was diagnostic. Neither reader
+resolved which step cost more. KV did not replicate a total loss.
+The uniform shift changed 36 L predictions with a net loss of 0.24
+[−0.34, 0.88] points. Mean signal cosine was 0.910 for A to C and
+0.663 for C to D. Added context includes filler, distractors and
+attention normalization. This intervention order cannot isolate
+their individual effects.
+
+The average hides a reversal. For L, D gained 58 hits over A in the
+first write quarter and lost 118 in the last, each out of 512.
+Last minus first quarter loss was 34.38 [24.41, 44.34] points.
+The GB10 worker exited normally in 95.04 seconds. Parity and bypass
+passed. There were no updates or teacher calls. Stopped for review.
+
+Report SHA256 `5c523607ce2619bc44213145bf00068929f5f03e73d61a0ea2016a05fa822ef4`
