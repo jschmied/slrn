@@ -34,31 +34,31 @@ def summary(data, arm, order):
     full, forced, interaction = predictions(data, arm)
 
     def counts(x):
-        return dict(
-            hits=int(x.sum()),
-            total=x.size,
-            accuracy=float(x.mean()),
-            strict=int(x.all(1).sum()),
-            quartets=len(x),
-            strict_rate=float(x.all(1).mean()),
-            edges={
-                k: dict(
-                    hits=int(x[:, list(pair)].all(1).sum()),
-                    rate=float(x[:, list(pair)].all(1).mean()),
-                )
+        return {
+            "hits": int(x.sum()),
+            "total": x.size,
+            "accuracy": float(x.mean()),
+            "strict": int(x.all(1).sum()),
+            "quartets": len(x),
+            "strict_rate": float(x.all(1).mean()),
+            "edges": {
+                k: {
+                    "hits": int(x[:, list(pair)].all(1).sum()),
+                    "rate": float(x[:, list(pair)].all(1).mean()),
+                }
                 for k, pair in EDGES.items()
             },
-        )
+        }
 
     def subset(idx):
-        return dict(
-            full=counts(full[idx]),
-            forced=counts(forced[idx]),
-            mean_nll=float(data[arm + "/nll"][idx].mean(dtype=float)),
-            forced_yes=int((data[arm + "/forced"][idx] == YES).sum()),
-            ties=int((data[arm + "/margin"][idx] == 0).sum()),
-            interaction=float(interaction[idx].mean()),
-        )
+        return {
+            "full": counts(full[idx]),
+            "forced": counts(forced[idx]),
+            "mean_nll": float(data[arm + "/nll"][idx].mean(dtype=float)),
+            "forced_yes": int((data[arm + "/forced"][idx] == YES).sum()),
+            "ties": int((data[arm + "/margin"][idx] == 0).sum()),
+            "interaction": float(interaction[idx].mean()),
+        }
 
     return dict(
         **subset(slice(None)),
@@ -96,20 +96,20 @@ def reference_report(d):
     rows = {}
     for j, key in enumerate(("A", "B")):
         hits = int(single[:, j].sum())
-        rows[key] = dict(
-            hits=hits,
-            total=2 * COUNT,
-            passed=hits >= 154,
-            mean_nll=float(d["single_nll"][:, j].mean(dtype=float)),
-            slot_hits=int((d["selected"][:, j] == d["slots"][:, j]).sum()),
-            slots=COUNT,
-            slot_accuracy=float((d["selected"][:, j] == d["slots"][:, j]).mean()),
-            accuracy=hits / (2 * COUNT),
-        )
+        rows[key] = {
+            "hits": hits,
+            "total": 2 * COUNT,
+            "passed": hits >= 154,
+            "mean_nll": float(d["single_nll"][:, j].mean(dtype=float)),
+            "slot_hits": int((d["selected"][:, j] == d["slots"][:, j]).sum()),
+            "slots": COUNT,
+            "slot_accuracy": float((d["selected"][:, j] == d["slots"][:, j]).mean()),
+            "accuracy": hits / (2 * COUNT),
+        }
     explicit = summary(d, "explicit", idx % 4)
     explicit["passed"] = explicit["forced"]["hits"] >= 410
     misses = [k for k, x in dict(explicit=explicit, **rows).items() if not x["passed"]]
-    return dict(explicit=explicit, single=rows, misses=misses, passed=not misses)
+    return {"explicit": explicit, "single": rows, "misses": misses, "passed": not misses}
 
 
 def bounds(d):
@@ -129,12 +129,12 @@ def bounds(d):
         ].mean(1)
     lower = np.quantile(draws, TAIL, axis=0, method="linear")
     return {
-        k: dict(
-            effect=float(x.mean()),
-            lower=float(lb),
-            point_pass=bool(x.mean() > 0),
-            passed=bool(lb > 0),
-        )
+        k: {
+            "effect": float(x.mean()),
+            "lower": float(lb),
+            "point_pass": bool(x.mean() > 0),
+            "passed": bool(lb > 0),
+        }
         for (k, x), lb in zip(cols.items(), lower, strict=True)
     }
 
@@ -150,17 +150,23 @@ def retention(d):
         return int(((pair[:, :, 0] == pair[:, :, 1]) == (np.array(GOLD) == YES)).sum())
 
     donor = labels[np.arange(COUNT) ^ 1, 1:2]
-    return dict(
-        wrong=kept(np.take_along_axis(labels, d["permutation"][:, None, :], axis=2), d["selected"]),
-        rotated=kept(np.roll(labels, 1, axis=2), d["selected"]),
-        other=kept(np.repeat(donor, 4, axis=1), d["other_selected"]),
-        total=COUNT * 4,
-    )
+    return {
+        "wrong": kept(
+            np.take_along_axis(labels, d["permutation"][:, None, :], axis=2), d["selected"]
+        ),
+        "rotated": kept(np.roll(labels, 1, axis=2), d["selected"]),
+        "other": kept(np.repeat(donor, 4, axis=1), d["other_selected"]),
+        "total": COUNT * 4,
+    }
 
 
 def recount(refs, d=None):
     health = reference_report(refs)
-    result = dict(references=health, decision="stop_for_review", comparison_scored=d is not None)
+    result = {
+        "references": health,
+        "decision": "stop_for_review",
+        "comparison_scored": d is not None,
+    }
     if not health["passed"]:
         require(d is None, "comparison after reference miss")
         return dict(result, interpretation="reference_miss")

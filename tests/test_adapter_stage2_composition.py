@@ -89,7 +89,7 @@ def test_positions_and_isolated_assembly():
 
 @torch.no_grad()
 def test_tiny_qwen_and_negative_paths(monkeypatch):
-    for k, val in dict(YES=19, NO=17, GOLD=(19, 17, 17, 19)).items():
+    for k, val in {"YES": 19, "NO": 17, "GOLD": (19, 17, 17, 19)}.items():
         monkeypatch.setattr(inf, k, val)
     group = fake_trials()
     model, head, probes, _ = setup_tiny()
@@ -123,35 +123,35 @@ def synth(n, key, m):
     f = np.where(m > 0, YES, NO)
     return {
         key + "/" + k: x
-        for k, x in dict(
-            margin=m,
-            yes=m,
-            no=np.zeros_like(m),
-            forced=f,
-            top=f,
-            gold=np.tile(GOLD, (n, 1)),
-            nll=np.ones_like(m),
-        ).items()
+        for k, x in {
+            "margin": m,
+            "yes": m,
+            "no": np.zeros_like(m),
+            "forced": f,
+            "top": f,
+            "gold": np.tile(GOLD, (n, 1)),
+            "nll": np.ones_like(m),
+        }.items()
     }
 
 
 def good_data():
     idx = np.arange(128)
     slots = np.tile([0, 2], (128, 1))
-    refs = dict(
-        index=idx,
-        donor=idx ^ 1,
-        slots=slots,
-        selected=slots,
-        other_selected=slots,
-        signals=np.zeros((128, 4, 2, 8)),
-        single_gold=np.tile([10, 11], (128, 2, 1)),
-        single_top=np.tile([10, 11], (128, 2, 1)),
-        single_nll=np.ones((128, 2, 2)),
-        codes=np.tile([10, 11, 12, 13], (128, 1)),
-        labels=np.tile(np.arange(20, 36), (128, 1)),
-        permutation=np.tile(np.arange(16) ^ 1, (128, 1)),
-    )
+    refs = {
+        "index": idx,
+        "donor": idx ^ 1,
+        "slots": slots,
+        "selected": slots,
+        "other_selected": slots,
+        "signals": np.zeros((128, 4, 2, 8)),
+        "single_gold": np.tile([10, 11], (128, 2, 1)),
+        "single_top": np.tile([10, 11], (128, 2, 1)),
+        "single_nll": np.ones((128, 2, 2)),
+        "codes": np.tile([10, 11, 12, 13], (128, 1)),
+        "labels": np.tile(np.arange(20, 36), (128, 1)),
+        "permutation": np.tile(np.arange(16) ^ 1, (128, 1)),
+    }
     refs.update(synth(128, "explicit", [1, -1, -1, 1]))
     d = {}
     for arm in inf.ARMS:
@@ -212,14 +212,14 @@ def test_two_phases_and_archive(tmp_path, monkeypatch, passed):
         gold = np.array([t.codes[:2] for t in g])[:, None].repeat(2, axis=1)
         slots = np.array([t.slots for t in g])
         v = torch.ones((16, 4, 2, 8))
-        out = dict(
-            single_top=gold if passed else gold * 0,
-            single_gold=gold,
-            signals=v.numpy(),
-            single_nll=np.zeros_like(gold),
-            selected=slots,
-            other_selected=slots,
-        )
+        out = {
+            "single_top": gold if passed else gold * 0,
+            "single_gold": gold,
+            "signals": v.numpy(),
+            "single_nll": np.zeros_like(gold),
+            "selected": slots,
+            "other_selected": slots,
+        }
         out.update(synth(16, "explicit", [1, -1, -1, 1]))
         return out, {"both": v}
 

@@ -63,9 +63,9 @@ def comparison(r, stems, words, reverse):
     mid = "\nSecond record:"
     user = "First record:" + x + u + mid + y + v + ASK
     chat = [
-        dict(role="system", content=SYSTEM),
-        dict(role="user", content=user),
-        dict(role="assistant", content="Answer:"),
+        {"role": "system", "content": SYSTEM},
+        {"role": "user", "content": user},
+        {"role": "assistant", "content": "Answer:"},
     ]
     text = left + x + u + mid + y + v + ASK + r.tail
     ids = r.encode(text)
@@ -159,12 +159,12 @@ def build(tok, fresh, inter, repl):
 
     fixtures = prepare([sample("train", i) for i in range(16)])
     cases = prepare(group)
-    manifest = dict(
-        prior_sha256=PRIOR,
-        keysets_sha256=key_hash,
-        training_sha256=digest([asdict(t) for t in fixtures]),
-        trials=[asdict(t) for t in cases],
-        gold=GOLD,
-        donors=[cases[i ^ 1].index for i in range(COUNT)],
-    )
+    manifest = {
+        "prior_sha256": PRIOR,
+        "keysets_sha256": key_hash,
+        "training_sha256": digest([asdict(t) for t in fixtures]),
+        "trials": [asdict(t) for t in cases],
+        "gold": GOLD,
+        "donors": [cases[i ^ 1].index for i in range(COUNT)],
+    }
     return fixtures, cases, manifest

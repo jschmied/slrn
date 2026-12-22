@@ -34,15 +34,15 @@ def score(out, key, logits):
     gold = x.new_tensor(GOLD, dtype=torch.long).expand(len(x), 4)
     require(x.isfinite().all(), "nonfinite logits")
     m = x[:, :, YES] - x[:, :, NO]
-    for name, value in dict(
-        top=x.argmax(-1),
-        yes=x[:, :, YES],
-        no=x[:, :, NO],
-        margin=m,
-        forced=torch.where(m > 0, YES, NO),
-        gold=gold,
-        nll=F.cross_entropy(x.flatten(0, 1), gold.flatten(), reduction="none").reshape_as(gold),
-    ).items():
+    for name, value in {
+        "top": x.argmax(-1),
+        "yes": x[:, :, YES],
+        "no": x[:, :, NO],
+        "margin": m,
+        "forced": torch.where(m > 0, YES, NO),
+        "gold": gold,
+        "nll": F.cross_entropy(x.flatten(0, 1), gold.flatten(), reduction="none").reshape_as(gold),
+    }.items():
         out[key + "/" + name] = array(value)
 
 

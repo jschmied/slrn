@@ -40,12 +40,12 @@ def fingerprint(model, heads, probes):
 
 def budget(seconds, remaining):
     projected = 1.25 * (8 * seconds + 30)
-    return dict(
-        training_batch_s=seconds,
-        with_margin_s=projected,
-        remaining_s=remaining,
-        admitted=projected <= remaining,
-    )
+    return {
+        "training_batch_s": seconds,
+        "with_margin_s": projected,
+        "remaining_s": remaining,
+        "admitted": projected <= remaining,
+    }
 
 
 def collect(out, phase):

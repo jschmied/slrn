@@ -86,16 +86,20 @@ def retrieve(model, head, probes, group):
     perm = torch.tensor([t.permutation for t in group], device=device)
     donor = torch.arange(len(group), device=device) ^ 1
     both, selected = read(keys, q, bank)
-    require(separated(both), "cross-read broke isolation")
+    if not separated(both):
+        raise ValueError(
+            f"cross-read broke isolation in {[t.index for t in group]}, "
+            f"selected {selected.tolist()}, intended {slots.tolist()}"
+        )
     other, other_slots = read(keys[donor], q, bank[donor, 1:2].expand_as(bank))
     wrong = bank.gather(2, perm[:, None, :, None].expand_as(bank))
-    reads = dict(
-        both=both,
-        wrong=read(keys, q, wrong)[0],
-        rotated=read(keys, q, bank.roll(1, 2))[0],
-        other=other,
-        natural=read(keys, q, rows[:, 5:])[0],
-    )
+    reads = {
+        "both": both,
+        "wrong": read(keys, q, wrong)[0],
+        "rotated": read(keys, q, bank.roll(1, 2))[0],
+        "other": other,
+        "natural": read(keys, q, rows[:, 5:])[0],
+    }
     # Bind the original single-key suffix to the exact same signals.
     base = model.model
     hidden = blocks(base, base.layers[tap(model) : -2], h, pos)
