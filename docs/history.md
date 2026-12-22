@@ -1779,3 +1779,41 @@ No latent comparison or depth effect was measured on development
 data. Test and confirmation splits stayed sealed.
 
 Report SHA256 `9884d26805488e37ec8bcf4735c141ee7f6c604bb3f9b02aecffb5b3ede1f3e7`
+
+### Stage 2 · All six explicit equality formats missed the screen
+
+The [format screen](adapter-stage2-format.md) at `35e04a4` used the
+same 128 new training backgrounds for all six forms. Each background
+had two matching and two mismatching assignments. Full-vocabulary and
+forced predictions agreed on all 3,072 rows. Strict counts backgrounds
+with all four answers correct.
+
+| Form | Examples | Correct / 512 | Equal / 256 | Unequal / 256 | Strict / 128 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Y0 · Yes/No | 0 | 374 | 118 | 256 | 39 |
+| S0 · Same/Different | 0 | 422 | 166 | 256 | 62 |
+| R0 · reversed question | 0 | 148 | 136 | 12 | 0 |
+| Y4 · Yes/No | 4 | 301 | 45 | 256 | 7 |
+| S4 · Same/Different | 4 | 309 | 53 | 256 | 10 |
+| R4 · reversed question | 4 | 202 | 177 | 25 | 0 |
+
+S0 led at 82.4%. It fell short by 39 total hits, 52 equal hits and
+15 strict quartets against the respective gates of 461, 218 and 77. Adding
+four balanced examples lost 73 correct answers for Y and 113 for S,
+with no gains in either. For all four Y and S forms, both matching
+margins exceeded both mismatching margins within every quartet. The
+model still answered Different on 90 of 256 equal cases in S0.
+
+Reversing the question from same to different required a Yes/No flip.
+The answer changed on 64/512 rows without examples and 83/512 with
+examples. Only 37/512 rows were correct in both directions in each
+condition. On R0 the model answered No on 380/512 rows, where No
+now meant equal.
+
+The GB10 worker exited normally in 46.4 seconds with zero updates
+and zero teacher calls. The selection record had no winner. Panel 2
+inputs were prepared but stayed unscored. Depth work remains paused.
+This screen limits conclusions to these formats on the frozen 1.5B
+model. It did not test a latent interface.
+
+Report SHA256 `37c0347325e03cd678587f9ed010817799a33b4ebaa8ea6209e27dc80093b481`
