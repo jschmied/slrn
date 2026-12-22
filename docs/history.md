@@ -2163,3 +2163,50 @@ passes made I expensive. There were no updates or teacher calls.
 Stopped for review.
 
 Report SHA256 `8a0cedd2c37bd178eeabaf773e2919fe7fde6689ea42912cf125bc7be11d2a1b`
+
+### Stage 2 · A fixed mean correction recovered most of the primary reader’s loss
+
+The [moment diagnostic](adapter-stage2-writer-moments.md) at `cbe7cc2`
+used 1,024 unscored rows from 64 separate backgrounds. It sealed global
+means and population standard deviations before scoring. Three stems
+recurred across panels, with different values. No complete fact recurred.
+The writer and readers stayed frozen. Each cell below counts full-vocabulary
+hits out of 2,048 on 256 fresh development backgrounds. Retrieval was
+exact throughout, with no ties.
+
+A and D wrote the same 16 stored records in short and long histories.
+I wrote each record alone. M shifted I to the calibration mean of A.
+S also matched coordinate scales. Neither correction used the paired
+contextual values from scored backgrounds.
+
+| Reader | A | D | I | M | S |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| L | 1,548 | 1,368 | 781 | 1,297 | 1,277 |
+| H | 1,545 | 1,411 | 910 | 1,467 | 1,434 |
+| KV | 1,289 | 1,241 | 869 | 944 | 1,247 |
+
+Percentage-point gains with paired intervals adjusted across 96 contrasts
+are conditional on this calibration panel.
+
+| Reader | M − I | S − I | S − M |
+| --- | ---: | ---: | ---: |
+| L | 25.20 [20.95, 29.44] | 24.22 [19.97, 28.56] | −0.98 [−3.27, 1.37] |
+| H | 27.20 [23.15, 31.25] | 25.59 [21.58, 29.49] | −1.61 [−3.96, 0.78] |
+| KV | 3.66 [−0.68, 7.96] | 18.46 [14.55, 22.71] | 14.79 [11.82, 17.87] |
+
+For L, M recovered 516 of the 767 net hits lost from A to I.
+Both M and S cleared the majority-recovery rule overall and in the
+first quarter. In the last quarter they gained 144 and 139 hits over
+I out of 512, but neither established recovery of more than half the
+loss. S remained 13.23 [9.04, 17.33] points below A overall.
+
+H was diagnostic and cleared majority recovery on both corrections
+overall and in both endpoint quarters. KV cleared it only with S.
+The incremental effect of scaling remained unresolved for L and H.
+Scaling changed both direction and magnitude for KV. The experiment
+cannot separate those effects or establish parity with contextual writes.
+
+The GB10 worker exited normally in 259.05 seconds. All controls passed.
+No weights changed and no teacher ran. Stopped for review.
+
+Report SHA256 `3aec2e3956d478c2325864a4b0d15dd32a2cd7313f8336a079f63879326a8124`
