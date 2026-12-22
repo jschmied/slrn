@@ -1708,3 +1708,44 @@ development histories and multi-fact composition remain open. Test
 and confirmation splits stayed sealed.
 
 Report SHA256 `2adedfe90b0ba52321f45fe84e09c50eb8f8ba4ce1731312fb1fa6c5affdd01b`
+
+### Stage 2 · Frozen block 26 replication
+
+The [replication](adapter-stage2-replication.md) at `f88b1c5` used 512
+new development histories with no overlap in unordered key sets. All
+4,096 clean lookups selected the intended slot. The run took 103.5 GB10
+seconds with no updates or teacher calls. L was primary.
+
+| Reader | Clean / 4096 | Top-1 | NLL (nats) | Strict / 512 | Later losses / initial hits |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| L | 3092 | 75.5% | 1.224 | 300 | 40 / 1416 |
+| L-D | 3138 | 76.6% | 1.238 | 296 | 47 / 1425 |
+| H | 3039 | 74.2% | 1.056 | 291 | 48 / 1388 |
+| KV | 2531 | 61.8% | 1.743 | 204 | 58 / 1179 |
+
+Strict requires the changed question correct before and after the edit.
+Both frozen readers replicated. All 32 bounds passed on 100,000 paired
+resamples. Against H, the clean and strict lower bounds in percentage
+points were −0.81 and −4.10 for L and +0.39 and −5.08 for L-D, clearing
+the −5 and −10 tolerances. Against KV they were +11.31 and +11.13 for
+L and +12.43 and +10.55 for L-D. Both improved NLL over KV, with H
+still lowest. Each substitution produced at most 11 hits.
+
+All readers had zero flips on 1,785 unchanged earlier answers. The
+screen's L-D versus H warning (31 versus 29 losses on 1,243 shared
+initial hits) reversed to 29 versus 31 on 1,258 later questions both
+initially answered correctly. Nine losses overlapped. No new flags fired.
+
+L-D minus L gained 1.12 points clean (descriptive 95% interval +0.39
+to +1.88) and lost 0.78 strict (−3.13 to +1.56). NLL rose 0.014 nats.
+These are the same fitted weights on new histories. The effect of
+teacher supervision across independent fits remains open.
+
+For L the normalized probe's gold margin over the strongest other
+listed value exceeded its shuffled counterpart by 10.96, 11.36 and
+16.00 logits after blocks 26, 27 and 28. The increase was 5.03 logits
+(4.89 to 5.18), close to the screen's 5.06. The probe leaves the
+mechanism open. L advances to a proposed two-fact comparison. Test
+and confirmation splits stayed sealed.
+
+Report SHA256 `3f3de352caa632fb2a722803cb3963223b97d54a172ad82ac3f52f65bebb6aa4`
