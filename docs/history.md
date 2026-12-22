@@ -1480,3 +1480,15 @@ new results. Test and confirmation stay sealed.
   scale and shares perturbations across readers. GB10 scores remain
   open. Higher loads are a proposal only. No training or selection.
   Test and confirmation remain sealed.
+
+### Stage 1 · Testing capacity after P3
+
+- At 16 facts hard lookup led both alternatives in exact recall,
+  strict edits and exact binding. It had zero clean earlier flips.
+  Restoring later contextual writes still changed 178, 229 and 188
+  full predictions. The directed rotation switched 2359 slots and
+  exposed substantially higher log loss for hard lookup.
+- The [load study](adapter-p3-load.md) compares 16–128 facts with
+  all-row BF16, explicit eviction controls and a known-slot diagnostic.
+  A separate 32 KiB comparison makes BF16 KV evict at 96 and 128.
+  GPU scores remain open. No training or held-out evaluation.
