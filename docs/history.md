@@ -1528,3 +1528,16 @@ This verdict covers the frozen Stage 1 setup and these development
 loads. Above 128 facts even all-row BF16 KV exceeds 64 KiB. Larger
 loads, other capacities and other writers remain open. No training
 or held-out evaluation. Test and confirmation remain sealed.
+
+### Stage 2 · Native latent communication
+
+Close the frozen ridge route for exact recall at 16–128 facts. Keep
+the Stage 1 results above. Explicit all-row BF16 hard KV is the
+retrieval reference in every result table going forward.
+
+The [Stage 2 plan](adapter-stage2.md) fixes a single fresh development
+screen on frozen Qwen2.5-1.5B. Compare H2 with a late residual bridge,
+then add training-only full-context alignment. Hold the retrieved signal
+and training budget constant. Require paired improvements and functional
+memory controls before moving to multi-fact and paraphrase questions.
+Otherwise diagnose write, carry and read-out losses first. No results yet.
