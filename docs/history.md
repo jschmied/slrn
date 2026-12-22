@@ -1626,3 +1626,40 @@ confirm the H2 comparison before it counts toward multi-fact or
 paraphrase work. Test and confirmation splits remain sealed.
 
 Report SHA256 `a0e7e350545eecdcc7d9ce78c8c6977f2fb8cec7fed82975cd2cd538f11a090a`
+
+### Stage 2 · Frozen H2 comparison on fresh development histories
+
+**Confirmed diagnostic reference on fresh development data.** The [plan](adapter-stage2-fresh.md)
+at `24ce68e` fixed three readers before scoring. The run at `17db574`
+used 512 new histories of 16 facts each. Their unordered key sets were
+distinct from one another and from 9,584 prior sets. All 4,096 exact-stem
+questions retrieved the correct slot. No weights or scales changed.
+
+| Reader | Clean hits / 4096 | Top-1 | Mean CE | Strict / 512 | Later losses / initial hits |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| FC256 | 2989 | 73.0% | 1.091 | 288 | 45 / 1371 |
+| NC256 | 2318 | 56.6% | 1.931 | 177 | 53 / 1071 |
+| KV | 2446 | 59.7% | 1.747 | 191 | 50 / 1147 |
+
+Strict requires both answers to the changed question to be correct.
+FC256 gained 16.38 percentage points on clean accuracy and 21.68 on
+strict accuracy over NC256. Against KV the gains were 13.26 and 18.95
+points. The corresponding one-sided lower bounds were 14.62 and 16.21
+points against NC256 and 11.33 and 12.50 against KV.
+
+All 12 bounds and 17 checks passed. The analysis used 100,000 shared
+bootstrap draws of 256 intact donor pairs with a one-sided tail of
+0.05/12. The largest of eight substitution upper bounds was +0.293
+points, below the +1 point limit. No reader flipped any of the 1,763
+unchanged answers about earlier writes. Of the 1,821 later answers,
+FC256 flipped 131, NC256 flipped 182 and KV flipped 195. Among later
+answers both readers initially got right, FC256 lost 21 versus NC256's
+50 out of 1,036 and 23 versus KV's 41 out of 1,053.
+
+This confirms the two specified FC256 comparisons at H2 after final
+RMSNorm for these frozen fits. H2 feeds the output head directly.
+It serves only as a diagnostic reference. The architecture must provide
+memory before further attention and nonlinear computation. Injection
+after block 26 remains open. Test and confirmation splits stayed sealed.
+
+Report SHA256 `fa9f585a8bbe50f18407c56135107f47b866678ed3f38cd1cc60033ffe987dc9`
