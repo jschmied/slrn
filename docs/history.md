@@ -1749,3 +1749,33 @@ mechanism open. L advances to a proposed two-fact comparison. Test
 and confirmation splits stayed sealed.
 
 Report SHA256 `3f3de352caa632fb2a722803cb3963223b97d54a172ad82ac3f52f65bebb6aa4`
+
+### Stage 2 · Two-fact equality stopped at the explicit reference
+
+The [composition pilot](adapter-stage2-composition.md) at `0f5acaa`
+stopped after the references as planned. It used 128 new development
+backgrounds with four assignments each. Both isolated lookups selected
+the correct slot on all 128 backgrounds. L recalled 195/256 codes for
+A and 192/256 for B, clearing the 154/256 minimum for each role.
+
+With both codes visible as text, the frozen model got 377/512 answers
+right (73.6%), below the required 410. Full-vocabulary and forced
+predictions agreed on all 512 questions. Mean NLL was 0.607 nats.
+
+| Codes shown | Correct | Mean Yes minus No (logits) |
+| --- | ---: | ---: |
+| Equal | 121 / 256 | −0.293 |
+| Unequal | 256 / 256 | −6.523 |
+
+All 135 errors were false No answers, including seven ties. The model
+solved 36/128 complete quartets. In all 128 quartets, both matching
+pairs had higher Yes-minus-No margins than either mismatching pair.
+The mean interaction was +6.230 logits. This within-quartet ordering
+coexisted with a strong preference for No at the decision boundary.
+
+The worker exited normally in 35.2 GB10 seconds with zero updates
+and zero teacher calls. The explicit format remains unresolved.
+No latent comparison or depth effect was measured on development
+data. Test and confirmation splits stayed sealed.
+
+Report SHA256 `9884d26805488e37ec8bcf4735c141ee7f6c604bb3f9b02aecffb5b3ede1f3e7`
