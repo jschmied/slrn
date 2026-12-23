@@ -2552,6 +2552,46 @@ launcher both exited normally. Stopped for review with gates unchanged.
 
 Report SHA256 `fd046054072b37093dccd72179e5730993c438d96d5e1cd0ec7c9a4fdfdb528e`
 
+### Stage 2 · Fixed tiles restored single-write parity at a cost
+
+The [tiled writer](adapter-stage2-tiled-writer.md) at `ec2b972`
+passed both the numerical and exact gates on the GB10. It ran the
+decoder linear maps in 512-row tiles and the final maps in 256-row
+tiles. The original batched writer's failure stands.
+
+The IW1 screen at address start 773, slot 8 passed with key/value
+widths 25/37 in bulk and 24/36 for bank and single writes. The saved
+attention comparisons found no differences at the six observed
+boundaries in any of 14 blocks. This one case leaves other padding
+patterns and attention kernels open.
+
+Across three panels all 12,288 keys and values matched the live
+reference bit for bit. All 6,144 lookups were correct and untied,
+with identical scores and gathered values. All 36 exact checks had
+zero mismatches, including reversed, ragged and wide calls,
+replacements, edits and repeats. Individual writes covered the first
+batch of each panel (768 records, 384 reassembled lookups), plus a
+slot-8 check in each of 48 batches. These checks overlap.
+
+**Keys took 40.5% longer.** The tiled key phase lost every pair.
+Values and complete writes were faster in all 48 alternating-order
+pairs. Times below are synchronized microseconds per record excluding
+warm-ups. Ratios divide summed reference time by summed tiled time.
+
+| Phase | Reference | Tiled | Ratio |
+| --- | ---: | ---: | ---: |
+| Keys | 855.19 | 1,201.30 | 0.712× |
+| Values | 16,291.84 | 1,717.76 | 9.48× |
+| Complete write | 17,147.91 | 2,919.86 | 5.87× |
+
+The earlier batched run reached 13.83× for values and 8.42× overall
+against its own reference. That comparison is descriptive across
+runs. Tiled mean latency was 57.411 ms per 16-record bank, 30.985 ms
+per single write and 32.021 ms per replacement. Timings include
+instrumentation and cover writing only. The run stopped for review
+after 316.39 seconds with no updates, teacher calls or predictions.
+
+Report SHA256 `ee3246944c1d0f88f2f6f5fed29fb6427dba849c50d453472421952e15ca5dc2`
 ### Stage 2 · V1: Block-26 linear readout L fails on held-out value words
 
 The [V1 held-out value-word check](adapter-stage2-heldout-values.md)
