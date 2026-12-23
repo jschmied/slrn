@@ -2336,3 +2336,51 @@ seconds in total. The GB10 worker exited normally and the run took
 210.78 seconds. No teacher calls occurred. Stopped for review.
 
 Report SHA256 `3dc3a9758957e09af91db4af52bd49d6d5d0cce2c5e24247664d68b41a1fbf54`
+
+### Stage 2 · One readout for both writers missed two retention checks
+
+The [joint readout comparison](adapter-stage2-joint-readout.md) at
+`bcbd43c` tested one matrix J without a writer tag against fresh
+contextual (A) and independent (I) specialists. Each fit started from
+the same frozen projection within its site. Each took 64 steps on
+256 fresh training backgrounds. J saw each question twice per writer.
+Each specialist saw it four times with its own writer.
+
+L decided the result on 512 fresh development backgrounds. Each row
+compares J with the specialist on the same input. Differences, lower
+bounds and margins are in percentage points. The one-sided bounds use
+100,000 paired whole-background draws with a tail of 0.05/3.
+
+| Input | Questions | Specialist hits | J hits | Difference | Lower bound | Required | Met |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| Contextual | 4,096 | 3,191 | 3,136 | −1.34 | −2.59 | > −3 | Yes |
+| Independent | 4,096 | 3,363 | 3,276 | −2.12 | −3.30 | > −3 | No |
+| Contextual slots 12–15 | 1,024 | 829 | 750 | −7.71 | −10.16 | > −5 | No |
+
+Both overall checks were required. J missed the independent bound by
+0.30 points. On contextual input J gained 112 net hits at slot zero,
+where A and I supplied identical signals, and lost 167 across the other
+slots. In the last quarter J gained 36 hits and lost 115. On the same
+questions scored under both writers, J got 2,706 right both ways versus
+2,789 with separate specialists. In the last quarter it got 628 versus
+734 right both ways.
+
+L's decision was sealed before H and KV were admitted. Their results
+were descriptive. Each overall column counts hits out of 4,096. The
+last column counts hits on the 1,024 questions targeting slots 12–15.
+
+| Site | A on A | J on A | I on I | J on I | Both, specialists → J | Late A, specialist → J |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| H | 3,137 | 3,128 | 3,132 | 3,055 | 2,582 → 2,572 | 829 → 773 |
+| KV | 2,734 | 2,735 | 3,006 | 2,759 | 2,279 → 2,133 | 734 → 702 |
+
+Keep the specialists as the reference. This comparison did not establish
+retention at the registered margins. J had half the training exposure per
+writer, so the result leaves open whether more exposure would recover
+the loss. The intervals condition on one training panel and seed.
+
+All 6,144 lookups were correct without ties. The GB10 run completed all
+576 updates and 98,304 predictions in 259.46 seconds with no teacher
+calls. The worker and launcher exited normally. Stopped for review.
+
+Report SHA256 `b4373f97e8f91055bd12cbc6e46f314e851a669a3407fd9779ff9b898565a579`
