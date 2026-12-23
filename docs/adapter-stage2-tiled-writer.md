@@ -24,7 +24,7 @@ Avoid padding the writer with dummy records. That conflicts with the original AP
 ## Gates and order
 
 1. **Preflight.** Pin the code, plan, parents, model, precision and case before the first forward. Reuse the same GB10 and offline setup. Check synthetic CPU inputs, ordering, rejection, scratch isolation and storage. Cover counts 1, 3, 16, 17, ragged 1/3/7/16 and exact and partial tile boundaries. Verify no scratch lane becomes a model record. Check bystander bits and failure atomicity.
-2. **Fixed case first.** On IW1 batch 2 bank 0 slot 8 at 773, require exact candidate key and value bits between a true write and the same row of the candidate bank and bulk call. Require all original numerical limits against archived rows. Save inputs and results. An observed mismatch rejects the candidate early. A pass here is only a screen. No trying different tiles after looking. Any interruption or invalid evidence is inconclusive.
+2. **Fixed case first.** On IW1 batch 2 bank 0 slot 8 at 773, require exact candidate key and value bits between a true write and the same row of the candidate bank and bulk call. Require all original numerical limits against archived rows. Save inputs and results. Only a violation of the original numerical limits against an archived row rejects the candidate early. Candidate bit differences count toward the strict result at gate 4. A pass here is only a screen. No trying different tiles after looking. Any interruption or invalid evidence is inconclusive.
 3. **Full comparison.** On a successful screen, rerun the registered bw1 comparison for the new candidate only, retaining the live unchanged reference. Keep all 48 original batches, 12,288 keys and values, 6,144 lookups, original tie and gather checks, reverse, ragged, 17-row, bank, single and replacement controls. Require live reference bits equal to the original archive. Require each candidate row and gathered signal against reference to meet relative L2 ≤ 1%, cosine ≥ 0.99995 and max component error divided by max absolute reference component ≤ 2%. Report exact bits separately. Require all selections correct and untied with unchanged tie sets. No averaging, filtering or use of query targets by the writer.
 4. **Stronger candidate self-consistency.** Compare raw BF16 bits for the same record and address start wherever co-observed across candidate bulk, single-bank, write, reassembled, reversed, ragged and wide paths. Include all 768 individual writes on the first batches, every timed slot 8, and every row of each timed bank against bulk. Check the extra wide row against a fresh write at the wide bank's start. For replacements require exactly one record encoded, unchanged original key for the unchanged stem, changed value equal to a fresh write, identical bystanders, order, pointers and count. Retain 512 payload bytes per entry. Any bit mismatch in these candidate comparisons fails. Report denominators. Do not generalize singleton coverage to all 12,288 rows.
 5. **Cost and evidence.** One exclusive offline GB10 run, one worker, 600 s parent deadline including the screen and packaging, 30 s reserve and original pair budget checks. No change to measured order or warm-ups. Keep all synchronized wall and CUDA times, forward counts, allocated and reserved peaks, scratch sizes and latency samples for full writes, phases, bank, write and replacement. Include all packing, copying, scratch and extra launches. Report performance separately from parity, with a reduction claim only for a scope whose summed paired wall time decreases. Preserve all failures, partial arrays and logs. Verify frozen fingerprints and recount sealed results before review.
@@ -41,7 +41,7 @@ SDPA still processes each call at its longest real sequence. Even when all linea
 | Bank | 16 | 24 | 36 |
 | Single | 1 | 24 | 36 |
 
-The target itself has widths 24 and 36. Report actual widths and equal versus different lengths for every pair on success or failure. Check all screen outputs against their archived slices using the original numerical limits and require bit equality at slot 8 for all three candidate shapes. Require the full bank to match its bulk slice as well. If the screen fails, stop and inspect the attention output at the padded length first. During these same screen calls save the target's consumed prefix at each layer immediately before the attention output projection, its Q/K/V projection outputs, projected attention and layer output. Compare the consumed prefix and gathered token separately, excluding the trailing period and padding. Use the bank versus single as the equal-width control. Differences across bulk and bank also change batch size, so length alone is not isolated. A different attention result with earlier Q/K/V drift cannot identify SDPA as the first cause. These observations are outside the timed arms.
+The target itself has widths 24 and 36. Report actual widths and equal versus different lengths for every pair on success or failure. Check all screen outputs against their archived slices using the original numerical limits and require bit equality at slot 8 for all three candidate shapes. Require the full bank to match its bulk slice as well. Inspect the attention output at the padded length first for any discrepancy. Stop early only on a numerical failure. During these same screen calls save the target's consumed prefix at each layer immediately before the attention output projection, its Q/K/V projection outputs, projected attention and layer output. Compare the consumed prefix and gathered token separately, excluding the trailing period and padding. Use the bank versus single as the equal-width control. Differences across bulk and bank also change batch size, so length alone is not isolated. A different attention result with earlier Q/K/V drift cannot identify SDPA as the first cause. These observations are outside the timed arms.
 
 ## Pre-run amendment · One pass and separate decisions
 
@@ -52,8 +52,7 @@ The first observed differences in those rows were at the attention
 output before its projection. The synthetic 25/37 versus 24/36 rehearsal
 passed. Neither result determines the GB10 outcome.
 
-Run this candidate once. Keep all thresholds, tiles, inputs and the
-early screen stop unchanged. Report the full gate 3 result (reference,
+Run this candidate once. Keep the numerical thresholds, tile sizes and inputs unchanged. Report the full gate 3 result (reference,
 numerical, retrieval and API controls) and gate 4 exact self-consistency
 separately. A full numerical pass with only exact differences remains
 a failure of the strict candidate. Record both findings and stop.
@@ -62,3 +61,19 @@ proceed on numerical parity without another bitwise repair iteration.
 The observations alone cannot prove padding is causal. If the screen
 stops early or evidence is incomplete, full numerical parity is
 unestablished. Never convert that outcome into a full-panel pass.
+
+## Final pre-run amendment · Numerical screen
+
+Before live measurement, separate the decision to continue from the
+exact-bit finding. This supersedes the earlier exact-bit early stop.
+For all 256 bulk rows, all 16 bank rows and the single row, compare
+each key and value with its own archived reference. Continue to the
+entire paired comparison whenever every relative L2 error is at most
+1%, every cosine is at least 0.99995 and every scaled maximum is at
+most 2%. An invalid or interrupted screen remains inconclusive.
+
+Report screen bit comparisons separately. Any candidate bit mismatch
+in the screen counts as a strict failure even if all later exact
+checks pass. Never use a bit-only discrepancy to skip the full
+numerical comparison. Keep the one-pass stop rule. No live result
+informed either amendment.
