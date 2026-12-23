@@ -8,6 +8,7 @@ training-mean correction on independent writes, but lost 50.20 points
 against the contextual specialist on late contextual writes. Test one
 matrix for both kinds of raw writes at the same total update and label
 budget. L decides the outcome. H and KV are descriptive secondary sites.
+Seal L before deciding whether there is time for both secondary sites.
 Stop for review. Keep composition, confirmation and test closed.
 
 ## Decision fixed before drawing
@@ -43,8 +44,11 @@ to call L retained on both inputs with late retention. Equality fails.
 Keep each reader and input separate. Report each bound, the
 worse overall point difference and the smallest bound minus its threshold.
 A failed bound means retention was not demonstrated. It cannot establish
-a capacity limit or prove inferiority. A bad control, any wrong lookup,
-incomplete evidence or a deadline breach makes the comparison inconclusive.
+a capacity limit or prove inferiority. A failed shared or L control,
+a wrong train or dev lookup, incomplete L evidence or absence of a
+valid L decision seal by the deadline makes L inconclusive. Once sealed,
+L stands independently of secondary coverage. If an audit later finds
+corruption of L or shared evidence, flag that evidence explicitly.
 
 For each required contrast form a paired hit difference per question
 and average the eight or two values within each background. Use one
@@ -95,7 +99,10 @@ Report distinct counts, within-split repeats and coverage of the
 shared 512 answer tokens. No replacements or skipping cases. Seal
 the manifest, order and assignment schedule before fitting. Only
 construction and separation checks may access new dev examples before
-all fits are sealed. No dev selection, tuning or checkpoint choice.
+the three L fits are sealed. The optional H and KV training path gets
+only the fixed training cache, schedule and frozen starts. Neither L
+results nor dev examples enter those fits. No dev selection, tuning
+or checkpoint choice.
 
 ## Fixed computation and schedule
 
@@ -120,7 +127,8 @@ Keep the same BF16 addition and zero bypass. No teacher, backbone,
 writer, probe or reader-site changes.
 
 Cache detached training prefixes, both gathered signals and labels
-once. Fit in order L, H, KV and within site A, I, J. Each fit starts
+once. Fit L in order A, I, J. Score and seal L as specified below.
+Only after admission fit H then KV, each in order A, I, J. Each fit starts
 from a separate copy of the same site's F. Reset torch seed 137 and
 AdamW for each copy. Only W learns. Use betas (0.9, 0.999), epsilon
 1e-8, weight decay 0.01, no clipping. Minimize mean full-vocabulary
@@ -149,17 +157,20 @@ Verify every one against the saved gathers, order and schedule.
 
 The specialists see only their own input four times per question.
 All fits use 2,048 training question rows and 8,192 presentations each.
-Nine fits total 576 updates and 73,728 presentations. J sees half as
+The three L fits total 192 updates and 24,576 presentations. With both
+secondary sites the totals are 576 and 73,728. J sees half as
 many presentations per source as each specialist. A negative result
 cannot separate reduced exposure from interference.
 
 ## Evaluation and audit
 
-At each site evaluate F, A, I, J in that order, each on A then I.
-Run all 24 cells on the same 512 backgrounds, 98,304 predictions.
+Score L first. At each included site evaluate F, A, I, J in that order,
+each on A then I. L alone has eight cells and 32,768 predictions on 512
+backgrounds. With H and KV the same backgrounds give 24 cells and
+98,304 predictions. Use the same bootstrap indices across stages.
 Use FP32 full-vocabulary logits, first maximum by token ID, natural-log
 NLL. Report hits, accuracy, NLL and realized injection ratios per cell.
-For each site report paired J/A − A/A and J/I − I/I with gains, losses,
+For each included site report paired J/A − A/A and J/I − I/I with gains, losses,
 changed misses and NLL differences. Keep cross-input specialist and
 frozen cells visible. Report the worse overall accuracy across the two
 inputs for each projection. No reader selection.
@@ -184,46 +195,99 @@ ties separately on train and dev.
 
 - Replay the A rewrite and reversed I processing on each split's first
   batch. Verify prefixes, all lookup dots, maxima, BF16 gathers, input
-  and weight bindings. Check zero versus bypass for every available
-  projection on that batch, including all 12 on dev.
+  and weight bindings. Check zero versus bypass on the first training
+  batch for each site's F and on the first dev batch for all four
+  projections per site. Run H and KV checks only after admission.
 - Seal training evidence before optimization. Check both raw-input
   logit parities with F before each fit, distinct storage, optimizer
   scope and finite nonzero gradient norms. Record every step, LR, loss,
   gradient norm and elapsed time, pass losses, displacement from F and
-  prior budgets. Reject nonfinite states. Reload all nine FP32 matrices
-  exactly. Verify frozen fingerprints and cache integrity. Seal all fits
-  before any dev forward. Check final weights again after dev.
+  prior budgets. Reject nonfinite states. Reload each FP32 matrix
+  exactly. Verify frozen fingerprints and cache integrity. Seal the
+  three L fits before L dev. If admitted, seal all six secondary fits
+  before secondary scoring. Check each stage's weights again after dev.
 - Preserve inputs, lengths, positions, keys, banks, queries, scores,
   selected rows, masks, labels, top IDs, ties, margins, NLL, prefix,
   weight and logit hashes. Recompute decisions from saved arrays.
   Return all evidence privately with manifest, plan, parent and source
-  pins, both seals, matrices, logs, controls, timings, peak memory,
+  pins, all seals, matrices, logs, controls, timings, peak memory,
   report or interruption, stdout, stderr and exit code.
+
+## Seal L first
+
+1. Seal the shared training evidence, then fit and seal L A/I/J.
+   Complete all 32 L dev batches and controls. During these batches
+   retain the detached clean H prefixes already computed by the shared
+   question path, positions, ends and both actual gathered inputs for
+   possible reuse. Hash them. No secondary fit or scoring occurs here.
+2. Reload the L evidence, validate hashes and controls, recount the
+   scores and all three bounds, and record the decision even when
+   retention fails. Atomically write and verify a self-contained L
+   report and a separate L seal binding the report digest, shared and
+   L evidence hashes, timing and decision. Record the seal digest and
+   monotonic completion time in the progress log before admission.
+   Keep the sealed files immutable. Exclude mutable logs and optional
+   artifacts from the dependencies of the L decision.
+3. On a valid seal, run one time-only admission check for H and KV
+   together regardless of L's accuracy. If admitted, recheck the sealed
+   training cache, fit and seal H and KV, then score both sites on each
+   of the same 32 dev batches using the retained H prefixes and inputs.
+   Check exact prefix, slot, gather and label bindings against L. Keep
+   secondary evidence and results separate. No rerun or selection of L.
+4. The parent records the L seal digest, admission record, coverage
+   and exit status. On worker failure or timeout recover and validate
+   the existing L seal independently, including its completion time.
+   Keep a nonzero exit or timeout visible. A missing optional report
+   cannot invalidate an intact, timely L seal.
 
 ## Time limit and stopping
 
 One idle offline GB10. One 600 s wall deadline from parent start through
-admission, checks, fitting, scoring, recount and output. Run one fit at a time with
-15 synchronized wall seconds per optimizer loop and 135 total. Synchronize
-before and after each loop and at every step. Include forward, backward
-and optimizer work. Record CUDA event and wall seconds separately.
+admission, checks, fitting, scoring, recount and output. Run one fit at
+a time with 15 synchronized wall seconds per optimizer loop, 45 total
+for L and up to 90 more for H and KV together. Synchronize before and
+after each loop and at every step. Include forward, backward and optimizer
+work. Record CUDA event and wall seconds separately.
 
 rf1 took 56.39 s for 16 training batches, 101.20 s for 16 dev batches
 with 27 cells, 11.82 s for six fits and 41.37 s for everything else.
 Its slowest train and dev batches took 4.33 s and 7.01 s rounded up.
-Budget 16 × 5 s for train, 32 × 8.5 s for dev, 9 × 15 s for fits and
-100 s for all other work. Total 587 s. This supports including both
-secondary sites up front. It is an estimate, with no mid-run selection.
+Budget L alone at 16 × 5 s for train, 32 × 8.5 s for dev, 3 × 15 s for
+fits and 100 s for all other work, or 497 s. No secondary allocation
+enters an L budget check. Enforce the parent deadline throughout.
 
-Record remaining time and admission at each check. For train and dev
-use the larger of first and running mean seconds for that phase.
+For each check use measured time remaining to the same parent deadline.
+Log phase, completed counts, estimates, remaining seconds, reserve and
+admission. Use the larger of first and running mean batch seconds for
+each phase's remaining batch estimate.
 
 - After each train batch reserve estimated remaining train work plus
-  135 s for fits, 272 s for dev and 60 s for remaining overhead.
-- Before fitting and after each fit reserve 15 s per unfinished fit,
-  272 s for dev and 60 s for remaining overhead.
-- After each dev batch reserve 1.25 × (estimated remaining dev work
-  + 45 s). Enforce the parent deadline throughout.
+  45 s for L fits, 272 s for L dev and 60 s for remaining overhead.
+- Before L fitting and after each L fit reserve 15 s per unfinished
+  L fit, 272 s for L dev and 60 s for remaining overhead.
+- After each L dev batch reserve 1.25 × (estimated remaining L dev
+  work + 45 s). Record full batch time for this check. Also measure
+  synchronized L reader evaluation alone for the secondary estimate,
+  excluding shared prefix creation, writes and retrieval.
+- After verifying the L seal, record a separate `fit_admission` for the
+  optional block. Let B be the larger of 3.5 s and twice the larger
+  of the first and mean L reader-only times per batch. This allows for
+  two sets of eight cells using cached inputs. It is a planning estimate.
+  Require remaining seconds ≥ 1.25 × (6 × 15 + 32 × B + 45) + 10.
+  The 25% margin covers timing variation, 45 s allows for controls,
+  cache checks and recount, and 10 s is reserved for final output.
+  At the 3.5 s floor admission requires 318.75 s remaining.
+- Repeat the check after each secondary fit and before secondary
+  scoring using the actual unfinished fit count. After each paired
+  H/KV dev batch use remaining batch count and raise B to at least
+  the larger of first and running mean paired batch seconds including
+  cache access and validation. Keep the 45 s allowance, multiplier
+  and final 10 s reserve. Stop secondary work on any failed check.
 
-Stop on insufficient time or a failed check. Retain all partial and
-adverse evidence. No reduced fallback. Stop for review on every outcome.
+If L cannot finish, preserve partial evidence and stop. If optional
+time is insufficient, record `descriptive_coverage_dropped` with the
+failed budget check and any partial work. If a secondary control or
+worker fails, report that failure and retain its evidence. Only a
+fully checked H and KV block counts as complete descriptive coverage.
+Neither skipped nor interrupted coverage changes the sealed L decision.
+Stop for review on every outcome.
