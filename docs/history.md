@@ -2958,3 +2958,160 @@ A2 and A3 differ in more than the number of records, so the pair cannot
 isolate record count as the reason A2's unrelated control copied the city.
 
 Report SHA256 `f80ba04135a7452cf298a98d12b55c64ffec4c0aa4208ff23f1edd55cefa9d1f`
+
+### Stage 2 · Native latent communication step 3a & 3b: multi-slot text-gate stops (`ms1`, `ms2r`)
+
+Two pre-patch text screens preceded Step 3c and stopped cleanly at
+`screen.json` before any latent patching ran:
+
+- **Step 3a (`s2-ms1`, `65fbf83`, `30.74 s`, `rc=0`, `63/63` seals OK,
+  independent recount `max float diff = 0.000e+00`):** Used 32 unused
+  nouns from `values.txt` across 4 brand-new categories (`body`, `place`,
+  `person`, `time`; 48 `K = 4` clusters) under a shortened generic
+  system prompt. Initial `K = 4` text `copy` passed at `96/96`
+  (`100.0%`), but core `category` missed at `53/96` (`55.2%` greedy,
+  `lb 45.8% < 80%`) despite `84/96` (`87.5%`) forced-choice accuracy
+  (`170/192 = 88.5%` forced at `K = 8`). Of the 43 initial `category`
+  errors, 37 returned a slot noun (36 queried-noun copies + 1 other-slot
+  noun, Record 533 `hand → barn`) and only 6 were wrong labels
+  (`body→person` ×3 all `head`, `body→place` ×1, `person→body` ×1,
+  `place→time` ×1). Unseen `find_by_category` scored `64/96` (`66.7%`,
+  strong Slot-A bias `gold=A` `22/24` vs `B/C/D → A` `24/72`), and
+  `same_category` scored `12/48` (`25.0%` greedy, `24/48` forced: `30`
+  `" no"`, `18` capitalized `" No"` ID `2308`, `0` `" yes"`). Report
+  SHA256 `0df23ae7ed870ab6bb15f467f959a94de63378497e5522ae2738efba3c43e0a5`.
+- **Step 3b (`s2-ms2r`, `3e7d087`, `42.36 s`, `rc=0`, `67/67` seals OK,
+  independent recount `max float diff = 0.000e+00`; prior `s2-ms2` at
+  `4bff3f5` exited `rc=1` in 5 s during `digest(clusters)` mixed
+  `int`/`str` key sorting before scoring):** Restored Step 1's explicit
+  task-routing system prompt, crossed `slot × rotation` orthogonally,
+  switched primary blocks to Step 1's 120 nouns/4 categories (strictly
+  evaluation material, 0 overlap with Step 2 `N_train`), added
+  `Categories:` + lowercase `yes`/`no` to `same_category`, and retained
+  the 32 `body/place/person/time` nouns as Block D. Initial primary text
+  `copy` was `100.0%` across all capacities (`K = 2` `56/56`, `K = 4`
+  `96/96`, `K = 8` `192/192`; post-substitution `K = 8` text `copy`
+  `190/192` with 2 collateral flips in plain text: Record 577 F
+  `mechanic → shark` and Record 594 E `cheese → salad`). Primary `K = 2`
+  text `category` hit `53/56` (`94.6%`), while `K = 4` core `category`
+  missed at `72/96` (`75.0%` greedy, `lb 67.7% < 80%`; `82/96 = 85.4%`
+  forced; 12 queried-noun copies + 12 wrong labels, 7
+  `occupation→animal`). `find_by_category` scored `66/96` (`83/96`
+  forced; of 21 non-letter outputs, 19 copied the matching slot's noun
+  plus Record 536 `" a"` ID `264` and Record 540 `" animal"` ID `9864`).
+  `same_category` scored `18/48` (`40` `"no"`, `0` `"yes"`). Block D
+  improved to `62/64` `copy` and `48/64` (`75.0%` greedy, `57/64 = 89.1%`
+  forced) `category`. Because prompt format and sampling changed
+  relative to Step 1, the gap vs. Step 1 single-slot text `category` is
+  not attributed to slot count alone. Report SHA256
+  `9236bfbd7fd8513adbab8eeb1e3e98d5f697e8de9c17d01fe4c21ce70868b578`.
+
+### Stage 2 · Native latent communication step 3c: multi-slot storage, permutation, substitution and conditional semantics
+
+The [multi-slot step 3c experiment](adapter-stage2-multi-slot-v3.md)
+(registered at `8f05c65`, implemented at `60fd884`, `source_sha256`
+`7b56684fc4b48e782ea5ad788694da31d22cc1b537168ce2842bfdd76c256826`,
+pinned Step 2 `RES-RECON.safetensors`
+`42a8b17e9ee18b33aae40854d42bf98e9290354796fc7154965c4d81fc66a60b`, zero
+Step-3c training or backbone updates) gated on multi-slot `copy` at
+block 10 across **72 independent `K = 4` banks** (all 4 slots queried
+before and after surgical single-slot substitution — a fresh pass with
+one donor replaced, not an in-place cache update — plus cyclic `+1 mod 4`
+within-bank payload permutation with fixed slot labels and fixed entry
+numbers), alongside `K = 2, 8` capacity curves and descriptive semantic
+arms evaluated both overall and on the frozen `T`-correct mask.
+
+The GB10 run (`rc=0`, `207.54 s` of the `600 s` cap, peak `4.03 GB`
+allocated / `5.12 GB` reserved, frozen backbone `f148f39a...`, `187/187`
+sealed files verified, `screen.json` sealed at `progress.jsonl` L235
+strictly before donor extraction/patching at L236, independent recount
+`max float diff = 0.000e+00`) returned **`PASS`**, predeclared winner
+**`RES-RECON-FROZEN`**.
+
+All pre-patch and post-patch preconditions passed:
+- `T` text gate (`K = 4`, 72 banks): `init_copy` `288/288` (`100%`),
+  strict `sub_target_switch` `72/72` (`100%`), `perm_copy` `288/288`
+  (`100%`), `0/72` collateral flips; neutral `N` `0/288`.
+- Bit-exact multi-slot self-patch identity (`N` into `N`) across all
+  `45/45` batches; pinned `RES-RECON.safetensors` exact match;
+  wrong-donor controls `0/288` (`0.00%`) on both primary arms; `ORACLE-U`
+  cleared all three `copy` gates.
+
+Primary `K = 4` `copy` results across 72 independent banks (`α = 0.05/2`,
+200,000 whole-bank bootstrap draws for accuracy lower bounds; exact
+one-sided 97.5% Clopper-Pearson upper bound for `bank_any_flip` across
+all 3 untouched slots per bank):
+
+| Arm (`K = 4`, 72 banks) | `init_copy` (/288) | `sub_target_switch` (/72) | `perm_copy` (/288) | `bank_any_flip` (/72, exact ub) | `slot_any` / `c2w` (/216) | Gate |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| `T` (text) | 288 (100.00%) | 72 (100.00%) | 288 (100.00%) | 0 (4.994%) | 0 / 0 | text gate |
+| `ORACLE-U` | 285 (98.96%) | 71 (98.61%) | 287 (99.65%) | 1 (7.497%) | 1 / 0 | ceiling |
+| **`RES-RECON-FROZEN`** | **284 (98.61%, lb 97.22%)** | **68 (94.44%, lb 88.89%)** | **285 (98.96%, lb 97.57%)** | **0 (4.994%)** | **0 / 0** | **PASS (winner)** |
+| `RES-DIRECT` (0 params) | 285 (98.96%, lb 97.57%) | 68 (94.44%, lb 88.89%) | 286 (99.31%, lb 98.26%) | 1 (7.497%) | 1 / 1 (Slot D) | PARTIAL |
+| `WRONG-*` (both arms) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) | 72 | 212 / 0 | control |
+
+Paired `RES-RECON-FROZEN − RES-DIRECT` 95% CIs crossed zero on every
+metric (`init_copy` `−0.35 pp [−1.04, 0.00]`, `sub_target_switch`
+`0.00 pp [−4.17, +4.17]`, `perm_copy` `−0.35 pp [−1.04, 0.00]`,
+`bank_any_flip` `−1.39 pp [−4.17, 0.00]`); practically the two arms
+tied, separated by a single untouched-slot flip on `RES-DIRECT` (Slot D).
+Per-slot accuracy at `K = 4` was `72/72` (`100%`) on Slots B, C and D
+for `ORACLE-U`, `RES-DIRECT` and `RES-RECON-FROZEN`, with all init
+misses concentrated in Slot A (`69/72`, `69/72`, `68/72`), matching
+`ORACLE-U`.
+
+Descriptive capacity scaling (`K = 2` and `K = 8`, 24 banks each):
+- **`K = 2`:** `RES-DIRECT` `45/48` (`93.75%`) init, `23/24` switch,
+  `47/48` perm, `0/24` bank flips; `RES-RECON-FROZEN` `46/48` (`95.83%`)
+  init, `23/24` switch, `47/48` perm, `4/24` bank flips (`ORACLE-U`
+  `47/48`, `23/24`, `48/48`, `0/24`).
+- **`K = 8`:** `T` `190/192` init, `23/24` switch, `192/192` perm;
+  `ORACLE-U` `188/192` (`97.92%`), `22/24`, `191/192`, `3/24` bank flips
+  (`2/168` `c2w`); `RES-DIRECT` `177/192` (`92.19%`), `20/24`, `184/192`
+  (`95.83%`), `4/24` bank flips (`5/168` slot flips, `1/168` `c2w`);
+  `RES-RECON-FROZEN` `180/192` (`93.75%`), `20/24`, `183/192` (`95.31%`),
+  `6/24` bank flips (`6/168`, `2/168` `c2w`). Per-slot `K = 8` init
+  accuracy was `24/24` on Slots A–D and `22–23/24` on E–F, dipping at
+  penultimate Slot G (`15/24` direct, `17/24` recon; `ORACLE-U`'s 3
+  flips also fell in Slot G) before recovering on Slot H (`21–22/24`).
+
+Descriptive semantic arms (overall and on the frozen `T`-correct mask):
+- **`K = 4` `category` (`T` `77/96`, 47/48 clusters):** `RES-RECON-FROZEN`
+  retained `53/77` (`68.8%`; `58/96` overall, `5/19` recoveries on `T`
+  misses) and `RES-DIRECT` `50/77` (`64.9%`; `56/96` overall), matching
+  or exceeding `ORACLE-U` (`49/77 = 63.6%`; `52/96` overall; `N` `23/77`).
+  On both-endpoints-`T`-correct edit pairs (`58/96`), `RES-RECON-FROZEN`
+  and `ORACLE-U` both retained `34/58` (`58.6%`; `RES-DIRECT` `32/58`).
+- **`K = 2` `category` (`T` `41/48`):** `RES-RECON-FROZEN` `42/48`
+  overall (`38/41 = 92.7%` on `T` hits) and `RES-DIRECT` `40/48`
+  (`37/41 = 90.2%`) both exceeded `ORACLE-U` (`38/48`, `36/41 = 87.8%`).
+- **`K = 8` `category` (`T` `93/192`):** `RES-DIRECT` (`109/192`,
+  `77/93 = 82.8%` on `T` hits + `32/99` recoveries) and `RES-RECON-FROZEN`
+  (`106/192`, `77/93 = 82.8%`) exceeded `ORACLE-U` (`73/192`, `66/93 = 71.0%`),
+  with both-endpoints edit retention `61/74` (`82.4%`) recon / `58/74`
+  direct vs `52/74` `ORACLE-U`.
+- **`K = 4` `find_by_category` (`T` `64/96`):** `RES-DIRECT` and
+  `RES-RECON-FROZEN` both retained `26/64` (`40.6%`) on `T` hits,
+  matching `ORACLE-U` (`27/64 = 42.2%`; `N` `9/64`). `same_category`
+  remained near chance (`T` `23/48`, `0/48` both-endpoints-`T`-correct,
+  conditional switching undefined).
+- **Block D (`body/place/person/time`, 32 nouns previously text-screened
+  in `ms1`/`ms2r` with zero patching, strictly held-out from Step 2
+  `N_train`):** `copy` retained `60/63` (`95.2%`) on both native arms
+  (`ORACLE-U` `61/63`); `category` (`T` `57/64`) retained `43/57`
+  (`75.4%`) on both `RES-DIRECT` and `RES-RECON-FROZEN` (`ORACLE-U`
+  `47/57 = 82.5%`, `N` `18/57 = 31.6%`).
+
+Report SHA256 `b771b4eec2b9ac2c9ad94e157608c1c28ea9e50738d9666694190f885c9e9bf8` (`completed.json` `2a11960aaa8bf3851b82df60a48e96febc4e560482c9a6a320730b8677124e26`)
+
+Independent recount notes. Every `K = 4` initial and permutation miss on
+`ORACLE-U`, `RES-DIRECT` and `RES-RECON-FROZEN` was token 220 (a lone
+space) at Slot A, with the correct noun winning under restricted
+scoring. Slot label A and first position are confounded, so this points
+to output format or position sensitivity rather than to the records.
+`RES-DIRECT`'s single collateral flip was Record 501 Slot D
+`spider → peach` after Slot B `sedan → burger` (spider margin `−0.375`
+direct vs `+0.25` frozen). `RES-RECON-FROZEN` kept all 216 untouched
+predictions stable, including two stable errors. The stability result is
+scoped to `K = 4`; at `K = 2` and `K = 8` the native arms flipped 0/4
+and 4/6 of 24 banks.
