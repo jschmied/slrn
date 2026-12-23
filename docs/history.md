@@ -2814,3 +2814,64 @@ unchanged (`f148f39a...`). Next steps await review (parametric-knowledge
 override probe, next-address / two-hop latent foldback, and multi-slot Step 3).
 
 Report SHA256 `031fad9b95ae658100a5f5e05c8fc9a3b3bc64bb04339890c0800f72d6c36d6c` (`completed.json` `dbebda86edebf32a87797189245e8f20664a4129f7c5289d61fac7e50a6d5b81`)
+
+### Stage 2 · Native communication at block 10: override and a second lookup
+
+The [override and routing screens](adapter-stage2-override-routing.md)
+ran at `8e5c28d` on frozen Qwen2.5-1.5B-Instruct, each in one offline
+GB10 invocation under its own 600 s cap. No updates or teacher calls.
+
+**Screen A stopped at its text gate.** All 36 subjects gave their real
+capital on every plain and neutral query (144/144). With the written
+update `Update for {country}: {city}.` and a system message telling
+the model to follow it, the real capital stayed on top in 144/144 rows
+without ties. Eligible subjects 0/36, groups 0/12, verdict inconclusive.
+The latent override stage, the neutral-system contrast and the clearing
+checks did not run. Candidate logits show that the update narrowed the
+real capital's lead over the named city in 131/144 rows, by a median of
+2.97 logits, while the lead stayed at a median of 15.56 and a minimum of
+8.63. This rules out greedy switching for this wording only. A clearer
+relational sentence and invented countries are the follow-up.
+
+Report SHA256 `6d1f49aaf08b33006122263175dd135b2ffa18c12dbcff2bbfa57b7658222ca4`
+
+**Screen B passed.** The frozen model read a noun and a four-color key,
+and a 32-example centroid decoder read the final-colon residual to pick
+one of four addresses in a randomized bank. A fresh neutral pass then
+received only the selected record and had to copy or categorize it.
+The 20 test rules never appeared in calibration. Text gates passed:
+colors 506/512, second-record copy 256/256, category 253/256.
+
+| Route for the source noun | Address (/512) | Strict quartets (/256) |
+| --- | ---: | ---: |
+| True address (oracle) | 512 | 234 |
+| Text source, final-colon tap | 500 | 223 |
+| Injected source (RES-DIRECT), final-colon tap | 438 | 163 |
+| Injected source, block 22 | 311 | 77 |
+| Injected source, block 18 | 158 | 16 |
+| Pre-key slot tap | 128 | 15 |
+
+Lower bounds at the registered one-sided tail 0.05/3 over 64 families
+were 81.05% address, 54.30% strict and a 48.44-point strict gain over
+the pre-key tap. Wrong, clamped and forced-swap routes gave zero strict
+quartets. Of the 93 missed injected quartets, 71 failed at routing only,
+19 downstream only and 3 both. Text and injected sources share the same
+second-record table, so the −23.44-point paired strict gap reflects the
+change of source alone. The rise between blocks 18 and 28 shows when the
+address becomes decodable with this centroid rule, not when the model
+computes it.
+
+The K/V diagnostic used the true addresses. Short-record K/V reached 189
+strict quartets against 234 for the direct residual (−17.58 points,
+95% interval −23.83 to −11.72). Replaying the slot K/V that the direct
+residual produced inside the receiver matched the direct residual on all
+512 full-logit hashes, and matched-prefix K/V matched the matched residual
+the same way. The residual's advantage over short K/V is consistent with
+sensitivity to the context and positions in which the K/V forms. The two
+cannot be separated here.
+
+A pass supports bounded, rule-sensitive routing through a native record on
+this panel. It does not establish a learned writer, open retrieval or
+general reasoning.
+
+Report SHA256 `8e98e778316949511d4e73624302ac6c1a1cfc106c4fa852e3b3777dd08e2a39`
