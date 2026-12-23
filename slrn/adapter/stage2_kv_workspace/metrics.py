@@ -656,7 +656,16 @@ def recount_full(
         ds, _, _, _ = summarize_h2_arm(panel, arm_data[name], interval)
         diagnostics[name] = ds
 
-    intact_strong = bool(diagnostics["KV-INTACT"]["all_four"]["lb"] >= INTACT_FLOOR)
+    intact_sum, intact_rates, _, _ = summarize_h2_arm(panel, arm_data["KV-INTACT"], interval)
+    paired_intact_minus_oracle = {
+        m: {
+            "rate": float((intact_rates[m] - oracle_rates[m]).mean()),
+            "lb": interval(intact_rates[m] - oracle_rates[m]),
+            "ci95": interval(intact_rates[m] - oracle_rates[m], True),
+        }
+        for m in ("category", "copy", "all_four")
+    }
+    intact_strong = bool(intact_sum["all_four"]["lb"] >= INTACT_FLOOR)
     single_readable = bool(diagnostics["KV-SINGLE-ANSWER-1B"]["all_four"]["lb"] >= SINGLE_FLOOR)
 
     # Shared Stage-2 integrity & isolation preconditions.
@@ -732,6 +741,24 @@ def recount_full(
         "perm_h1": perm_outcomes,
         "decoy_leakage": decoy_leakage,
         "paired_vs_ceiling": paired_vs_ceiling,
+        "paired_intact_minus_oracle": paired_intact_minus_oracle,
+        "exit2_decision_trigger": {
+            "guidance": verdict.get("exit2_guidance"),
+            "intact_strong": intact_strong,
+            "single_readable": single_readable,
+            "recomp_positive": recomp_positive,
+            "paired_intact_minus_oracle": paired_intact_minus_oracle,
+            "hop1_orig_accuracy": {
+                "hits": hop1_readout["orig"]["hits"],
+                "total": hop1_readout["orig"]["total"],
+                "rate": hop1_readout["orig"]["rate"],
+            },
+            "hop1_perm_accuracy": {
+                "hits": hop1_readout["perm"]["hits"],
+                "total": hop1_readout["perm"]["total"],
+                "rate": hop1_readout["perm"]["rate"],
+            },
+        },
         "conditional_on_h1_correct": conditional_h1,
         "recomp_probes": recomp_probes,
         "diagnostics": diagnostics,

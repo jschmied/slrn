@@ -673,6 +673,10 @@ def test_end_to_end_full_kv_workspace_all_arms_and_recount(tmp_path, monkeypatch
     assert "MULTI" in res["recomp_probes"] and "1B" in res["recomp_probes"]
     assert "KV-INTACT" in res["diagnostics"] and "KV-SINGLE-ANSWER-1B" in res["diagnostics"]
     assert "KV-ANSWER-1B-NOSYS" in res["diagnostics"]
+    assert (out / "colon-hidden.safetensors").is_file()
+    assert "paired_intact_minus_oracle" in res
+    assert "exit2_decision_trigger" in res
+    assert "hop1_orig_accuracy" in res["exit2_decision_trigger"]
     assert res["effective_n"] == 15
 
     # Strict seal order in progress.jsonl: stage1a < stage1b < kv_workspace < hop1_readout!

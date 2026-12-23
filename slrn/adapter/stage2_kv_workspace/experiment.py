@@ -4,6 +4,7 @@ import json
 from functools import partial
 from time import monotonic
 
+from safetensors.torch import load_file, save_file
 import numpy as np
 import torch
 
@@ -350,22 +351,26 @@ def run(
     )
     _save_arm(out, files, "TEXT-CHAIN-MASKED-1B", d_m1, m_m1)
 
-    # Stage 1A structural text null (query-free real text bank -> identical opposing logits, 0/240).
-    kv_text_noq = inf.extract_prefix_kv(
-        model, [b["noq_true"] for b in panel["banks"]], in_depth=in_depth
-    )
+    # Stage 1A structural text null: one query-free TEXT-H1 per bank + shared greedy continuation,
+    # identical opposing receivers, actual logits compared before any failure mask (#4818).
+    noq_true_rows = [b["noq_true"] for b in panel["banks"]]
+    noq_h1_logits = inf.run_direct_full_forward(model, noq_true_rows)
+    noq_shared_tok = noq_h1_logits.argmax(dim=1).tolist()
+    noq_true_plus_cont = [row + [int(tok_id)] for row, tok_id in zip(noq_true_rows, noq_shared_tok, strict=True)]
+    kv_text_noq = inf.extract_prefix_kv(model, noq_true_plus_cont, in_depth=in_depth)
     d_tn, m_tn, _ = _eval_turn2_arm(
         model,
         panel,
         kv_text_noq,
         name="TEXT-NULL-CHECK",
         idx_key="bank_id",
-        turn2_start_pos=t2_start_latent,
+        turn2_start_pos=t2_start_text,
         expected_noncarrier_fn=_exp_sys,
         noncarrier_len=sys_len,
         check_opposing_equal=True,
         deadline=deadline,
     )
+    m_tn["shared_continuation_tokens"] = [int(t) for t in noq_shared_tok]
     _save_arm(out, files, "TEXT-NULL-CHECK", d_tn, m_tn)
 
     verify(out, files)
@@ -812,6 +817,17 @@ def run(
         noncarrier_len=sys_len,
     )
 
+    # Save post-block-28 colon residuals to disk and seal BEFORE the offline readout (#4818)!
+    colon_path = out / "colon-hidden.safetensors"
+    save_file(
+        {
+            "orig": kv_lat_orig["colon_hidden"].contiguous(),
+            "perm": kv_lat_perm["colon_hidden"].contiguous(),
+        },
+        str(colon_path),
+    )
+    files["colon-hidden.safetensors"] = sha(colon_path)
+
     integrity = {
         "kv_replay_identities": replay_check,
         "self_patch_h1": self_patch_h1,
@@ -819,24 +835,27 @@ def run(
         "decoy_ref_sha256": inf.hash_kv_bundle(kv_decoy_ref)["aggregate_sha256"],
         "carrier_1b_sha256": hashes_1b["aggregate_sha256"],
         "carrier_multi_sha256": hashes_multi["aggregate_sha256"],
+        "colon_hidden_sha256": files["colon-hidden.safetensors"],
         "spans": spans,
         "executed_arms": executed_arms,
     }
     files["integrity.json"] = atomic(out / "integrity.json", integrity)
     log.event("kv_workspace", "sealed", arms=len(executed_arms), sha256=files["integrity.json"])
 
-    # Post-seal offline Hop-1 colon logits readout (strictly AFTER carriers & arms are sealed, #4807).
+    # Post-seal offline Hop-1 colon logits readout reloaded from sealed colon-hidden.safetensors (#4807/#4818).
+    saved_colon = load_file(str(colon_path), device="cpu")
     hop1_readout = {
+        "colon_hidden_sha256": files["colon-hidden.safetensors"],
         "orig": inf.readout_colon_logits(
             model,
-            kv_lat_orig["colon_hidden"],
+            saved_colon["orig"],
             panel["h1_rows"],
             panel["candidates"]["copy"],
             gold_key="gold",
         ),
         "perm": inf.readout_colon_logits(
             model,
-            kv_lat_perm["colon_hidden"],
+            saved_colon["perm"],
             panel["h1_rows"],
             panel["candidates"]["copy"],
             gold_key="perm_gold",
