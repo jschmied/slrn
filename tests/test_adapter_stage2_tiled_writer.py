@@ -112,16 +112,25 @@ def test_timed_calls_and_strict_controls():
         }
     exact = not any(c["mismatches"] for c in checks.values())
     assert ex.decision("pass", exact)["parity"] == exact
-    for name in ("write/key", "ragged/value", "wide/key", "reverse/key", "replace/key"):
+    # The 17-row bank also compares padded records with fresh singleton writes.
+    # Flip a matching row so the probe can neither mask nor repair existing drift.
+    wide = rows["wide/key"]
+    baseline = (wide != rows["wide_single/key"]).any(-1)
+    assert checks["wide_single/key"] == {
+        "rows": 17,
+        "mismatches": int(baseline.sum()),
+        "first": int(baseline.argmax()) if baseline.any() else None,
+    }
+    probe = int(np.flatnonzero(~baseline)[0])
+    wide[probe, 0] ^= 1
+    for name in ("write/key", "ragged/value", "reverse/key", "replace/key"):
         rows[name].reshape(-1, w.width)[8 if name == "replace/key" else 0, 0] ^= 1
     changed = strict.check_bits(rows, b.groups, w.layout, True, {})
-    for name in (
-        "write/key",
-        "ragged/value",
-        "wide_single/key",
-        "reverse/key",
-        "replace_original/key",
-    ):
+    assert changed["wide_single/key"]["mismatches"] == int(baseline.sum()) + 1
+    expected = baseline.copy()
+    expected[probe] = True
+    np.testing.assert_array_equal((wide != rows["wide_single/key"]).any(-1), expected)
+    for name in ("write/key", "ragged/value", "reverse/key", "replace_original/key"):
         assert changed[name]["mismatches"] == 1
 
 
