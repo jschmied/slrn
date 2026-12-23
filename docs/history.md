@@ -3115,3 +3115,105 @@ direct vs `+0.25` frozen). `RES-RECON-FROZEN` kept all 216 untouched
 predictions stable, including two stable errors. The stability result is
 scoped to `K = 4`; at `K = 2` and `K = 8` the native arms flipped 0/4
 and 4/6 of 24 banks.
+### Stage 2 · Native latent communication step 4a: late-to-early latent foldback (`slrn-s2-fb1`)
+
+- **What:** Tested end-to-end zero-text late-to-early latent foldback
+  (`LATENT-H1` at `L_out = 28` pre-final-RMSNorm `Answer:` colon → Hop 2
+  slot 44 at `L_in = 10`) on frozen `Qwen2.5-1.5B-Instruct` across 30
+  disjoint complementary 4-slot banks (`700..729`, 120 unseen eval nouns,
+  960 Hop-2 rows, 240 quartets, whole-bank bootstrap `200,000 × 30` at
+  `α = 0.05/2 = 0.025`), using pinned Step 2 `RES-RECON.safetensors`
+  (`42a8b17e...`) to inject the 4 standalone 9-token short records into
+  Hop 1 with zero `lm_head` decoding anywhere on the foldback path.
+  Primary 2-arm family: calibrated zero-parameter `FOLD-DIRECT-28`
+  (per-vector FP32 norm-matched to the locked `N_train` mean block-10
+  target norm `52.0766`) and pre-declared closed-form CPU FP64 ridge
+  fallback `FOLD-RIDGE-28` (`N_train` 256 disjoint nouns = 4 × 64-noun
+  folds, 1,024 examples, `λ ∈ {1e-2..1e3}`). Commits `050d37f` (initial
+  registration), `6b2a255` (amended registration `dc1d2c18...`), and
+  `4e18686` (implementation, `--source-sha256 c77fc5f8...`).
+- **Implementation & reproducibility disclosures (`#4772`/`#4779`):**
+  Real 1.5 tokenizer H1 geometry verified at width `66`, zero-based noun
+  slots `[36, 41, 46, 51]`, query `57`, `Answer:` colon `65` (all 381
+  answer boundaries, neutral numbers `700–729` and `760–763`, `9/8` short
+  donors, and `46/44` target prefixes verified). The 4-fold `N_train` OOF
+  CV is conditional on the frozen Step 2 `RES-RECON` adapter (which
+  trained on all 256 `N_train` nouns), while the 120 `N_eval` nouns remain
+  strictly disjoint from both. Ridge CV selects `λ*` by lowest mean OOF
+  `norm_mse + (1 − centered_cos)` with
+  `norm_mse = sum((pred − target)^2) / sum((target − mu_target)^2)` and
+  ties broken toward larger `λ` within `1e-12`. Descriptive depth-curve
+  ridge fits (`18, 22, 26`) are separate per-tap `N_train` ridge fits
+  measuring per-depth linear mappability (outside the decision), whereas
+  frozen `W_28` is the sole ridge map for primary `LATENT-H1`, `TEXT-H1`,
+  and `FOLD-SINGLE`.
+- **Result (`slrn-s2-fb1`, `rc=0`, `91.57 s`, peak `4.07 GB` alloc /
+  `4.87 GB` res, frozen `f148f39a...`, `42/42` seals verified,
+  `screen.json` sealed at `progress.jsonl` L72 strictly before donor
+  extraction L73 / ridge seal L89 / Hop-2 patching L90, independent
+  recount `max float diff = 0.000e+00`):** **`FAIL`** under the registered
+  ordered decision rule (`FOLD-DIRECT-28` failed; `FOLD-RIDGE-28`
+  triggered `ridge_overfit = True` on `N_train` OOF and was marked
+  ineligible with its H2 patches left unrun).
+  - **Stage 1 pre-patch text/chain & shared preconditions (9/9 passed):**
+    `TEXT-H1` copy `120/120` (`100.0%`, `lb 100.0%`); actual decoded
+    `TEXT-CHAIN` equaled `GOLD-H2` (`0` H1 misses: `category 470/480`,
+    `copy 480/480`, `all_four 230/240 = 95.83%`, `lb 92.50%`); neutral `N`
+    `category 120/480` (`25.0%`), `copy 0/480`, `all_four 0/240`;
+    `ORACLE-U` `category 462/480`, `copy 480/480`, `all_four 223/240`
+    (`92.92%`, `lb 88.33%`). Bit-exact self-patch identity held on Hop 1
+    and Hop 2, 120-vector reuse hashes matched, and `WRONG-Q` exact
+    tensor/row/metric reorder identity held.
+  - **Direct zero-parameter foldback (`FOLD-DIRECT-28` and diagnostics):**
+
+| Arm | `category` (/480) | `copy` (/480) | `all_four` (/240) | Forced `copy` (/480) |
+| --- | ---: | ---: | ---: | ---: |
+| `TEXT-CHAIN` (`= GOLD-H2`) | 470 (97.9%) | 480 (100.0%) | 230 (95.8%) | 480 |
+| `ORACLE-U` | 462 (96.2%) | 480 (100.0%) | 223 (92.9%) | 480 |
+| **`FOLD-DIRECT-28` (primary)** | **140 (29.2%, lb 26.5%)** | **0 (0.0%)** | **0 (0.0%)** | **4** |
+| `PERM-FOLD-DIRECT-28` | 115 (24.0%) | 0 (0.0%) | 0 (0.0%) | — |
+| `FOLD-DIRECT-28-RAW` | 152 (31.7%) | 0 (0.0%) | 0 (0.0%) | 3 |
+| `TEXTH1-FOLD-DIRECT-28` | 136 (28.3%) | 0 (0.0%) | 0 (0.0%) | 2 |
+| `SINGLE-FOLD-DIRECT-28` | 134 (27.9%) | 0 (0.0%) | 0 (0.0%) | 3 |
+| `FOLD-DIRECT-26 / 22 / 18` | 171 / 135 / 125 | 0 / 0 / 0 | 0 / 0 / 0 | 5 / 4 / 4 |
+
+  - **Mechanistic diagnosis (logit lens, coordinate basis & ridge OOF):**
+    The selected unseen noun is present at `L_out = 28` and `26`
+    (`raw_lat_h1_28` offline logit-lens top-1 `119/120 = 99.2%`, top-5
+    `120/120`, margin `+6.40`; `raw_lat_h1_26` top-1 `114/120 = 95.0%`,
+    top-5 `120/120`, margin `+3.40`; `raw_lat_h1_22` `10/120`;
+    `raw_lat_h1_18` `0/120`), confirming Hop 1 latent selection succeeded.
+    However, raw late residuals sit in a rotated output basis nearly
+    orthogonal to Hop 2 block-10 slot 44 (`centered_cos 0.0437` raw /
+    `0.0160` norm-matched; `norm_ratio = 212.27 / 52.08 = 4.0762`; top
+    outlier dim `609` at 28 with `12.6%` energy vs dim `1421` at 10 with
+    `24.4%` energy). Closed-form ridge raised `N_train` OOF centered
+    cosine from `0.04` to **`0.6429`** at tap 28 (`raw_cos 0.8502`,
+    `rel_l2 0.5312`, vs train `0.9725`, gap `0.3296 > 0.15`, `λ* = 1000`
+    at upper grid edge, effective rank `389.7`) and **`0.7012`** at tap 26
+    (`raw_cos 0.8743`, `rel_l2 0.4856`, vs train `0.9617`, gap `0.2605`,
+    `λ* = 1000` at upper grid edge, effective rank `271.6`; tap 22
+    `0.5849` at `λ=100`; tap 18 `0.4151` at `λ=10`). All four taps
+    triggered `ridge_overfit = True`. The 1,024 rows held only 256 unique
+    nouns (about 192 per fold) for a `1,536 × 1,536` map, and `λ*` sat at
+    the upper grid edge at taps 28 and 26. These are recorded as facts;
+    the run does not establish them as the cause of ineligibility.
+  - **Independent recount notes.** Every `FOLD-DIRECT-28` copy
+    prediction was a category label (369) or `Record`/`record` (111):
+    zero noun outputs, with no gold ties. Whether the folded vector keeps
+    noun identity that a different readout could recover remains open.
+    The logit-lens and geometry figures are sealed summaries; raw
+    activations, per-fold predictions and full lens logits were not
+    kept. Ridge H2 performance is unmeasured, not negative.
+- **Consequence:** A clean negative for zero-parameter single-vector
+  late-to-early foldback on frozen `Qwen2.5-1.5B-Instruct`, with norm
+  matching, single-word Hop 1 and text-sourced Hop 1 alike. The
+  registered stop rule applies: the tested single-vector routes stop
+  here. A proposed follow-up with more training words (`4a2`) was
+  withdrawn before registration. `values.txt` holds only 436 eligible
+  words, and a corpus chosen after the failure would change the rules
+  post hoc. The next step is one of the stop rule's exits: a multi-token
+  or K/V workspace that Hop 2 attends to, or a small trained in-backbone
+  adapter.
+
+Report SHA256 `8459543092d63c33547cb66ef166510cb454801489623e7a96f12aeeca81c8f9` (`completed.json` `2e6f1284308dc6c00be08c33261303a00819cfc5e4ea1f46b756326fce7e9011`).
