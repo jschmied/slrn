@@ -2495,3 +2495,59 @@ with no teacher calls. L sealed at 225.08 seconds. Both worker and
 launcher exited normally. Shared-readout optimization paused here.
 
 Report SHA256 `84305eccd5d6d5498c891246df255120aeafa45d668a1d55293f35edbdccb5e3`
+
+### Stage 2 · Batched writes matched exactly, but single writes failed parity
+
+The [batched writer comparison](adapter-stage2-batched-writer.md)
+at `a98ebe2` replaced 16 history-width value passes with one pass
+over 256 independent records padded to the longest record. Keys
+kept their separate pass and each bank's address start. The live
+reference reproduced the original independent writer and both
+readout-fit panels. All 12,288 batched keys and values matched the
+reference bit for bit. All 6,144 lookups were correct and untied,
+with identical scores, selections and gathered values.
+
+The registered result was **FAIL**. Each row had to meet all three
+limits, relative L2 error at most 1%, cosine at least 0.99995 and
+maximum absolute component error at most 2% of the largest absolute
+reference component. The controls below overlap. Counts are rows
+outside one or more limits.
+
+| Comparison | Key failures | Value failures |
+| --- | ---: | ---: |
+| One 16-record bank vs bulk | 0/768 | 0/768 |
+| Ragged banks of 1, 3, 7 and 16 vs bulk | 0/81 | 0/81 |
+| Individual writes vs bulk on the first batch of each panel | 768/768 | 185/768 |
+| Slot 8 written alone vs bulk in each batch | 48/48 | 11/48 |
+| One 17-record bank vs individual writes | 51/51 | 9/51 |
+
+The banks assembled from individual writes kept all 384 selections
+correct and untied, yet 90 gathered values exceeded the limits.
+Replacing slot 8 left all other rows unchanged and reproduced a
+fresh single write exactly. Its key still failed against the original
+key in every batch despite an unchanged stem and address start.
+
+Both bulk baselines were compared with the same individual writes.
+There was no separate legacy single-record measurement. In 26
+slot-8 comparisons the bank and single write had identical input
+widths. All 26 bank keys matched bulk bits and all 26 single keys
+failed. This points to a dependence on execution shape. The first
+operation responsible remained unresolved.
+
+On one GB10 the candidate reduced value and full-write wall time
+in all 48 alternating-order pairs. The table gives synchronized
+microseconds per record and ratios of summed times, excluding warm-ups.
+
+| Phase | Reference | Batched | Ratio |
+| --- | ---: | ---: | ---: |
+| Keys | 856.06 | 854.80 | 1.001× |
+| Values | 16,245.63 | 1,175.01 | 13.83× |
+| Complete write | 17,102.65 | 2,030.73 | 8.42× |
+
+Mean latency per call was 36.515 ms for a 16-record bank, 21.087 ms
+for one record and 21.895 ms for a replacement. These timings include
+input shape hooks and cover writing only. The run finished in 288.02
+seconds with no updates, teacher calls or predictions. Worker and
+launcher both exited normally. Stopped for review with gates unchanged.
+
+Report SHA256 `fd046054072b37093dccd72179e5730993c438d96d5e1cd0ec7c9a4fdfdb528e`
