@@ -2384,3 +2384,56 @@ All 6,144 lookups were correct without ties. The GB10 run completed all
 calls. The worker and launcher exited normally. Stopped for review.
 
 Report SHA256 `b4373f97e8f91055bd12cbc6e46f314e851a669a3407fd9779ff9b898565a579`
+
+### Stage 2 · Paired training retained both overall accuracies and missed the late contextual bound
+
+The [paired readout comparison](adapter-stage2-paired-readout.md) at
+`190f9be` trained four L projections from the same frozen start on
+256 fresh backgrounds. The contextual (A) and independent (I)
+specialists each used one writer. Balanced J used one writer per
+question, twice each over four passes. Paired P used both writers
+on every question and averaged their losses before one update.
+Every fit took 64 steps. P saw 16,384 labels and each other fit
+saw 8,192. J and P each used one matrix without a writer tag.
+
+On 512 fresh development backgrounds, P passed both overall checks.
+It missed the additional protection for contextual slots 12–15.
+Differences are P minus the corresponding specialist in percentage
+points. One-sided lower bounds use 100,000 paired whole-background
+draws with tail probability 0.05/3.
+
+| Input | Questions | Specialist hits | P hits | Difference | Lower bound | Required | Met |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| Contextual | 4,096 | 3,180 | 3,244 | +1.56 | +0.44 | > −3 | Yes |
+| Independent | 4,096 | 3,379 | 3,497 | +2.88 | +1.86 | > −3 | Yes |
+| Contextual slots 12–15 | 1,024 | 841 | 791 | −4.88 | −7.13 | > −5 | No |
+
+The contextual gain of 64 hits came from 139 extra hits at slot
+zero and 75 fewer across slots 1–15. The writers supplied identical
+signals on all 267 slot-zero questions. P gained 33 hits and lost 83
+in the last quarter. Its lower bound missed the margin by 2.13 points.
+The data leave open whether the true loss exceeds five points.
+
+P and J also faced the same questions on this panel. The last row
+counts questions answered correctly under both inputs. All four
+comparisons remain descriptive because the late check failed.
+The adjusted intervals use tail probability 0.05/8 on each side.
+
+| Measure | J hits | P hits | P − J (pp) | Adjusted interval (pp) |
+| --- | ---: | ---: | ---: | ---: |
+| Contextual | 3,158 | 3,244 | +2.10 | [+1.22, +2.98] |
+| Independent | 3,313 | 3,497 | +4.49 | [+3.37, +5.64] |
+| Contextual slots 12–15 | 766 | 791 | +2.44 | [+0.78, +4.20] |
+| Both inputs correct | 2,775 | 2,952 | +4.32 | [+3.27, +5.40] |
+
+Keep P as the shared candidate and the specialists as references.
+P changed both exposure and gradient averaging, so this comparison
+cannot isolate their effects. The intervals condition on one training
+panel, seed and assignment schedule.
+
+All 6,144 lookups were correct without ties. The GB10 run completed
+256 updates, 40,960 label presentations and 32,768 predictions in
+221.35 seconds with no teacher calls. L sealed at 220.62 seconds.
+Both worker and launcher exited normally. Stopped for review.
+
+Report SHA256 `26cd0309488485b76ce8672dad1761aae29e421de811031c6f16d4737b4d04cc`
