@@ -176,7 +176,12 @@ def test_screen_lengths_and_attention():
     rows["bulk"]["key/L0/attention_in"][0, 0] ^= 1
     rows["write"]["key"][0, 0] ^= 1
     result = screen.evaluate(rows, logs, b, w.layout, 3)
-    assert not result["passed"] and not result["exact_ok"]
+    assert result["passed"] and result["numerical_ok"] and not result["exact_ok"]
+    summary = {"rows": {}, "mismatches": {}, "failures": []}
+    ex.include_screen(summary, result)
+    assert summary["mismatches"]["initial/bank_vs_write/key"] == 1
+    assert ex.decision("pass", not summary["failures"])["status"] == "fail"
+
     assert result["attention"]["bulk_vs_write"]["key"]["prefix_first_attention_input_change"] == 0
     assert (
         result["attention"]["bulk_vs_write"]["key"]["gathered_first_attention_input_change"] is None
@@ -196,7 +201,7 @@ def test_red_screen_is_sealed_without_measurements(tmp_path, monkeypatch):
 
     def drift(r, s):
         k, v = original(r, s)
-        k.view(torch.int16)[0] ^= 1
+        k.neg_()
         return k, v
 
     monkeypatch.setattr(w, "write", drift)

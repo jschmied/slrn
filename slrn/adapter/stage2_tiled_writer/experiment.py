@@ -63,7 +63,13 @@ def check_phase(w, batch, evidence, log, deadline, layers):
             evidence.write("screen-" + arm + ".json.gz", w.ledger.drain())
     result = screen_saved(evidence.out, batch, w.layout, layers)
     evidence.write("screen.json", result)
-    log.event("screen", "decision", passed=result["passed"], widths=result["widths"])
+    log.event(
+        "screen",
+        "decision",
+        passed=result["passed"],
+        exact_ok=result["exact_ok"],
+        widths=result["widths"],
+    )
     return result
 
 
@@ -147,6 +153,15 @@ def comparison(w, panels, evidence, log, deadline, layers):
             del banks, outputs, rows, logs
 
 
+def include_screen(exact, screen_info):
+    for pair_name, check in screen_info["bits"].items():
+        name = "initial/" + pair_name
+        exact["rows"][name] = check["rows"]
+        exact["mismatches"][name] = len(check["failed"])
+        if check["failed"]:
+            exact["failures"].append(["screen", name, check["failed"][0]])
+
+
 def decision(numerical, exact):
     if numerical == "inconclusive":
         return {"status": numerical, "parity": False, "gate3": numerical, "gate4": "inconclusive"}
@@ -216,6 +231,7 @@ def recount(out, panels, layout, layers):
             checked[stem] = detail["exact"]
             costs[stem] = detail["workload"]
     exact = strict.summarize(checked)
+    include_screen(exact, result)
     original.update(decision(original["status"], not exact["failures"]))
     return dict(**original, screen=result, exact=exact, workload=costs)
 
