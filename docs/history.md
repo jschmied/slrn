@@ -2913,3 +2913,48 @@ queried subject, and record order and city assignment crossed
 independently, with a two-record text gate first.
 
 Report SHA256 `78973a3cf3ea6d642d81dc279cebd7f2634492c0287ee6e37ad89c38e69f4818`
+
+### Stage 2 · A3: which subject owns each city?
+
+The [subject-binding screen](adapter-stage2-subject-binding.md) ran at
+`5431d3f` on frozen Qwen2.5-1.5B-Instruct in one offline GB10 invocation
+(72 s of the 600 s cap, no updates or teacher calls). Each prompt held two
+assignment lines for two fictional countries from A2, then one question
+about one of them. Record order, city assignment, question phrasing and
+queried subject were crossed, giving 16 answers per pair and 576 rows
+over 36 pairs.
+
+Text passed on 30 of 36 pairs across 11 of 12 triples (566/576 rows).
+Excluded pairs were 11, 13 and 30–33. The neutral receiver never returned
+either city (0/288).
+
+In the latent arm, two nine-token records holding only an entry number
+and a city were injected at the two city slots after ten blocks. The
+country names stayed in the receiver's text.
+
+| Arm | Rows (all) | Strict pairs (all) | Rows in E | Strict pairs in E |
+| --- | ---: | ---: | ---: | ---: |
+| Text T | 566/576 | 30/36 | 480/480 | 30/30 |
+| Direct (primary) | 557/576 | 29/36 | 474/480 | 28/30 |
+| Matched sources | 558/576 | 28/36 | 475/480 | 26/30 |
+| Repeated name (integrity) | 283/576 | 0/36 | 235/480 | 0/30 |
+
+Direct passed with 93.33% strict in E, no reversed strict pair, a paired
+gain of 93.33 points and a leave-one-triple-out range of 92.59–96.43%.
+On the 240 E edges per contrast, changing only the query, only the
+assignment, or names and assignment jointly with the physical city
+vectors held fixed switched the answer correctly on 234 edges each.
+Reversing the order alone changed 6 answers and left 234 correct.
+All six direct errors in E picked the first city when the second was
+asked for. They came from two pairs. The repeated-name arm gave
+identical full logits on all 288 joint-flip pairs and no strict pair,
+as required. All 1,728 clears and 576 text replays matched bitwise.
+
+The result supports query-sensitive selection between two supplied city
+vectors, using the subject labels written next to each slot in the
+receiver. The records carry no subject. Exact name matching could
+suffice, so this does not show that the vectors encode ownership.
+A2 and A3 differ in more than the number of records, so the pair cannot
+isolate record count as the reason A2's unrelated control copied the city.
+
+Report SHA256 `f80ba04135a7452cf298a98d12b55c64ffec4c0aa4208ff23f1edd55cefa9d1f`
