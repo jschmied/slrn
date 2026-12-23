@@ -26,16 +26,25 @@ was used to diagnose this Turn-2 prompt failure, `kvw2` and the resulting
 prompt redesign are explicitly treated as **development evidence** (zero
 latent patches were executed or observed in `kvw1`/`kvw2`).
 
-## Scope: isolated Turn-2 wording check (zero latent patching)
+## Scope: isolated wording check (zero latent patching)
 
 Step 4b-F is a **text-only format check** (`#4849`): **zero block-10 latent
 patching, zero Step-2 adapter loading, and zero decoy-header splicing**. It
-isolates a single intervention — fixing the Turn-2 wording and removing the
-`Categories:` list from `copy` rows — while keeping the exact Step 4b Stage-1A
-text-ceiling structures (`TEXT-CHAIN-2TURN` and `TEXT-CHAIN-MASKED-1B`)
-unchanged. Any decoy-header layout (`KV-DECOY-1B`) is deferred to a separate
-later registration so wording effects and header/context effects stay strictly
-separable (`#4847`, `#4849`).
+isolates a single combined wording intervention — updating the shared system
+prompt (adding the explicit Turn-2 instruction to use only the previous
+assistant answer and ignore all other slots) together with the Turn-2 user
+wording and removing the `Categories:` list from `copy` rows — while keeping
+the exact Step 4b Stage-1A text-ceiling structures (`TEXT-CHAIN-2TURN` and
+`TEXT-CHAIN-MASKED-1B`) unchanged. Because the shared system prompt also
+changes Turn 1, `TEXT-H1` is re-gated under the new system prompt at
+`copy lb >= 90.0%` (`#4853`). Any decoy-header layout (`KV-DECOY-1B`) is
+deferred to a separate later registration so wording effects and
+header/context effects stay strictly separable (`#4847`, `#4849`).
+
+**Bank-reuse note for future latent Step 4b v2 (`#4853`):** Because these 30
+banks now serve as development evidence for the prompt wording, any later
+latent Step 4b v2 registration must either use fresh banks not used here or
+state plainly that its prompt was tuned on these 30 banks.
 
 ## Frozen backbone, reused banks and 15 paired clusters
 
@@ -97,8 +106,10 @@ start/end frozen backbone fingerprint `STATES["1.5"]`, **0 trainable params**,
       ceiling (`TEXT-CHAIN-2TURN` and `TEXT-CHAIN-MASKED-1B`) so any residual
       option-position bias is directly visible (`#4846`).
   - Verify opposing pair members `(role=0, role=1)` share **100% byte-identical
-    Turn-2 receiver token IDs** on all 60 `copy` pairs and all 240 `category`
-    pairs.
+    Turn-2 receiver token IDs** on all 60 `copy` pairs (keyed explicitly by
+    `h1_id` -> `opp_h1_id`, never `h1_id ^ 1`, `#4856`) and all 240 `category`
+    pairs (joined explicitly by `(pair_idx, rotation)`). Assert exactly 8
+    `copy`, 32 `category`, and 16 quartet observations per reciprocal cluster.
 
 ## Evaluated arms, `#4835` exact replay gates and provenance
 
@@ -152,9 +163,9 @@ Evaluate verdicts in strict order:
    and bare colon-sliced text ceilings; proceed to full Step 4b v2 latent K/V
    registration using these wording-fixed prompts.
 3. **`PASS_2TURN_ONLY`:** `TEXT-H1` and `TEXT-CHAIN-2TURN` pass while
-   `TEXT-CHAIN-MASKED-1B` misses → cleanly isolates the remaining `MASKED-1B`
-   miss to stripping the Turn-1 assistant header; proceed to a separate
-   registration testing the query-free decoy-header `1B` layout (`KV-DECOY-1B`).
+   `TEXT-CHAIN-MASKED-1B` misses → points to the Turn-1 assistant header
+   removal as the next candidate; test it in a separate registration
+   (`KV-DECOY-1B`).
 4. **`FAIL_FORMAT` (stop rule):** `TEXT-H1` or `TEXT-CHAIN-2TURN` misses →
    stop this two-turn `copy/category` continuation layout and rethink the
    multi-turn format (do NOT lower thresholds).
