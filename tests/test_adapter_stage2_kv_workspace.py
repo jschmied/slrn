@@ -19,9 +19,9 @@ from slrn.adapter.stage0 import Qwen2TokenizerFast, sha
 from slrn.adapter.stage1 import Progress
 from slrn.adapter.stage2_fresh.inputs import digest
 from slrn.adapter.stage2_joint_readout.seals import atomic
+from slrn.adapter.stage2_kv_workspace import experiment as ex
+from slrn.adapter.stage2_kv_workspace import inference as inf
 from slrn.adapter.stage2_kv_workspace import (
-    experiment as ex,
-    inference as inf,
     inputs,
     metrics,
     protocol,
@@ -29,7 +29,8 @@ from slrn.adapter.stage2_kv_workspace import (
 )
 from slrn.adapter.stage2_latent_foldback.inputs import COMPLEMENTARY_PAIRINGS, _cyclic_shift_plus1
 from slrn.adapter.stage2_native_recon.adapters import ResidualRecon
-from slrn.adapter.stage2_semantic_slot.inputs import POOLS, draw as step1_draw
+from slrn.adapter.stage2_semantic_slot.inputs import POOLS
+from slrn.adapter.stage2_semantic_slot.inputs import draw as step1_draw
 from slrn.adapter.stage2_slot_patch.inference import same
 
 
@@ -133,7 +134,7 @@ def compact_kv_panel():
             ]
             rng.shuffle(entries)
             opp_slots = [
-                [j for j, o in enumerate(entries) if o["pair_idx"] == e["pair_idx"] and j != s][0]
+                next(j for j, o in enumerate(entries) if o["pair_idx"] == e["pair_idx"] and j != s)
                 for s, e in enumerate(entries)
             ]
             pair_to_bank[pa["pair_idx"]] = (bid, 0)
@@ -429,7 +430,7 @@ def test_kv_replay_no_lm_head_and_provenance_tamper_rejection(monkeypatch):
     assert kv_p["colon_hidden"].shape == (8, 16)
     monkeypatch.undo()
 
-    # 2. Bit-exact full-vs-KV AND masked-full-vs-sliced replay!
+    # 2. Exact equal-shape replay and unequal-width diagnostics.
     full_rows = [
         panel["h1_rows"][r["h1_id"]]["true"] + [r["gold"]] + r["turn2"]
         for r in panel["h2_rows"][:8]
@@ -438,7 +439,7 @@ def test_kv_replay_no_lm_head_and_provenance_tamper_rejection(monkeypatch):
     rep = inf.check_kv_replay_identities(model, full_rows, spans["h1_width"] + 1, keep, in_depth=2)
     assert rep["passed"] is True
     assert rep["full_vs_kv_exact"] is True and rep["full_vs_kv_max_diff"] == 0.0
-    assert rep["masked_vs_sliced_exact"] is True and rep["masked_vs_sliced_max_diff"] == 0.0
+    assert rep["masked_vs_poisoned_exact"] and rep["compact_vs_gather_exact"]
 
     # 3. Provenance tamper check: flipping 1 bit in non-carrier K OR V MUST fail!
     sliced = inf.slice_kv(kv_p, [*range(spans["sys"][1]), spans["colon"]])
@@ -612,7 +613,8 @@ def test_end_to_end_stage1a_text_miss_stops_before_stage1b(tmp_path):
     assert not (out / "arm-KV-ANSWER-1B.npz").exists()
 
 
-def test_end_to_end_full_kv_workspace_all_arms_and_recount(tmp_path, monkeypatch):
+@pytest.mark.parametrize("bad_null", [False, True])
+def test_end_to_end_full_kv_workspace_all_arms_and_recount(tmp_path, monkeypatch, bad_null):
     """Full end-to-end rehearsal exercising Stage 1A, Stage 1B, nulls, primary arms, probes, diagnostics & recount."""
     model = tiny_qwen(seed=44, num_layers=6, hidden_size=16, vocab_size=400)
     panel, tok = compact_kv_panel()
@@ -639,6 +641,17 @@ def test_end_to_end_full_kv_workspace_all_arms_and_recount(tmp_path, monkeypatch
 
     monkeypatch.setattr(ex, "screen_stage1a", pass_1a)
     monkeypatch.setattr(ex, "screen_stage1b", pass_1b)
+    if bad_null:
+        original = ex._eval_turn2_arm
+
+        def corrupt_null(*args, **kwargs):
+            data, meta, logits = original(*args, **kwargs)
+            assert kwargs["name"] != "KV-NULL-MULTI"
+            if kwargs["name"] == "KV-NULL-1B":
+                meta["opposing_logits_equal"] = False
+            return data, meta, logits
+
+        monkeypatch.setattr(ex, "_eval_turn2_arm", corrupt_null)
 
     res = ex.run(
         model,
@@ -654,6 +667,12 @@ def test_end_to_end_full_kv_workspace_all_arms_and_recount(tmp_path, monkeypatch
         in_depth=2,
         short_slot=8,
     )
+
+    if bad_null:
+        assert res["interpretation"] == "inconclusive"
+        assert res["failed_preconditions"] == ["KV-NULL-1B"]
+        assert not (out / "arm-KV-ANSWER-1B.npz").exists()
+        return
 
     # All structural & provenance preconditions (except random-model oracle) must pass!
     pre = res["preconditions"]
@@ -715,3 +734,124 @@ def test_real_tokenizer_full_build():
     assert sp["turn2_width"] == 26
     assert sp["single_width"] == 75
     assert panel["audit"]["n_clusters"] == 15
+
+
+def test_bf16_width_diagnostics_cpu():
+    """Reproduce both shape effects where supported, without requiring rounding drift."""
+    from torch.nn.attention import SDPBackend, sdpa_kernel
+    from torch.nn.functional import scaled_dot_product_attention as attend
+
+    generator = torch.Generator().manual_seed(3)
+    q, k, v = torch.randn(3, 8, 2, 120, 128, generator=generator, dtype=torch.bfloat16)
+    keep = [*range(51), *range(92, 120)]
+    mask = inf.build_turn2_mask(94, 26, q.dtype, q.device, masked_cols=range(51, 92))
+    short_mask = inf.build_turn2_mask(53, 26, q.dtype, q.device)
+    assert same(mask[..., keep], short_mask)
+    causal = inf.build_causal_mask(94, q.dtype, q.device)
+    # The same RoPE-encoded synthetic query/key tensors feed both layouts.
+    for backend in (SDPBackend.MATH, SDPBackend.FLASH_ATTENTION):
+        with sdpa_kernel(backend):
+            long = attend(q[:, :, :94], k[:, :, :94], v[:, :, :94], attn_mask=causal)
+            old = attend(
+                *(t[:1, :, :51].contiguous() for t in (q, k, v)),
+                attn_mask=causal[..., :51, :51].contiguous(),
+            )
+            clean = [t[:, :, :94].clone() for t in (q, k, v)]
+            for t in clean:
+                t[:, :, 51:] = 0
+            ref = attend(*clean, attn_mask=causal)
+            assert same(long[:, :, :51], ref[:, :, :51])
+            masked = attend(q[:, :, 94:], k, v, attn_mask=mask)
+            short = attend(q[:, :, 94:], k[:, :, keep], v[:, :, keep], attn_mask=short_mask)
+            poisoned = [t.clone() for t in (k, v)]
+            for t in poisoned:
+                t[:, :, 51:92] = 1
+            assert same(masked, attend(q[:, :, 94:], *poisoned, attn_mask=mask))
+            print(
+                backend,
+                "sys",
+                (long[:1, :, :51] - old).abs().max().item(),
+                "masked",
+                (masked - short).abs().max().item(),
+            )
+
+
+def test_system_reference_matches_chunk_tail_and_source_row(monkeypatch):
+    # Deterministic stand-in for a kernel whose bits vary with geometry.
+    def extract(model, rows, *, in_depth, chunk_size):
+        assert all(r == [1, 2] + [2] * (len(r) - 2) for r in rows)
+        fields = []
+        for start in range(0, len(rows), chunk_size):
+            n = len(rows[start : start + chunk_size])
+            fields.extend([[n, len(rows[0]), i] for i in range(n)])
+        x = torch.tensor(fields, dtype=torch.bfloat16)[:, None, None, :].repeat(
+            1, 1, len(rows[0]), 1
+        )
+        return {"k": [x], "v": [-x]}
+
+    monkeypatch.setattr(inf, "extract_prefix_kv", extract)
+    ref = ex._system_reference(None, [1, 2], 94, 120, in_depth=2)
+    assert ref["k"][0].shape == (120, 1, 2, 3)
+    assert ref["k"][0][[0, 63, 64, 119], 0, 0].tolist() == [
+        [64, 94, 0],
+        [64, 94, 63],
+        [56, 94, 0],
+        [56, 94, 55],
+    ]
+    assert same(ref["v"][0], -ref["k"][0])
+
+
+def test_width_difference_is_diagnostic_but_wrong_mask_fails(monkeypatch):
+    model = tiny_qwen()
+    rows = torch.randint(0, 400, (4, 120)).tolist()
+    keep = [*range(51), 92, 93]
+    original = inf.run_turn2_with_kv
+
+    def change_width(model, k, v, ids, **kwargs):
+        logits, meta = original(model, k, v, ids, **kwargs)
+        if k[0].size(2) == 53:
+            logits = logits + 1.75
+        return logits, meta
+
+    monkeypatch.setattr(inf, "run_turn2_with_kv", change_width)
+    rep = inf.check_kv_replay_identities(model, rows, 94, keep, in_depth=2)
+    assert rep["passed"] and not rep["masked_vs_sliced_exact"]
+    for mode in ("default", "math"):
+        diag = rep["unequal_width_diagnostics"][mode]
+        assert diag["max_diff"] > 1 and "first_divergent_layer" in diag
+
+    original_mask = inf.build_turn2_mask
+
+    def wrong_mask(*args, **kwargs):
+        mask = original_mask(*args, **kwargs)
+        if kwargs.get("masked_cols"):
+            mask[..., 51:92] = 0
+        return mask
+
+    monkeypatch.setattr(inf, "build_turn2_mask", wrong_mask)
+    rep = inf.check_kv_replay_identities(model, rows, 94, keep, in_depth=2)
+    assert not rep["passed"] and not rep["mask_and_positions_exact"]
+    assert not rep["masked_vs_poisoned_exact"]
+
+
+def test_replay_failure_stops_before_turn2_scoring(tmp_path, monkeypatch):
+    panel, tok = compact_kv_panel()
+    monkeypatch.setattr(inf, "check_kv_replay_identities", lambda *a, **k: {"passed": False})
+    monkeypatch.setattr(ex, "_eval_turn2_arm", lambda *a, **k: pytest.fail("scored after failure"))
+    with pytest.raises(ValueError, match="K/V replay integrity failure"):
+        ex.run(
+            tiny_qwen(),
+            tok,
+            panel,
+            None,
+            tmp_path,
+            Progress(tmp_path),
+            monotonic() + 120,
+            {},
+            strict_pin=False,
+            n_draws=500,
+            in_depth=2,
+        )
+    events = [json.loads(line) for line in (tmp_path / "progress.jsonl").read_text().splitlines()]
+    assert events[-1]["phase"] == "kv_replay_check" and events[-1]["passed"] is False
+    assert not list(tmp_path.glob("arm-*"))

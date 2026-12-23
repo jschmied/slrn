@@ -4,9 +4,9 @@ import json
 from functools import partial
 from time import monotonic
 
-from safetensors.torch import load_file, save_file
 import numpy as np
 import torch
+from safetensors.torch import load_file, save_file
 
 from ..bench import require
 from ..stage0 import sha
@@ -17,8 +17,10 @@ from ..stage2_slot_patch.experiment import read
 from ..stage2_slot_patch.inference import same, sha_tensor
 from . import inference as inf
 from .metrics import (
+    check_structural_null,
     decide,
     draws,
+    intervals,
     recount_full,
     screen_stage1a,
     screen_stage1b,
@@ -88,6 +90,17 @@ def _splice_decoy_plus_mhat(decoy_kv, text_mhat_kv, *, suffix_start, bank_ids_12
     return {"k": k_out, "v": v_out}
 
 
+def _system_reference(model, sys_ids, width, count, *, in_depth):
+    """Match the source batch, tail batch and prefix width without any query or bank."""
+    require(0 < len(sys_ids) <= width and count > 0, "invalid system reference shape")
+    # Only the causal system segment is retained. The suffix is constant padding.
+    row = list(sys_ids) + [sys_ids[-1]] * (width - len(sys_ids))
+    kv = inf.extract_prefix_kv(
+        model, [row] * count, in_depth=in_depth, chunk_size=BATCH_SIZE
+    )
+    return inf.slice_kv(kv, range(len(sys_ids)))
+
+
 def _eval_turn2_arm(
     model,
     panel,
@@ -151,12 +164,10 @@ def _eval_turn2_arm(
             prov_ok = False
 
         opp_local = torch.arange(len(chunk), dtype=torch.long, device=logits.device) ^ 2
-        if check_opposing_equal:
-            if not same(logits, logits[opp_local]):
-                opposing_equal_all = False
-        if swap_base_logits is not None:
-            if not same(logits, swap_base_logits[b_idx][opp_local]):
-                swap_exact_all = False
+        if check_opposing_equal and not same(logits, logits[opp_local]):
+            opposing_equal_all = False
+        if swap_base_logits is not None and not same(logits, swap_base_logits[b_idx][opp_local]):
+            swap_exact_all = False
 
         scored = inf.score_h2_rows(chunk, logits, cands, gold_key=gold_key)
         parts.append(scored)
@@ -252,10 +263,23 @@ def run(
     # STAGE 1A: Pure-text screen & K/V replay identity (BEFORE any block-10 patch)
     # =========================================================================
     require(monotonic() < deadline, "stage1a deadline")
-    kv_sys_ref = inf.extract_prefix_kv(model, [panel["sys_ids"]], in_depth=in_depth)
+    # Match the producing extraction, not the subsequent 960-row receiver batches.
+    sys_refs = {}
 
-    def _exp_sys(chunk):
-        return (kv_sys_ref["k"], kv_sys_ref["v"])
+    def _exp_sys(width, idx_key="h1_id"):
+        count = len(panel["banks" if idx_key == "bank_id" else "h1_rows"])
+        key = f"{count}x{width}"
+        if key not in sys_refs:
+            sys_refs[key] = _system_reference(
+                model, panel["sys_ids"], width, count, in_depth=in_depth
+            )
+        ref = sys_refs[key]
+
+        def expected(chunk):
+            rows = torch.as_tensor([r[idx_key] for r in chunk], dtype=torch.long)
+            return tuple([t.index_select(0, rows) for t in ref[k]] for k in ("k", "v"))
+
+        return expected
 
     h1_true_ids = [r["true"] for r in panel["h1_rows"]]
     h1_logits, sec_h1 = log.measure(
@@ -302,7 +326,7 @@ def run(
         [r["h1_id"] in h1_miss_ids for r in panel["h2_rows"]], dtype=bool
     )
 
-    # Check BOTH full-vs-KV replay AND masked-full-vs-sliced replay on matched explicit mask (#4812)!
+    # Enforce equal-shape gates and retain unequal-width diagnostics (#4835).
     replay_rows = [
         full_h1_plus_mhat[r["h1_id"]] + r["turn2"] for r in panel["h2_rows"][:BATCH_SIZE]
     ]
@@ -320,6 +344,8 @@ def run(
     )
     log.event("kv_replay_check", "done", seconds=sec_rep, **replay_check)
 
+    require(replay_check["passed"], "K/V replay integrity failure before Turn 2 scoring")
+
     # Extract full TEXT-H1 + m_hat K/V once, then slice for TEXT-CHAIN-MASKED-1B (#4811).
     kv_text_mhat = inf.extract_prefix_kv(model, full_h1_plus_mhat, in_depth=in_depth)
     d_2t, m_2t, _ = _eval_turn2_arm(
@@ -329,7 +355,7 @@ def run(
         name="TEXT-CHAIN-2TURN",
         idx_key="h1_id",
         turn2_start_pos=t2_start_text,
-        expected_noncarrier_fn=_exp_sys,
+        expected_noncarrier_fn=_exp_sys(t2_start_text),
         noncarrier_len=sys_len,
         chain_invalid=chain_invalid,
         deadline=deadline,
@@ -344,7 +370,7 @@ def run(
         name="TEXT-CHAIN-MASKED-1B",
         idx_key="h1_id",
         turn2_start_pos=t2_start_text,
-        expected_noncarrier_fn=_exp_sys,
+        expected_noncarrier_fn=_exp_sys(t2_start_text),
         noncarrier_len=sys_len,
         chain_invalid=chain_invalid,
         deadline=deadline,
@@ -365,7 +391,7 @@ def run(
         name="TEXT-NULL-CHECK",
         idx_key="bank_id",
         turn2_start_pos=t2_start_text,
-        expected_noncarrier_fn=_exp_sys,
+        expected_noncarrier_fn=_exp_sys(t2_start_text, "bank_id"),
         noncarrier_len=sys_len,
         check_opposing_equal=True,
         deadline=deadline,
@@ -580,6 +606,22 @@ def run(
         return d, m, bl
 
     # 1. Pre-scoring structural 0/240 nulls THROUGH EACH PRIMARY SPLICE (#4809)!
+    null_interval = intervals(index15)
+
+    def _null_stop(name):
+        data, meta = read(out, "arm-" + name)
+        check = check_structural_null(panel, data, meta, null_interval)
+        log.event(name, "checked", **check)
+        if check["passed"]:
+            return None
+        verify(out, files)
+        pre = {name: check}
+        result = _empty_result(
+            decide(screen1a, screen1b, pre, {}), screen1a, screen1b, recon_meta=recon_meta
+        )
+        result["preconditions"] = pre
+        return result
+
     keep_1b = [*range(sys_len), colon_pos]
     kv_null_1b = inf.slice_kv(kv_lat_noq, keep_1b)
     _run_and_save(
@@ -587,10 +629,13 @@ def run(
         kv_null_1b,
         idx_key="bank_id",
         turn2_start_pos=t2_start_latent,
-        expected_noncarrier_fn=_exp_sys,
+        expected_noncarrier_fn=_exp_sys(h1_width, "bank_id"),
         noncarrier_len=sys_len,
         check_opposing_equal=True,
     )
+    if (stop := _null_stop("KV-NULL-1B")) is not None:
+        return stop
+
     kv_null_multi = inf.splice_kv(
         kv_decoy_ref, kv_lat_noq, carrier_start=suffix_start, carrier_end=h1_width
     )
@@ -604,13 +649,16 @@ def run(
         check_opposing_equal=True,
     )
 
+    if (stop := _null_stop("KV-NULL-MULTI")) is not None:
+        return stop
+
     # 2. KV-ORACLE-TOKEN (Stage-2 precondition).
     _run_and_save(
         "KV-ORACLE-TOKEN",
         kv_oracle_token,
         idx_key="h1_id",
         turn2_start_pos=t2_start_text,
-        expected_noncarrier_fn=_exp_sys,
+        expected_noncarrier_fn=_exp_sys(t2_start_text),
         noncarrier_len=sys_len,
     )
 
@@ -624,7 +672,7 @@ def run(
         kv_ans_1b,
         idx_key="h1_id",
         turn2_start_pos=t2_start_latent,
-        expected_noncarrier_fn=_exp_sys,
+        expected_noncarrier_fn=_exp_sys(h1_width),
         noncarrier_len=sys_len,
         carrier_hashes=hashes_1b,
         carrier_slice=(sys_len, sys_len + 1),
@@ -634,7 +682,7 @@ def run(
         kv_ans_1b,
         idx_key="opp_h1_id",
         turn2_start_pos=t2_start_latent,
-        expected_noncarrier_fn=_exp_sys,
+        expected_noncarrier_fn=_exp_sys(h1_width, "opp_h1_id"),
         noncarrier_len=sys_len,
         swap_base_logits=bl_1b,
         carrier_hashes=hashes_1b,
@@ -647,7 +695,7 @@ def run(
         idx_key="h1_id",
         turn2_start_pos=t2_start_latent,
         gold_key="perm_gold",
-        expected_noncarrier_fn=_exp_sys,
+        expected_noncarrier_fn=_exp_sys(h1_width),
         noncarrier_len=sys_len,
     )
 
@@ -762,7 +810,7 @@ def run(
         kv_suffix_1b,
         idx_key="h1_id",
         turn2_start_pos=t2_start_latent,
-        expected_noncarrier_fn=_exp_sys,
+        expected_noncarrier_fn=_exp_sys(h1_width),
         noncarrier_len=sys_len,
     )
     kv_decoy_1b = inf.splice_kv(
@@ -789,7 +837,7 @@ def run(
         kv_th1_1b,
         idx_key="h1_id",
         turn2_start_pos=t2_start_latent,
-        expected_noncarrier_fn=_exp_sys,
+        expected_noncarrier_fn=_exp_sys(h1_width),
         noncarrier_len=sys_len,
     )
     kv_th1_dec = inf.splice_kv(
@@ -813,7 +861,7 @@ def run(
         kv_single_1b,
         idx_key="h1_id",
         turn2_start_pos=single_t2_start,
-        expected_noncarrier_fn=_exp_sys,
+        expected_noncarrier_fn=_exp_sys(single_t2_start),
         noncarrier_len=sys_len,
     )
 
@@ -831,7 +879,10 @@ def run(
     integrity = {
         "kv_replay_identities": replay_check,
         "self_patch_h1": self_patch_h1,
-        "sys_ref_sha256": inf.hash_kv_bundle(kv_sys_ref)["aggregate_sha256"],
+        "sys_ref_sha256": {
+            shape: inf.hash_kv_bundle(ref)["aggregate_sha256"]
+            for shape, ref in sys_refs.items()
+        },
         "decoy_ref_sha256": inf.hash_kv_bundle(kv_decoy_ref)["aggregate_sha256"],
         "carrier_1b_sha256": hashes_1b["aggregate_sha256"],
         "carrier_multi_sha256": hashes_multi["aggregate_sha256"],

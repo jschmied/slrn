@@ -7,8 +7,8 @@ from ..stage2_task_search.protocol import ROOT
 from ..stage2_trace.protocol import LIMIT
 
 BASE = "905dbbcc0eb80841d1c790280bfbf31fb16eb5dd"
-REGISTRATION = "715a7a160fa70f887adfe1b27810c29a61faad88"
-PLAN = "e2cf0ecc3cb615a81f96123e308c16bc35481a0c4c5a8d9db2487b47d91f5998"
+REGISTRATION = "08d0abf546ca46a7f68afadb67c1fd0d5f525020"
+PLAN = "3f7baa3afd8a66b1205aaae4899b3fe905d5058729b5e346eab3d6add051b00f"
 VALUES = "b99f7ccef88dda49b3da980ba9483c8ef02ac717e7883a69e53e1a3c8af548b7"
 STEP1_DATA = "7d0d0eea99e94d2dff780c2d227a9f622cb170e11ed5b2a3d33a4b807fbd0fc3"
 STEP2_REPORT_SHA = "031fad9b95ae658100a5f5e05c8fc9a3b3bc64bb04339890c0800f72d6c36d6c"

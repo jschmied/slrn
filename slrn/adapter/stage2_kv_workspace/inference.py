@@ -3,12 +3,13 @@
 import hashlib
 
 import torch
+from torch.nn.attention import SDPBackend, sdpa_kernel
 from transformers.cache_utils import DynamicCache
 
 from ..bench import require
 from ..stage2_latent_foldback.inference import score_h1_rows, score_h2_rows
+from ..stage2_multi_slot.inference import check_self_patch_identity as check_h1_self_patch
 from ..stage2_multi_slot.inference import (
-    check_self_patch_identity as check_h1_self_patch,
     extract_short_donors,
     load_pinned_recon,
 )
@@ -310,10 +311,11 @@ def run_turn2_with_kv(
                 ev = ev.expand(b, -1, -1, -1)
             ak = prefix_k[l_idx][:, :, :noncarrier_len, :]
             av = prefix_v[l_idx][:, :, :noncarrier_len, :]
-            if not (same(ak, ek) and same(av, ev)):
-                provenance_ok = False
-                break
-        require(provenance_ok, "non-carrier K/V provenance mismatch at Turn-2 call")
+            for kind, got, ref in (("K", ak, ek), ("V", av, ev)):
+                require(
+                    same(got, ref),
+                    f"non-carrier K/V provenance mismatch at Turn-2 call: {kind} layer {l_idx}",
+                )
 
     # Build a strictly FRESH DynamicCache (never mutating or reusing caller tensors!).
     fresh = DynamicCache()
@@ -357,43 +359,137 @@ def run_turn2_with_kv(
     return logits, receipt
 
 
-@torch.no_grad()
-def check_kv_replay_identities(model, full_rows, prefix_len, keep_indices, *, in_depth=IN_DEPTH):
-    """Verify BOTH full-vs-KV replay AND masked-full-vs-sliced replay are bit-exact (#4812)."""
-    direct_logits = run_direct_full_forward(model, full_rows)
-    prefix_rows = [r[:prefix_len] for r in full_rows]
-    turn2_rows = [r[prefix_len:] for r in full_rows]
-    kv = extract_prefix_kv(model, prefix_rows, in_depth=in_depth)
+def _attention_replay(model, kv, rows, prefix_len, drop):
+    """Capture SDPA outputs before the attention output projection, for replay only."""
+    outputs = []
 
-    kv_logits, _ = run_turn2_with_kv(
-        model, kv["k"], kv["v"], turn2_rows, turn2_start_pos=prefix_len
-    )
-    full_vs_kv_exact = bool(same(direct_logits, kv_logits))
-    full_vs_kv_max_diff = float((direct_logits - kv_logits).abs().max().item())
+    def capture(_module, args):
+        outputs.append(args[0].detach().clone())
 
-    keep_set = set(keep_indices)
-    drop_cols = [i for i in range(prefix_len) if i not in keep_set]
-    masked_logits, _ = run_turn2_with_kv(
-        model,
-        kv["k"],
-        kv["v"],
-        turn2_rows,
-        turn2_start_pos=prefix_len,
-        masked_cols=drop_cols,
-    )
-    sliced = slice_kv(kv, keep_indices)
-    sliced_logits, _ = run_turn2_with_kv(
-        model, sliced["k"], sliced["v"], turn2_rows, turn2_start_pos=prefix_len
-    )
-    masked_vs_sliced_exact = bool(same(masked_logits, sliced_logits))
-    masked_vs_sliced_max_diff = float((masked_logits - sliced_logits).abs().max().item())
+    handles = []
+    try:
+        for layer in model.model.layers:
+            handles.append(layer.self_attn.o_proj.register_forward_pre_hook(capture))
+        logits, receipt = run_turn2_with_kv(
+            model, kv["k"], kv["v"], rows, turn2_start_pos=prefix_len, masked_cols=drop
+        )
+    finally:
+        for handle in handles:
+            handle.remove()
+    require(len(outputs) == len(model.model.layers), "incomplete attention trace")
+    return logits, receipt, outputs
+
+
+def _attention_diff(a, b):
+    first = next((i for i, (x, y) in enumerate(zip(a, b, strict=True)) if not same(x, y)), None)
+
+    def delta(i):
+        return float((a[i].float() - b[i].float()).abs().max().item())
 
     return {
-        "full_vs_kv_exact": full_vs_kv_exact,
-        "full_vs_kv_max_diff": full_vs_kv_max_diff,
-        "masked_vs_sliced_exact": masked_vs_sliced_exact,
-        "masked_vs_sliced_max_diff": masked_vs_sliced_max_diff,
-        "passed": bool(full_vs_kv_exact and masked_vs_sliced_exact),
+        "layer0_attention_max_diff": delta(0),
+        "first_divergent_layer": first,
+        "first_attention_max_diff": None if first is None else delta(first),
+    }
+
+
+def _width_diagnostic(model, kv, compact, rows, prefix_len, drop):
+    masked, full_rcpt, a = _attention_replay(model, kv, rows, prefix_len, drop)
+    sliced, short_rcpt, b = _attention_replay(model, compact, rows, prefix_len, None)
+    diag = {
+        **_attention_diff(a, b),
+        "exact": same(masked, sliced),
+        "max_diff": float((masked - sliced).abs().max().item()),
+    }
+    return diag, masked, sliced, full_rcpt, short_rcpt
+
+
+def _layout_exact(full_rcpt, short_rcpt, keep, batch, prefix_len, l2, dtype):
+    # Independent visibility specification in absolute coordinates. Compare
+    # with the masks and RoPE positions actually passed by both forwards.
+    pos = torch.arange(prefix_len, prefix_len + l2)
+    cols = torch.arange(prefix_len + l2)
+    visible = (cols >= prefix_len) | torch.isin(cols, torch.tensor(keep))
+    allowed = visible[None, :] & (cols[None, :] <= pos[:, None])
+    mask = torch.zeros((1, 1, l2, len(cols)), dtype=dtype).masked_fill(
+        ~allowed, torch.finfo(dtype).min
+    )
+    pos_sha = sha_tensor(pos.expand(batch, -1))
+    return (
+        full_rcpt["positions_sha"] == short_rcpt["positions_sha"] == pos_sha
+        and full_rcpt["mask_sha"] == sha_tensor(mask)
+        and short_rcpt["mask_sha"] == sha_tensor(mask[..., visible])
+    )
+
+
+@torch.no_grad()
+def check_kv_replay_identities(model, full_rows, prefix_len, keep_indices, *, in_depth=IN_DEPTH):
+    """Exact equal-shape gates. Unequal-width BF16 results are diagnostics (#4835)."""
+    keep = list(keep_indices)
+    require(
+        2 < len(keep) < prefix_len
+        and keep == [*range(len(keep) - 2), prefix_len - 2, prefix_len - 1],
+        "expected system, colon and continuation indices",
+    )
+    drop = list(range(len(keep) - 2, prefix_len - 2))
+    rows = [r[prefix_len:] for r in full_rows]
+    kv = extract_prefix_kv(model, [r[:prefix_len] for r in full_rows], in_depth=in_depth)
+    direct = run_direct_full_forward(model, full_rows)
+    cached, _ = run_turn2_with_kv(model, kv["k"], kv["v"], rows, turn2_start_pos=prefix_len)
+    full_exact = same(direct, cached)
+
+    compact = slice_kv(kv, keep)
+    # Independent of the advanced-index slice: concatenate the system and final two tokens.
+    gathered = {
+        kind: [
+            torch.cat((x[:, :, : len(keep) - 2], x[:, :, -2:]), dim=2)
+            for x in kv[kind]
+        ]
+        for kind in ("k", "v")
+    }
+    retained = all(
+        same(x, y)
+        for kind in ("k", "v")
+        for x, y in zip(compact[kind], gathered[kind], strict=True)
+    )
+    diag, masked, sliced, full_rcpt, short_rcpt = _width_diagnostic(
+        model, kv, compact, rows, prefix_len, drop
+    )
+    layout = _layout_exact(
+        full_rcpt, short_rcpt, keep, len(rows), prefix_len, len(rows[0]), kv["k"][0].dtype
+    )
+
+    def expand(source, retained_slice):
+        # Every dropped element differs, including zeros. Never poison with NaNs.
+        out = torch.where(source > 0, -1.0, 1.0).to(source.dtype)
+        out[:, :, keep, :] = retained_slice
+        return out
+
+    poison = {
+        kind: [expand(x, y) for x, y in zip(kv[kind], compact[kind], strict=True)]
+        for kind in ("k", "v")
+    }
+    poisoned, _ = run_turn2_with_kv(
+        model, poison["k"], poison["v"], rows, turn2_start_pos=prefix_len, masked_cols=drop
+    )
+    independent, _ = run_turn2_with_kv(
+        model, gathered["k"], gathered["v"], rows, turn2_start_pos=prefix_len
+    )
+    poison_exact = same(masked, poisoned)
+    compact_exact = same(sliced, independent)
+    with sdpa_kernel(SDPBackend.MATH):
+        math_diag = _width_diagnostic(model, kv, compact, rows, prefix_len, drop)[0]
+    return {
+        "full_vs_kv_exact": full_exact,
+        "full_vs_kv_max_diff": float((direct - cached).abs().max().item()),
+        "retained_kv_exact": retained,
+        "mask_and_positions_exact": layout,
+        "masked_vs_poisoned_exact": poison_exact,
+        "compact_vs_gather_exact": compact_exact,
+        "masked_vs_sliced_exact": diag["exact"],
+        "masked_vs_sliced_max_diff": diag["max_diff"],
+        "unequal_width_diagnostics": {"default": diag, "math": math_diag},
+        "passed": full_exact and retained and layout and poison_exact and compact_exact,
     }
 
 
