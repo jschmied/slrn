@@ -42,3 +42,23 @@ SDPA still processes each call at its longest real sequence. Even when all linea
 | Single | 1 | 24 | 36 |
 
 The target itself has widths 24 and 36. Report actual widths and equal versus different lengths for every pair on success or failure. Check all screen outputs against their archived slices using the original numerical limits and require bit equality at slot 8 for all three candidate shapes. Require the full bank to match its bulk slice as well. If the screen fails, stop and inspect the attention output at the padded length first. During these same screen calls save the target's consumed prefix at each layer immediately before the attention output projection, its Q/K/V projection outputs, projected attention and layer output. Compare the consumed prefix and gathered token separately, excluding the trailing period and padding. Use the bank versus single as the equal-width control. Differences across bulk and bank also change batch size, so length alone is not isolated. A different attention result with earlier Q/K/V drift cannot identify SDPA as the first cause. These observations are outside the timed arms.
+
+## Pre-run amendment · One pass and separate decisions
+
+This amendment follows a synthetic CPU stress test during implementation,
+before any live candidate measurement. Four of 256 singleton keys in
+a tiny random model differed from bulk, with key widths 3 versus 5.
+The first observed differences in those rows were at the attention
+output before its projection. The synthetic 25/37 versus 24/36 rehearsal
+passed. Neither result determines the GB10 outcome.
+
+Run this candidate once. Keep all thresholds, tiles, inputs and the
+early screen stop unchanged. Report the full gate 3 result (reference,
+numerical, retrieval and API controls) and gate 4 exact self-consistency
+separately. A full numerical pass with only exact differences remains
+a failure of the strict candidate. Record both findings and stop.
+If review attributes those residual differences to SDPA padding,
+proceed on numerical parity without another bitwise repair iteration.
+The observations alone cannot prove padding is causal. If the screen
+stops early or evidence is incomplete, full numerical parity is
+unestablished. Never convert that outcome into a full-panel pass.
