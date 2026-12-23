@@ -154,8 +154,8 @@ real query `S_query` from Turn 2's visible K/V cache across all 28 layers
 Opponent equality alone cannot catch a shared stale real-bank prefix. Every
 Turn-2 call must therefore satisfy ALL of the following byte-level invariants:
 
-- **Independent non-carrier reconstruction:** Compute `KV_sys_ref` once from
-  `S_sys` alone (zero bank, zero query) and `KV_decoy_ref(b)` once per bank
+- **Independent non-carrier reconstruction:** Compute `KV_sys_ref` from
+  `S_sys` with shape-matched constant padding (see replay amendment) and `KV_decoy_ref(b)` once per bank
   from the query-free decoy pass (`Record 799`, donor number `799`, `B_decoy`,
   `Slot unknown.`).
 - **Actual K AND V byte equality across all 28 layers and all non-carrier
@@ -385,3 +385,44 @@ masks, positions, receiver IDs, and pre-scoring `KV-NULL-1B` / `KV-NULL-MULTI`
 receipts), `hop1-readout.json` (post-seal offline `LATENT-H1` colon logits),
 all per-arm `.npz`/`.json` archives, `completed.json`, and `report.json`;
 recount strictly from disk and stop for review.
+
+## Replay amendment after the unscored kvw1 stop (#4829, #4831, #4835)
+
+The first worker on `995b690` stopped during Stage 1A. Full-prefix replay
+was exact. Masked and compact logits differed by up to 1.75, and the system
+reference built at batch 1, length 51 failed against the full source.
+Retain those receipts. No scientific verdict was reached. Even within one
+SDPA backend, changing tensor shapes can change BF16 reductions. Synthetic
+CPU attention reproduced both effects. The GB10 log alone does not isolate
+their cause.
+
+Before scoring any Turn 2 rows, replay the fixed first batch of 64 using
+the full text prefix with the greedy continuation. Log and immediately
+abort on any failed replay gate. All four checks require exact equality.
+
+1. Direct full-sequence logits equal full-prefix cached logits.
+2. The compact cache retains exactly system positions 0–50, colon 92 and
+   continuation 93, in order, for both K and V in every layer. Its causal
+   mask equals the visible columns of the full masked layout including
+   Turn 2. Check both masks independently against the causal visibility
+   rule. Turn 2 uses absolute RoPE positions 94–119 in both layouts.
+3. Scatter the compact slice back into a full-width cache with every
+   omitted K and V column replaced by finite poison. Under the original
+   mask, logits must equal those with the actual dropped columns.
+4. Compact replay logits equal those from independently gathering the
+   retained prefix from the original full cache at the same width.
+
+These checks replace the implementation's unequal-width
+`masked_vs_sliced_exact` gate. Report masked versus compact bit equality,
+maximum absolute logit difference, layer-zero attention difference and
+first differing attention layer under both default SDPA and forced math
+SDPA on the same extracted cache. These are diagnostics with no numerical
+cutoff and no role in the verdict. The production backend is unchanged.
+
+Build independent system references from system IDs followed by constant
+query-free padding. Match each source extraction's full length, row count,
+64-row chunking and final partial batch before slicing the system segment.
+Use the originating row for each Turn 2 comparison, including donor swaps,
+nulls and SINGLE. The decoy reference already uses the independently
+extracted 30-row query-free decoy pass at the source width. Keep exact
+per-layer K and V checks. All scientific gates and scoring rules stand.
