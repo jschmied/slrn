@@ -2592,6 +2592,7 @@ instrumentation and cover writing only. The run stopped for review
 after 316.39 seconds with no updates, teacher calls or predictions.
 
 Report SHA256 `ee3246944c1d0f88f2f6f5fed29fb6427dba849c50d453472421952e15ca5dc2`
+
 ### Stage 2 · V1: Block-26 linear readout L fails on held-out value words
 
 The [V1 held-out value-word check](adapter-stage2-heldout-values.md)
