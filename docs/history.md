@@ -2552,6 +2552,98 @@ launcher both exited normally. Stopped for review with gates unchanged.
 
 Report SHA256 `fd046054072b37093dccd72179e5730993c438d96d5e1cd0ec7c9a4fdfdb528e`
 
+### Stage 2 · Fixed tiles restored single-write parity at a cost
+
+The [tiled writer](adapter-stage2-tiled-writer.md) at `ec2b972`
+passed both the numerical and exact gates on the GB10. It ran the
+decoder linear maps in 512-row tiles and the final maps in 256-row
+tiles. The original batched writer's failure stands.
+
+The IW1 screen at address start 773, slot 8 passed with key/value
+widths 25/37 in bulk and 24/36 for bank and single writes. The saved
+attention comparisons found no differences at the six observed
+boundaries in any of 14 blocks. This one case leaves other padding
+patterns and attention kernels open.
+
+Across three panels all 12,288 keys and values matched the live
+reference bit for bit. All 6,144 lookups were correct and untied,
+with identical scores and gathered values. All 36 exact checks had
+zero mismatches, including reversed, ragged and wide calls,
+replacements, edits and repeats. Individual writes covered the first
+batch of each panel (768 records, 384 reassembled lookups), plus a
+slot-8 check in each of 48 batches. These checks overlap.
+
+**Keys took 40.5% longer.** The tiled key phase lost every pair.
+Values and complete writes were faster in all 48 alternating-order
+pairs. Times below are synchronized microseconds per record excluding
+warm-ups. Ratios divide summed reference time by summed tiled time.
+
+| Phase | Reference | Tiled | Ratio |
+| --- | ---: | ---: | ---: |
+| Keys | 855.19 | 1,201.30 | 0.712× |
+| Values | 16,291.84 | 1,717.76 | 9.48× |
+| Complete write | 17,147.91 | 2,919.86 | 5.87× |
+
+The earlier batched run reached 13.83× for values and 8.42× overall
+against its own reference. That comparison is descriptive across
+runs. Tiled mean latency was 57.411 ms per 16-record bank, 30.985 ms
+per single write and 32.021 ms per replacement. Timings include
+instrumentation and cover writing only. The run stopped for review
+after 316.39 seconds with no updates, teacher calls or predictions.
+
+Report SHA256 `ee3246944c1d0f88f2f6f5fed29fb6427dba849c50d453472421952e15ca5dc2`
+
+### Stage 2 · V1: Block-26 linear readout L fails on held-out value words
+
+The [V1 held-out value-word check](adapter-stage2-heldout-values.md)
+at `17913aa` split the 512 single-token words in `values.txt` into
+384 `V_seen` and 128 `V_unseen` (seed 150) and drew 512 fresh train
+and 512 fresh dev backgrounds disjoint from the 19,792-set ledger
+through `wr1` (20,816 distinct sets). Each dev background had four
+`V_seen` and four `V_unseen` queries, one of each per physical
+quarter (`2,048` each). Every arm started fresh from `Relative(model, RATIO)`
+with zero prior value-word exposure and trained 256 steps (32,768
+labels) on independent bulk writes (`I`). `OPEN` train drew all 16
+fact slots from `V_seen` only; `CLOSED` drew from all 512 words.
+`STOCK` reused the same cached layer-14 post-layernorm features with
+zero extra backbone forward passes, projecting via untrained
+`layer14.self_attn.v_proj[:128]` minus each arm's split-local train mean.
+
+All six validity preconditions passed (`rc 0`, 185.34 s on GB10):
+4,096/4,096 exact untied lookups on train and dev, exact zero bypass
+on all four arms, bitwise bulk-vs-`write_alone` parity on dev batch 0
+(256/256 rows, max rel L2 `0.0`), shuffled-value collapse (0.05–0.10%),
+and `COMMON-CLOSED` competence on `V_unseen` (81.30%).
+
+| Arm | `V_seen` / 2,048 | `V_seen` NLL | `V_unseen` / 2,048 | `V_unseen` NLL | Shuffled / 4,096 | `V_unseen` err in `V_seen` |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `COMMON-OPEN` | 1,803 (88.04%) | 0.468 | 61 (2.98%) | 6.178 | 4 (0.10%) | 1,942 / 1,987 (97.7%) |
+| `COMMON-CLOSED` | 1,629 (79.54%) | 0.750 | 1,665 (81.30%) | 0.707 | 4 (0.10%) | 262 / 383 (68.4%) |
+| `STOCK-OPEN` | 1,976 (96.48%) | 0.283 | 34 (1.66%) | 5.620 | 2 (0.05%) | 1,353 / 2,014 (67.2%) |
+| `STOCK-CLOSED` | 1,942 (94.82%) | 0.434 | 1,955 (95.46%) | 0.391 | 4 (0.10%) | 45 / 93 (48.4%) |
+
+The registered result was **FAIL**. Using 100,000 paired whole-background
+bootstrap draws (seed 154, linear quantiles, `α = 0.05/2`), `COMMON-OPEN`
+scored **2.98%** `[2.25, 3.76]` on `V_unseen` (lower bound 2.25% against
+the 30% FAIL cutoff and 60% PASS cutoff), with `Δ_unseen = OPEN − CLOSED`
+of **−78.32 pp** `[−80.08, −76.56]` (NLL `+5.470`) and Difference-in-Differences
+of **−86.82 pp** `[−89.36, −84.28]`. On `V_seen`, `COMMON-OPEN` gained
+**+8.50 pp** `[+6.74, +10.30]` over `COMMON-CLOSED`, and **97.7%**
+(1,942/1,987) of its `V_unseen` errors landed inside `V_seen` (only 2
+landed on other `V_unseen` words). Per-quarter `COMMON-OPEN` unseen
+accuracy stayed flat at 2.54%, 2.93%, 3.91% and 2.54%.
+
+The zero-exposure `STOCK` diagnostic ruled out Stage-1 `COMMON.value`
+leakage and showed an even sharper collapse (`1.66%` vs `95.46%`,
+`Δ_unseen = −93.80 pp`, `DiD = −95.46 pp`), while untrained `v_proj[:128]`
+exceeded `COMMON` by +14–15 pp on closed-set recall. The cross-entropy-trained
+block-26 linear readout `W` therefore learned a closed-set classifier onto
+its training vocabulary rather than a general open-vocabulary latent
+decoder. Per the registered rule: **stop scaling the `L` linear readout
+and report**; next direction awaits review.
+
+Report SHA256 `4f045d8ba06b62758c845df857ac45ed1a936e532a22be1fef8787934af53a7e`
+
 ### Stage 2 · S1 stopped at the spelling questions
 
 The [word-slot experiment](adapter-stage2-slot-patch.md) at
