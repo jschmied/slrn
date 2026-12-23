@@ -2674,3 +2674,52 @@ Neither P14 nor P26 ran. Whether a patched word position can
 support a later instruction remains untested.
 
 Report SHA256 `c4faf058d113066ac6ea9eb3fb9b69146ff477f3b994c8ca70ff92b1f2feb145`
+
+### Stage 2 · Native latent communication step 1: full-width slot transfer
+
+The [semantic-slot experiment](adapter-stage2-semantic-slot.md) at
+`51cdc53` asked whether one full-width residual at the noun position
+of a frozen Qwen2.5-1.5B-Instruct prompt carries both the word and
+its meaning. The instruction (copy the noun, or pick its category from
+four options) follows the slot. There was no training, projection or
+compression. 120 nouns in 60 cross-class pairs gave 960 rows.
+
+The text screen passed: copy 480/480, category 470/480 (all ten misses
+vehicles), all four answers 230/240 with lower bound 88.33%.
+
+Swaps after blocks 2, 6 and 10 passed for every donor kind. Swaps from
+block 14 on missed. Counts are category of 480 and joint of 240; the
+lower bounds use 200,000 resamples of whole noun pairs with one-sided
+tail 0.05/180.
+
+| Block | M same prompt | C independent record | D displaced | U neutral receiver |
+| ---: | ---: | ---: | ---: | ---: |
+| 2 | 469 · 229 | 470 · 230 | 470 · 230 | 470 · 230 |
+| 6 | 467 · 227 | 460 · 221 | 469 · 229 | 473 · 233 |
+| 10 | 439 · 200 | 439 · 199 | 441 · 202 | 462 · 223 |
+| 14 | 224 · 35 | 183 · 17 | 223 · 35 | 414 · 176 |
+| 18 | 162 · 15 | 139 · 10 | 143 · 11 | 419 · 180 |
+
+Copy stayed at 480/480 through block 18 and fell after that. The
+independent record C stayed close to the matched donor M wherever both
+passed: −2.50 pp joint at block 6 [−5.00, 0.00], and −0.42 pp at
+block 10 [−5.00, +4.58]. These are paired 95% intervals, not
+equivalence tests. Displacing the donor by eight tokens (D) cost
+nothing measurable at the passing depths.
+
+From block 14 the competing receiver dominates. With identical donor
+bytes, the neutral receiver U beat M by 39.58 and 53.54 category
+points at blocks 14 and 18. M returned the competing noun's category
+198 and 269 times there, against 2 each for U. Both U cells still
+missed the 80% category floor (lower bounds 78.75% and 79.58%).
+Shifting position IDs alone (G) cost 17–18 category points against
+D at those depths, descriptively.
+
+This establishes a frozen full-width route at blocks 2–10 for these
+two tasks only. Block 2 is close to a token swap, so block 10 carries
+the evidence. The run tested no learned interface, no short standalone
+record, no independent donor into a neutral receiver, no K/V injection
+and no compression. It used 234 s of the 600 s cap, with no updates
+or teacher calls.
+
+Report SHA256 `737b61d0bade33a25240e7eaec33f0e1c287d6c40c5c15b1cc70908248a1f395`
