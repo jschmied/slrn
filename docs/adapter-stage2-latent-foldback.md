@@ -21,9 +21,10 @@ never computed during Hop 1).
 
 - **Success criterion:** Matching the actual decoded two-hop text chain
   (`TEXT-CHAIN`: decode `m_hat` greedily in Hop 1, insert literal `m_hat`
-  into Hop 2) on unseen nouns is success; beating text is out of scope.
-  A matched paired difference against `TEXT-CHAIN` is required to claim
-  parity.
+  into Hop 2) within the predeclared `−15.0 pp` noninferiority margin on
+  unseen nouns is success; beating text is out of scope. A matched paired
+  difference against `TEXT-CHAIN` (`lb > −15.0 pp`) tests noninferiority
+  within that margin (not equality).
 - **Tied-embedding disclosure & offline logit-lens check:** In
   `Qwen2.5-1.5B-Instruct`, `lm_head` and `embed_tokens` are tied
   (`tie_word_embeddings = True`), so the pre-final-RMSNorm residual at
@@ -125,13 +126,27 @@ Only **`LATENT-H1`** (end-to-end zero-text two-hop loop from standalone
 short records through Hop 1 selection and foldback into Hop 2) decides
 the primary `PASS`:
 
-1. **`FOLD-DIRECT-28` (0 trainable params, CE-free first):** Paste raw
-   BF16 `h_hop1(28)` directly into Hop 2 slot 44 at `L_in = 10`.
+1. **`FOLD-DIRECT-28` (0 trainable params, CE-free norm-matched bridge):**
+   Post-block-28 residuals have much larger L2 norm than block-10 slot
+   residuals, so unscaled pasting tests scale mismatch rather than
+   foldback. Define the locked train-only target norm scalar
+   `target_norm_mean` as the mean of the 1,024 individual `N_train`
+   Hop-2 block-10 slot-44 target L2 norms (`mean_i ||y_i||_2`), sealed in
+   `ridge-seal.json` with zero trainable parameters. Rescale each
+   `h_hop1(28)` vector individually in **FP32** to `target_norm_mean`
+   before casting to BF16, rejecting zero or nonfinite norms, and splice
+   into Hop 2 slot 44 at `L_in = 10`. Reuse the exact same locked
+   `target_norm_mean` scalar for all `FOLD-DIRECT` diagnostics (`TEXT-H1`,
+   `FOLD-SINGLE`, `L_out ∈ {18, 22, 26}`). Keep unscaled raw BF16 paste
+   (**`FOLD-DIRECT-28-RAW`**) as a strictly descriptive diagnostic, and
+   seal the `N_train` norm ratio (`input_norm_mean / target_norm_mean`)
+   and top-5 outlier dims at block 28 vs block 10 in `ridge-seal.json`.
 2. **`FOLD-RIDGE-28` (pre-declared learned CE-free fallback, closed-form
    FP64 ridge ONLY, zero SGD, zero `lm_head` CE):**
    - Centered linear map `h_hat = mu_target + (h_out − mu_in) W`, solved
      in CPU FP64 via `W = (X^T X + λ I)^{-1} X^T Y` on centered `N_train`
-     `LATENT-H1` pairs (`1,024 × 1,536`).
+     `LATENT-H1` pairs (`n = 1,024 < d = 1,536`, and `768 < 1,536` per CV
+     fold, so regularization `λ` carries the fit).
    - **Out-of-fold CV on `N_train` (locked grid & means):** Across the 4
      disjoint 64-noun folds (`192 → 64` each fold, with fold-local FP64
      `mu_in` and `mu_target` computed strictly inside each 192-noun
@@ -139,14 +154,18 @@ the primary `PASS`:
      `λ ∈ {1e-2, 1e-1, 1.0, 10.0, 100.0, 1000.0}` and select `λ*` by
      lowest mean out-of-fold `norm-MSE + (1 − centered_cos)`. Then refit
      once on all 256 `N_train` nouns (`1,024` pairs) at `λ*`, sealing
-     `mu_in`, `mu_target`, `W`, and `λ*` in `ridge-seal.json`.
+     `mu_in`, `mu_target`, `W`, `λ*`, and the effective rank / degrees of
+     freedom `df(λ*) = Σ_i s_i^2 / (s_i^2 + λ*)` (from singular values
+     `s_i` of centered `X`) in `ridge-seal.json`.
    - **Locked numeric overfit trigger (evaluated strictly on `N_train`
-     OOF BEFORE any `N_eval` patching):** Compute BOTH **centered cosine**
-     `cos(pred − mu_target, target − mu_target)` and **raw cosine**
-     `cos(pred, target)` (plus `rel_l2`) on in-fold train and out-of-fold
-     validation. Trigger **`ridge_overfit = True`** if
+     OOF BEFORE any `N_eval` ridge patching):** Compute BOTH **centered
+     cosine** `cos(pred − mu_target, target − mu_target)` and **raw
+     cosine** `cos(pred, target)` (plus `rel_l2`) on in-fold train and
+     out-of-fold validation. Trigger **`ridge_overfit = True`** if
      `oof_centered_cos < train_centered_cos − 0.15` OR
-     `oof_centered_cos < 0.50`. An overfit ridge map cannot pass.
+     `oof_centered_cos < 0.50`. If triggered, mark `FOLD-RIDGE-28`
+     **ineligible**, leave its H2 patches **unrun**, and report
+     `ridge_overfit` separately.
 
 ### Sealed references, causal controls and diagnostics (same frozen map)
 
@@ -159,25 +178,37 @@ the primary `PASS`:
 - **`GOLD-H2`, `N`, `ORACLE-U`:** Step 1's literal `T` with true gold
   `m`, Hop 2 neutral `N`, and matched Hop 2 `T` block-10 residual into
   `N` (reported separately from `TEXT-CHAIN`).
-- **Mandatory causal controls on `LATENT-H1` (both primary arms):**
-  - **`WRONG-Q` (same 4-slot latent bank, opposing pair query `q_opp`):**
-    Must BOTH collapse old-gold `all_four < 5.0%` AND actively switch to
-    the opposing pair member's new gold (`new_gold_all_four lb ≥ 70.0%`
-    on passing arms — ruling out constant/dead bridges). Report
-    both-endpoints-correct (`q_0` and `q_1` both right on the fixed bank).
-  - **`PERM-H1` (fixed query `q`, cyclically permute the 4 short-record
-    payloads in the H1 bank `+1 mod 4` with the H2 prompt held fixed):**
-    Score against the moved noun's `copy` + `category` gold (and report
-    fixed-`q` pre-perm + post-perm both-correct).
+- **Mandatory causal controls on `LATENT-H1` (applied per eligible arm):**
+  - **`WRONG-Q` (reorder identity & strict reversal check on the fixed
+    4-slot bank):** Swapping the two queries within each complete Step-1
+    pair sends the opposing pair member's folded vector into the exact
+    same H2 neutral receiver, which simply reorders existing H2 rows:
+    `new_gold_all_four == all_four(a)` and `old_gold_all_four` equals
+    strict opponent reversal. Assert that exact row- and metric-level
+    equality as an integrity check, require `old_gold_all_four < 5.0%`
+    per eligible arm, report both-endpoints-correct on the fixed bank,
+    and **count it once as evidence** (never double-counted as a second
+    independent pass gate alongside `all_four`).
+  - **`PERM-H1` (independent fixed-query causal test):** On every bank,
+    cyclically rotate the 4 short-record payloads so **new slot `j` gets
+    old slot `(j + 1) % 4`** (matching Step 3c), while holding the H1
+    query `q`, the **original H2 record number and option order**
+    (unchanged even across pairs), and the **original quartet grouping**
+    completely fixed. Score the moved noun and its category from the
+    **new permuted bank** independently of the patched vector index, and
+    report fixed-`q` pre-perm + post-perm both-correct.
 - **Strictly descriptive diagnostics (applying the EXACT same frozen
-  `FOLD-DIRECT-28` and `FOLD-RIDGE-28` maps — zero refitting):**
+  `FOLD-DIRECT-28` scalar / `FOLD-RIDGE-28` map — zero refitting):**
+  - **`FOLD-DIRECT-28-RAW`:** Unscaled raw BF16 `h_hop1(28)` pasted into
+    Hop 2 slot 44 (scale-mismatch diagnostic).
   - **`TEXT-H1 → FOLD → H2`** (separating `LATENT-H1` slot-injection
     loss from foldback loss, with its own `WRONG-Q` and `PERM-H1`).
   - **`FOLD-SINGLE → H2`** (plain 1-word Hop 1, separating 4-slot
     selection loss from late-to-early mapping loss).
-  - **Depth curve (`L_out ∈ {18, 22, 26}`):** `FOLD-DIRECT-{18,22,26}`
+  - **Depth curve (`L_out ∈ {18, 22, 26}`):** norm-matched
+    `FOLD-DIRECT-{18,22,26}` (using the same locked `target_norm_mean`)
     and `FOLD-RIDGE-{18,22,26}` on `LATENT-H1` (with `N_train` OOF
-    centered/raw cosine).
+    centered/raw cosine and effective rank).
   - **Offline logit-lens readout:** `lm_head(final_norm(·))` top-1 `m`
     accuracy on raw `h_hop1(28)` and folded `h_hat` (explicitly noting if
     folded vectors decode to `m` top-1), plus `N_eval` **centered and raw
@@ -190,55 +221,78 @@ Report **category first**, then copy and all-four. All primary lower
 bounds use 200,000 whole-bank resamples (`30` disjoint banks,
 `PCG64(242)`, linear quantiles) at `α = 0.05 / 2 = 0.025`.
 
+Follow this exact single decision order:
+
 1. **Stage 1 — Pre-patch text & chain gate (`screen.json`, BEFORE any
-   ridge fit or patching):**
+   norm/ridge fit or patching):**
    - `TEXT-H1` `copy` `lb ≥ 90.0%`; `GOLD-H2` clears Step 1's text gate
      (`category ≥ 80%`, `copy ≥ 80%`, `all_four ≥ 50%`, gains over
      `N > 0`); actual decoded **`TEXT-CHAIN`** clears `category ≥ 80%`,
      `copy ≥ 80%`, and `all_four ≥ 70%`. Any miss stops for review
      (`text_miss`, zero fitting, zero patching).
-2. **Stage 2 — Post-patch validity preconditions (any miss →
-   `inconclusive`, kept strictly separate from scientific misses):**
+2. **Stage 2 — Shared integrity & validity preconditions (any miss →
+   `inconclusive`; a broken identity or seal ALWAYS invalidates the run,
+   strictly separate from scientific misses):**
    - Disjointness (`N_train ∩ N_eval == ∅` across all targets,
-     distractors, fold means, and `λ` CV) and single-token audit verified.
+     distractors, fold means, target norm scalar, and `λ` CV) and
+     single-token audit verified.
    - Pinned Step 2 `RES-RECON.safetensors` SHA256 exact match (`42a8b17e...`).
    - Bit-exact self-patch identity (`N` into `N` on Hop 1 4-slot bank
-     and Hop 2 slot 44) + byte-exact 120-vector reuse hashes.
+     and Hop 2 slot 44), finite positive vector norms for norm matching,
+     byte-exact 120-vector reuse hashes for every executed arm, exact
+     `WRONG-Q` reorder identity verified on every executed primary arm,
+     and all seals/replays verified.
    - `ORACLE-U` clears `all_four lb ≥ 70.0%`.
-   - `WRONG-Q` old-gold `all_four < 5.0%` on both primary arms.
-3. **Stage 3 — Primary decision on `LATENT-H1 → FOLD → H2` (exhaustive
-   partition):**
-   For each primary arm `a ∈ {FOLD-DIRECT-28, FOLD-RIDGE-28}`, evaluate
-   six `α = 0.05/2` checks (plus `not ridge_overfit` for `FOLD-RIDGE-28`):
+3. **Stage 2b — Ridge eligibility gate (strictly on `N_train` OOF BEFORE
+   any `N_eval` ridge patching):**
+   - Evaluate `ridge_overfit` (`oof_centered_cos < train_centered_cos − 0.15`
+     OR `oof_centered_cos < 0.50`). If `True`, mark `FOLD-RIDGE-28`
+     **ineligible**, leave its H2 patches **unrun**, and report
+     `ridge_overfit = True` separately. Eligible primary arms are
+     `["FOLD-DIRECT-28"]` if `ridge_overfit` else
+     `["FOLD-DIRECT-28", "FOLD-RIDGE-28"]`.
+4. **Stage 3 — Per-eligible-arm behavioral controls & ordered primary
+   decision on `LATENT-H1 → FOLD → H2` (exhaustive partition, Bonferroni
+   `α = 0.05 / 2 = 0.025` retained for the registered 2-arm family):**
+   For each eligible arm `a`, evaluate five non-redundant `α = 0.05/2`
+   checks:
    - (i) `category(a) lb ≥ 80.0%`,
    - (ii) `copy(a) lb ≥ 80.0%`,
-   - (iii) `all_four(a) lb ≥ 70.0%`,
-   - (iv) matched chain parity: paired
+   - (iii) `all_four(a) lb ≥ 70.0%` (with `WRONG-Q` `new_gold_all_four ==
+     all_four(a)` asserted as a reorder identity and counted once),
+   - (iv) matched chain noninferiority: paired
      `all_four(a) − all_four(TEXT-CHAIN) lb > −15.0 pp`,
-   - (v) `WRONG-Q` active switch `new_gold_all_four(a) lb ≥ 70.0%`,
-   - (vi) `PERM-H1` moved-payload `all_four(a) lb ≥ 70.0%`.
-   - **`PASS_DIRECT`:** `FOLD-DIRECT-28` clears (i)–(vi) → zero-parameter
-     end-to-end latent foldback matches the text chain.
-   - **`PASS_RECON`:** `FOLD-DIRECT-28` does not pass, AND
-     `FOLD-RIDGE-28` clears (i)–(vi) without `ridge_overfit` → CE-free
-     closed-form ridge foldback matches the text chain (pre-declared
-     fallback).
-   - **`PARTIAL`:** Neither passes, AND at least one primary arm clears
-     `all_four(a) lb ≥ 40.0%` with `WRONG-Q` old-gold `< 5.0%` and
-     `new_gold_all_four ≥ 40.0%` → report `TEXT-H1`, `FOLD-SINGLE`,
-     depth curve, and offline logit-lens breakdown for review.
-   - **`FAIL` (stop rule):** No primary arm clears `all_four(a) lb ≥ 40.0%`
-     (or `FOLD-DIRECT-28` fails and `FOLD-RIDGE-28` triggers
-     `ridge_overfit` while failing) → **stop single-vector frozen
-     late-to-early foldback** and pivot to multi-slot/K-V workspaces or
-     lightweight in-backbone adapters.
+   - (v) behavioral controls per eligible arm: `WRONG-Q` old-gold
+     `all_four(a) < 5.0%` (strict reversal) AND independent `PERM-H1`
+     moved-payload `all_four(a) lb ≥ 70.0%`.
+
+   Evaluate verdicts in strict order:
+   - **`PASS_DIRECT`:** `FOLD-DIRECT-28` clears (i)–(v) → calibrated
+     zero-parameter end-to-end latent foldback is noninferior to the text
+     chain within `−15.0 pp`.
+   - Else **`PASS_RECON`:** `FOLD-RIDGE-28` is eligible
+     (`not ridge_overfit`) AND clears (i)–(v) → CE-free closed-form ridge
+     foldback is noninferior to the text chain within `−15.0 pp`
+     (pre-declared fallback).
+   - Else **`PARTIAL`:** At least one **eligible** arm `a` clears
+     `all_four(a) lb ≥ 40.0%`, `WRONG-Q` old-gold `all_four(a) < 5.0%`,
+     AND `PERM-H1` moved-payload `all_four(a) lb ≥ 40.0%` (same
+     lower-bound convention for both `40.0%` cutoffs) → report
+     `TEXT-H1`, `FOLD-SINGLE`, `FOLD-DIRECT-28-RAW`, depth curve, and
+     offline logit-lens breakdown for review.
+   - Else **`FAIL` (stop rule):** No eligible arm clears the `PARTIAL`
+     thresholds → **stop single-vector frozen late-to-early foldback**
+     for the tested routes and pivot to multi-slot/K-V workspaces or
+     lightweight in-backbone adapters. Always report `ridge_overfit`
+     separately alongside the verdict.
 
 ## Budget and receipts
 
 One idle offline GB10 worker, **600 s** hard parent deadline, closed-form
 FP64 ridge only (no SGD, estimated ~100–140 s total). Save `plan.json`,
 `manifest.json`, `initial.json`, `screen.json` (sealed pre-patch),
-`ridge-seal.json` (4-fold OOF centered/raw cosines, `λ*`, `.safetensors`
-hashes), all per-batch `.npz`/`.json` archives, `logit-lens.json`,
-`completed.json`, and `report.json`; recount strictly from disk and
-stop for review.
+`ridge-seal.json` (`target_norm_mean`, `N_train` norm ratio, top-5 outlier
+dims at 28 vs 10, 4-fold OOF centered/raw cosines, `λ*`, effective rank
+`df(λ*)`, `ridge_overfit`, and `.safetensors` hashes), all per-batch
+`.npz`/`.json` archives, `logit-lens.json`, `completed.json`, and
+`report.json`; recount strictly from disk and stop for review.
