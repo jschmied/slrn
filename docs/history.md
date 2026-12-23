@@ -2295,3 +2295,44 @@ The GB10 worker exited normally in 85.37 seconds total. Both replays
 matched. No updates or teacher calls occurred. Stopped for review.
 
 Report SHA256 `97ff252e87b6da2d48fb5e78fd68a8790605ee956c538fa8118ca7d64db8731d`
+
+### Stage 2 · Fitting the readout to independent writes helped, with a cost on contextual writes
+
+The [registered comparison](adapter-stage2-readout-fit.md) at `e22cba6`
+ran at `3cc8674` on Qwen2.5-1.5B-Instruct. Each reader kept its frozen
+projection (F). Two copies learned from contextual writes (A) or
+independent writes (I) for 64 steps each. M shifted I by the difference
+between training means. The training and development panels each had
+256 fresh backgrounds with disjoint name pools.
+
+Cells give projection/input and count full-vocabulary hits out of
+2,048 development questions. L was primary.
+
+| Reader | F/A | F/I | F/M | A/A | A/I | A/M | I/A | I/I | I/M |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| L | 1,541 | 752 | 1,215 | 1,627 | 832 | 1,307 | 879 | 1,712 | 929 |
+| H | 1,527 | 872 | 1,414 | 1,542 | 724 | 1,442 | 1,309 | 1,624 | 1,425 |
+| KV | 1,264 | 808 | 904 | 1,361 | 681 | 1,096 | 1,174 | 1,527 | 1,031 |
+
+L reached 83.59% with I/I versus 59.33% with F/M. The primary gain
+was 24.27 percentage points [20.21, 28.37], with 587 gains and 90
+losses. I/I beat F/I, F/M and A/I at all three sites overall and
+in both the first and last quarters. All nine corresponding interactions
+were positive. Against A/A, the overall I/I gain was 4.15 points
+[0.44, 8.01] for L, 4.00 [−0.15, 8.06] for H and 8.11 [3.86, 12.41]
+for KV. Intervals use 100,000 paired whole-background draws adjusted
+for 120 contrasts. They condition on one training panel and seed.
+
+Using the I fit on contextual writes hurt all three readers overall
+and in the last quarter. L lost 36.52 points overall [−40.72, −32.12]
+and 50.20 in the last quarter [−59.18, −40.82] relative to A/A.
+The first-quarter difference was unresolved. An exploratory breakdown
+found 54 net gains at slot zero, where both inputs were identical,
+and 42 net losses across slots 1–3. A single projection serving both
+inputs still needs a direct test of retention on each.
+
+All 4,096 lookups were correct without ties. The six fits took 11.82
+seconds in total. The GB10 worker exited normally and the run took
+210.78 seconds. No teacher calls occurred. Stopped for review.
+
+Report SHA256 `3dc3a9758957e09af91db4af52bd49d6d5d0cce2c5e24247664d68b41a1fbf54`
