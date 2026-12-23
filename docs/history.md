@@ -2723,3 +2723,94 @@ and no compression. It used 234 s of the 600 s cap, with no updates
 or teacher calls.
 
 Report SHA256 `737b61d0bade33a25240e7eaec33f0e1c287d6c40c5c15b1cc70908248a1f395`
+
+### Stage 2 · Native latent communication step 2: activation reconstruction (Residual vs. K/V vs. CE)
+
+The [activation-reconstruction experiment](adapter-stage2-native-recon.md)
+(registered at `3954c11`, implemented at `1518491`, `source_sha256`
+`fc6ce492d9822c4329cf00825f23fd34e0333de9252af14733bdaee14b74815a`) tested
+whether a frozen-backbone native interface—zero-parameter or learned strictly
+by vocabulary-agnostic activation reconstruction (`norm-MSE + (1 − cos)`, zero
+`lm_head` cross-entropy)—can transfer a short 9-token standalone SLRN record
+(`Entry {number}\nTerm: {noun}`, noun at index 8) into Step 1's neutral `U`
+receiver (slot 44) across Step 1's 120 reserved unseen nouns (`960` rows, `60`
+cross-class pairs). All learned fits used `256` strictly disjoint unlabelled
+nouns (`N_train` × 4 record numbers `200..203` = `1,024` pairs; `0` noun or
+token overlap with `N_eval`, labels or `unknown`).
+
+The GB10 run (`rc=0`, `116.64 s` of the `600 s` cap, peak `4.57 GB`
+allocated / `5.88 GB` reserved, `0` backbone updates, `0` teacher calls,
+`49/49` sealed files verified, independent recount `max float diff = 0.000e+00`)
+returned **`PASS`**, with both **`RES-DIRECT`** (0 params) and **`RES-RECON`**
+(198,144 CE-free params, 0.77 s fit) clearing all five pre-registered one-sided
+`α = 0.05/4` whole-pair bootstrap gates (`200,000` draws, seed `192`).
+
+All five validity preconditions passed:
+- Disjoint `N_train` / `N_eval` (`0` overlap) and index-8 short-donor layout
+  verified across all `376` nouns.
+- `T` text gate: category `470/480` (`97.92%`), copy `480/480` (`100.00%`),
+  all-four `230/240` (`95.83%`); neutral `N` scored `120/480` (`25.00%`)
+  category and `0/480` copy.
+- `ORACLE-U` at block 10: all-four `223/240` (`92.92%`, lower bound `87.50%`
+  ≥ `70%`).
+- Self-patch identity replay (`N` into `N`): bit-exact on all `15/15` batches
+  across `res_10`, `res_14`, `kv_10`, `kv_14`, and `CE-BASELINE` zero bypass.
+- Wrong-donor swap controls: `0/240` (`0.00%`) target-gold all-four and
+  `0/480` copy on all four primary native arms (`WRONG-RES-DIRECT` category
+  `7/480` `1.46%`, `WRONG-RES-RECON` `5/480` `1.04%`, `WRONG-KV-DIRECT-ROPE`
+  `14/480` `2.92%`, `WRONG-KV-RECON` `16/480` `3.33%`).
+
+`KV-ORACLE-U` and `ORACLE-U` agreed with `max |diff| = 0.000000` on archived
+candidate-only logits (`120` copy / `4` category candidates) as well as
+`top_logit`, `lse`, `nll`, and `960/960` `top` and `forced` decisions at both
+block 10 and block 14, confirming the layer-index alignment between residual
+entry at `L` and pre-RoPE K/V at layers `L..27`.
+
+Primary results at block 10 (`N_eval = 120` unseen nouns; category first, then
+copy and all-four; one-sided `α = 0.05/4` lower bounds in parentheses for
+primary arms):
+
+| Arm (`L* = 10`) | Params | Category (/480) | Copy (/480) | All-four (/240) | `vs ORACLE-U` (lb) | Fidelity (`cos` / `rel_l2`) | Gate |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| `ORACLE-U` / `KV-ORACLE-U` | 0 | 462 (96.25%) | 480 (100.00%) | 223 (92.92%) | — | 1.0000 / 0.0000 | ceiling |
+| `RES-DIRECT-44` (desc.) | 0 | 460 (95.83%) | 480 (100.00%) | 220 (91.67%) | −1.25 pp | 0.9702 / 0.2814 | descriptive |
+| **`RES-RECON`** | 198,144 | 454 (94.58%, lb 92.08%) | 480 (100.00%, lb 100.00%) | 215 (89.58%, lb 84.58%) | −3.33 pp (−8.33) | 0.9661 / 0.2813 | **PASS** |
+| **`RES-DIRECT`** | 0 | 442 (92.08%, lb 88.96%) | 480 (100.00%, lb 100.00%) | 203 (84.58%, lb 78.33%) | −8.33 pp (−12.92) | 0.9619 / 0.3035 | **PASS** |
+| `KV-RECON` | 193,536 | 426 (88.75%, lb 85.83%) | 439 (91.46%, lb 88.12%) | 159 (66.25%, lb 58.75%) | −26.67 pp (−35.00) | 0.9401 / 0.3292 | partial |
+| `KV-DIRECT-ROPE` | 0 | 419 (87.29%, lb 83.96%) | 433 (90.21%, lb 85.42%) | 148 (61.67%, lb 53.33%) | −31.25 pp (−40.83) | 0.9198 / 0.3810 | partial |
+| `CE-BASELINE` (block 26) | 196,608 | 46 (9.58%) | 3 (0.63%) | 0 (0.00%) | −92.92 pp | — | neg. ctrl |
+
+Key paired descriptive 95% intervals at block 10:
+- `RES-RECON − CE-BASELINE`: `+89.58 pp [+85.42, +93.33]` all-four (train CE
+  dropped `12.3300 → 0.0119` on `N_train`, yet `CE-BASELINE` collapsed to `0.00%`
+  all-four and `0.63%` copy on unseen nouns, confirming the closed-set V1
+  failure while native block-10 injection clears open-vocabulary transfer).
+- `RES-DIRECT − RES-DIRECT-44`: `−7.08 pp [−10.83, −3.75]` all-four (`−3.75 pp`
+  category, `0.00 pp` copy), isolating the short-record position/prefix shift;
+  `RES-RECON` recovered most of that gap (`−3.33 pp [−7.92, +1.67]` vs. `ORACLE-U`).
+- `KV-RECON − RES-RECON`: `−23.33 pp [−30.00, −16.67]` all-four (`−5.83 pp`
+  category, `−8.54 pp` copy), despite bit-exact `KV-ORACLE-U == ORACLE-U`
+  parity. Whether residual injection wins because blocks `10..27`
+  re-contextualize the slot in the receiver's prefix (whereas record-side K/V
+  freezes short-record context) remains a hypothesis pending a matched-prefix
+  K/V control.
+
+Descriptive block-14 results (`ORACLE-U-14` / `KV-ORACLE-U-14` `86.25%` /
+`100.00%` / `73.33%`, `176/240`): `RES-DIRECT-44-14` `67.50%` (`162/240`),
+`RES-RECON-14` `49.58%` (`119/240`, `cos 0.9348`, `rel_l2 0.3742`),
+`RES-DIRECT-14` `47.08%` (`113/240`, `−20.42 pp [−27.08, −13.75]` vs.
+`RES-DIRECT-44-14`), `KV-RECON-14` `32.08%` (`77/240`, `cos 0.9364`,
+`rel_l2 0.3386`), and `KV-DIRECT-ROPE-14` `27.50%` (`66/240`). Notably,
+`KV-RECON-14` achieved higher activation cosine and lower relative L2 than
+`RES-RECON-14` while scoring `−17.50 pp [−26.67, −8.33]` lower on all-four
+(`−24.17 pp` copy), underscoring that functional swap-following—not cosine—must
+gate native interfaces.
+
+Run-order audit note: `progress.jsonl` records training extraction and all five
+fits (lines 10–20, sealed in `fit-seal.json`) before `eval_text_T`/`N` scoring
+(line 27+), a documented deviation from Step 1's pre-fit text seal; all fits
+consumed strictly disjoint `N_train` data and left the frozen backbone
+unchanged (`f148f39a...`). Next steps await review (parametric-knowledge
+override probe, next-address / two-hop latent foldback, and multi-slot Step 3).
+
+Report SHA256 `031fad9b95ae658100a5f5e05c8fc9a3b3bc64bb04339890c0800f72d6c36d6c` (`completed.json` `dbebda86edebf32a87797189245e8f20664a4129f7c5289d61fac7e50a6d5b81`)
