@@ -2643,3 +2643,34 @@ decoder. Per the registered rule: **stop scaling the `L` linear readout
 and report**; next direction awaits review.
 
 Report SHA256 `4f045d8ba06b62758c845df857ac45ed1a936e532a22be1fef8787934af53a7e`
+
+### Stage 2 · S1 stopped at the spelling questions
+
+The [word-slot experiment](adapter-stage2-slot-patch.md) at
+`141f4c8` stopped at its text screen. Frozen Qwen2.5-1.5B-Instruct
+saw 256 distinct single-token words, each under both instructions.
+The first-letter question passed. The last-letter and joint checks
+missed their floors.
+
+| Text check | Correct | Rate | Lower bound | Floor |
+| --- | ---: | ---: | ---: | ---: |
+| First letter | 256/256 | 100% | 100% | 80% |
+| Last letter | 67/256 | 26.17% | 19.14% | 80% |
+| All four answers in a record | 8/128 | 6.25% | 1.56% | 50% |
+
+Both gains over the neutral receiver passed, with lower bounds of
+100 and 17.58 percentage points respectively. All five bounds used
+100,000 paired resamples of whole records and the registered
+one-sided tail of 0.05/15.
+
+All 512 top predictions were letters. Restricting the answers to
+the 26 letters recovered no misses. On 77 last-letter questions
+the model returned the first letter. Last-letter hits by length
+were 41/112, 18/84 and 8/60 for four, five and six letters.
+These are descriptive splits on this panel.
+
+The run stopped for review with no updates or teacher calls.
+Neither P14 nor P26 ran. Whether a patched word position can
+support a later instruction remains untested.
+
+Report SHA256 `c4faf058d113066ac6ea9eb3fb9b69146ff477f3b994c8ca70ff92b1f2feb145`
