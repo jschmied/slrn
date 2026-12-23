@@ -2437,3 +2437,61 @@ All 6,144 lookups were correct without ties. The GB10 run completed
 Both worker and launcher exited normally. Stopped for review.
 
 Report SHA256 `26cd0309488485b76ce8672dad1761aae29e421de811031c6f16d4737b4d04cc`
+
+### Stage 2 · Two-to-one contextual weighting passed all three retention checks
+
+The [weighted readout comparison](adapter-stage2-weighted-readout.md)
+at `154951f` trained four L projections from the same frozen start on
+256 fresh backgrounds. A and I were the contextual and independent
+specialists. Equal P and weighted W each used a single matrix for both
+writers. They saw identical inputs and labels at all 64 updates.
+P averaged the two losses equally. W gave contextual loss two thirds
+of the weight and independent loss one third.
+
+W was the first shared projection in this series to clear all three
+registered margins on a development panel. The 512 fresh backgrounds
+supplied eight questions each. Differences are W minus the specialist
+in percentage points. The one-sided lower bounds use 100,000 paired
+whole-background draws with tail probability 0.05/3.
+
+| Input | Questions | Specialist hits | W hits | Difference | Lower bound | Required |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Contextual | 4,096 | 3,236 | 3,303 | +1.64 | +0.56 | > −3 |
+| Independent | 4,096 | 3,345 | 3,416 | +1.73 | +0.68 | > −3 |
+| Contextual slots 12–15 | 1,024 | 843 | 825 | −1.76 | −3.52 | > −5 |
+
+The late check had the smallest clearance, 1.48 points. W answered
+18 fewer late contextual questions correctly than A. Passing this
+check establishes retention within the registered margin.
+
+With all three checks met, the four direct comparisons against P
+use adjusted intervals with probability 0.05/8 in each tail. The
+last row counts questions answered correctly under both inputs.
+
+| Measure | P hits | W hits | W − P (pp) | Adjusted interval (pp) | Result |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Contextual | 3,228 | 3,303 | +1.83 | [+1.07, +2.59] | Gain |
+| Independent | 3,470 | 3,416 | −1.32 | [−2.03, −0.61] | Loss |
+| Contextual slots 12–15 | 794 | 825 | +3.03 | [+1.37, +4.79] | Gain |
+| Both inputs correct | 2,928 | 2,949 | +0.51 | [−0.39, +1.39] | Unresolved |
+
+The contextual advantage over A depended on slot zero. There the
+writers supplied identical signals and W got 219 of 249 right versus
+102 for A. Those 117 extra hits offset 50 fewer across slots 1–15.
+On these 3,847 nonzero questions W recovered 76 hits relative to P
+and still trailed A by 1.30 points (descriptive 95% interval
+[−2.21, −0.39]). Lower negative log-likelihood (NLL) is better.
+
+| Contextual slots 1–15 | Hits | Accuracy | Mean NLL (nats) |
+| --- | ---: | ---: | ---: |
+| A | 3,134 | 81.47% | 0.9389 |
+| P | 3,008 | 78.19% | 1.1454 |
+| W | 3,084 | 80.17% | 1.0377 |
+
+The intervals condition on one training panel and seed. All 6,144
+lookups were correct without ties. The GB10 run completed 256 updates,
+49,152 label presentations and 32,768 predictions in 225.74 seconds
+with no teacher calls. L sealed at 225.08 seconds. Both worker and
+launcher exited normally. Shared-readout optimization paused here.
+
+Report SHA256 `84305eccd5d6d5498c891246df255120aeafa45d668a1d55293f35edbdccb5e3`
