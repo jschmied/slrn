@@ -2250,3 +2250,48 @@ This screen tested forced choice only. Neither model qualified for
 confirmation. Stopped for review.
 
 Report SHA256 `fce162f4e4374f82fbedb8538dae20f535b5b7c9fcd1ab35ce280c3a418b63cc`
+
+### Stage 2 · Card lookup and turn calculation both missed their thresholds
+
+The [component diagnostic](adapter-stage2-decomposition.md) at `5619fb5`
+tested the same 48 fresh development backgrounds at both sizes. Card
+lookup (C) supplied the final heading and asked for its assigned letter.
+Turn calculation (T) omitted the card and asked for a direction word.
+Each task used forced choice among four tokens. Order 0 gave the
+direction before the card for C and the heading before the turn for T.
+Order 1 reversed the two inputs.
+
+| Model | Task | Order 0 /768 | Order 1 /768 | Total /1,536 | Accuracy with 95% interval | Checks met /65 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 1.5B | C | 520 | 657 | 1,177 | 76.63% [75.07, 78.19] | 18 |
+| 1.5B | T | 389 | 365 | 754 | 49.09% [47.92, 50.26] | 12 |
+| 3B | C | 745 | 593 | 1,338 | 87.11% [85.94, 88.22] | 39 |
+| 3B | T | 583 | 615 | 1,198 | 77.99% [77.47, 78.52] | 34 |
+
+Each task required 1,383 total hits and all 65 checks at that size.
+The 3B gains were 10.48 percentage points [8.72, 12.24] for C and
+28.91 [27.67, 30.21] for T. Descriptive intervals use 100,000 paired
+draws of whole backgrounds.
+
+For 3B, moving the card first cost 152 net hits. When the correct
+mapping was on the first line, hits fell from 170 to 53 out of 192.
+The smaller model gained 137 net hits with the card first.
+
+On T, 3B scored 579/672 with north or straight and 619/864 otherwise.
+It got all 768 straight and back turns right. It missed all 96 left
+turns from south and all 96 from west. Neither order fixed either error.
+
+The four lowercase direction tokens received 36.91% of next-token
+probability on average for 3B. All 1,099 unrestricted tops outside
+that set were capitalized direction words. An exploratory check ignoring
+case raised unrestricted first-token hits from 308 to 1,210 out of
+1,536. No sequences were generated and the forced scores stand.
+
+Neither component cleared the screen at either size. The earlier
+combined task used different prompts and backgrounds. Multiplying
+the isolated accuracies cannot measure the cost of combining the tasks.
+
+The GB10 worker exited normally in 85.37 seconds total. Both replays
+matched. No updates or teacher calls occurred. Stopped for review.
+
+Report SHA256 `97ff252e87b6da2d48fb5e78fd68a8790605ee956c538fa8118ca7d64db8731d`
