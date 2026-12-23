@@ -2875,3 +2875,41 @@ this panel. It does not establish a learned writer, open retrieval or
 general reasoning.
 
 Report SHA256 `8e98e778316949511d4e73624302ac6c1a1cfc106c4fa852e3b3777dd08e2a39`
+
+### Stage 2 · A2: explicit capital assignments, familiar and fictional
+
+The [explicit-override screen](adapter-stage2-explicit-override.md) ran at
+`18b00e5` on frozen Qwen2.5-1.5B-Instruct in one offline GB10 invocation
+(19 s of the 600 s cap, no updates or teacher calls). The update now named
+the relation: `In this scenario the capital of {country} is {city}.` Two
+panels were gated and decided separately.
+
+**Familiar capitals: inconclusive at the text gate.** All 36 subjects were
+stable, and the true capital stayed on top in 144/144 explicit text rows.
+The median lead of the real capital over the supplied city fell from 18.48
+logits without an update to 16.16 with it, narrowing on 116/144 pairs.
+No subject qualified, so the latent stage did not run. On this model,
+neither the terse update of Screen A nor an explicit relational sentence
+moves a well-known capital in text.
+
+**Fictional countries: pass, without evidence of subject binding.** Nine
+tied baseline rows excluded eight of 36 invented one-token country labels,
+leaving 28 eligible. Text compliance was 72/72 and 70/72 by update, with
+27 of the 28 in the frozen set E. The raw block-10 residual of a nine-token
+record holding only an entry number and the city reached 144/144 answers
+and 36/36 strict subjects (27/27 in E), with cross-scored strict 0. All
+432 clears restored the receiver's own full logits bitwise. The matched
+T-slot ceiling scored 71/72 and 70/72.
+
+The unrelated-subject control limits the claim. With the update naming
+the next country in the triple and the question asking about the original,
+the injected city was still returned 70/72 and 66/72 (53/54 and 51/54 in E,
+strict 23/27). The record carries no subject, and the receiver supplies
+one. The pass shows reversible use of a supplied city where no competing
+target was demonstrated. It does not show that the model checks which
+subject the record belongs to, and it cannot certify the absence of a
+prior. A binding test needs two fixed assignments, a switch of only the
+queried subject, and record order and city assignment crossed
+independently, with a two-record text gate first.
+
+Report SHA256 `78973a3cf3ea6d642d81dc279cebd7f2634492c0287ee6e37ad89c38e69f4818`
