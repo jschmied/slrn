@@ -429,6 +429,7 @@ def test_planted_controls_reload_mismatch_lm_head_and_full_eval_verdicts(tmp_pat
     assert res_ev["integrity_checks"]["reuse_8_rows_verified"]["passed"] is True
     assert (out_ev / "arm-TRAINED-FOLD-28.npz").is_file()
     assert (out_ev / "arm-PERM-H1.npz").is_file()
+    assert res_ev["validation"]["fit"]["precision"] == "bfloat16"
 
     # 5. Planted expired deadline MUST fail closed with NO best-so-far fallback!
     out_to = tmp_path / "run_timeout"
@@ -438,6 +439,56 @@ def test_planted_controls_reload_mismatch_lm_head_and_full_eval_verdicts(tmp_pat
     with pytest.raises(ValueError, match="deadline"):
         ex.run(model, tok, panel, recon, out_to, log_to, monotonic() - 1.0, files_to, epochs=2, rank=4, n_draws=500)
     assert not (out_to / "report.json").exists()
+
+
+def test_planted_recon_mutation_and_val_seal_tamper_fail_before_eval(tmp_path, monkeypatch):
+    """Regression for #4944/#4945: live RES-RECON mutation or val_copy.npz tamper MUST fail with ZERO eval forwards."""
+    model = tiny_qwen(seed=53, num_layers=4, hidden_size=16, vocab_size=400)
+    panel, tok = compact_exit2_panel()
+    monkeypatch.setattr(metrics, "VAL_COPY_FLOOR", 0.0)
+    monkeypatch.setattr(metrics, "VAL_WRONG_Q_MAX", 1.01)
+
+    # Case A: live RES-RECON parameter mutated right after val_report.json is written!
+    recon_a = tiny_recon(dim=16, rank=4)
+    out_a = tmp_path / "run_recon_mut"
+    out_a.mkdir()
+    log_a = Progress(out_a)
+    files_a = {"plan.json": atomic(out_a / "plan.json", {"test": True})}
+    orig_atomic = ex.atomic
+
+    def mutate_recon_on_val_report(path, obj):
+        res = orig_atomic(path, obj)
+        if Path(path).name == "val_report.json":
+            with torch.no_grad():
+                recon_a.b.add_(0.5)
+        return res
+
+    monkeypatch.setattr(ex, "atomic", mutate_recon_on_val_report)
+    with pytest.raises(ValueError, match="RES-RECON live state drift"):
+        ex.run(model, tok, panel, recon_a, out_a, log_a, monotonic() + 120.0, files_a, epochs=1, rank=4, n_draws=500)
+    assert not (out_a / "text-h1.npz").exists()
+    assert not (out_a / "arm-GOLD-H2.npz").exists()
+    monkeypatch.setattr(ex, "atomic", orig_atomic)
+
+    # Case B: sealed val_copy.npz altered by 1 byte right after val_report.json is written!
+    recon_b = tiny_recon(dim=16, rank=4)
+    out_b = tmp_path / "run_val_tamper"
+    out_b.mkdir()
+    log_b = Progress(out_b)
+    files_b = {"plan.json": atomic(out_b / "plan.json", {"test": True})}
+
+    def tamper_val_copy_on_val_report(path, obj):
+        res = orig_atomic(path, obj)
+        if Path(path).name == "val_report.json":
+            with (out_b / "val_copy.npz").open("ab") as f:
+                f.write(b"\x00")
+        return res
+
+    monkeypatch.setattr(ex, "atomic", tamper_val_copy_on_val_report)
+    with pytest.raises(ValueError):
+        ex.run(model, tok, panel, recon_b, out_b, log_b, monotonic() + 120.0, files_b, epochs=1, rank=4, n_draws=500)
+    assert not (out_b / "text-h1.npz").exists()
+    assert not (out_b / "arm-GOLD-H2.npz").exists()
 
 
 @pytest.mark.skipif(not os.environ.get("SLRN_TOKENIZER"), reason="real Qwen2 tokenizer opt-in")

@@ -171,6 +171,21 @@ def collect_eval(out):
     return data, meta
 
 
+def _snapshot_module_state(mod):
+    """Snapshot all live parameters and buffers of a frozen module on CPU (#4944/#4945)."""
+    return {k: v.detach().cpu().clone() for k, v in mod.state_dict().items()}
+
+
+def _verify_recon_unchanged(recon, recon_snap, *, recon_path=None, expected_recon_sha=None, stage=""):
+    """Verify bytewise equality of all live RES-RECON parameters/buffers and optional file SHA256 (#4944/#4945)."""
+    live = recon.state_dict()
+    require(set(live.keys()) == set(recon_snap.keys()), f"RES-RECON state keys drift ({stage})")
+    for k, ref in recon_snap.items():
+        require(same(live[k].detach().cpu(), ref), f"RES-RECON live state drift on {k} ({stage})")
+    if recon_path is not None and expected_recon_sha is not None:
+        require(sha(recon_path) == expected_recon_sha, f"RES-RECON file sha drift ({stage})")
+
+
 def run(
     model,
     tok,
@@ -182,6 +197,8 @@ def run(
     files,
     *,
     initial_fp=None,
+    recon_path=None,
+    expected_recon_sha=None,
     epochs=EPOCHS,
     rank=BRIDGE_RANK,
     n_draws=200000,
@@ -199,6 +216,10 @@ def run(
 
     if initial_fp is None:
         initial_fp = fingerprint(model, {}, {})
+    recon_snap = _snapshot_module_state(recon)
+    _verify_recon_unchanged(
+        recon, recon_snap, recon_path=recon_path, expected_recon_sha=expected_recon_sha, stage="initial"
+    )
 
     # 1. Non-eval self-patch receipts BEFORE val_miss gate (#4929)!
     require(monotonic() < deadline, "self_patch deadline")
@@ -449,7 +470,9 @@ def run(
     _save_arm(out, files, "val_wrong_q", val_wq_data, val_wq_meta)
 
     with torch.no_grad():
-        train_preds_rel = bridge_reloaded(h28_train_dev).detach().cpu().to(torch.float64).numpy()
+        train_preds_rel = (
+            bridge_reloaded(h28_train_dev).to(dtype=torch.bfloat16).detach().cpu().to(torch.float64).numpy()
+        )
     train_geom = inf.fit_geometry(train_preds_rel, h10_train_t.to(torch.float64).numpy(), mu_np)
     val_geom_rel = inf.fit_geometry(
         val_preds_rel.detach().cpu().to(torch.float64).numpy(),
@@ -465,6 +488,7 @@ def run(
         "param_count": bridge_reloaded.param_count(),
         "reload_verified": True,
         "fit": {
+            "precision": "bfloat16",
             "train": train_geom,
             "val": val_geom_rel,
             "ccos_gap": float(train_geom["ccos"] - val_geom_rel["ccos"]),
@@ -482,11 +506,20 @@ def run(
         gate_passed=val_rec["gate_passed"],
     )
 
-    # Terminal val_miss gate: STOP with ZERO eval forwards if validation fails (#4906/#4907)!
-    if not val_rec["gate_passed"]:
-        verify(out, files)
-        vc_d, vc_m = read(out, "val_copy")
-        vw_d, vw_m = read(out, "val_wrong_q")
+    # Pre-eval boundary (#4944/#4945): verify live RES-RECON + file hash, verify ALL seals,
+    # and reload BOTH validation receipts from disk to recompute the gate BEFORE any eval forward!
+    _verify_recon_unchanged(
+        recon, recon_snap, recon_path=recon_path, expected_recon_sha=expected_recon_sha, stage="pre_eval"
+    )
+    require(fingerprint(model, {}, {}) == initial_fp, "frozen backbone drift before eval")
+    verify(out, files)
+    vc_d, vc_m = read(out, "val_copy")
+    vw_d, vw_m = read(out, "val_wrong_q")
+    val_rec_disk = check_val_recount(panel, vc_d, vc_m, vw_d, vw_m)
+    require(val_rec_disk == val_rec, "disk validation recount drift before eval")
+
+    # Terminal val_miss gate: STOP with ZERO eval forwards if disk-recounted validation fails (#4906/#4907)!
+    if not val_rec_disk["gate_passed"]:
         res = recount_val_only(panel, vc_d, vc_m, vw_d, vw_m, h1_self_patch, h2_self_patch, val_report)
         require(
             res == recount_val_only(panel, vc_d, vc_m, vw_d, vw_m, h1_self_patch, h2_self_patch, val_report),
@@ -632,7 +665,11 @@ def run(
     )
     _save_arm(out, files, "arm-PERM-H1", d_perm, m_perm)
 
-    # Full seal verification & reload-from-disk recount repeatability.
+    # Post-eval live RES-RECON + file hash + full seal verification & reload-from-disk recount repeatability.
+    _verify_recon_unchanged(
+        recon, recon_snap, recon_path=recon_path, expected_recon_sha=expected_recon_sha, stage="post_eval"
+    )
+    require(fingerprint(model, {}, {}) == initial_fp, "frozen backbone drift after eval")
     verify(out, files)
     vc_d, vc_m = read(out, "val_copy")
     vw_d, vw_m = read(out, "val_wrong_q")

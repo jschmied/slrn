@@ -111,7 +111,19 @@ def worker(args, deadline):
             {"staging": staging, "state_sha256": initial[1], "recon": recon_meta},
         )
         verify(out, files)
-        result = run(model, tok, panel, recon, out, log, deadline, files, initial_fp=initial)
+        result = run(
+            model,
+            tok,
+            panel,
+            recon,
+            out,
+            log,
+            deadline,
+            files,
+            initial_fp=initial,
+            recon_path=args.recon_weights,
+            expected_recon_sha=STEP2_RES_RECON_SHA,
+        )
         require(
             panel == build(tok) == json.loads((out / "manifest.json").read_text()),
             "manifest replay",
