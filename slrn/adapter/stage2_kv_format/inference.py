@@ -288,8 +288,90 @@ def _layout_exact(full_rcpt, short_rcpt, keep, batch, prefix_len, l2, dtype):
 
 
 @torch.no_grad()
+def _native_split_reference(model, prefix_rows, turn2_rows, prod_kv, prod_logits, prod_rcpt):
+    """Independent HF native two-call live DynamicCache reference bypassing all production helpers (#4871)."""
+    device = model.device
+    dtype = model.model.embed_tokens.weight.dtype
+    require(dtype == torch.bfloat16, f"expected BF16 backbone, got {dtype}")
+    p_ids = torch.as_tensor(prefix_rows, dtype=torch.long, device=device)
+    t_ids = torch.as_tensor(turn2_rows, dtype=torch.long, device=device)
+    b, p_len = p_ids.shape
+    b2, t_len = t_ids.shape
+    require(b == b2, "native split reference batch mismatch")
+
+    p_cache_pos = torch.arange(0, p_len, dtype=torch.long, device=device)
+    t_cache_pos = torch.arange(p_len, p_len + t_len, dtype=torch.long, device=device)
+    p_pos = p_cache_pos.unsqueeze(0).expand(b, -1)
+    t_pos = t_cache_pos.unsqueeze(0).expand(b, -1)
+
+    zero = torch.zeros((), dtype=dtype, device=device)
+    neg = torch.full((), torch.finfo(dtype).min, dtype=dtype, device=device)
+    p_keys = torch.arange(0, p_len, dtype=torch.long, device=device)[None, :]
+    p_mask = torch.where(p_keys <= p_cache_pos[:, None], zero, neg).view(1, 1, p_len, p_len).contiguous()
+    t_keys = torch.arange(0, p_len + t_len, dtype=torch.long, device=device)[None, :]
+    t_mask = torch.where(t_keys <= t_cache_pos[:, None], zero, neg).view(1, 1, t_len, p_len + t_len).contiguous()
+
+    live = DynamicCache()
+    model.model(
+        input_ids=p_ids,
+        attention_mask=p_mask,
+        position_ids=p_pos,
+        past_key_values=live,
+        use_cache=True,
+        cache_position=p_cache_pos,
+    )
+    n_layers = len(model.model.layers)
+    kv_exact = (
+        len(live.layers) == n_layers
+        and len(prod_kv["k"]) == n_layers
+        and len(prod_kv["v"]) == n_layers
+        and all(
+            live.layers[l].keys.dtype == torch.bfloat16
+            and live.layers[l].values.dtype == torch.bfloat16
+            and bool(torch.isfinite(live.layers[l].keys).all())
+            and bool(torch.isfinite(live.layers[l].values).all())
+            and same(live.layers[l].keys.detach().cpu(), prod_kv["k"][l])
+            and same(live.layers[l].values.detach().cpu(), prod_kv["v"][l])
+            for l in range(n_layers)
+        )
+    )
+
+    out2 = model.model(
+        input_ids=t_ids,
+        attention_mask=t_mask,
+        position_ids=t_pos,
+        past_key_values=live,
+        use_cache=True,
+        cache_position=t_cache_pos,
+    )
+    # HF Qwen2Model.forward already applies final RMSNorm before returning last_hidden_state.
+    native_logits = model.lm_head(out2.last_hidden_state[:, -1]).float()
+    logits_exact = bool(
+        torch.isfinite(native_logits).all()
+        and torch.isfinite(prod_logits).all()
+        and same(native_logits, prod_logits)
+    )
+    receipt_exact = bool(
+        prod_rcpt.get("batch_size") == b
+        and prod_rcpt.get("prefix_len") == p_len
+        and prod_rcpt.get("turn2_len") == t_len
+        and prod_rcpt.get("turn2_start_pos") == p_len
+        and prod_rcpt.get("receiver_ids_sha") == sha_tensor(t_ids)
+        and prod_rcpt.get("positions_sha") == sha_tensor(t_pos)
+        and prod_rcpt.get("mask_sha") == sha_tensor(t_mask)
+    )
+    return {
+        "native_kv_exact": bool(kv_exact),
+        "native_logits_exact": logits_exact,
+        "native_receipt_exact": receipt_exact,
+        "native_split_vs_restored_exact": bool(kv_exact and logits_exact and receipt_exact),
+        "native_split_vs_restored_max_diff": float((native_logits - prod_logits).abs().max().item()),
+    }
+
+
+@torch.no_grad()
 def check_kv_replay_identities(model, full_rows, prefix_len, keep_indices):
-    """Exact #4835 equal-shape replay gates + non-gating unequal-width diagnostics."""
+    """Exact #4871/#4835 equal-shape replay gates + non-gating unequal-shape diagnostics."""
     keep = list(keep_indices)
     require(
         2 < len(keep) < prefix_len
@@ -297,11 +379,20 @@ def check_kv_replay_identities(model, full_rows, prefix_len, keep_indices):
         "expected system, colon and continuation indices",
     )
     drop = list(range(len(keep) - 2, prefix_len - 2))
+    prefix_rows = [r[:prefix_len] for r in full_rows]
     rows = [r[prefix_len:] for r in full_rows]
-    kv = extract_prefix_kv(model, [r[:prefix_len] for r in full_rows])
+    kv = extract_prefix_kv(model, prefix_rows)
+    cached, cached_rcpt = run_turn2_with_kv(
+        model, kv["k"], kv["v"], rows, turn2_start_pos=prefix_len
+    )
+
+    # Gate 1 (#4871/#4872): equal-shape HF native two-call live DynamicCache vs exported/restored cache.
+    gate1 = _native_split_reference(model, prefix_rows, rows, kv, cached, cached_rcpt)
+
+    # Non-gating unequal-shape diagnostic: monolithic direct full-sequence forward vs cached split replay.
     direct = run_direct_full_forward(model, full_rows)
-    cached, _ = run_turn2_with_kv(model, kv["k"], kv["v"], rows, turn2_start_pos=prefix_len)
     full_exact = same(direct, cached)
+    full_argmax_disagreements = int((direct.argmax(dim=1) != cached.argmax(dim=1)).sum().item())
 
     compact = slice_kv(kv, keep)
     gathered = {
@@ -342,16 +433,24 @@ def check_kv_replay_identities(model, full_rows, prefix_len, keep_indices):
     with sdpa_kernel(SDPBackend.MATH):
         math_diag = _width_diagnostic(model, kv, compact, rows, prefix_len, drop)[0]
     return {
-        "full_vs_kv_exact": full_exact,
-        "full_vs_kv_max_diff": float((direct - cached).abs().max().item()),
+        **gate1,
         "retained_kv_exact": retained,
         "mask_and_positions_exact": layout,
         "masked_vs_poisoned_exact": poison_exact,
         "compact_vs_gather_exact": compact_exact,
+        "full_vs_kv_exact": full_exact,
+        "full_vs_kv_max_diff": float((direct - cached).abs().max().item()),
+        "full_vs_kv_argmax_disagreements": full_argmax_disagreements,
         "masked_vs_sliced_exact": diag["exact"],
         "masked_vs_sliced_max_diff": diag["max_diff"],
         "unequal_width_diagnostics": {"default": diag, "math": math_diag},
-        "passed": full_exact and retained and layout and poison_exact and compact_exact,
+        "passed": (
+            gate1["native_split_vs_restored_exact"]
+            and retained
+            and layout
+            and poison_exact
+            and compact_exact
+        ),
     }
 
 

@@ -353,11 +353,230 @@ def test_h1_miss_invalidates_1_copy_and_4_category_rows():
     ct["chain_invalid"] = np.asarray([r["h1_id"] == 0 for r in panel["cat_rows"]], dtype=bool)
     s, _ = metrics.summarize_ceiling(panel, cp, ct, interval, allow_chain_invalid=True)
     assert s["copy"]["hits"] == 119 and s["copy"]["total"] == 120
+    assert s["copy"]["forced"]["hits"] == 119 and s["copy"]["forced"]["total"] == 120
     assert s["copy"]["position"] == "N/A"
     assert s["category"]["hits"] == 476 and s["category"]["total"] == 480
+    assert s["category"]["forced"]["hits"] == 476 and s["category"]["forced"]["total"] == 480
     assert s["all_four"]["hits"] == 236 and s["all_four"]["total"] == 240
     assert s["both_endpoints_correct"]["hits"] == 59 and s["both_endpoints_correct"]["total"] == 60
     assert set(s["category"]["by_position"]) == {"0", "1", "2", "3"}
+
+
+def test_recount_full_enforces_chain_invalid_masks_and_reproduces_4864_flip():
+    """Reproduce #4864 flip with pinned 200k draws and verify fail-closed enforcement on all 4 masks."""
+    panel, _ = compact_format_panel()
+    index15 = metrics.draws(15, 200000)
+
+    def _scores(rows, candidates, wrong_indices=()):
+        wrong = set(wrong_indices)
+        g = np.asarray([r["gold"] for r in rows], dtype=np.int64)
+        c = np.asarray(candidates, dtype=np.int64)
+        z = np.full((len(rows), len(c)), -5.0, dtype=np.float32)
+        top = g.copy()
+        forced = g.copy()
+        other = np.full(len(rows), -5.0, dtype=np.float32)
+        other_id = np.where(g != c[0], c[0], c[1])
+        top_logit = np.full(len(rows), 5.0, dtype=np.float32)
+        margin = np.full(len(rows), 10.0, dtype=np.float32)
+        for i, tok in enumerate(g):
+            pos = int(np.where(c == tok)[0][0])
+            alt_pos = 1 if pos == 0 else 0
+            alt_tok = int(c[alt_pos])
+            if i in wrong:
+                z[i, pos] = -2.0
+                z[i, alt_pos] = 5.0
+                top[i] = alt_tok
+                forced[i] = alt_tok
+                other[i] = 5.0
+                other_id[i] = alt_tok
+                top_logit[i] = 5.0
+                margin[i] = -7.0
+            else:
+                z[i, pos] = 5.0
+                other_id[i] = alt_tok
+        lse = np.log(np.exp(z).sum(axis=1)).astype(np.float32)
+        good_z = z[np.arange(len(rows)), np.array([int(np.where(c == t)[0][0]) for t in g])]
+        return {
+            "gold": g,
+            "candidate": z,
+            "top": top,
+            "top_logit": top_logit,
+            "other": other,
+            "other_id": other_id,
+            "ties": np.ones(len(rows), dtype=np.int64),
+            "lse": lse,
+            "nll": (lse - good_z).astype(np.float32),
+            "forced": forced,
+            "forced_ties": np.ones(len(rows), dtype=np.int64),
+            "margin": margin,
+            "forced_margin": margin.copy(),
+        }
+
+    # Exact #4864 flip scenario: H1 miss on h1_id=0; copy errors on opp_h1_id(0) + one complete pair in clusters 1..8.
+    h1_scores = _scores(panel["h1_rows"], panel["candidates"]["copy"], wrong_indices={0})
+    opp0 = panel["copy_rows"][0]["opp_h1_id"]
+    copy_wrong = {opp0}
+    for c_id in range(1, 9):
+        first_in_c = next(r for r in panel["copy_rows"] if r["cluster_id"] == c_id)
+        copy_wrong.add(first_in_c["row_idx"])
+        copy_wrong.add(first_in_c["opp_h1_id"])
+    assert len(copy_wrong) == 17  # 1 opponent in cluster 0 + 16 rows in clusters 1..8
+
+    exp_cp_inv = np.asarray([r["h1_id"] == 0 for r in panel["copy_rows"]], dtype=bool)
+    exp_ct_inv = np.asarray([r["h1_id"] == 0 for r in panel["cat_rows"]], dtype=bool)
+
+    def _null_scores(rows, candidates):
+        # Identical constant predictions across all rows -> opposing top/logits equal & 0/240 all_four.
+        c = np.asarray(candidates, dtype=np.int64)
+        g = np.asarray([r["gold"] for r in rows], dtype=np.int64)
+        const_tok = int(c[0])
+        z = np.full((len(rows), len(c)), -5.0, dtype=np.float32)
+        z[:, 0] = 5.0
+        lse = np.log(np.exp(z).sum(axis=1)).astype(np.float32)
+        good_z = np.where(g == const_tok, 5.0, -5.0).astype(np.float32)
+        other = np.where(g == const_tok, -5.0, 5.0).astype(np.float32)
+        other_id = np.where(g == const_tok, int(c[1]), const_tok)
+        return {
+            "gold": g,
+            "candidate": z,
+            "top": np.full(len(rows), const_tok, dtype=np.int64),
+            "top_logit": np.full(len(rows), 5.0, dtype=np.float32),
+            "other": other,
+            "other_id": other_id,
+            "ties": np.ones(len(rows), dtype=np.int64),
+            "lse": lse,
+            "nll": (lse - good_z).astype(np.float32),
+            "forced": np.full(len(rows), const_tok, dtype=np.int64),
+            "forced_ties": np.ones(len(rows), dtype=np.int64),
+            "margin": (good_z - other).astype(np.float32),
+            "forced_margin": (good_z - other).astype(np.float32),
+        }
+
+    def _build_data():
+        cp2 = _scores(panel["copy_rows"], panel["candidates"]["copy"], wrong_indices=copy_wrong)
+        ct2 = _scores(panel["cat_rows"], panel["candidates"]["category"])
+        cp2["chain_invalid"] = exp_cp_inv.copy()
+        ct2["chain_invalid"] = exp_ct_inv.copy()
+        cpm = {k: v.copy() for k, v in cp2.items()}
+        ctm = {k: v.copy() for k, v in ct2.items()}
+        return {
+            "TEXT-H1": h1_scores,
+            "TEXT-CHAIN-2TURN-copy": cp2,
+            "TEXT-CHAIN-2TURN-category": ct2,
+            "TEXT-CHAIN-MASKED-1B-copy": cpm,
+            "TEXT-CHAIN-MASKED-1B-category": ctm,
+            "TEXT-NULL-CHECK-copy": _null_scores(panel["copy_rows"], panel["candidates"]["copy"]),
+            "TEXT-NULL-CHECK-category": _null_scores(
+                panel["cat_rows"], panel["candidates"]["category"]
+            ),
+        }
+
+    meta = {
+        "TEXT-H1": {"name": "TEXT-H1"},
+        "TEXT-CHAIN-2TURN-copy": {"provenance_verified": True},
+        "TEXT-CHAIN-2TURN-category": {"provenance_verified": True},
+        "TEXT-CHAIN-MASKED-1B-copy": {"provenance_verified": True},
+        "TEXT-CHAIN-MASKED-1B-category": {"provenance_verified": True},
+        "TEXT-NULL-CHECK-copy": {"provenance_verified": True, "opposing_logits_equal": True},
+        "TEXT-NULL-CHECK-category": {"provenance_verified": True, "opposing_logits_equal": True},
+    }
+    replay_ok = {"copy": {"passed": True}, "category": {"passed": True}}
+
+    res = metrics.recount_full(panel, _build_data(), meta, replay_ok, index15)
+    assert res["text_chain_2turn"]["copy"]["hits"] == 102
+    assert res["text_chain_2turn"]["copy"]["forced"]["hits"] == 102
+    assert res["text_chain_2turn"]["category"]["hits"] == 476
+    assert res["text_chain_2turn"]["category"]["forced"]["hits"] == 476
+    assert abs(res["text_chain_2turn"]["copy"]["lb"] - (11.75 / 15.0)) < 1e-6  # 78.3333%
+    assert res["interpretation"] == "FAIL_FORMAT"
+
+    # Dropping OR zeroing ANY of the 4 chain_invalid masks MUST fail closed!
+    for arm in (
+        "TEXT-CHAIN-2TURN-copy",
+        "TEXT-CHAIN-2TURN-category",
+        "TEXT-CHAIN-MASKED-1B-copy",
+        "TEXT-CHAIN-MASKED-1B-category",
+    ):
+        d_drop = _build_data()
+        del d_drop[arm]["chain_invalid"]
+        with pytest.raises(ValueError, match="missing required chain_invalid"):
+            metrics.recount_full(panel, d_drop, meta, replay_ok, index15)
+
+        d_zero = _build_data()
+        d_zero[arm]["chain_invalid"] = np.zeros_like(d_zero[arm]["chain_invalid"])
+        with pytest.raises(ValueError, match="chain_invalid mask mismatch"):
+            metrics.recount_full(panel, d_zero, meta, replay_ok, index15)
+
+
+def test_gate1_native_split_vs_restored_exact_and_non_gating_monolithic(monkeypatch):
+    """Gate 1 (#4871) fails closed on cache/logit/receipt mismatch, while monolithic diff is logged non-gating."""
+    model = tiny_qwen(seed=61, num_layers=4, hidden_size=16, vocab_size=400)
+    panel, _ = compact_format_panel()
+    sp = panel["spans"]
+    p_len = sp["h1_width"] + 1
+    keep = [*range(sp["sys"][1]), sp["colon"], sp["h1_width"]]
+    copy_full = [
+        panel["h1_rows"][r["h1_id"]]["true"] + [panel["h1_rows"][r["h1_id"]]["gold"]] + r["turn2"]
+        for r in panel["copy_rows"][:16]
+    ]
+
+    ok = inf.check_kv_replay_identities(model, copy_full, p_len, keep)
+    assert ok["passed"] is True
+    assert ok["native_split_vs_restored_exact"] is True
+    assert ok["native_kv_exact"] is True
+    assert ok["native_logits_exact"] is True
+    assert ok["native_receipt_exact"] is True
+    assert ok["native_split_vs_restored_max_diff"] == 0.0
+    assert isinstance(ok["full_vs_kv_argmax_disagreements"], int)
+
+    # Monolithic direct mismatch is logged non-gating (copy width 23 BF16 SDPA case from kvf1).
+    orig_direct = inf.run_direct_full_forward
+
+    def shifted_direct(m, rows, **kw):
+        z = orig_direct(m, rows, **kw).clone()
+        z[0] = -z[0]
+        z[1] = -z[1]
+        z[2, 0] += 0.638671875
+        return z
+
+    monkeypatch.setattr(inf, "run_direct_full_forward", shifted_direct)
+    non_gating = inf.check_kv_replay_identities(model, copy_full, p_len, keep)
+    assert non_gating["passed"] is True
+    assert non_gating["native_split_vs_restored_exact"] is True
+    assert non_gating["full_vs_kv_exact"] is False
+    assert non_gating["full_vs_kv_max_diff"] > 0.5
+    assert non_gating["full_vs_kv_argmax_disagreements"] >= 2
+    monkeypatch.setattr(inf, "run_direct_full_forward", orig_direct)
+
+    # Perturbing restored K/V fails Gate 1 closed!
+    orig_extract = inf.extract_prefix_kv
+
+    def bad_extract(m, rows, **kw):
+        kv = orig_extract(m, rows, **kw)
+        kv["k"][0] = kv["k"][0].clone()
+        kv["k"][0][0, 0, 0, 0] += 1.0
+        return kv
+
+    monkeypatch.setattr(inf, "extract_prefix_kv", bad_extract)
+    failed_kv = inf.check_kv_replay_identities(model, copy_full, p_len, keep)
+    assert failed_kv["native_kv_exact"] is False
+    assert failed_kv["native_split_vs_restored_exact"] is False
+    assert failed_kv["passed"] is False
+    monkeypatch.setattr(inf, "extract_prefix_kv", orig_extract)
+
+    # Shifting restored positions by -1 breaks both logits and receipt hashes and fails Gate 1 closed!
+    orig_t2 = inf.run_turn2_with_kv
+
+    def shifted_t2(m, pk, pv, t2_rows, *, turn2_start_pos, **kw):
+        return orig_t2(m, pk, pv, t2_rows, turn2_start_pos=turn2_start_pos - 1, **kw)
+
+    monkeypatch.setattr(inf, "run_turn2_with_kv", shifted_t2)
+    failed_pos = inf.check_kv_replay_identities(model, copy_full, p_len, keep)
+    assert failed_pos["native_kv_exact"] is True
+    assert failed_pos["native_logits_exact"] is False
+    assert failed_pos["native_receipt_exact"] is False
+    assert failed_pos["native_split_vs_restored_exact"] is False
+    assert failed_pos["passed"] is False
 
 
 def test_exhaustive_ordered_decision_table():

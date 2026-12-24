@@ -105,11 +105,47 @@ def _pair_cluster_map(panel):
     return p2c
 
 
-def summarize_ceiling(panel, copy_data, cat_data, interval, *, allow_chain_invalid=True):
+def summarize_ceiling(
+    panel,
+    copy_data,
+    cat_data,
+    interval,
+    *,
+    allow_chain_invalid=True,
+    expected_copy_invalid=None,
+    expected_cat_invalid=None,
+):
     """Join 120 unique copy outcomes + 480 rotated category outcomes explicitly by h1_id and (pair_idx, rotation)."""
     copy_rows = panel["copy_rows"]
     cat_rows = panel["cat_rows"]
     require(len(copy_rows) == N_COPY_ROWS and len(cat_rows) == N_CAT_ROWS, "row count drift")
+
+    if allow_chain_invalid:
+        require(
+            "chain_invalid" in copy_data and "chain_invalid" in cat_data,
+            "missing required chain_invalid masks",
+        )
+        cp_inv = copy_data["chain_invalid"]
+        ct_inv = cat_data["chain_invalid"]
+        require(
+            isinstance(cp_inv, np.ndarray)
+            and cp_inv.dtype == np.bool_
+            and cp_inv.shape == (N_COPY_ROWS,)
+            and isinstance(ct_inv, np.ndarray)
+            and ct_inv.dtype == np.bool_
+            and ct_inv.shape == (N_CAT_ROWS,),
+            "chain_invalid mask dtype or shape drift",
+        )
+        if expected_copy_invalid is not None:
+            require(
+                np.array_equal(cp_inv, expected_copy_invalid),
+                "copy chain_invalid mask mismatch against TEXT-H1 misses",
+            )
+        if expected_cat_invalid is not None:
+            require(
+                np.array_equal(ct_inv, expected_cat_invalid),
+                "category chain_invalid mask mismatch against TEXT-H1 misses",
+            )
 
     check_task_scores(
         copy_rows, copy_data, panel["candidates"]["copy"], allow_chain_invalid=allow_chain_invalid
@@ -120,13 +156,15 @@ def summarize_ceiling(panel, copy_data, cat_data, interval, *, allow_chain_inval
 
     copy_hits = copy_data["top"] == copy_data["gold"]
     cat_hits = cat_data["top"] == cat_data["gold"]
-    if allow_chain_invalid and "chain_invalid" in copy_data:
-        copy_hits = copy_hits & (~np.asarray(copy_data["chain_invalid"], dtype=bool))
-    if allow_chain_invalid and "chain_invalid" in cat_data:
-        cat_hits = cat_hits & (~np.asarray(cat_data["chain_invalid"], dtype=bool))
-
     copy_forced = copy_data["forced"] == copy_data["gold"]
     cat_forced = cat_data["forced"] == cat_data["gold"]
+    if allow_chain_invalid:
+        cp_valid = ~copy_data["chain_invalid"]
+        ct_valid = ~cat_data["chain_invalid"]
+        copy_hits = copy_hits & cp_valid
+        cat_hits = cat_hits & ct_valid
+        copy_forced = copy_forced & cp_valid
+        cat_forced = cat_forced & ct_valid
 
     # Map copy hits explicitly by h1_id (never relying on row order!).
     copy_hit_by_h1 = {cr["h1_id"]: bool(copy_hits[i]) for i, cr in enumerate(copy_rows)}
@@ -316,12 +354,24 @@ def recount_full(panel, data, meta, replay_checks, index15):
         "per_cluster": h1_cl.tolist(),
     }
 
+    h1_miss_by_id = {
+        r["h1_id"]: (not bool(h1_hits[i])) for i, r in enumerate(panel["h1_rows"])
+    }
+    exp_copy_invalid = np.asarray(
+        [h1_miss_by_id[r["h1_id"]] for r in panel["copy_rows"]], dtype=bool
+    )
+    exp_cat_invalid = np.asarray(
+        [h1_miss_by_id[r["h1_id"]] for r in panel["cat_rows"]], dtype=bool
+    )
+
     s_2turn, _ = summarize_ceiling(
         panel,
         data["TEXT-CHAIN-2TURN-copy"],
         data["TEXT-CHAIN-2TURN-category"],
         interval,
         allow_chain_invalid=True,
+        expected_copy_invalid=exp_copy_invalid,
+        expected_cat_invalid=exp_cat_invalid,
     )
     s_masked, _ = summarize_ceiling(
         panel,
@@ -329,6 +379,8 @@ def recount_full(panel, data, meta, replay_checks, index15):
         data["TEXT-CHAIN-MASKED-1B-category"],
         interval,
         allow_chain_invalid=True,
+        expected_copy_invalid=exp_copy_invalid,
+        expected_cat_invalid=exp_cat_invalid,
     )
     null_chk = check_text_null(
         panel,
