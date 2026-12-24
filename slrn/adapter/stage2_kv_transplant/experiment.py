@@ -372,7 +372,10 @@ def run(model, tok, panel, recon, out, log, deadline, files, *, n_draws=200000):
         )
         _save_arm(out, files, name, d, m)
 
-    # 6. Extract all Hop-1 carriers!
+    # 6. Extract all Hop-1 carriers, deriving expected donor hashes independently from unsliced final column (#4923)!
+    colon_width = colon_pos + 1
+    mhat_width = mhat_pos + 1
+
     # 6a. Primary LATENT-H1 (neutral bank + 4 short-record RES-RECON donors at block 10, pos 65, ZERO lm_head!).
     lat_donors = _assemble_slots(panel["h1_rows"], donor_map, "donor_keys")
     kv_lat_h1 = inf.extract_prefix_kv(
@@ -384,8 +387,8 @@ def run(model, tok, panel, recon, out, log, deadline, files, *, n_draws=200000):
         slot_positions=h1_slots,
         return_logits=False,
     )
+    hash_lat = inf.final_column_donor_hashes(kv_lat_h1, expected_seq_len=colon_width)
     slot_lat = inf.slice_slot_kv(kv_lat_h1, colon_pos)
-    hash_lat = inf.carrier_hashes(slot_lat)
 
     lat_null_donors = _assemble_slots(panel["banks"], donor_map, "donor_keys")
     kv_lat_null = inf.extract_prefix_kv(
@@ -397,8 +400,8 @@ def run(model, tok, panel, recon, out, log, deadline, files, *, n_draws=200000):
         slot_positions=h1_slots,
         return_logits=False,
     )
+    hash_lat_null = inf.final_column_donor_hashes(kv_lat_null, expected_seq_len=colon_width)
     slot_lat_null = inf.slice_slot_kv(kv_lat_null, colon_pos)
-    hash_lat_null = inf.carrier_hashes(slot_lat_null)
 
     lat_perm_donors = _assemble_slots(panel["h1_rows"], donor_map, "perm_donor_keys")
     kv_lat_perm = inf.extract_prefix_kv(
@@ -410,46 +413,62 @@ def run(model, tok, panel, recon, out, log, deadline, files, *, n_draws=200000):
         slot_positions=h1_slots,
         return_logits=False,
     )
+    hash_lat_perm = inf.final_column_donor_hashes(kv_lat_perm, expected_seq_len=colon_width)
     slot_lat_perm = inf.slice_slot_kv(kv_lat_perm, colon_pos)
-    hash_lat_perm = inf.carrier_hashes(slot_lat_perm)
 
     # 6b. Descriptive TEXT-COLON (literal TEXT-H1 pos 65, ZERO lm_head, unmasked!).
     kv_tcol_h1 = inf.extract_prefix_kv(
         model, [r["true"] for r in panel["h1_rows"]], rope_offset=0, return_logits=False
     )
+    hash_tcol = inf.final_column_donor_hashes(kv_tcol_h1, expected_seq_len=colon_width)
     slot_tcol = inf.slice_slot_kv(kv_tcol_h1, colon_pos)
-    hash_tcol = inf.carrier_hashes(slot_tcol)
 
     kv_tcol_null = inf.extract_prefix_kv(
         model, [b["noq_true"] for b in panel["banks"]], rope_offset=0, return_logits=False
     )
+    hash_tcol_null = inf.final_column_donor_hashes(kv_tcol_null, expected_seq_len=colon_width)
     slot_tcol_null = inf.slice_slot_kv(kv_tcol_null, colon_pos)
-    hash_tcol_null = inf.carrier_hashes(slot_tcol_null)
 
     kv_tcol_perm = inf.extract_prefix_kv(
         model, [r["perm_true"] for r in panel["h1_rows"]], rope_offset=0, return_logits=False
     )
+    hash_tcol_perm = inf.final_column_donor_hashes(kv_tcol_perm, expected_seq_len=colon_width)
     slot_tcol_perm = inf.slice_slot_kv(kv_tcol_perm, colon_pos)
-    hash_tcol_perm = inf.carrier_hashes(slot_tcol_perm)
 
     # 6c. Token-backed diagnostic TEXT (literal TEXT-H1 + m_hat, pos 66; noun ID NEVER enters receiver!).
     h1_plus_mhat = [r["true"] + [h1_pred[i]] for i, r in enumerate(panel["h1_rows"])]
     kv_txt_h1 = inf.extract_prefix_kv(model, h1_plus_mhat, rope_offset=0, return_logits=False)
+    hash_txt = inf.final_column_donor_hashes(kv_txt_h1, expected_seq_len=mhat_width)
     slot_txt = inf.slice_slot_kv(kv_txt_h1, mhat_pos)
-    hash_txt = inf.carrier_hashes(slot_txt)
 
     noq_true_rows = [b["noq_true"] for b in panel["banks"]]
     noq_logits = inf.run_direct_full_forward(model, noq_true_rows)
     noq_shared_tok = noq_logits.argmax(dim=1).tolist()
     noq_plus_cont = [row + [int(t)] for row, t in zip(noq_true_rows, noq_shared_tok, strict=True)]
     kv_txt_null = inf.extract_prefix_kv(model, noq_plus_cont, rope_offset=0, return_logits=False)
+    hash_txt_null = inf.final_column_donor_hashes(kv_txt_null, expected_seq_len=mhat_width)
     slot_txt_null = inf.slice_slot_kv(kv_txt_null, mhat_pos)
-    hash_txt_null = inf.carrier_hashes(slot_txt_null)
 
     perm_plus_mhat = [r["perm_true"] + [perm_h1_pred[i]] for i, r in enumerate(panel["h1_rows"])]
     kv_txt_perm = inf.extract_prefix_kv(model, perm_plus_mhat, rope_offset=0, return_logits=False)
+    hash_txt_perm = inf.final_column_donor_hashes(kv_txt_perm, expected_seq_len=mhat_width)
     slot_txt_perm = inf.slice_slot_kv(kv_txt_perm, mhat_pos)
-    hash_txt_perm = inf.carrier_hashes(slot_txt_perm)
+
+    # Seal unsliced source donor hashes & row IDs on disk for independent auditability (#4923).
+    h1_ids_list = [r["h1_id"] for r in panel["h1_rows"]]
+    bank_ids_list = [b["bank_id"] for b in panel["banks"]]
+    donor_sources = {
+        "LATENT": {"source_seq_len": colon_width, "column": colon_pos, "row_ids": h1_ids_list, "hashes": hash_lat},
+        "LATENT_NULL": {"source_seq_len": colon_width, "column": colon_pos, "row_ids": bank_ids_list, "hashes": hash_lat_null},
+        "LATENT_PERM": {"source_seq_len": colon_width, "column": colon_pos, "row_ids": h1_ids_list, "hashes": hash_lat_perm},
+        "TEXT_COLON": {"source_seq_len": colon_width, "column": colon_pos, "row_ids": h1_ids_list, "hashes": hash_tcol},
+        "TEXT_COLON_NULL": {"source_seq_len": colon_width, "column": colon_pos, "row_ids": bank_ids_list, "hashes": hash_tcol_null},
+        "TEXT_COLON_PERM": {"source_seq_len": colon_width, "column": colon_pos, "row_ids": h1_ids_list, "hashes": hash_tcol_perm},
+        "TEXT": {"source_seq_len": mhat_width, "column": mhat_pos, "row_ids": h1_ids_list, "hashes": hash_txt},
+        "TEXT_NULL": {"source_seq_len": mhat_width, "column": mhat_pos, "row_ids": bank_ids_list, "hashes": hash_txt_null},
+        "TEXT_PERM": {"source_seq_len": mhat_width, "column": mhat_pos, "row_ids": h1_ids_list, "hashes": hash_txt_perm},
+    }
+    files["donor-sources.json"] = atomic(out / "donor-sources.json", donor_sources)
 
     # 7. Run all 12 transplant, null, WRONG-Q, and PERM-H1 arms!
     opp_pairs = [

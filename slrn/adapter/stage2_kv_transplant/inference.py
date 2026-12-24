@@ -26,6 +26,7 @@ __all__ = [
     "encode_h1_batch",
     "extract_prefix_kv",
     "extract_short_donors",
+    "final_column_donor_hashes",
     "load_pinned_recon",
     "run_direct_full_forward",
     "run_suffix_with_kv",
@@ -209,6 +210,21 @@ def carrier_hashes(slot_kv):
         "expected single-token slot_kv",
     )
     return [_slot_row_hash(slot_kv["k"], slot_kv["v"], i) for i in range(n)]
+
+
+def final_column_donor_hashes(full_kv, *, expected_seq_len):
+    """Independently derive expected donor hashes from unsliced full H1 cache final column (#4923)."""
+    n = int(full_kv["k"][0].size(0))
+    require(
+        all(
+            k.size(2) == expected_seq_len and v.size(2) == expected_seq_len
+            for k, v in zip(full_kv["k"], full_kv["v"], strict=True)
+        ),
+        f"unexpected unsliced H1 cache seq_len (expected {expected_seq_len})",
+    )
+    final_k = [k[:, :, -1:, :] for k in full_kv["k"]]
+    final_v = [v[:, :, -1:, :] for v in full_kv["v"]]
+    return [_slot_row_hash(final_k, final_v, i) for i in range(n)]
 
 
 @torch.no_grad()

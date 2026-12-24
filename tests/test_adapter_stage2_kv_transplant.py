@@ -551,6 +551,11 @@ def test_end_to_end_rehearsal_and_replay_fail_closed(tmp_path, monkeypatch):
     assert s1["wrong_q_reorder_text_colon"]["passed"] is True
     assert s1["wrong_q_reorder_text"]["passed"] is True
     assert (out / "perm-text-h1.npz").is_file()
+    assert (out / "donor-sources.json").is_file()
+    ds = json.loads((out / "donor-sources.json").read_text())
+    assert ds["LATENT"]["source_seq_len"] == panel["spans"]["h1_colon_pos"] + 1
+    assert ds["TEXT"]["source_seq_len"] == panel["spans"]["h1_mhat_pos"] + 1
+    assert len(ds["LATENT"]["hashes"]) == 120 and len(ds["LATENT_NULL"]["hashes"]) == 30
 
     # Verify runner.finish seals completed.json & report.json cleanly.
     res.update(plan_sha256=files.pop("plan.json"), files=files)
@@ -620,6 +625,31 @@ def test_latent_h1_never_calls_lm_head_and_gate1_offset_perturbation(monkeypatch
     assert bad["native_logits_exact"] is False
     assert bad["native_receipt_exact"] is False
     assert bad["passed"] is False
+
+
+def test_planted_slice_slot_shift_fails_before_scoring(tmp_path, monkeypatch):
+    """Regression for #4923: a planted 1-column shift in slice_slot_kv (65->64 / 19->18) fails before scoring."""
+    model = tiny_qwen(seed=83, num_layers=4, hidden_size=16, vocab_size=400)
+    recon = tiny_recon(dim=16, rank=4)
+    panel, tok = compact_transplant_panel()
+    out = tmp_path / "run_shifted_slice"
+    out.mkdir()
+    log = Progress(out)
+    files = {"plan.json": atomic(out / "plan.json", {"test": True})}
+
+    orig_slice = inf.slice_slot_kv
+    calls = {"n": 0}
+
+    def shifted_first_slice(kv, slot_idx):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return orig_slice(kv, slot_idx - 1)
+        return orig_slice(kv, slot_idx)
+
+    monkeypatch.setattr(inf, "slice_slot_kv", shifted_first_slice)
+    with pytest.raises(ValueError, match="slot-44 donor carrier hash mismatch"):
+        ex.run(model, tok, panel, recon, out, log, monotonic() + 120.0, files, n_draws=500)
+    assert not (out / "arm-KV-TRANSPLANT-LATENT.npz").exists()
 
 
 @pytest.mark.skipif(not os.environ.get("SLRN_TOKENIZER"), reason="real Qwen2 tokenizer opt-in")
