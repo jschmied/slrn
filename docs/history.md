@@ -3217,3 +3217,215 @@ and 4/6 of 24 banks.
   adapter.
 
 Report SHA256 `8459543092d63c33547cb66ef166510cb454801489623e7a96f12aeeca81c8f9` (`completed.json` `2e6f1284308dc6c00be08c33261303a00819cfc5e4ea1f46b756326fce7e9011`).
+
+### Stage 2 · Native latent communication step 4b: frozen K/V workspace isolation (`slrn-s2-kvw1`, `slrn-s2-kvw2`)
+
+- **What:** Registered and implemented **Exit 1** (`stage2_kv_workspace`,
+  `docs/adapter-stage2-kv-workspace.md`) on frozen `Qwen2.5-1.5B-Instruct`
+  reusing Step 4a's 30 disjoint 4-slot banks (`700..729`) grouped into **15
+  reciprocal decoy clusters (`b ^ 1`, effective `n = 15`)** with pinned
+  whole-cluster bootstrap draws (`PCG64(252)`, `200,000 × 15`, SHA256
+  `68ff72c5...`, `α = 0.05/2 = 0.025`). Designed to test isolated Hop-1 K/V
+  carrier sufficiency without external access to the original bank
+  (`KV-ANSWER-1B` and `KV-DECOY-MULTI`), gated pre-patch by Stage 1A pure-text
+  ceilings (`TEXT-H1`, `TEXT-CHAIN-2TURN`, `TEXT-CHAIN-MASKED-1B`,
+  `TEXT-NULL-CHECK`) and `#4835` equal-shape exact K/V replay & provenance
+  invariants.
+- **Unscored implementation stop (`slrn-s2-kvw1`, commit `995b690`, `rc=1`,
+  `15 s`):** Produced `TEXT-H1` scores before raising at `experiment.py:325`,
+  with **no completed Turn-2 score, latent patch, or scientific verdict**, on
+  two BF16 kernel-shape strictness checks: (1) `masked_vs_sliced`
+  (`KV_len = 120` vs `79`) differed by `1.75` max logit (while
+  `full_vs_kv_exact = True`, `0.0`), and (2) `KV_sys_ref` (`batch=1, len=51`)
+  differed from `TEXT-CHAIN-2TURN` (`batch=64, len=94`) under BF16 GEMM/SDPA
+  tiling. Fixed via docs amendment `08d0abf` (rewritten to house identity
+  `31a5451`, identical tree, `PLAN` `3f7baa3a...`) and implementation
+  `ce57eaf` (rewritten to `5280cf8`, identical tree, `--source-sha256
+  710561ac...`, `plan.json` records `08d0abf` per `#4840`), matching reference
+  extraction shapes and replacing `masked_vs_sliced` with four equal-shape
+  exact replay gates (`full_vs_kv`, `retained_kv` + `mask_and_positions`,
+  `masked_vs_poisoned` with dropped columns poisoned, `compact_vs_gather`)
+  plus non-gating unequal-width diagnostics.
+- **Result (`slrn-s2-kvw2`, commit `5280cf8`, `rc=0`, `25.26 s`, peak
+  `4.66 GB` alloc / `5.04 GB` res, frozen `f148f39a...`, `15/15` seals
+  verified, independent recount `max float diff = 0.000e+00`, zero latent
+  patching):** **`text_miss`** (clean Stage 1A stop; no latent results).
+  - **Integrity gates (all passed):** All four `#4835` exact replay gates
+    passed (`full_vs_kv_exact = True` `0.0`, `retained_kv_exact = True`,
+    `mask_and_positions_exact = True`, `masked_vs_poisoned_exact = True`,
+    `compact_vs_gather_exact = True`). Unequal-width diagnostics recorded
+    `layer0_attention_max_diff = 0.001953125` at layer 0 under both `default`
+    (`1.75`) and `math` (`1.8125`) SDPA. `TEXT-NULL-CHECK` passed (`0/240`
+    `all_four`, `0/60` `both_endpoints_correct`, bit-exact equal opposing
+    logits).
+  - **Stage 1A text ceilings:**
+    - `TEXT-H1`: copy `120/120` (`100.0%`, `lb 100.0%`, `0` invalid chain
+      rows).
+    - `TEXT-CHAIN-2TURN`: `category 323/480` (`67.3%`, `lb 63.54%`), `copy
+      290/480` (`60.4%`, `lb 56.88%`), `all_four 58/240` (`24.2%`, `lb
+      19.58%`), `both_endpoints_correct 0/60` (pairs passing `0/1/2/3/4`
+      rotations: `24/17/16/3/0`). On `copy`, `186/190` misses were another
+      noun from the same bank (`60` opposing endpoint, `126` other slots;
+      `124/186` matching the first listed category `opt_0`; only `4` category
+      labels), with option-position skew on both `copy` (`[102, 69, 57, 62]` /
+      120) and `category` (`[114, 78, 66, 65]` / 120). On fixed H1 selections,
+      changing option order changed `copy` predictions for `84/120` in `2TURN`
+      and `89/120` in `MASKED-1B`.
+    - `TEXT-CHAIN-MASKED-1B`: `category 320/480` (`66.7%`, `lb 63.13%`), `copy
+      211/480` (`44.0%`, `lb 38.54%`, forced `366/480`), `all_four 25/240`
+      (`10.4%`, `lb 5.83%`), `both_endpoints_correct 1/60` (`43/13/1/2/1`).
+      `copy` misses were `189` category labels, `43` `<|im_end|>`, `35`
+      `task`/`Task`, and `2` `copy` (zero bank-noun misses).
+- **Consequence:** No latent patch ran and no Exit-2 inference is drawn.
+  Category-list interference on `copy` rows, Turn-2 prompt wording, and
+  removing Turn-1 context on `MASKED-1B` (which strips the bank, query,
+  delimiter, and assistant header together; neither `kvw2` nor a
+  `PASS_2TURN_ONLY` isolates the header alone) are recorded as hypotheses.
+  `kvw2` is retained as development evidence; next step is **Step 4b-F**, a
+  registered text-only format check.
+
+Report SHA256 `20c7c3b4b74d77a42f2df5b5cea27ea6bd453c9b73dbac8462b8435bb6cbfd29` (`completed.json` `1d078c44932271c89e045712876d0d8da37f4bbc6f0df851a0fab5c0f0d80c10`).
+
+### Stage 2 · Native latent communication step 4b-F: two-turn text-only format check (`slrn-s2-kvf1`, `slrn-s2-kvf2`)
+
+- **What:** Registered and implemented a text-only two-turn format check
+  (`stage2_kv_format`, `docs/adapter-stage2-kv-format.md`, zero latent
+  patching) updating the shared system prompt and Turn-2 wording, removing
+  `Categories:` from `copy` rows (120 unique `copy` contexts, `position = N/A`,
+  explicit `opp_h1_id` joins; 480 rotated `category` rows joined by
+  `(pair_idx, rotation)`), and retaining exact Step 4b `effective_n = 15`
+  bootstrap thresholds (`PCG64(252)`, `68ff72c5...`).
+- **Unscored implementation stop (`slrn-s2-kvf1`, commit `41fb2a6`, `rc=1`,
+  `13.57 s` parent elapsed):** Executed `TEXT-H1` (`120/120`) and stopped
+  fail-closed at the replay gate (`experiment.py:224`, zero Turn-2 scores or
+  verdict): `category` width `36` passed all four gates (`full_vs_kv = 0.0`),
+  while `copy` width `23` passed equal-shape gates 2–4 bit-exact (`0.0`) but
+  differed on unequal-shape monolithic (`118`) vs split (`95 + 23`) forward
+  (`max_diff = 0.638671875`). Amended in `f2fee23 -> ba8b898` (`PLAN`
+  `ab83654f...`, `--source-sha256 c98a8d28...`) replacing Gate 1 with
+  equal-shape `native_split_vs_restored_exact` (independent HF `model.model`
+  two-call live `DynamicCache`, testing live-cache fidelity through export and
+  restore rather than monolithic equality, with monolithic diff logged
+  non-gating) plus `#4864` `chain_invalid` and masked `forced` recount
+  hardening.
+- **Result (`slrn-s2-kvf2`, commit `ba8b898`, `rc=0`, `27.19 s`, peak
+  `3.95 GB` alloc / `4.58 GB` res, frozen `f148f39a...`, `21/21` seals
+  verified, independent recounts `max float diff = 0.000e+00`, zero latent
+  patching):** **`FAIL_FORMAT`** (stop this two-turn layout; no threshold
+  change).
+  - **Integrity gates (all passed):** Gate 1 `native_split_vs_restored_exact`
+    (`0.0`) and Gates 2–4 passed on both widths (`23` and `36`); provenance
+    verified on all 6 arms; `TEXT-NULL-CHECK` passed (`0/240` `all_four`,
+    `0/60` `both_endpoints_correct`, equal opposing logits; full-logit/KV
+    equality verified via runtime receipts). Non-gating monolithic `copy`
+    diagnostic `max_diff = 0.638671875` with `0` argmax disagreements.
+  - **Text ceilings (`TEXT-H1` `120/120`, `lb 100.0%`):**
+    - `TEXT-CHAIN-2TURN`: `category 384/480` (`80.0%`, `lb 78.125%`, forced
+      `386`, `by_position [116, 87, 91, 90]`), `copy 120/120` (`100.0%`,
+      `lb 100.0%`), `all_four 163/240` (`67.9%`, `lb 64.167%`),
+      `both_endpoints_correct 7/60`. Of the `96` category misses, greedy
+      predictions were `occupation` (`70`, including `65` when `occupation`
+      was at option `0`), `animal` (`12`), `food` (`10`), `vehicle` (`2`),
+      and `vegetable` (`2`: `carrot`, `onion`); gold labels were
+      `vehicle/animal/food/occupation = 47/25/21/3`; `78/96` errors selected
+      option `0`.
+    - `TEXT-CHAIN-MASKED-1B`: `category 405/480` (`84.4%`, `lb 81.042%`,
+      forced `405`, `by_position [100, 98, 106, 101]`), `copy 115/120`
+      (`95.8%`, `lb 92.50%`, forced `120/120`), `all_four 158/240` (`65.8%`,
+      `lb 58.75%`), `both_endpoints_correct 17/60`. Option-0 errors fell from
+      `78/96` to `32/75` (masking fixed `54` category rows and broke `33`;
+      masked category alone gave `172` paired hits, with `5` copy misses
+      costing `14` quartets).
+- **Consequence:** `FAIL_FORMAT` closes this two-turn chat layout. Step 4a's
+  single-turn `TEXT-CHAIN` (`470/480` category, `480/480` copy, `230/240`
+  `all_four` on the same 120 nouns and frozen model; `88/96` `kvf2` intact
+  misses were correct in Step 4a) rules out an 80% 1.5B category ceiling.
+  Whether the gap stems from two-turn wording indirection, Turn-1 bank
+  visibility, or residual attention history remains a hypothesis (masking
+  changes visible query and header together). Next step is **Step 4c**,
+  holding Step 4a's single-turn receiver fixed and transplanting only word
+  slot `44`'s K/V.
+
+Report SHA256 `a78d798e891d583e6436a3e8f74853adc5b05afb151ef13235510cb2fdaec168` (`completed.json` `f70f4bbff918d979e536e148e8903e451af904deb6a233447e8d586c6ab4c994`).
+
+### Stage 2 · Native latent communication step 4c: single-turn frozen K/V word-slot transplant (`slrn-s2-kvt1`)
+
+- **What:** Registered (`2ab448d -> 4e824d5`, `PLAN e9640110...`) and
+  implemented (`0a7feca`, `--source-sha256 de587b78...`, pre-merge hardening
+  `c65d5b2` per `#4923`) a single-turn frozen K/V word-slot transplant test
+  (`stage2_kv_transplant`, `docs/adapter-stage2-kv-transplant.md`) holding
+  Step 4a's 67-token single-turn receiver literally fixed (`44`-token
+  query-free prefix + `1`-token word slot at physical index `44` + `22`-token
+  fresh suffix, `480 copy + 480 category = 960` rows, `effective_n = 30`
+  whole-bank bootstrap `PCG64(242)` `32376e0f...`, reused dev banks) and
+  separating contiguous physical cache indices (`0..44`, `45..66`) from
+  shifted RoPE `position_ids`:
+  - Offset `0`: `KV-SELF-NATIVE` (Step 4a literal export/restore positive
+    control).
+  - Offset `21`: `KV-SELF-OFFSET-21` (position-alignment control), primary
+    **`KV-TRANSPLANT-LATENT`** (`LATENT-H1` neutral bank + 4 short-record
+    donors injected at block 10 via pinned `RES-RECON` `42a8b17e...`,
+    all-28-layer colon K/V at `pos 65`, zero `lm_head` / decoded token), and
+    descriptive `KV-TRANSPLANT-TEXT-COLON` (literal `TEXT-H1` colon K/V at
+    `pos 65`, unmasked, cannot rescue primary).
+  - Offset `22`: `KV-SELF-OFFSET-22` (position-alignment control) and
+    token-backed diagnostic `KV-TRANSPLANT-TEXT` (literal `TEXT-H1 + m_hat`
+    K/V at `pos 66`, noun ID never reinserted into receiver).
+  - Each carrier arm carried its own identical-carrier `0/240` null,
+    opposite-donor swap (`WRONG-Q` vs `original[opponent_row]`), and
+    fixed-query cyclic bank permutation (`PERM-H1` freezing original row
+    receivers across all `624/960` cross-pair rows).
+- **Result (`slrn-s2-kvt1`, commit `0a7feca`, `rc=0`, `75.16 s`, peak
+  `3.45 GB` alloc / `3.87 GB` res, frozen `f148f39a...`, `43/43` seals
+  verified, independent recounts `max float diff = 0.000e+00`):**
+  **`FAIL_BOTH_CARRIERS`** (`exit2_trigger = False`, stop for review).
+  - **Stage-1 integrity & positive controls (17/17 passed):** Gate 1
+    `native_split_vs_restored_exact` exact (`0.0`) at offsets `0`, `21`, and
+    `22` (non-gating monolithic offset `0` diagnostic `max_diff = 0.5625`
+    with `1` argmax difference); `h1_self_patch` exact; independent 45-token
+    query-free prefix `0..43` matched bytewise against `KV-SELF-OFFSET` and
+    opposing pairs; all 3 nulls `0/240` (`0/60`) with equal opposing logits;
+    all 3 `WRONG-Q` reorders exact (`0/240` old-gold); `TEXT-H1` and
+    `PERM-TEXT-H1` both `120/120`.
+    - `KV-SELF-NATIVE`: `category 470/480` (`lb 96.04%`), `copy 480/480`
+      (`lb 100.0%`), `all_four 230/240` (`lb 92.08%`), `both 53/60`.
+    - `KV-SELF-OFFSET-21` and `KV-SELF-OFFSET-22`: both `category 471/480`
+      (`lb 96.46%`), `copy 480/480` (`lb 100.0%`), `all_four 231/240` (`lb
+      92.92%`), `both 54/60`.
+  - **Transplant arms:**
+
+| Arm | `category` (/480) | `copy` (/480) | Forced `copy` (/480) | `all_four` (/240) | `PERM-H1` `all_four` (/240) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `KV-SELF-OFFSET-21 / -22` | 471 (lb 96.5%) | 480 (lb 100.0%) | 480 | 231 (lb 92.9%) | — |
+| **`KV-TRANSPLANT-LATENT` (primary)** | **112 (lb 21.0%)** | **0 (lb 0.0%)** | **3** | **0 (lb 0.0%)** | **0 (lb 0.0%)** |
+| `KV-TRANSPLANT-TEXT-COLON` (desc) | 108 (lb 21.0%) | 0 (lb 0.0%) | 3 | 0 (lb 0.0%) | 0 (lb 0.0%) |
+| `KV-TRANSPLANT-TEXT` (diag) | 437 (lb 89.0%) | 407 (lb 80.2%) | 474 | 147 (lb 53.8%) | 135 (lb 47.9%) |
+
+  - **Forensics & interpretation limits (`#4934`–`#4936`):**
+    - On `KV-TRANSPLANT-TEXT`, `both_endpoints = 14/60`, paired per-bank
+      difference vs `KV-SELF-OFFSET-22` was `−35.0 pp` (`lb −42.08 pp`); of
+      the `93` failed quartets, `55` missed `copy` alone, `25` `category`
+      alone, and `13` both. Of the `73` greedy `copy` misses, `45` emitted
+      option-0 category labels and `28` emitted `" Record"` (`0` other bank
+      nouns), while `67/73` still ranked the gold noun first among the 120
+      candidate nouns.
+    - On both `KV-TRANSPLANT-LATENT` and `KV-TRANSPLANT-TEXT-COLON`, `forced`
+      copy `3/480` is near the `4/480` uniform expectation (not literally
+      equal), and `category` (`112/480`, `108/480`) was near the null
+      controls (`130/480`, `123/480`).
+    - **Scope & archive limits:** `kvt1` closes this single-slot frozen
+      transplant carrier design only; it does not prove the colon contains no
+      answer information. Full logits and pre-slice donor caches were not
+      archived, so exact full-logit replay and donor column selection rely on
+      runtime receipts and reviewed code (commit `c65d5b2` adds independent
+      unsliced final-column donor hashing, `donor-sources.json`, and a
+      planted 1-column shift regression test pre-merge).
+- **Consequence:** Closes this single-slot frozen K/V transplant design; no
+  automatic `TEXT_ONLY_EXIT2_TRIGGER` fired, and no further frozen K/V
+  variants are queued. Following post-4c review, **Exit 2** (a small trained
+  late-to-early foldback bridge `h_28 -> block-10 slot 44`,
+  `docs/adapter-stage2-trained-foldback.md`, `393107d`, `0.5 GPU-h` cap,
+  injector-unseen validation with terminal `val_miss` gate) was separately
+  approved under the user's pre-authorization (`#4798`).
+
+Report SHA256 `4d155d6267044842addbd43d5b334e7ae7bd701410b124c47dab0d95f60a642c` (`completed.json` `7a6172514d3eaabc62e52c180135fa0cfce1044017332ad17cd9cdf5fe08d59e`).
