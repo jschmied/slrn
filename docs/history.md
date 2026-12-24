@@ -3814,3 +3814,52 @@ Report SHA256 `034287c5593bc09aac4affa6750a47c57785cbe72b71d2769fea5b6f4c04c9c8`
   meets the registered D4 prerequisite for C4 (matrix-memory coupling).
   No exact-representation, general-dominance or speed claim. About 8 GPU
   minutes for the four cells.
+
+## 2026-12-24 · Track B C4: ordered D4 actions inside the stage-1 matrix memory
+
+- **Question:** Can a learned SO(4) action on the value axis of the
+  stage-1 M0 bank keep a multi-key memory consistent, so that a query
+  returns its value transformed by exactly the operations since its write?
+  Registered in `docs/track-b-c4.md` (`6c772f8e`, reviewed by both
+  reviewers; prerequisite D4 replication 2/2 met in PR #120). Events
+  WRITE(k,y), OP(t), QUERY(k); updates M <- M + a(k)v(y)^T and
+  M <- M T(t)^T, fixed keys, fresh weights, no attention. Primary: at
+  N = 4 keys and L = 256 operations (last 128 an identical tail after every
+  write and swap), the fraction of two-swap twin pairs with all eight
+  answers correct. The two swaps straddle one write, keep the global
+  product and change only that key. Arms SO4x4r, Q, C matched at 3,680
+  parameters and a 2 KiB bank; SO4x3 secondary (3,628, 1.5 KiB).
+- **Implementation** `2db09a9`, projection fix `4717345` (advisor caught a
+  3x overcount in the cost projection; training was always 1,250 updates
+  per fit; the first probe `d857ded9` is kept as a diagnostic only). Probe
+  833200 under pin `47243d12`: 11 s, projected screen 118 s.
+- **Screen 833300: `functional_pass`, primary advantage over Q** (120 s on
+  the GB10, report `73079095`; sealed, both reviewers recounted and replayed
+  7,088,640 predictions on CPU with no argmax change):
+
+| Arm (params, bank) | Lookup, cyclic | Single and multi-key D4 | Primary: N=4 L=256 two-swap pairs all 8 correct |
+| --- | --- | --- | ---: |
+| SO4x4r (3,680, 2 KiB) | pass | pass | 1,020/1,024 (99.61%) |
+| SO4x3 (3,628, 1.5 KiB) | pass | pass | 1,024/1,024 (100%) |
+| Q (3,680, 2 KiB) | pass | fail | 0/1,024 |
+| C (3,680, 2 KiB) | pass | fail | 0/1,024 |
+
+  - SO4x4r minus Q: +99.61 pp [99.22, 99.90] (10,000 paired resamples).
+    Q fails single-write D4 composition, so the gap cannot be attributed
+    specifically to binding. C has zero changed-key both-correct anywhere.
+  - SO4x4r ordinary N=4 L=256: 1,022/1,024 histories exact. Length-512
+    stress (outside the gate): ordinary 977/1,024, strict two-swap pairs
+    950/1,024 (92.8%). SO4x3 stayed perfect through 512.
+  - Forced lookup (only the queried write's contribution) keeps all five
+    SO4x4r primary item errors, which weakens an interference-only
+    explanation; the cause is not established.
+  - Platform caveat as in the replication: the unchanged verifier passes on
+    Linux arm64; macOS differs by at most 2.98e-8 in randn-initialized
+    tensors. No tolerance change.
+- **Consequence:** A jointly trained attention-free system can keep a
+  multi-key matrix memory consistent under long streams of ordered,
+  noncommuting operations with a real orthogonal value action: the memory
+  is used as storage and as the space the reasoning operates on. Quaternion
+  and commuting actions fail at matched size. One seed, D4 only, stated
+  loads; no Delta, attention or speed comparison. Next: weight-shared latent
+  iterations. About 2.5 GPU minutes including both probes.
