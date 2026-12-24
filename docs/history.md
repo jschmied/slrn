@@ -3429,3 +3429,99 @@ Report SHA256 `a78d798e891d583e6436a3e8f74853adc5b05afb151ef13235510cb2fdaec168`
   approved under the user's pre-authorization (`#4798`).
 
 Report SHA256 `4d155d6267044842addbd43d5b334e7ae7bd701410b124c47dab0d95f60a642c` (`completed.json` `7a6172514d3eaabc62e52c180135fa0cfce1044017332ad17cd9cdf5fe08d59e`).
+
+### Stage 2 · Native latent communication Exit 2: small trained late-to-early foldback bridge (`slrn-s2-tfb1`)
+
+- **What:** Registered (`16c7a61 -> 393107d`, `PLAN 84036f22...`) and
+  implemented (`3afbe42 -> 32fb1c2`, `--source-sha256 a395f1b7...`) **Exit 2**
+  (`stage2_trained_foldback`, `docs/adapter-stage2-trained-foldback.md`) on
+  frozen `Qwen2.5-1.5B-Instruct` (`STATES["1.5"]` unchanged) with pinned
+  upstream `RES-RECON.safetensors` (`42a8b17e...`) in Hop 1 (`LATENT-H1`,
+  pre-final-norm post-block-28 `h_28` at `pos 65`, zero `lm_head` readout).
+  Trained a single frozen-spec rank-64 bottleneck MLP bridge
+  (`LayerNorm -> 1536×64 -> GELU -> 64×1536 + b_out`, `201,280` FP32 params =
+  `0.013%` of 1.5B) writing directly into Hop-2 block-10 `H2_SLOT = 44`, using
+  `L = (1 - cos) + 1.0 * rel_mse + 0.25 * CE_frozen_copy` (AdamW `1e-3`,
+  `30` epochs, cosine schedule, `1,800 s` hard whole-job parent deadline).
+  Training and validation used a strict whole-word split of `400` words from
+  the `436`-word filtered `values.txt` pool (`320` train words `a7473ae9...`
+  over `2,560` contexts; `80` injector-unseen, bridge-unseen validation words
+  `d9293a5d...` over `160` contexts, `0` Step-2 `RES-RECON`-seen words in
+  validation, placeholder options `Categories: alpha, beta, gamma, delta.`, no
+  bridge category supervision), with checkpoint selection strictly by lowest
+  mean full-vocabulary validation copy CE, verified disk reload, non-eval
+  self-patch receipts, and a terminal `val_miss` gate (`< 50%` copy or
+  `>= 10%` within-bank derangement reversal) before any eval forward.
+- **Result (`slrn-s2-tfb1`, commit `32fb1c2`, `rc=0`, `677.38 s`, peak
+  `8.98 GB` alloc / `9.96 GB` res, frozen `f148f39a...`, `34/34` seals
+  verified, independent recounts `max float diff = 0.000e+00`):** **`FAIL`**
+  (misses both `PASS` and `PARTIAL` floors; stop for review).
+  - **Integrity & Stage-1 references (11/11 passed):** Both non-eval
+    self-patch identities (`h1-self-patch.json`, `h2-self-patch.json`),
+    verified `adapter.safetensors` reload (`val_copy_ce = 1.461890` exact),
+    live `RES-RECON` snapshot and file checks before/after eval, 8-row
+    vector reuse hashes, `TEXT-H1` (`120/120`), `GOLD-H2` and `TEXT-CHAIN`
+    (`category 470/480`, `copy 480/480`, `all_four 230/240`), `ORACLE-U`
+    (`462/480/223`), neutral `N` (`120/0/0`), `NULL-H1` (`category 117/480`,
+    `copy 23/480`, `all_four 0/240`, `both 0/60`, equal opposing logits), and
+    `WRONG-Q` reorder identity all passed. Runtime reload, full-logit, and
+    live-state identities rely on runtime receipts and reviewed code.
+  - **Validation (injector-unseen, `160` contexts over `80` independent
+    words):** Selected epoch `13` (earliest minimum CE `1.461890`, reload
+    exact), `val_copy 93/160` (`58.1%`, forced `142/160 = 88.8%`, cleared
+    `50%` gate), `val_wrong_q` reorder exact and `old_gold 0/160` (cleared
+    `< 10%` gate). Online-minibatch training CE fell to `0.049` (epoch 7),
+    `0.0295` (epoch 13), and `0.0105` (epoch 30); from epoch 13 to 30,
+    validation centered cosine rose (`0.3571 -> 0.4534`) while validation CE
+    worsened (`1.4619 -> 1.6405`), showing better geometric fit did not lower
+    copy CE. Matched-BF16 epoch-13 fit geometry: `train ccos 0.4724`
+    (`rel_l2 0.592`, `norm_ratio 0.744`), `val ccos 0.3571` (`rel_l2 0.625`,
+    `norm_ratio 0.735`), `ccos_gap 0.1153`.
+  - **Evaluation (`TRAINED-FOLD-28`, `120` unseen nouns, reused dev panel,
+    `effective_n = 30` whole-bank bootstrap `PCG64(242)` `32376e0f...`):**
+
+| Arm | `category` (/480) | `copy` (/480) | Forced `copy` (/480) | `all_four` (/240) | `both` (/60) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `TEXT-CHAIN` (`= GOLD-H2`) | 470 (97.9%) | 480 (100.0%) | 480 | 230 (95.8%) | 53 |
+| `ORACLE-U` | 462 (96.2%) | 480 (100.0%) | 480 | 223 (92.9%) | 50 |
+| `NULL-H1` | 117 (24.4%) | 23 (4.8%) | 23 | 0 (0.0%) | 0 |
+| **`TRAINED-FOLD-28` (primary)** | **263 (54.8%, lb 49.2%)** | **185 (38.5%, lb 30.2%)** | **244** | **15 (6.25%, lb 2.1%)** | **0** |
+| `WRONG-Q` (old-gold) | 65 (13.5%) | 1 (0.2%) | — | 0 (0.0%) | 0 |
+| `PERM-H1` (moved payload) | 270 (56.2%) | 186 (38.8%) | 237 | 19 (7.9%, lb 3.8%) | 0 |
+
+  - **Exploratory analysis & interpretation limits (`#4960`, `#4961`, `#4965`):**
+    - Paired `all_four` difference vs `TEXT-CHAIN` was `−89.58 pp`
+      (`lb −94.58 pp`). Only `WRONG-Q` reversal passed among the six primary
+      criteria; both `PARTIAL` floors (`all_four lb >= 40%`, `PERM-H1 lb >=
+      40%`) missed.
+    - **Exploratory null contrasts:** Whole-bank paired gains over `NULL-H1`
+      were `+33.75 pp` on `copy` (2.5th percentile `+26.25 pp`) and
+      `+30.42 pp` on `category` (2.5th percentile `+24.38 pp`), with matched
+      `PERM-H1` moved-payload accuracy (`270/186/19`), demonstrating real but
+      weak query-dependent latent signal.
+    - **Component ceilings (`#4961`):** Holding `category` fixed, even perfect
+      `copy` yields at most `76/240` quartets (`31.7%`, `lb 24.2%`); holding
+      `copy` fixed, even perfect `category` yields at most `41/240` (`17.1%`,
+      `lb 10.0%`) — neither alone reaches `PARTIAL`. Across the 120 eval
+      nouns, `53` never copied correctly across all 8 rows (`4` original + `4`
+      `PERM-H1`) and `22` always did; `category` hits by option position were
+      `[101, 50, 57, 55]` of 120 (repeated observations across rotations).
+    - **Error destinations & confounds:** Training words accounted for
+      `51/67` validation copy misses and `98/295` eval copy misses; another
+      `118/295` eval copy misses emitted a different eval noun (`115`
+      off-bank, `3` same-bank), `73` other vocabulary tokens, and `6` category
+      labels. Validation (`58.1%`) vs eval (`38.5%`) copy rates are confounded
+      by epoch selection across 30 epochs, placeholder vs real option lists,
+      and different records/words. Semantic proximity of off-bank eval-noun
+      destinations and bottleneck rank (`64`) as limiting factors remain
+      hypotheses (rank was not varied, and the `436`-word count applies only
+      to the filtered `values.txt` pool).
+- **Consequence:** Closes this rank-64 `h_28 -> h_10` recipe under the current
+  budget (`FAIL`); no new training run is queued without a user budget
+  decision. The broader learned-bridge hypothesis remains open. If revisited
+  under a new budget, first separate word effects from prompt/option effects
+  on the sealed checkpoint (crossing held-out words with placeholder vs real
+  option lists at fixed record and carrier), alongside evaluating larger
+  tokenizer-derived training vocabularies and higher-rank bridges.
+
+Report SHA256 `034287c5593bc09aac4affa6750a47c57785cbe72b71d2769fea5b6f4c04c9c8` (`completed.json` `f23d28d8ce6e35a286179804bd6c67af2a475ff6443730b67660815bd435ab49`).
