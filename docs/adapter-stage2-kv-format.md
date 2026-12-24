@@ -121,21 +121,58 @@ start/end frozen backbone fingerprint `STATES["1.5"]`, **0 trainable params**,
    m_hat` K/V (unchanged structure from Step 4b), Turn 2 at RoPE positions
    `L_1 + 1 ..`.
    - Any `TEXT-H1` miss or invalid continuation is scored as a failed chain row
-     on both ceilings (never dropped or substituted).
+     on both ceilings (never dropped or substituted). During disk recount
+     (`#4864`, `#4865`), `recount_full` MUST require all four boolean
+     `chain_invalid` masks (`TEXT-CHAIN-2TURN-{copy,category}` and
+     `TEXT-CHAIN-MASKED-1B-{copy,category}`) to be present and exact-equal to
+     the `TEXT-H1` misses joined by row `h1_id`, and MUST mask auxiliary
+     `forced` counts identically with `~chain_invalid` so every reported
+     ceiling count reflects valid Turn-1 chains.
 4. **`TEXT-NULL-CHECK`** (60 opposing `copy` pairs + 240 opposing `category`
    pairs): one query-free `TEXT-H1` (`Slot unknown.`) per bank + its shared
    greedy continuation token, compared on actual Turn-2 logits BEFORE any H1
    failure mask. Assert **bit-exact equal Turn-2 logits** across all 60
    opposing `copy` pairs and all 240 opposing `category` pairs, AND exact
    **`all_four == 0/240` (`0.0%`)** and `both_endpoints_correct == 0/60`.
-5. **Exact `#4835` K/V replay & provenance gates (fail closed immediately on
-   any failure; no numeric tolerance):**
-   - Run all four `#4835` exact equal-shape checks on BOTH `copy` and
-     `category` batches: (a) `full_vs_kv_exact`, (b) `retained_kv_exact` +
-     `mask_and_positions_exact`, (c) `masked_vs_poisoned_exact` (dropped
-     columns poisoned), and (d) `compact_vs_gather_exact`, logging both
-     `default` and `math` unequal-width diagnostics with `first_divergent_layer`
-     as non-gating diagnostics before asserting `passed`.
+5. **Exact K/V replay & provenance gates (amended after unscored `slrn-s2-kvf1`
+   stop per `#4871`/`#4872`; fail closed immediately on any failure; no
+   numeric tolerance):**
+   - *Amendment note (`slrn-s2-kvf1` on `41fb2a6`):* The initial run stopped
+     cleanly at the fail-closed replay gate (`rc=1`, 20 s, unscored, zero
+     Turn-2 scores) because monolithic full-sequence forward (`118`) vs
+     cached split replay (`95 + 23`) are unequal tensor shapes in BF16 SDPA
+     (`copy` `full_vs_kv_max_diff = 0.6387`, while `category` width `36`
+     matched `0.0` and equal-shape gates 2–4 matched bit-for-bit on both
+     widths).
+   - Run all four exact equal-shape checks on BOTH `copy` (`P = 95, T = 23`)
+     and `category` (`P = 95, T = 36`) first-64-row batches (BF16 SDPA):
+     - **(a) Gate 1 — `native_split_vs_restored_exact` (`#4871`, `#4872`):**
+       An independent reference runs HF `model.model` twice with a fresh live
+       `DynamicCache` (first on prefix `P` at offset `0`, then on Turn-2 `T`
+       at offset `P` with that same on-device cache), independently
+       constructing contiguous additive 4D BF16 masks by `key <= absolute
+       query` (`0` or `finfo(bf16).min`), explicit 1D `cache_position`, and
+       expanded `[B, L]` `position_ids`, while bypassing all production mask,
+       extraction, restoration, and projection helpers. Before appending
+       Turn 2, require every native layer's `K` and `V` to match production
+       `extract_prefix_kv` bytewise. After appending Turn 2, project via
+       `model.lm_head(out.last_hidden_state[:, -1]).float()` (HF base already
+       normalized) and require all finite full-vocab logit bytes to match
+       production `run_turn2_with_kv` on the extracted, CPU-round-tripped,
+       freshly restored unmasked prefix, together with matching production
+       receiver/mask/position hashes and lengths. **Scope statement:** Gate 1
+       tests live-cache fidelity through export and restore at matched shapes,
+       **not** equality with a monolithic full-sequence forward (`118`/`131`).
+     - **(b) Gate 2 — `retained_kv_exact` + `mask_and_positions_exact`**
+       (unchanged from `#4835`).
+     - **(c) Gate 3 — `masked_vs_poisoned_exact`** (dropped columns poisoned,
+       unchanged from `#4835`).
+     - **(d) Gate 4 — `compact_vs_gather_exact`** (unchanged from `#4835`).
+   - **Logged non-gating unequal-shape diagnostics:** Retain direct monolithic
+     (`118`/`131`) vs split replay (`full_vs_kv_exact`, `full_vs_kv_max_diff`,
+     and `full_vs_kv_argmax_disagreements`) alongside `unequal_width_diagnostics`
+     (`default` and `math` SDPA with `first_divergent_layer`), logged to
+     `replay.json` before asserting `passed`.
    - Reconstruct `KV_sys_ref` independently at the exact producing extraction
      shape (`chunk_size` and prefix length) and verify byte-exact K AND V
      equality across all 28 layers and all `len(S_sys)` positions at every
