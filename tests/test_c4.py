@@ -339,3 +339,45 @@ def test_full_decision_from_separate_law_logits():
     assert scores["metrics"]["Q-group"]["4-256-2"]["changed_both"]["hits"] == plan["count"]
     bad = run.score(panels, lambda name: oracle(name.replace("C-", "Q-")), plan)
     assert bad["verdict"] == "review_commuting_pair"
+
+
+def test_projection_weights_per_screen_shape():
+    # One second per batch, then perturb each shape independently to expose its weight.
+    screen = run.protocol("screen")
+    plan = run.protocol("probe")
+    weights = {f"update-1-{length}": screen["warm"] for length in c4.WARM}
+    for n in c4.LOADS:
+        for length in c4.MAIN:
+            weights[f"update-{n}-{length}"] = screen["main"]
+        weights[f"forward-{n}-0"] = 1 if n == 1 else 6
+        for length in c4.FINAL:
+            weights[f"forward-{n}-{length}"] = 28
+    assert len(weights) == 41
+    assert sum(v for k, v in weights.items() if k.startswith("update-")) == 1250
+    assert sum(v for k, v in weights.items() if k.startswith("forward-")) == 517
+
+    grid = {
+        key: {
+            "samples": [
+                [1.0, 0.1, 0.1] if key.startswith("update-") else [1.0, 0.1]
+                for _ in range(plan["repeats"])
+            ],
+            "peak_bytes": 1,
+        }
+        for key in weights
+    }
+    records = dict.fromkeys(ARMS, grid)
+    baseline = project(records, plan)
+    assert baseline["arms"]["C"]["two_fit_s"] == 2 * 1250
+    assert baseline["arms"]["C"]["two_final_s"] == 2 * 517
+    assert baseline["eight_fit_s"] == 8 * 1250
+    assert baseline["eight_final_s"] == 8 * 517
+    assert baseline["diagnostic_proxy_s"] == 14
+    for key, weight in weights.items():
+        for sample in grid[key]["samples"]:
+            sample[0] = 2.0
+        result = project(records, plan)
+        metric = "eight_fit_s" if key.startswith("update-") else "eight_final_s"
+        assert result[metric] - baseline[metric] == 8 * weight
+        for sample in grid[key]["samples"]:
+            sample[0] = 1.0

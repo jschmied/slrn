@@ -93,7 +93,11 @@ part of the whole call. Table time must not be added again. Forward
 measurements include host transfer and all three interventions. They
 use ordinary histories of the same shapes. The projection in
 `scores.json` uses each column's median and reports median absolute
-deviation. Each positive-length cell takes 6 + 11 + 11 batches because
+deviation. Each fit has 5 warm shapes × 100 updates and 15 main
+load/length combinations × 50 updates, totaling 1,250. Per-arm
+`two_fit_s` and `two_final_s` cover both laws. Overall `eight_fit_s`
+and `eight_final_s` sum all four arms. The separate diagnostic proxy
+applies once. Each positive-length cell takes 6 + 11 + 11 batches because
 the three panels are evaluated separately. Account for all 57 panels,
 two laws and four arms. The C diagnostic proxy uses the full forward
 measurement for each of its 14 batches. Exclude generation, file I/O,

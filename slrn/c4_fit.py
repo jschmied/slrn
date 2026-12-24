@@ -169,7 +169,8 @@ def project(records, plan):
     projection = {}
     for arm, grid in records.items():
         shapes = {f"update-1-{l}": 100 for l in WARM}
-        shapes.update({f"update-{n}-{l}": 150 for n in LOADS for l in MAIN})
+        # Each main cycle visits each load/length combination once.
+        shapes.update({f"update-{n}-{l}": 50 for n in LOADS for l in MAIN})
         for n in LOADS:
             for l in (0, *FINAL):
                 # Each panel gets its own last partial batch.
@@ -211,8 +212,7 @@ def project(records, plan):
         }
     return {
         "arms": projection,
-        **{
-            k: sum(r[k] for r in projection.values())
-            for k in ("two_fit_s", "two_final_s", "diagnostic_proxy_s")
-        },
+        "eight_fit_s": sum(r["two_fit_s"] for r in projection.values()),
+        "eight_final_s": sum(r["two_final_s"] for r in projection.values()),
+        "diagnostic_proxy_s": sum(r["diagnostic_proxy_s"] for r in projection.values()),
     }
