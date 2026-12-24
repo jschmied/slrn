@@ -205,3 +205,80 @@ def test_preseal_mutation_stops(tmp_path, monkeypatch):
         runner.run(p, "smoke", runner.pin())
     assert not (p / "report.json").exists()
     assert "artifact drift" in json.loads((p / "interrupted.json").read_text())["error"]
+
+
+def test_registered_replication_streams():
+    original = runner.protocol("screen")
+    for replica, base in ((None, 508200), (1, 508300), (2, 508400)):
+        p = runner.protocol("screen", replica)
+        assert p == dict(
+            original,
+            replication=replica,
+            seeds={
+                "init": base,
+                "train": base + 1,
+                "test": base + 2,
+                "noise": base + 3,
+                "draws": base + 4,
+            },
+        )
+    for mode, replica in (
+        ("probe", 1),
+        ("smoke", 2),
+        ("screen", 0),
+        ("screen", 3),
+        ("screen", True),
+    ):
+        with pytest.raises(ValueError, match="unregistered"):
+            runner.protocol(mode, replica)
+
+
+@pytest.mark.parametrize("replica", [1, 2])
+def test_replication_cli_and_initials(tmp_path, monkeypatch, replica):
+    # Exercise run/verify on disposable CPU streams with no scored examples.
+    import sys
+
+    registered = runner.protocol
+
+    def tiny(mode, replication=None):
+        p = registered(mode, replication)
+        assert mode == "screen"
+        p.update(device="cpu", batch=8, count=64, steps=4)
+        p["seeds"] = {k: v - 500000 for k, v in p["seeds"].items()}
+        return p
+
+    monkeypatch.setattr(runner, "protocol", tiny)
+    out = tmp_path / "pair"
+    args = ["track_b_run", "screen", "--out", str(out), "--replication", str(replica)]
+    monkeypatch.setattr(sys, "argv", args + ["--source-sha256", runner.pin()])
+    runner.main()
+    report = json.loads((out / "report.json").read_text())
+    manifest = json.loads((out / "plan.json").read_text())
+    assert report["replication"] == manifest["protocol"]["replication"] == replica
+    assert manifest["protocol"] == tiny("screen", replica)
+    for arm in runner.ARMS:
+        name = f"{arm}-initial.npz"
+        assert report["files"][name] == runner.sha(out / name)
+        assert (
+            runner.fingerprint(runner.state(runner.restore(out / name, "cpu")))
+            == manifest["initial"]
+        )
+    digest = runner.sha(out / "report.json")
+    assert runner.verify(out, digest) == report
+    args[1] = "verify"
+    monkeypatch.setattr(sys, "argv", args + ["--report-sha256", digest])
+    runner.main()
+    with pytest.raises(ValueError, match="unexpected replication"):
+        runner.verify(out, digest, replication=3 - replica)
+
+    # Re-sealing a changed start still fails the paired tensor check.
+    name = "B0-cut-initial.npz"
+    weights = runner.load(out / name)
+    weights["symbol"][0, 0] += 1
+    np.savez(out / name, **weights)
+    with pytest.raises(ValueError, match="sealed file mismatch"):
+        runner.verify(out, digest)
+    report["files"][name] = runner.sha(out / name)
+    runner.write(out / "report.json", report)
+    with pytest.raises(ValueError, match="initial weights differ"):
+        runner.verify(out, runner.sha(out / "report.json"))

@@ -28,15 +28,23 @@ SOURCES = (
 )
 
 
-def protocol(mode):
+REPLICATIONS = {1: 508300, 2: 508400}
+
+
+def protocol(mode, replication=None):
     # Independent namespaces for disposable probes, tests and the registered pair.
     start, steps, batch, count, device = {
         "smoke": (508000, 4, 8, 64, "cpu"),
         "probe": (508100, 32, 64, 256, "cuda"),
         "screen": (508200, 1024, 64, 4096, "cuda"),
     }[mode]
+    if replication is not None:
+        if mode != "screen" or type(replication) is not int or replication not in REPLICATIONS:
+            raise ValueError("unregistered replication")
+        start = REPLICATIONS[replication]
     return {
         "mode": mode,
+        "replication": replication,
         "steps": steps,
         "batch": batch,
         "count": count,
@@ -188,7 +196,7 @@ def fit(model, train, plan, arm, out, start):
 
 def artifacts():
     return {"plan.json", "progress.jsonl", "banks.npz", "fits.json", "scores.json"} | {
-        f"{arm}-{kind}.npz" for arm in ARMS for kind in ("training", "weights", "replay")
+        f"{arm}-{kind}.npz" for arm in ARMS for kind in ("initial", "training", "weights", "replay")
     }
 
 
@@ -225,7 +233,7 @@ def compare_scores(a, b):
         raise ValueError("recount mismatch")
 
 
-def verify(out, expected):
+def verify(out, expected, *, replication=None):
     """Require an out-of-band report digest. Reconstruct the streams and all scores on CPU."""
     path = out / "report.json"
     if sha(path) != expected or (out / "interrupted.json").exists():
@@ -236,7 +244,9 @@ def verify(out, expected):
     ):
         raise ValueError("sealed file mismatch")
     manifest = json.loads((out / "plan.json").read_text())
-    plan = protocol(manifest["protocol"]["mode"])
+    plan = protocol(manifest["protocol"]["mode"], report["replication"])
+    if replication is not None and plan["replication"] != replication:
+        raise ValueError("unexpected replication")
     if (
         plan != manifest["protocol"]
         or sources() != manifest["sources"]
@@ -252,6 +262,12 @@ def verify(out, expected):
         raise ValueError("bank mismatch")
     fits = json.loads((out / "fits.json").read_text())
     for arm in ARMS:
+        # Cross-host seeded draws need not be bit-identical. Check the actual tensors.
+        initial = load(out / f"{arm}-initial.npz")
+        if fingerprint(initial) != manifest["initial"] or not all(
+            np.isfinite(a).all() for a in initial.values()
+        ):
+            raise ValueError("initial weights differ")
         trace = load(out / f"{arm}-training.npz")
         if set(trace) != {"loss", "grad_norm"} or any(
             a.shape != (plan["steps"],) or not np.isfinite(a).all() for a in trace.values()
@@ -270,8 +286,8 @@ def verify(out, expected):
     return report
 
 
-def run(out, mode, expected_source):
-    plan = protocol(mode)
+def run(out, mode, expected_source, *, replication=None):
+    plan = protocol(mode, replication)
     device = plan["device"]
     if pin() != expected_source:
         raise ValueError("source mismatch")
@@ -284,7 +300,9 @@ def run(out, mode, expected_source):
         torch.set_num_threads(1)
         torch.use_deterministic_algorithms(True)
         torch.set_float32_matmul_precision("highest")
-        progress(out, start, "preflight", mode=mode, source=expected_source)
+        progress(
+            out, start, "preflight", mode=mode, replication=replication, source=expected_source
+        )
         if device == "cuda":
             if os.environ["CUBLAS_WORKSPACE_CONFIG"] not in (":4096:8", ":16:8"):
                 raise ValueError("deterministic cuBLAS workspace required")
@@ -313,10 +331,13 @@ def run(out, mode, expected_source):
             model = Reader()
             model.load_state_dict({k: torch.from_numpy(a) for k, a in initial.items()})
             model.to(device)
-            ident = fingerprint(state(model))
+            parity(model, device)
+            name = f"{arm}-initial.npz"
+            np.savez(out / name, **state(model))
+            sealed[name] = sha(out / name)
+            ident = fingerprint(load(out / name))
             if ident != manifest["initial"]:
                 raise ValueError("initial weights differ")
-            parity(model, device)
             progress(out, start, "start_fit", arm=arm)
             fits[arm] = dict(initial=ident, **fit(model, train, plan, arm, out, start))
             for suffix in ("training", "weights"):
@@ -353,6 +374,7 @@ def run(out, mode, expected_source):
         report = {
             "files": files,
             "mode": mode,
+            "replication": replication,
             "verdict": result["verdict"],
             "peak_bytes": torch.cuda.max_memory_allocated() if device == "cuda" else None,
             "elapsed_s": perf_counter() - start,
@@ -375,6 +397,8 @@ def main():
     for mode in ("smoke", "probe", "screen", "verify"):
         sub = commands.add_parser(mode)
         sub.add_argument("--out", type=Path, required=True)
+        if mode in ("screen", "verify"):
+            sub.add_argument("--replication", type=int, choices=tuple(REPLICATIONS))
         if mode == "verify":
             sub.add_argument("--report-sha256", required=True)
         else:
@@ -383,9 +407,16 @@ def main():
     if args.action == "pin":
         print(pin())
     elif args.action == "verify":
-        print("verified", verify(args.out, args.report_sha256)["verdict"])
+        report = verify(args.out, args.report_sha256, replication=args.replication)
+        print("verified", report["verdict"])
     else:
-        print("report_sha256", run(args.out, args.action, args.source_sha256), flush=True)
+        digest = run(
+            args.out,
+            args.action,
+            args.source_sha256,
+            replication=getattr(args, "replication", None),
+        )
+        print("report_sha256", digest, flush=True)
 
 
 if __name__ == "__main__":

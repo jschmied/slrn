@@ -206,6 +206,47 @@ evidence. Floating summaries allow 1e−10 relative and 1e−12 absolute
 roundoff across hosts. Decisions and counts must agree exactly. This
 does not rerun training or inference.
 
+## Paired replications after the original screen
+
+Registered after the initial screen at `00c3098` and before either new
+fit. Use the same architecture, schedule, sample counts, controls,
+bootstrap, nine checks and verdict for each pair. The replication ID
+selects a fresh seed base for all five streams.
+
+| Screen setting | CPU init | Train | Eval | Perturbation | Bootstrap |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Original, flag omitted | 508200 | 508201 | 508202 | 508203 | 508204 |
+| `--replication 1` | 508300 | 508301 | 508302 | 508303 | 508304 |
+| `--replication 2` | 508400 | 508401 | 508402 | 508403 | 508404 |
+
+A new output path alone repeats the original seed. Generate independent
+splits per pair and share them within the pair. Report each verdict and
+paired interval separately. Consistent direction requires a positive
+B0 minus trained B0-cut two-hop gain on both new valid pairs. Report any
+other failed gate even when the sign agrees. Keep every attempt and
+avoid seed substitution. These replicates test adaptive addressing on
+the registered task. The next comparison needs headroom on a new task.
+
+Run the two commands sequentially with the new reviewed source pin.
+Supply the two printed report digests for verification.
+
+```sh
+python -B -m slrn.track_b_run screen --replication 1 --out "$OUT/r1" --source-sha256 "$PIN"
+python -B -m slrn.track_b_run screen --replication 2 --out "$OUT/r2" --source-sha256 "$PIN"
+python -B -m slrn.track_b_run verify --replication 1 --out "$OUT/r1" --report-sha256 "$REPORT_R1"
+python -B -m slrn.track_b_run verify --replication 2 --out "$OUT/r2" --report-sha256 "$REPORT_R2"
+```
+
+The verifier reconstructs the protocol from the sealed ID. Supplying
+the ID to `verify` also checks it against the requested run. Starting
+with this revision, every mode that fits models seals `B0-initial.npz`
+and `B0-cut-initial.npz` immediately before each fit. Both must match
+the common tensor fingerprint in the plan and fit receipts. These
+files allow exact reload across hosts even when local seeded CPU
+initialization differs at the bit level. Verify the original 11-file
+probe and screen with their producing revision `00c3098`. This revision
+expects 13 sealed files.
+
 ## Later questions, one change at a time
 
 | Axis | Next controlled comparison | Evidence needed |
