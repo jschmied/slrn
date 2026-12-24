@@ -80,12 +80,19 @@ def inclusive_scan(ops, combine):
     return ops
 
 
+class CosineHead(nn.Linear):
+    """The recurrent endpoint already has unit norm. Keep the FP32 drift visible."""
+
+    def forward(self, h):
+        return 4.0 * F.linear(h, F.normalize(self.weight, dim=-1))
+
+
 class Core(nn.Module):
     def __init__(self, kind):
         super().__init__()
         self.kind = kind
         self.lanes = LANES[kind]
-        self.head = nn.Linear(4 * self.lanes, 8, bias=False)
+        self.head = CosineHead(4 * self.lanes, 8, bias=False)
         raw, self.scale = initialize(kind, self.lanes)
         self.raw = nn.Parameter(raw)
         self.register_buffer(

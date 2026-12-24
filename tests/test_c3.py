@@ -12,7 +12,7 @@ from eval import c3 as score
 from research.clifford import ref
 from slrn import c3_run as runner
 from slrn.c3 import ARMS, LANES, PARAMETERS, build, real_action, table
-from slrn.c3_fit import reload
+from slrn.c3_fit import estimate, fit, learning_rate, reload
 from slrn.track_b_run import load, sha, write
 
 
@@ -81,6 +81,12 @@ def test_disjoint_balanced_and_reproducible():
     plan = runner.protocol("smoke")
     book, train, diag, test = data.streams(plan)
     assert runner.manifest((book, train, diag, test)) == runner.manifest(data.streams(plan))
+    short, train = train[:4], train[4:]
+    rng = np.random.default_rng(plan["seed"] + 6)
+    for n, b in enumerate(short, 1):
+        words = rng.integers(6, size=(2 * plan["pairs"], n), dtype=np.uint8)
+        for k, v in data.encode(words, book).items():
+            np.testing.assert_array_equal(b[k], v)
     seen = set()
     for block in train + list(diag.values()) + list(test.values()):
         words = book["tokens"].argsort()[block["x"]]
@@ -98,7 +104,7 @@ def test_disjoint_balanced_and_reproducible():
             if words.shape[1] in data.LONG:
                 assert sum(block["site"] + 1 < words.shape[1] // 4) == n // 2
     assert len(train) == 10
-    assert runner.protocol("screen")["seed"] == 509900
+    assert runner.protocol("screen")["seed"] == 819300
 
 
 @pytest.mark.parametrize("kind", LANES)
@@ -199,6 +205,8 @@ def test_decisions_and_ties():
     res = score.screen_scores(raw, test, book, plan)
     assert res["verdict"] == "candidate_only" and "Q" in res["candidates"]
     assert res["q8_paired_differences"]["256"]["C"]["lo"] == 1
+    raw["C-Z8"]["256"].fill(0)
+    assert score.screen_scores(raw, test, book, plan)["verdict"] == "diagnose_positive_control"
     raw["Q-Q8"]["256"].fill(0)
     assert "Q" not in score.screen_scores(raw, test, book, plan)["candidates"]
 
@@ -240,7 +248,8 @@ def test_real_probe_then_closed_gate_on_disposable_cpu(tmp_path, monkeypatch):
         p.update(
             device="cpu",
             seed=600 if mode == "probe" else 610,
-            cycles=2 if mode == "probe" else 100,
+            cycles=2 if mode == "probe" else 150,
+            warm_cycles=1 if mode == "probe" else 125,
             pairs=16,
             diagnostic=32,
             test=32,
@@ -264,3 +273,70 @@ def test_real_probe_then_closed_gate_on_disposable_cpu(tmp_path, monkeypatch):
     assert not list(out.glob("*-test.npz"))
     assert not list(out.glob("SO4*"))
     assert len(list(out.glob("*-final.npz"))) == 4
+
+
+def test_registered_trajectory_and_budget(monkeypatch):
+    plan = runner.protocol("screen")
+    assert (plan["warm_cycles"], plan["cycles"]) == (125, 150)
+    assert runner.protocol("probe")["seed"] == 819200
+    assert [learning_rate(i, 1250) for i in (0, 1249)] == pytest.approx([0.02, 0.001])
+    assert np.all(np.diff([learning_rate(i, 1250) for i in range(1250)]) < 0)
+
+    def fake(cost):
+        return {
+            "train": {
+                str(n): {"counted_flops": cost, "step_s": 1.0} for n in data.WARM + data.LENGTHS
+            },
+            "eval": {},
+        }
+
+    probes = {a: fake(2 if a == "Tiny" else 1) for a in ARMS}
+    e = estimate(probes)
+    assert e["proxy_cycles"] == 25
+    assert e["proxy_step"] == 625
+    assert e["proxy_ratio"] == 1
+    assert e["four_fit_train_s"] == 5000
+    assert e["ten_fit_plus_two_eval_s"] == 12500
+    probes["Tiny"] = fake(3)
+    with pytest.raises(ValueError, match="coverage"):
+        estimate(probes)
+    calls = []
+    steps = {}
+
+    def record(model, opt, x, y):
+        calls.append(opt.param_groups[0]["lr"])
+        return torch.zeros(2)
+
+    monkeypatch.setattr("slrn.c3_fit.update", record)
+
+    def save(name, value):
+        steps[name] = len(calls)
+
+    fit(
+        "Tiny",
+        "Q8",
+        [{"x": [[0]], "Q8": [1]}] * 1250,
+        dict(plan, device="cpu"),
+        save,
+        lambda *args, **kwargs: None,
+        e["proxy_cycles"],
+    )
+    assert calls == [learning_rate(i, 1250) for i in range(1250)]
+    assert steps["Tiny-Q8-budget"] == 625
+
+
+def test_recurrent_readout():
+    x = torch.randint(6, (12, 8))
+    for arm in LANES:
+        m = build(arm, 17)
+        h = m.endpoint(x)
+        torch.testing.assert_close(h.norm(dim=-1), torch.ones(len(x)))
+        y = m(x)
+        torch.testing.assert_close(
+            y, 4 * (h @ torch.nn.functional.normalize(m.head.weight, dim=-1).T)
+        )
+        with torch.no_grad():
+            m.head.weight.mul_(3)
+        torch.testing.assert_close(y, m(x))
+    tiny = build("Tiny", 17)
+    torch.testing.assert_close(tiny(x), tiny.hidden(x)[:, -1] @ tiny.head.weight.T)

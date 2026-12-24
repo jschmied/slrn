@@ -1,5 +1,6 @@
 """One fixed trajectory per arm/law, plus separate disposable timing probes."""
 
+import math
 from statistics import median
 from time import perf_counter
 
@@ -8,7 +9,7 @@ import torch
 from torch.nn import functional as F
 from torch.utils.flop_counter import FlopCounterMode
 
-from data.c3 import LENGTHS
+from data.c3 import LENGTHS, MAIN_CYCLES, WARM, WARM_CYCLES
 from eval.c3 import resources
 
 from .c3 import build
@@ -23,6 +24,11 @@ def optimizer(model):
     return torch.optim.AdamW(
         model.parameters(), lr=0.003, weight_decay=0.0, foreach=False, fused=False
     )
+
+
+def learning_rate(step, total):
+    """Zero-based cosine schedule, including both endpoints without a restart."""
+    return 0.001 + 0.0095 * (1 + math.cos(math.pi * step / (total - 1)))
 
 
 def update(model, opt, x, y):
@@ -51,10 +57,11 @@ def fit(arm, law, train, plan, save, log, limited):
     sync(device)
     start = perf_counter()
     for i, block in enumerate(train, 1):
+        opt.param_groups[0]["lr"] = learning_rate(i - 1, len(train))
         trace.append(update(model, opt, *batch(block, law, device)))
         if i % 100 == 0 or i == len(train):
             log("fit", arm=name, step=i, loss=float(trace[-1][0]))
-        if arm == "Tiny" and i == limited * len(LENGTHS):
+        if arm == "Tiny" and i == len(WARM) * plan["warm_cycles"] + limited * len(LENGTHS):
             save(name + "-budget", state(model))
     sync(device)
     elapsed = perf_counter() - start
@@ -151,7 +158,10 @@ def probe_arm(arm, plan, train, test, save):
     if device == "cuda":
         torch.cuda.reset_peak_memory_stats()
     measurements = {}
-    for data in train[: len(LENGTHS)]:
+    start = plan["warm_cycles"] * len(WARM)
+    blocks = train[: len(WARM)] + train[start : start + len(LENGTHS)]
+    for i, data in enumerate(blocks):
+        opt.param_groups[0]["lr"] = learning_rate(i, len(blocks))
         x, y = batch(data, "Z8", device)
         # Exclude first-use optimizer allocation. This counter covers supported
         # operations only. Never infer total hardware FLOPs from this value.
@@ -183,35 +193,34 @@ def probe_arm(arm, plan, train, test, save):
 
 
 def estimate(probes):
-    def total(arm, key):
-        return sum(m[key] for m in probes[arm]["train"].values())
+    def cycle(arm, lengths, key):
+        return sum(probes[arm]["train"][str(n)][key] for n in lengths)
 
-    q = total("Q", "counted_flops")
-    tiny = total("Tiny", "counted_flops")
-    limited = int(100 * q // tiny)
-    if not 0 < limited < 100:
+    def total(arm, key):
+        return WARM_CYCLES * cycle(arm, WARM, key) + MAIN_CYCLES * cycle(arm, LENGTHS, key)
+
+    key = "counted_flops"
+    q = total("Q", key)
+    warm = WARM_CYCLES * cycle("Tiny", WARM, key)
+    main = cycle("Tiny", LENGTHS, key)
+    limited = int((q - warm) // main)
+    if not 0 < limited < MAIN_CYCLES:
         raise ValueError("check counted operation coverage")
 
-    def seconds(arm):
-        times = probes[arm]["eval"]
+    def evaluation(arm):
         # Each panel has 6144 words = 32 batches of 192.
-        return 2 * (
-            100 * total(arm, "step_s")
-            + 32
-            * sum(
-                (v["forward_s"] if arm == "Tiny" else v["serial_s"] + v["table_s"])
-                for v in times.values()
-            )
+        return 32 * sum(
+            (v["forward_s"] if arm == "Tiny" else v["serial_s"] + v["table_s"])
+            for v in probes[arm]["eval"].values()
         )
 
-    costs = {a: seconds(a) for a in probes}
     return {
         "proxy_cycles": limited,
-        "proxy_ratio": limited * tiny / (100 * q),
-        "four_fit_train_s": 200 * sum(total(a, "step_s") for a in ("Q", "C")),
-        "ten_fit_plus_two_eval_s": sum(costs.values())
-        + costs["Tiny"]
-        - 200 * total("Tiny", "step_s"),
+        "proxy_step": WARM_CYCLES * len(WARM) + limited * len(LENGTHS),
+        "proxy_ratio": (warm + limited * main) / q,
+        "four_fit_train_s": 2 * sum(total(a, "step_s") for a in ("Q", "C")),
+        "ten_fit_plus_two_eval_s": 2
+        * (sum(total(a, "step_s") + evaluation(a) for a in probes) + evaluation("Tiny")),
     }
 
 

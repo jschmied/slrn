@@ -10,7 +10,7 @@ from time import perf_counter
 import numpy as np
 import torch
 
-from data.c3 import LAWS, LENGTHS, LONG, streams
+from data.c3 import LAWS, LENGTHS, LONG, MAIN_CYCLES, WARM, WARM_CYCLES, streams
 from eval.c3 import gate, screen_scores, summarize
 
 from .c3 import ARMS, PARAMETERS
@@ -40,13 +40,14 @@ def pin():
 def protocol(mode):
     # The disposable streams use distinct seed namespaces. No scored-seed override.
     seed, cycles, pairs, diagnostic, test, repeats, overfit_steps, draws = {
-        "smoke": (507900, 2, 16, 32, 32, 1, 5, 100),
-        "probe": (508900, 1, 96, 256, 64, 5, 2000, 100),
-        "screen": (509900, 100, 96, 256, 2048, 0, 0, 10000),
+        "smoke": (819100, 2, 16, 32, 32, 1, 5, 100),
+        "probe": (819200, 1, 96, 256, 64, 5, 2000, 100),
+        "screen": (819300, MAIN_CYCLES, 96, 256, 2048, 0, 0, 10000),
     }[mode]
     return {
         "mode": mode,
         "seed": seed,
+        "warm_cycles": WARM_CYCLES if mode == "screen" else 1,
         "cycles": cycles,
         "pairs": pairs,
         "diagnostic": diagnostic,
@@ -174,7 +175,8 @@ def check_files(out, plan, result, limited):
                 if sum(x.size for x in final.values()) != PARAMETERS[arm]:
                     raise ValueError("weights")
                 trace = check(name + "-training")["trace"]
-                if trace.shape != (5 * plan["cycles"], 2) or fits[name]["loss"] != trace[-1, 0]:
+                steps = len(WARM) * plan["warm_cycles"] + len(LENGTHS) * plan["cycles"]
+                if trace.shape != (steps, 2) or fits[name]["loss"] != trace[-1, 0]:
                     raise ValueError("trace")
                 if arm in FIRST:
                     check(name + "-diag")
@@ -210,6 +212,9 @@ def verify(out, expected):
     limited = receipt["proxy_cycles"]
     if plan["mode"] == "screen" and (
         limited != receipt["probe"]["estimate"]["proxy_cycles"]
+        or receipt["probe"]["estimate"]["proxy_step"]
+        != (len(WARM) * plan["warm_cycles"] + len(LENGTHS) * limited)
+        or not 0 < limited < plan["cycles"]
         or len(receipt["probe"]["sha256"]) != 64
     ):
         raise ValueError("missing probe")

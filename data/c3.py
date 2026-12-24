@@ -2,6 +2,9 @@
 
 import numpy as np
 
+WARM = (1, 2, 3, 4)
+WARM_CYCLES = 125
+MAIN_CYCLES = 150
 LENGTHS = (8, 12, 16, 24, 32)
 LONG = (64, 128, 256, 512)
 LAWS = ("Q8", "Z8")
@@ -126,8 +129,16 @@ def streams(plan):
             for l, r in zip(np.split(a, cycles), np.split(b, cycles), strict=True)
         ]
     train = [blocks[n][i] for i in range(cycles) for n in rng.permutation(LENGTHS)]
+    # These very short words necessarily repeat. Preserve the independent
+    # deduplication set for all main, diagnostic and evaluation lengths.
+    short = np.random.default_rng(seed + 6)
+    warm = [
+        encode(short.integers(6, size=(2 * per, n), dtype=np.uint8), book)
+        for _ in range(plan["warm_cycles"])
+        for n in WARM
+    ]
     rng = np.random.default_rng(seed + 3)
     diagnostic = {n: panel(rng, seen, n, plan["diagnostic"], book) for n in LENGTHS}
     rng = np.random.default_rng(seed + 4)
     test = {n: panel(rng, seen, n, plan["test"], book) for n in plan["lengths"]}
-    return book, train, diagnostic, test
+    return book, warm + train, diagnostic, test
