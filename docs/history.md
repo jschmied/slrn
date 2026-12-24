@@ -3721,3 +3721,56 @@ Report SHA256 `034287c5593bc09aac4affa6750a47c57785cbe72b71d2769fea5b6f4c04c9c8`
   curriculum-assisted screen, no replication yet, no speed claim (probe
   timings vary too much). Total GPU time for C3 including the failed
   first registration: about 3 minutes.
+
+## 2026-12-24 · Track B D4/S3 transfer: real orthogonal beats quaternion rotors
+
+- **Question:** C3 tied quaternion rotors (Q) with real SO(4) transitions on
+  Q8. Does the learning recipe transfer to the dihedral groups D4 (square,
+  order 8) and S3 (triangle, order 6), where the only order-two element of a
+  unit quaternion is the central −1, so any exact quaternion representation
+  of a reflection is abelian? Registered in `docs/track-b-d4-s3.md`
+  (`b0444c1`, reviewed by both reviewers; implementation `2446391`, pin
+  `72b7495a`). D4 primary, S3 corroboration, fresh seeds, C3 curriculum and
+  cosine readout unchanged, a same-word cyclic control (Z8/Z6) per arm, and a
+  restricted SO4x4 arm (`SO4x4r`, four skew planes) matched to Q on both
+  stored scalars and state. The obstruction is an exact-representation fact,
+  not an accuracy ceiling for a trained classifier; operator-fidelity checks
+  are descriptive.
+- **Probes** 831200/832200: 20 s and 13 s (run concurrently), Tiny cyclic
+  calibration 40/40 and 30/30.
+- **Screens: both `family_candidate`, `compare` gives replication direction
+  SO4** (D4 831300 report `baf4504e`, 101 s; S3 832300 report `cf16ea25`,
+  81 s; sealed, both reviewers recounted independently):
+
+| Arm (D4 / S3 params, state) | Group law, paired and both-correct, L 8-512 | Cyclic control |
+| --- | --- | --- |
+| SO4x3 (204 / 180, 48 B) | 100% / 100% on both tasks | 100% |
+| SO4x4 (272 / 240, 64 B) | 100% / 100% on both tasks | 100% |
+| SO4x4r (224 / 192, 64 B, matched to Q) | 100% / 100% on both tasks | 100% |
+| Q (224 / 192, 64 B) | D4: 12-13% paired, 205/20,736 both-correct; S3: 31-36% paired, 7-11% both-correct | 100% |
+| C (224 / 192, 64 B) | 0 both-correct on both tasks | 100% |
+| Tiny attention | at chance | fails (attention not interpretable) |
+
+  - Each SO4 minus Q gain in group both-correct at L256: D4 +99.2 pp
+    [98.8, 99.6], S3 +91.3 pp [90.1, 92.4] (10,000 paired resamples,
+    conditional on the fitted models).
+  - Q passes its own cyclic control at 100%, so its group-law miss is not a
+    training failure. On S3, Q and C learn only the reflection parity
+    (S3/A3); Q's noncommuting lanes break twin ties at random inside the
+    coset, which explains its 7-11% both-correct (1,545/20,736 over all
+    lengths, 10,485 twin pairs predicted differently). At S3 L128 both C and
+    Q reverse the parity on all 6,912 words (verified); a carrier phase drift
+    as with C-Q8 in C3 is the likely cause but remains a hypothesis.
+  - FP64 operator residuals: three of four SO4x4r lanes approximate the D4
+    table closely (product residuals 0.016-0.020; the fourth 2.93); several
+    SO4 lanes approximate S3 tables. Perfect classification alone does not
+    establish exact multiplication.
+- **Consequence:** With C3 (tie on Q8), real orthogonal transitions are the
+  better candidate core: in these screens they solve Q8, D4 and S3 at equal
+  or smaller parameter and state budgets, while left-action quaternions miss
+  the groups with noncentral involutions. Single seed per task; a
+  concordant family-level candidate, not established superiority, no exact
+  representation or general dominance claim, no speed claim, attention
+  comparison still inconclusive. Next: replicate the
+  direction, then couple the SO(4) core to the stage-1 matrix memory (C4).
+  Total GPU time for D4/S3: about 4 minutes.
