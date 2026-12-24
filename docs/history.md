@@ -3774,3 +3774,43 @@ Report SHA256 `034287c5593bc09aac4affa6750a47c57785cbe72b71d2769fea5b6f4c04c9c8`
   comparison still inconclusive. Next: replicate the
   direction, then couple the SO(4) core to the stage-1 matrix memory (C4).
   Total GPU time for D4/S3: about 4 minutes.
+
+## 2026-12-24 · Track B D4/S3 directional replication: 4/4
+
+- **Question:** Does the D4/S3 direction (real SO(4) over left-action
+  quaternion rotors) replicate on fresh seeds? Registered in
+  `docs/track-b-d4-s3-replication.md` (`bbeeb1c`, reviewed by both
+  reviewers): blocks R1 (831400/832400) and R2 (831500/832500), the frozen
+  transfer source (pin `72b7495a`) behind a separately pinned block selector
+  (`211c5ab7`), original verified probes reused, discovery seeds give zero
+  votes. Primary: SO4x4r vs Q, 2/2 per task and 4/4 across tasks. Family
+  replication requires all three SO4 arms and both block comparisons.
+- **Result: primary and family replicated, 4/4** (each cell 80-121 s on the
+  GB10, run one at a time; sealed, both reviewers recounted every cell):
+
+| Cell | Seed | Report | SO4 arms, group law L 8-256 | Q both-correct at 256 | SO4x4r − Q at 256 (95% CI) |
+| --- | ---: | --- | --- | ---: | ---: |
+| R1 D4 | 831400 | `89275b96` | 100% / 100% | 29/2,304 | +98.74 pp [98.26, 99.18] |
+| R1 S3 | 832400 | `a1c5ac03` | 100% / 100% | 41/2,304 | +98.22 pp [97.66, 98.74] |
+| R2 D4 | 831500 | `7f1e62d1` | 100% / 100% | 5/2,304 | +99.78 pp [99.57, 99.96] |
+| R2 S3 | 832500 | `6719166f` | 100% / 100% | 0/2,304 | +100 pp [100, 100] |
+
+  - Every cell: gate expand, `family_candidate`, primary and family SO4,
+    all three SO4 contrasts SO4; both block comparisons SO4. C got zero
+    group both-correct everywhere; all five recurrent cyclic controls passed
+    through 256; Tiny failed its cyclic control (attention inconclusive).
+  - Length-512 stress (outside the gate): SO4x4r and SO4x4 stayed perfect in
+    every cell; SO4x3 fell to 506/2,304 both-correct on R1 D4 (2,229/2,304
+    relative products correct). C and Q cyclic shifted every 512 item by a
+    constant offset in some cells, and Q-group reversed a parity on whole
+    panels at some lengths, like the phase effects seen in C3 and discovery.
+  - Reproducibility caveat: the unmodified verifier passes on the GB10 and
+    on Linux aarch64 CPU; on macOS arm64 one Tiny embedding scalar differs
+    by one FP32 ULP (initialization is built on CPU). No tolerance change,
+    reseal or rerun.
+- **Consequence:** Within these tasks and this recipe, real orthogonal
+  transitions replicate as the better noncommuting core than left-action
+  quaternions, at matched or smaller parameter and state budgets. This
+  meets the registered D4 prerequisite for C4 (matrix-memory coupling).
+  No exact-representation, general-dominance or speed claim. About 8 GPU
+  minutes for the four cells.
