@@ -3662,3 +3662,62 @@ Report SHA256 `034287c5593bc09aac4affa6750a47c57785cbe72b71d2769fea5b6f4c04c9c8`
   full SO(4) at matched parameters and state, a tiny attention reference,
   length extrapolation). Total GPU time for stage 1 including the probe:
   under one minute.
+
+## 2026-12-24 · Track B C3: ordered composition with geometric rotors
+
+- **Question:** Does a minimal attention-free recurrent core with learned,
+  input-dependent quaternion rotors compose ordered operations and
+  extrapolate in length, and is any advantage due to noncommutativity
+  rather than to quaternions, extra state or compute? Registered in
+  `docs/track-b-c3.md` (`855606c`, curriculum revision `1451cf2`). Task:
+  six opaque token IDs map to the generators of Q8 (±i, ±j, ±k) or of Z8
+  (±1, ±2, ±3); the model predicts one opaque label out of eight for the
+  product of a word. Both laws are scored on identical streams; adjacent
+  distinct-axis swaps flip the Q8 answer and keep the Z8 answer, so
+  "paired" and "both-correct" test order directly. Arms: Q (quaternion
+  rotor, 224 parameters, 64 B state), C (commuting complex rotations, 224,
+  64 B), SO4x3 (real orthogonal, 204, 48 B), SO4x4 (272, 64 B), and a Tiny
+  attention reference (224 parameters, reference only). Training lengths
+  8-32, test through 512.
+- **First registration (seed 509900): `diagnose_positive_control`.** All
+  four Q/C fits stayed at chance (loss ln 8). Cause, found on CPU by both
+  reviewers: label gradients cancel across long words from a near-identity
+  start, and the unconstrained linear head lets a continuous commuting
+  gauge (the U(1) centre of C, an su(2) factor of SO(4)) drift and break
+  long lengths. Final panels of 509900 were never scored and stay closed.
+- **Curriculum revision (`1451cf2`, pin `3fb39947`, gates unchanged):**
+  scaled unit-norm cosine readout `4 * F.linear(h, normalize(W))` on the
+  four unit-state recurrent arms (Tiny keeps its own head), 125 warm-up
+  cycles at lengths 1-4, then 150 main cycles, cosine LR 0.02 to 0.001,
+  shared across all fits. Length 1 in the warm-up is sufficient but not
+  shown necessary: warm lengths 2-5 also solved all five arms on one seed,
+  but C-Z8 only 1/3 seeds; kept and disclosed. Probe 819200: 25 s on the
+  GB10, Tiny Z8 calibration 40/40, serial vs tree/prefix logit delta at
+  most 7.6e-6.
+- **Screen 819300: `candidate_only`** (95 s on the GB10, report
+  `55b7bbe9`, sealed and recounted independently by both reviewers):
+
+| Arm | Q8 paired / both-correct, L 8-512 | Z8 paired, L 8-512 |
+| --- | --- | --- |
+| Q | 100% / 100% at all nine lengths | 100% |
+| SO4x3 | 100% / 100% | 100% |
+| SO4x4 | 100% / 100% | 100% |
+| C | 0 both-correct of 18,432 pairs; paired 0-27% | 100% |
+| Tiny (equal data) | 4 both-correct of 18,432 | 11.5-13.7% (chance) |
+
+  - Q8 both-correct gain of Q over each SO4 rival: exactly 0 [0, 0].
+  - C-Q8 tracks only the parity separating {±1, ±k} from {±i, ±j} in one
+    complex plane plus a length-dependent rotation; at lengths 12, 128 and
+    256 that parity is wrong on every word (0/4096 paired), elsewhere right.
+    FP64 replay matches all 55,296 C-Q8 argmaxes.
+  - Tiny attention failed even the Z8 control at this budget despite
+    memorizing the probe calibration (`attention_z8` false), so the
+    attention comparison is inconclusive.
+- **Consequence:** Noncommutativity is what the task needs: every
+  noncommuting recurrent arm composes exactly and extrapolates 16x past
+  training, the commuting arm cannot, by construction. Quaternions show no
+  advantage over real orthogonal transitions with equal or less state, so
+  the spinor hypothesis gets no support beyond "noncommuting state". One
+  curriculum-assisted screen, no replication yet, no speed claim (probe
+  timings vary too much). Total GPU time for C3 including the failed
+  first registration: about 3 minutes.
