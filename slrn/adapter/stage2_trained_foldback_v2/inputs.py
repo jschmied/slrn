@@ -367,7 +367,7 @@ def _build_split_contexts(
     return contexts, h2_neutral_by_key, sem_neutral_by_rec, sem_prompts, target_prefixes
 
 
-def build(tok, *, p_branch="P0", strict_pins=True):
+def build(tok, *, p_branch, strict_pins=True):
     """Build complete Exit 2b manifest: 8,000 train contexts, 160 val contexts, semantic prompts, and Step 4a eval."""
     require(p_branch in ("P0", "P1"), f"invalid p_branch: {p_branch!r}")
     eval_panel = build_step1(tok)

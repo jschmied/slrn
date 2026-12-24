@@ -850,6 +850,57 @@ def test_planted_recon_mutation_and_pre_eval_seal_tampers_fail_before_eval(tmp_p
     assert not (out_c / "text-h1.npz").exists()
 
 
+def test_log_measure_forwards_p_branch_and_mismatched_branch_fails_closed(tmp_path):
+    """Regression for #5090/#5092/#5093: build has no P0 default, log.measure uses partial, run checks branch."""
+    import inspect
+    from functools import partial
+
+    assert inspect.signature(inputs.build).parameters["p_branch"].default is inspect.Parameter.empty
+    with pytest.raises(TypeError):
+        inputs.build(object())
+
+    seen = {}
+
+    def stub_build(tok, *, p_branch, strict_pins=True):
+        seen["p_branch"] = p_branch
+        seen["strict_pins"] = strict_pins
+        return {"p_branch": p_branch}
+
+    log = Progress(tmp_path)
+    # Without partial, Progress.measure swallows kwargs as log fields and fails on required p_branch!
+    with pytest.raises(TypeError):
+        log.measure("inputs_bad", stub_build, object(), p_branch="P1", strict_pins=True)
+
+    panel_out, _ = log.measure(
+        "inputs",
+        partial(stub_build, object(), p_branch="P1", strict_pins=True),
+        p_branch="P1",
+    )
+    assert seen == {"p_branch": "P1", "strict_pins": True}
+    assert panel_out["p_branch"] == "P1"
+
+    model = tiny_qwen(seed=41, num_layers=4, hidden_size=16, vocab_size=400)
+    recon = tiny_recon(dim=16, rank=4)
+    panel_p0, tok_p0 = compact_exit2b_panel(p_branch="P0")
+    out = tmp_path / "mismatch_branch"
+    out.mkdir()
+    with pytest.raises(ValueError, match="panel vs diag p_branch drift"):
+        ex.run(
+            model,
+            tok_p0,
+            panel_p0,
+            recon,
+            out,
+            Progress(out),
+            monotonic() + 60.0,
+            {},
+            diag_decision=_dummy_diag_decision("P1"),
+            epochs=0,
+            rank=4,
+            n_draws=100,
+        )
+
+
 @pytest.mark.skipif(not os.environ.get("SLRN_TOKENIZER"), reason="real Qwen2 tokenizer opt-in")
 def test_real_tokenizer_full_build_p0_and_p1():
     tok = Qwen2TokenizerFast.from_pretrained(os.environ["SLRN_TOKENIZER"], local_files_only=True)

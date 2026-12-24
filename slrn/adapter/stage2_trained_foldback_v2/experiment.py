@@ -197,6 +197,10 @@ def run(
     n_draws=200000,
     eval_text_chain_fn=None,
 ):
+    require(
+        panel["p_branch"] == diag_decision["p_branch"],
+        f"panel vs diag p_branch drift: {panel['p_branch']} != {diag_decision['p_branch']}",
+    )
     sp = panel["spans"]
     h1_slots = sp["h1_slots"]
     h2_slot = sp["h2_slot"]
@@ -231,12 +235,21 @@ def run(
     val_h2_neut_map, h2_self_patch = _encode_neutral_map(
         model, panel["val_h2_neutral"], depth=in_depth, slot=h2_slot, source_name="val_h2_neutral"
     )
+    require(h2_self_patch["receivers"] == len(panel["val_h2_neutral"]), "h2_self_patch receiver count drift")
     files["h2-self-patch.json"] = atomic(out / "h2-self-patch.json", h2_self_patch)
 
     val_sem_neut_map, h2_sem_self_patch = _encode_neutral_map(
         model, panel["val_sem_neutral"], depth=in_depth, slot=h2_slot, source_name="val_sem_neutral"
     )
+    require(h2_sem_self_patch["receivers"] == len(panel["val_sem_neutral"]), "h2_sem_self_patch receiver count drift")
     files["h2-sem-self-patch.json"] = atomic(out / "h2-sem-self-patch.json", h2_sem_self_patch)
+    log.event(
+        "self_patch",
+        "done",
+        p_branch=panel["p_branch"],
+        h2_val_receivers=h2_self_patch["receivers"],
+        h2_sem_val_receivers=h2_sem_self_patch["receivers"],
+    )
 
     if not (h1_self_patch["passed"] and h2_self_patch["passed"] and h2_sem_self_patch["passed"]):
         _verify_recon_unchanged(

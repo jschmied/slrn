@@ -5,6 +5,7 @@ import faulthandler
 import json
 import multiprocessing
 import platform
+from functools import partial
 from pathlib import Path
 from time import monotonic
 
@@ -34,6 +35,10 @@ from .protocol import (
     DISTILL_TEMP,
     EPOCH_SHUF_SEED_BASE,
     EPOCHS,
+    EXPECTED_P0_TRAIN_RECEIVERS,
+    EXPECTED_P0_VAL_RECEIVERS,
+    EXPECTED_P1_TRAIN_RECEIVERS,
+    EXPECTED_P1_VAL_RECEIVERS,
     LIMIT,
     N_BANKS,
     OUT_TAPS,
@@ -83,7 +88,20 @@ def worker(args, deadline):
 
     with small_snapshot(args.snapshot) as folder:
         tok = Qwen2TokenizerFast.from_pretrained(folder, local_files_only=True)
-        panel, _ = log.measure("inputs", build, tok, p_branch=p_branch, strict_pins=True)
+        panel, _ = log.measure(
+            "inputs",
+            partial(build, tok, p_branch=p_branch, strict_pins=True),
+            p_branch=p_branch,
+        )
+        exp_tr_rec = EXPECTED_P1_TRAIN_RECEIVERS if p_branch == "P1" else EXPECTED_P0_TRAIN_RECEIVERS
+        exp_va_rec = EXPECTED_P1_VAL_RECEIVERS if p_branch == "P1" else EXPECTED_P0_VAL_RECEIVERS
+        require(
+            diag_decision["p_branch"] == panel["p_branch"] == panel["audit"]["p_branch"] == p_branch
+            and len(panel["train_h2_neutral"]) == panel["audit"]["n_train_h2_receivers"] == exp_tr_rec
+            and len(panel["val_h2_neutral"]) == panel["audit"]["n_val_h2_receivers"] == exp_va_rec
+            and len(panel["val_sem_neutral"]) == EXPECTED_P0_VAL_RECEIVERS,
+            f"pre-staging p_branch or receiver count drift ({p_branch})",
+        )
         manifest_sha = digest(panel)
         plan = {
             "base": BASE,
@@ -129,6 +147,11 @@ def worker(args, deadline):
             "plan.json": atomic(out / "plan.json", plan),
             "manifest.json": atomic(out / "manifest.json", panel),
         }
+        # Pre-staging strict disk replay of manifest.json (#5092/#5093)!
+        require(
+            panel == build(tok, p_branch=p_branch, strict_pins=True) == json.loads((out / "manifest.json").read_text()),
+            "pre-staging manifest replay",
+        )
         model, staging = stage(folder, "1.5", log)
         initial = fingerprint(model, {}, {})
         require(initial[1] == STATES["1.5"], "initial state drift")
