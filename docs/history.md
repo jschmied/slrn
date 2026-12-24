@@ -3525,3 +3525,29 @@ Report SHA256 `4d155d6267044842addbd43d5b334e7ae7bd701410b124c47dab0d95f60a642c`
   tokenizer-derived training vocabularies and higher-rank bridges.
 
 Report SHA256 `034287c5593bc09aac4affa6750a47c57785cbe72b71d2769fea5b6f4c04c9c8` (`completed.json` `f23d28d8ce6e35a286179804bd6c67af2a475ff6443730b67660815bd435ab49`).
+
+### Stage 2 · Exit 2 diagnostic: frozen tfb1 carriers under placeholder vs real option lists (`slrn-s2-diag1`)
+
+- **What:** Registered and implemented (`53301f2`) a descriptive, no-training
+  diagnostic on the sealed `slrn-s2-tfb1` bridge. It crosses the frozen tfb1
+  carriers with matched placeholder (`P`) and real (`R`, four option-order
+  rotations) option lists on validation (`V`) and evaluation (`E`) records,
+  to decide whether the Exit 2b panel should keep placeholder receivers (`P0`)
+  or switch to real-option distractor quartets (`P1`).
+- **Result (`slrn-s2-diag1`, about 1 GPU minute, report SHA256
+  `df724793bf9fdfaa74250635fec488596cb843fe256fc4bb421afee4f401d41b`,
+  independent recount PASS):**
+
+| Record | `VP` | `VR` | `EP` | `ER` | `EC` | `all_four` | `P` (pp) | `W` (pp) | interaction (pp) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 100 | 95/160 | 302/640 | 48/120 | 178/480 | 271/480 | 17/240 | 7.55 | 14.74 | 9.27 |
+| 280 | 98/160 | 317/640 | 49/120 | 178/480 | 244/480 | 12/240 | 7.73 | 16.43 | 7.97 |
+
+  - `P` = prompt (option-list) loss, `W` = validation-to-eval cohort gap.
+    W includes checkpoint selection, H1 context and word mix (descriptive
+    only). The pinned rule (material gap 5 pp, original gap 19.58 pp, guide
+    `cohort_specific`) selects **`P1`** (real-option quartets) for
+    Exit 2b. The first option-order rotation (occupation first) carries most
+    of the real-list losses (record 100 `VR` by order `41, 90, 89, 82` of 160).
+- **Consequence:** Exit 2b trains and validates on `P1` receivers; the report
+  SHA above is a pinned input of the Exit 2b runner.
