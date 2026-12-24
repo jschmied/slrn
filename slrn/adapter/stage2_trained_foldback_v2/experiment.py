@@ -28,6 +28,7 @@ from ..stage2_trained_foldback.experiment import (
 from . import inference as inf
 from .bridge import (
     DualTapFoldbackBridge,
+    encode_dual_init_fp64,
     fit_centered_ridge_fp64,
     load_bridge_verified,
     save_bridge_atomic,
@@ -38,6 +39,7 @@ from .metrics import (
     check_val_recount,
     draws,
     recount_full,
+    recount_pre_train_inconclusive,
     recount_val_only,
 )
 from .protocol import (
@@ -162,7 +164,7 @@ def _encode_neutral_map(model, key_to_ids, *, depth, slot, source_name):
     for start in range(0, len(keys), BATCH_SIZE):
         k_chunk = keys[start : start + BATCH_SIZE]
         enc = inf.encode_h2_batch(model, [key_to_ids[k] for k in k_chunk], depth=depth)
-        sp_info = inf.check_h2_self_patch(model, enc["h"], enc["logits"], slot=slot, depth=depth)
+        sp_info = inf.check_h2_self_patch_receipt(model, enc["h"], enc["logits"], slot=slot, depth=depth)
         batches.append({"start": start, "count": len(k_chunk), **sp_info})
         for i, k in enumerate(k_chunk):
             h_map[k] = enc["h"][i].detach().clone()
@@ -221,7 +223,7 @@ def run(
         chunk = val_h1_neutral[start : start + BATCH_SIZE]
         enc = inf.encode_h2_batch(model, chunk, depth=in_depth)
         h1_sp_batches.append(
-            {"start": start, **inf.check_h1_self_patch(model, enc["h"], enc["logits"], h1_slots, depth=in_depth)}
+            {"start": start, **inf.check_h1_self_patch_receipt(model, enc["h"], enc["logits"], h1_slots, depth=in_depth)}
         )
     h1_self_patch = {"passed": all(x["passed"] for x in h1_sp_batches), "source": "val_contexts", "batches": h1_sp_batches}
     files["h1-self-patch.json"] = atomic(out / "h1-self-patch.json", h1_self_patch)
@@ -235,6 +237,16 @@ def run(
         model, panel["val_sem_neutral"], depth=in_depth, slot=h2_slot, source_name="val_sem_neutral"
     )
     files["h2-sem-self-patch.json"] = atomic(out / "h2-sem-self-patch.json", h2_sem_self_patch)
+
+    if not (h1_self_patch["passed"] and h2_self_patch["passed"] and h2_sem_self_patch["passed"]):
+        _verify_recon_unchanged(
+            recon, recon_snap, recon_path=recon_path, expected_recon_sha=expected_recon_sha, stage="pre_train_inconclusive"
+        )
+        require(fingerprint(model, {}, {}) == initial_fp, "frozen backbone drift on self-patch failure")
+        verify(out, files)
+        res_inc = recount_pre_train_inconclusive(panel, h1_self_patch, h2_self_patch, h2_sem_self_patch, diag_decision)
+        log.event("self_patch", "failed", failed_integrity=res_inc["failed_integrity"])
+        return res_inc
 
     # 2. Extract short donors (via frozen RES-RECON), dual-tap LATENT-H1 [h_26, h_28] (ZERO lm_head!),
     # target prefixes h_10*, neutral train H2/semantic prefixes, and frozen semantic teacher states.
@@ -358,8 +370,7 @@ def run(
         torch.cuda.manual_seed_all(TRAIN_OPT_SEED)
     bridge = DualTapFoldbackBridge(dim, rank=rank, dropout=dropout).to(device=device)
     bridge.eval()
-    with torch.no_grad():
-        u0_train = bridge.encode_dual(h26_train_dev, h28_train_dev).detach().cpu()
+    u0_train = encode_dual_init_fp64(h26_train_t, h28_train_t, eps=bridge.ln_early.eps)
 
     ridge_candidates = []
     best_lam = None
@@ -611,7 +622,7 @@ def run(
         derange=False,
     )
     reloaded_ce = float(np.mean(val_copy_data["nll"].astype(np.float64)))
-    require(abs(reloaded_ce - best_val_ce) == 0.0, f"reloaded val CE drift {reloaded_ce} vs {best_val_ce}")
+    reload_ce_ok = bool(math.isfinite(reloaded_ce) and abs(reloaded_ce - best_val_ce) == 0.0)
 
     val_wq_data, val_wq_meta, _, _ = _eval_val_contexts(
         model,
@@ -649,7 +660,7 @@ def run(
         "reloaded_val_copy_ce": reloaded_ce,
         "adapter_sha256": disk_sha,
         "param_count": bridge_reloaded.param_count(),
-        "reload_verified": True,
+        "reload_verified": reload_ce_ok,
         "val_sem_kl": best_val_sem["val_sem_kl"],
         "val_sem_cos": best_val_sem["val_sem_cos"],
         "offline_logit_lens": offline_ll,

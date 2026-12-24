@@ -70,6 +70,28 @@ class DualTapFoldbackBridge(nn.Module):
         return int(sum(p.numel() for p in self.parameters()))
 
 
+def encode_dual_init_fp64(h_early, h_late, *, eps=1e-5):
+    """Compute initial dual-tap ridge features in true FP64 (unit scale, zero bias, same eps)."""
+    e64 = h_early.detach().to(device="cpu", dtype=torch.float64)
+    l64 = h_late.detach().to(device="cpu", dtype=torch.float64)
+    require(
+        e64.ndim == 2
+        and l64.ndim == 2
+        and e64.shape == l64.shape
+        and bool(torch.isfinite(e64).all())
+        and bool(torch.isfinite(l64).all()),
+        "invalid dual-tap FP64 init inputs",
+    )
+    dim = e64.shape[-1]
+    ones = torch.ones(dim, dtype=torch.float64)
+    zeros = torch.zeros(dim, dtype=torch.float64)
+    u_early = F.layer_norm(e64, (dim,), weight=ones, bias=zeros, eps=float(eps))
+    u_late = F.layer_norm(l64, (dim,), weight=ones, bias=zeros, eps=float(eps))
+    out = torch.cat([u_early, u_late], dim=-1)
+    require(out.dtype == torch.float64 and bool(torch.isfinite(out).all()), "nonfinite FP64 dual init")
+    return out
+
+
 def fit_centered_ridge_fp64(u_train, y_train, lam):
     """Closed-form train-only centered FP64 ridge regression with unpenalized intercept."""
     lam_f = float(lam)

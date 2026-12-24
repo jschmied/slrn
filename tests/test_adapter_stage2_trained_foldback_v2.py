@@ -435,7 +435,25 @@ def test_diag_decision_verifies_sha_before_reading_p(tmp_path):
 
 
 def test_centered_ridge_fp64_unpenalized_intercept_and_fp32_kl():
-    """Verify exact centered train-only FP64 ridge (unpenalized intercept) and FP32 teacher->student KL."""
+    """Verify exact FP64 dual-tap init LN, centered FP64 ridge (unpenalized intercept), and FP32 KL."""
+    torch.manual_seed(17)
+    h_e_bf16 = torch.randn(96, 32, dtype=torch.bfloat16)
+    h_l_bf16 = torch.randn(96, 32, dtype=torch.bfloat16)
+    u0_fp64 = br.encode_dual_init_fp64(h_e_bf16, h_l_bf16, eps=1e-5)
+    assert u0_fp64.dtype == torch.float64 and u0_fp64.shape == (96, 64)
+
+    def _manual_ln64(x):
+        x64 = x.to(torch.float64)
+        mu = x64.mean(dim=-1, keepdim=True)
+        var = ((x64 - mu) ** 2).mean(dim=-1, keepdim=True)
+        return (x64 - mu) / torch.sqrt(var + 1e-5)
+
+    ref_u0 = torch.cat([_manual_ln64(h_e_bf16), _manual_ln64(h_l_bf16)], dim=-1)
+    assert torch.allclose(u0_fp64, ref_u0, atol=1e-12, rtol=1e-12)
+    b_tmp = br.DualTapFoldbackBridge(32, rank=4).eval()
+    u0_fp32_prom = b_tmp.encode_dual(h_e_bf16, h_l_bf16).to(torch.float64)
+    assert not torch.equal(u0_fp64, u0_fp32_prom)
+
     torch.manual_seed(7)
     u = torch.randn(128, 32, dtype=torch.float64) + 2.5
     true_w = torch.randn(16, 32, dtype=torch.float64)
@@ -622,30 +640,103 @@ def test_planted_controls_reload_lm_head_full_eval_and_epoch0_winner(tmp_path, m
     assert (out_ep0 / "arm-TRAINED-FOLD-26-28.npz").is_file()
     assert (out_ep0 / "arm-PERM-H1.npz").is_file()
 
-    # 3b. Planted h2-sem-self-patch failure -> inconclusive with ZERO eval forwards!
+    # 3b. Verify actual u0 passed by ex.run() to fit_centered_ridge_fp64 is true FP64 (not FP32-promoted)
+    captured_u0 = []
+    orig_fit_ridge = ex.fit_centered_ridge_fp64
+
+    def spy_fit_ridge(u_tr, y_tr, lam):
+        if not captured_u0:
+            captured_u0.append(u_tr.detach().clone())
+        return orig_fit_ridge(u_tr, y_tr, lam)
+
+    monkeypatch.setattr(ex, "fit_centered_ridge_fp64", spy_fit_ridge)
+    out_u0 = tmp_path / "run_u0_fp64"
+    out_u0.mkdir()
+    files_u0 = {"plan.json": atomic(out_u0 / "plan.json", {"test": True})}
+    ex.run(
+        model, tok, panel, recon, out_u0, Progress(out_u0), monotonic() + 120.0, files_u0,
+        diag_decision=_dummy_diag_decision("P0"), epochs=0, rank=4, n_draws=500,
+    )
+    assert len(captured_u0) == 1 and captured_u0[0].dtype == torch.float64
+    monkeypatch.setattr(ex, "fit_centered_ridge_fp64", orig_fit_ridge)
+
+    # 3c. REAL perturbed-logit self-patch mismatch through ex.run() + runner.finish() -> sealed inconclusive!
     out_sem_bad = tmp_path / "run_sem_sp_fail"
     out_sem_bad.mkdir()
     files_sb = {"plan.json": atomic(out_sem_bad / "plan.json", {"test": True})}
-    orig_enc = ex._encode_neutral_map
+    orig_enc_h2 = inf.encode_h2_batch
+    sem_len = panel["spans"]["sem_len"]
 
-    def poison_sem_sp(m, k2i, *, depth, slot, source_name):
-        h_map, rec = orig_enc(m, k2i, depth=depth, slot=slot, source_name=source_name)
-        if source_name == "val_sem_neutral":
-            rec["passed"] = False
-        return h_map, rec
+    def perturb_sem_logits(m, id_rows, *, depth):
+        out_enc = orig_enc_h2(m, id_rows, depth=depth)
+        if len(id_rows[0]) == sem_len:
+            out_enc = {**out_enc, "logits": out_enc["logits"] + 1.0}
+        return out_enc
 
-    monkeypatch.setattr(ex, "_encode_neutral_map", poison_sem_sp)
+    monkeypatch.setattr(inf, "encode_h2_batch", perturb_sem_logits)
     res_sb = ex.run(
         model, tok, panel, recon, out_sem_bad, Progress(out_sem_bad), monotonic() + 120.0, files_sb,
         diag_decision=_dummy_diag_decision("P0"), epochs=0, rank=4, n_draws=500,
     )
+    monkeypatch.setattr(inf, "encode_h2_batch", orig_enc_h2)
     assert res_sb["interpretation"] == "inconclusive"
     assert res_sb["eval_executed"] is False
-    assert "h2_sem_self_patch" in res_sb["failed_integrity"]
+    assert res_sb["failed_integrity"] == ["h2_sem_self_patch"]
     assert not (out_sem_bad / "text-h1.npz").exists()
-    monkeypatch.setattr(ex, "_encode_neutral_map", orig_enc)
+    assert not (out_sem_bad / "interrupted.json").exists()
+    res_sb.update(plan_sha256=files_sb.pop("plan.json"), files=files_sb)
+    (out_sem_bad / "worker-stack.log").write_text("")
+    atomic(out_sem_bad / "result.json", res_sb)
+    runner.finish(out_sem_bad, monotonic() - 1.0, 0)
+    rep_sb = json.loads((out_sem_bad / "report.json").read_text())
+    assert rep_sb["interpretation"] == "inconclusive"
+    assert rep_sb["failed_integrity"] == ["h2_sem_self_patch"]
+    assert rep_sb["eval_executed"] is False
 
-    # 3c. Full eval rehearsal under P1 with epochs=1 verifies P1 receiver disclosure & distinct (rec, opts) keys
+    # 3d. REAL reload CE drift through ex.run() + runner.finish() -> sealed inconclusive (ZERO eval forwards)!
+    out_rel_bad = tmp_path / "run_reload_ce_fail"
+    out_rel_bad.mkdir()
+    files_rb = {"plan.json": atomic(out_rel_bad / "plan.json", {"test": True})}
+    orig_eval_val = ex._eval_val_contexts
+    orig_run_h2 = inf.run_h2_patch
+    val_calls = {"n": 0}
+
+    def drift_on_reload(*a, **kw):
+        val_calls["n"] += 1
+        # Calls 1..6 are the 6 ridge lambdas; call 7 is the reloaded val_copy pass (epochs=0)!
+        if val_calls["n"] == len(protocol.RIDGE_LAMBDAS) + 1:
+            def perturb_patch(m, rec_h, vecs, *, slot, depth):
+                y, info = orig_run_h2(m, rec_h, vecs, slot=slot, depth=depth)
+                y_bad = y.clone()
+                y_bad[:, 0] = y_bad[:, 0] + 5.0
+                return y_bad, info
+            monkeypatch.setattr(inf, "run_h2_patch", perturb_patch)
+            try:
+                return orig_eval_val(*a, **kw)
+            finally:
+                monkeypatch.setattr(inf, "run_h2_patch", orig_run_h2)
+        return orig_eval_val(*a, **kw)
+
+    monkeypatch.setattr(ex, "_eval_val_contexts", drift_on_reload)
+    res_rb = ex.run(
+        model, tok, panel, recon, out_rel_bad, Progress(out_rel_bad), monotonic() + 120.0, files_rb,
+        diag_decision=_dummy_diag_decision("P0"), epochs=0, rank=4, n_draws=500,
+    )
+    monkeypatch.setattr(ex, "_eval_val_contexts", orig_eval_val)
+    assert res_rb["interpretation"] == "inconclusive"
+    assert res_rb["eval_executed"] is False
+    assert "adapter_reload_verified" in res_rb["failed_integrity"]
+    assert not (out_rel_bad / "text-h1.npz").exists()
+    res_rb.update(plan_sha256=files_rb.pop("plan.json"), files=files_rb)
+    (out_rel_bad / "worker-stack.log").write_text("")
+    atomic(out_rel_bad / "result.json", res_rb)
+    runner.finish(out_rel_bad, monotonic() - 1.0, 0)
+    rep_rb = json.loads((out_rel_bad / "report.json").read_text())
+    assert rep_rb["interpretation"] == "inconclusive"
+    assert "adapter_reload_verified" in rep_rb["failed_integrity"]
+    assert rep_rb["eval_executed"] is False
+
+    # 3e. Full eval rehearsal under P1 with epochs=1 verifies P1 receiver disclosure & distinct (rec, opts) keys
     panel_p1, tok_p1 = compact_exit2b_panel(p_branch="P1")
     assert len(panel_p1["train_h2_neutral"]) > len(panel["train_h2_neutral"])
     assert len(panel_p1["val_h2_neutral"]) > len(panel["val_h2_neutral"])

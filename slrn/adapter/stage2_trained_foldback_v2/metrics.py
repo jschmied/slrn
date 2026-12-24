@@ -54,6 +54,7 @@ __all__ = [
     "draws",
     "intervals",
     "recount_full",
+    "recount_pre_train_inconclusive",
     "recount_val_only",
     "summarize_h2_arm",
 ]
@@ -108,6 +109,30 @@ def _common_metadata(panel, val_report, diag_decision):
         "p_branch": panel["p_branch"],
         "val_receiver_changed_from_tfb1": bool(panel["val_receiver_changed_from_tfb1"]),
         "diagnostic": diag_decision,
+    }
+
+
+def recount_pre_train_inconclusive(panel, h1_sp, h2_sp, h2_sem_sp, diag_decision):
+    """Emit sealed inconclusive record when pre-training non-eval self-patch integrity fails."""
+    integrity = {
+        "h1_self_patch": h1_sp,
+        "h2_self_patch": h2_sp,
+        "h2_sem_self_patch": h2_sem_sp,
+    }
+    failed = [k for k, v in integrity.items() if not v.get("passed", False)]
+    require(len(failed) > 0, "recount_pre_train_inconclusive called with all self-patch checks passing")
+    return {
+        "interpretation": "inconclusive",
+        "failed_integrity": failed,
+        "decision": "stop_for_review",
+        "scope": "one_primary_bundle_level_verdict_no_component_attribution",
+        "category_supervision_mode": None,
+        "distillation_applied": False,
+        "p_branch": panel["p_branch"],
+        "val_receiver_changed_from_tfb1": bool(panel["val_receiver_changed_from_tfb1"]),
+        "diagnostic": diag_decision,
+        "eval_executed": False,
+        "integrity_checks": integrity,
     }
 
 

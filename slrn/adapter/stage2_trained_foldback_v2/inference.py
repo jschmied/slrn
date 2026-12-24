@@ -5,6 +5,8 @@ import torch.nn.functional as F
 
 from ..bench import require
 from ..s1_model import blocks
+from ..stage2_multi_slot.inference import run_multi_slot_patch
+from ..stage2_slot_patch.inference import same, sha_tensor
 from ..stage2_trained_foldback.inference import (
     check_h1_self_patch,
     check_h2_self_patch,
@@ -26,7 +28,9 @@ from .protocol import DISTILL_TEMP, H2_SLOT, IN_DEPTH
 
 __all__ = [
     "check_h1_self_patch",
+    "check_h1_self_patch_receipt",
     "check_h2_self_patch",
+    "check_h2_self_patch_receipt",
     "compute_sem_distill_loss",
     "encode_h2_batch",
     "encode_h2_prefix_h10",
@@ -45,6 +49,25 @@ __all__ = [
     "score_h2_rows",
     "score_val_copy_rows",
 ]
+
+
+@torch.no_grad()
+def check_h1_self_patch_receipt(model, n_h, n_logits, slot_positions, *, depth=IN_DEPTH):
+    """Non-throwing bit-exact multi-slot self-patch check returning a receipt dict."""
+    pos_idx = torch.as_tensor(slot_positions, dtype=torch.long, device=n_h.device)
+    own = n_h[:, pos_idx, :].detach().clone()
+    y, meta = run_multi_slot_patch(model, n_h, own, slot_positions, depth=depth)
+    ok = bool(same(y, n_logits))
+    return {"passed": ok, "logits": meta["logits"], "expected": sha_tensor(n_logits)}
+
+
+@torch.no_grad()
+def check_h2_self_patch_receipt(model, n_h, n_logits, *, slot=H2_SLOT, depth=IN_DEPTH):
+    """Non-throwing bit-exact single-slot self-patch check returning a receipt dict."""
+    own = n_h[:, slot].detach().clone()
+    y, meta = run_h2_patch(model, n_h, own, slot=slot, depth=depth)
+    ok = bool(same(y, n_logits))
+    return {"passed": ok, "logits": meta["logits"], "expected": sha_tensor(n_logits)}
 
 
 @torch.no_grad()
