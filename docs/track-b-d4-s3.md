@@ -1,9 +1,9 @@
 # Track B · D4 and S3 transfer
 
-**Draft for review on SLRN `3304e611136e6383acf9ec5d200df1e087aaddde`.**
-Freeze the reviewed protocol and implementation fingerprint before
-collecting results. No pilot, training or GPU allocation is part of
-this draft.
+Frozen from the reviewed draft `b0444c1a` on SLRN
+`3304e611136e6383acf9ec5d200df1e087aaddde`. The implementation
+calls the restricted arm `SO4x4r`. The registered comparison is
+restricted minus Q. See [running and verifying](#running-and-verifying).
 
 ## Question and prediction
 
@@ -253,11 +253,61 @@ refer to raw counts before rounding.
 - In FP64 form T(g) in each lane from the fixed spelling sᵇ followed
   by a copies of r, including an empty identity. Compare all six
   direct token operators to these representatives. For the S3
-  identity compare its learned operator against the empty product. Record the maximum
+  identity compare its learned operator against the empty product.
+  Record the maximum
   Frobenius residual over all T(g)T(h) − T(gh), the minimum distance
   between distinct concatenated orbit points, and residuals for rⁿ,
-  s² and srs versus I, I and r⁻¹. Include per-lane values, the
+  s² and srs versus I, I and T(r)ⁿ⁻¹ respectively. Compare the direct
+  learned inverse token 1 separately against T(r)ⁿ⁻¹ and T(r)ᵀ.
+  The plane-23 half-turn unit test checks the restricted exponential
+  for s and all token representatives. Include per-lane values, the
   commutator on the start state and endpoint changes under insertion
   of ss or rⁿ at the start of the first 64 diagnostic L32 and opened
   final L512 words. These are descriptive checks. A task pass alone
   cannot establish faithful internal multiplication.
+
+## Running and verifying
+
+Use Python 3.12 and the C3 environment. Set `OUT` outside the checkout
+and use fresh directories. Save each run's stdout, stderr, exit code
+and dispatcher time alongside its directory. Check `pin` against the
+reviewed value before setting `PIN`. Use the printed report digest for
+each verification. The CPU smoke fixtures force expansion even if the
+diagnostic gate misses. They use two main cycles, one warm cycle and
+a short calibration. Their reported cost projection describes the
+full schedule. The tests separately exercise an actual closed gate
+with disposable seeds.
+
+```sh
+python -B -m pytest -q tests/test_dihedral.py tests/test_c3.py tests/test_clifford_ref.py tests/test_track_b.py
+python -B -m slrn.dihedral_run pin
+python -B -m slrn.dihedral_run smoke --task D4 --out "$OUT/smoke-D4" --source-sha256 "$PIN"
+python -B -m slrn.dihedral_run smoke --task S3 --out "$OUT/smoke-S3" --source-sha256 "$PIN"
+```
+
+On GB10 set `TASK` to `D4` and then `S3` in separate probe invocations.
+After each run set `PROBE_SHA` to its printed digest and verify it.
+
+```sh
+python -B -m slrn.dihedral_run probe --task "$TASK" --out "$OUT/probe-$TASK" --source-sha256 "$PIN"
+python -B -m slrn.dihedral_run verify --out "$OUT/probe-$TASK" --report-sha256 "$PROBE_SHA"
+```
+
+Review both costs before either screen. Each screen enforces its own
+probe linkage. It embeds the matching probe report, plan, measurements
+and scores for offline checks. Preserve the original probe too. Record
+the screen digest as `SCREEN_SHA` and verify before interpreting results.
+
+```sh
+python -B -m slrn.dihedral_run screen --task "$TASK" --out "$OUT/screen-$TASK" \
+  --source-sha256 "$PIN" --probe "$OUT/probe-$TASK" --probe-sha256 "$PROBE_SHA"
+python -B -m slrn.dihedral_run verify --out "$OUT/screen-$TASK" --report-sha256 "$SCREEN_SHA"
+python -B -m slrn.dihedral_run compare --d4 "$OUT/screen-D4" --d4-sha256 "$D4_SHA" \
+  --s3 "$OUT/screen-S3" --s3-sha256 "$S3_SHA"
+```
+
+The `compare` command requires both verified screens, in their proper
+task slots. It reports a replication direction only when the two
+family candidates agree. Verification reconstructs streams and scores
+from sealed predictions. It cannot certify hardware timings or replay
+the training trajectory.
