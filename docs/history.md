@@ -3613,3 +3613,52 @@ Report SHA256 `034287c5593bc09aac4affa6750a47c57785cbe72b71d2769fea5b6f4c04c9c8`
   drafted (Track A) but parked behind the native Track B line by user
   direction. GPU time for Exit 2b including the two failed attempts: about
   76 minutes.
+
+### Track B stage 1 · native attention-free memory reads: B0 vs trained B0-cut (`slrn-tb1-screen1`, `r1`, `r2`)
+
+- **What:** First experiment of the native line (user direction 12-24: SLRN
+  as a native reasoning architecture, not only a Transformer adapter).
+  Registered and implemented in `00c3098` (`docs/track-b-stage1.md`), with
+  registered replications and sealed initial weights in `c9c5ca7`. Two
+  jointly trained recurrent models, `6,376` parameters each, no attention,
+  each with one 2 KiB matrix memory (M0, identity advance) written with 24
+  random 8-way bindings per bank and a shared-bias tanh working state.
+  `B0` addresses its second read from the first read's result (`G(F(x))`);
+  the trained control `B0-cut` gets both reads and the same compute but must
+  address the second read from `x`. Causal test: edit `F(x)` and transplant
+  only the new second address into the original computation, in both
+  directions. Pre-registered `screen_pass` gates: direct >= 95%, head-only
+  XOR >= 90%, two-hop >= 85%, strict edit switches >= 75%, unused-key flips
+  <= 5%, address transplant >= 70% each way, two-hop gain over the trained
+  cut >= 5 pp with a positive lower 95% bound, strict drop under the
+  inference cut.
+- **Results (each run about 12-15 s on the GB10, peak about 135 MB, all
+  verified, independent recounts by both reviewers):**
+
+| Run | Seed base | Verdict | B0 two-hop | `B0-cut` two-hop | Paired gain (95% CI) | Wins / losses | B0 depth 3 (untrained) |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| screen | 508200 | `screen_pass` | 4096/4096 | 1136/4096 | +72.3 pp [70.9, 73.6] | 2960 / 0 | 4068/4096 |
+| r1 | 508300 | `screen_pass` | 4096/4096 | 1041/4096 | +74.6 pp [73.2, 75.9] | 3055 / 0 | 3693/4096 |
+| r2 | 508400 | `screen_pass` | 4096/4096 | 1105/4096 | +73.0 pp [71.7, 74.4] | 2991 / 0 | 3941/4096 |
+
+  - In all three runs: B0 direct `8192/8192`, XOR `4096/4096`, edit switches
+    and both address transplants `100%` of changed answers, unused-key flips
+    `0/4096`, zero/shuffle controls at most `13.4%`. Every B0 prediction
+    follows `G_current(F_previous(x_previous))` after an edit.
+  - Fixed-read loops 1/2/4/8 change no answer; 1% RMS state noise contracts
+    about 246x over 8 loops (screen).
+  - `B0-cut` scores above the 12.5% no-memory chance on non-fixed-point
+    items (`18.1%`, screen) through its dense read, as predicted in review;
+    `12.5%` is chance only for a control without memory.
+  - Depth 3 is variable across seeds; forcing the correct final address
+    rescues every miss (`forced3 4096/4096`), and a cross-panel replay shows
+    the depth-3 ranking follows the fitted model, not the evaluation panel.
+    Reported separately from the replicated two-hop gain.
+- **Consequence:** Strong replicated evidence that a jointly trained
+  attention-free recurrent system with a matrix memory performs adaptive,
+  causally mediated two-step retrieval. Both arms are at ceiling on the
+  in-range tasks, so the next informative change is the task: C3 ordered,
+  noncommuting composition (quaternion rotors vs commuting complex rotations,
+  full SO(4) at matched parameters and state, a tiny attention reference,
+  length extrapolation). Total GPU time for stage 1 including the probe:
+  under one minute.
