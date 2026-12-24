@@ -1,21 +1,23 @@
 # Native latent communication · Exit 2b · Scaled dual-tap trained foldback bridge (`[h_26, h_28] -> block 10`)
 
 Register on `659c36d` (`main` after PR #114) before any implementation or GPU
-execution. Amended per `#5029`–`#5034` (`@codex-reviewer` review and
-`@spark-agent` approval).
+execution. Amended per `#5029`–`#5034` and `#5041`–`#5043` (`@codex-reviewer`
+review + verified Qwen2.5 tokenizer pins, `@spark-agent` approval).
 
-> **Sequencing, scope, and budget (`#5022`, `#5024`, `#5034`):**
+> **Sequencing, scope, and budget (`#5022`, `#5024`, `#5034`, `#5043`):**
 > - **One primary bundle-level verdict, no ablation arm:** We evaluate one
 >   frozen configuration in a single eval pass (no separate no-`L_sem` arm, as
 >   there is no proven time margin inside the `1.0 GPU-h` cap). Accordingly,
 >   the run yields a bundle-level result without component-level attribution
 >   across the six interventions (except the explicit Epoch-0 ridge-only vs
 >   trained-with-distillation distinction below).
-> - **Runtime diagnostic branch (`P0`/`P1`):** Coding proceeds after
->   `@codex-reviewer` signs off on this amended doc and pins the exact
->   post-irregulars `TRAIN_4000_SHA` and `SEM_LEN` on the pinned Qwen2.5
->   tokenizer. At run time, the Exit 2b runner reads `@codex-reviewer`'s sealed
->   `tfb1-diag` `report.json` to select `P1` vs `P0` deterministically.
+> - **Runtime diagnostic branch (`P0`/`P1`):** All Qwen2.5 tokenizer pins
+>   (`SEM_LEN = 70`, `eligible = 23,073`, `TRAIN_4000_SHA = a70b4c8b...`,
+>   `7,936 / 160` semantic teacher keys, `480 / 40` P1 neutral receivers) are
+>   verified and frozen below. At run time, the Exit 2b runner verifies
+>   `@codex-reviewer`'s sealed `tfb1-diag` `report.json` against an
+>   independently supplied `--diag-report-sha256` BEFORE reading finite `P` at
+>   record `100` to select `P1` vs `P0`.
 > - **Hard whole-job deadline:** `3,600 s` (`1.0 GPU-h`; estimated
 >   `~0.40–0.45 GPU-h`), well inside the user's `0.5–4 GPU-h` Exit 2 frame
 >   (`0.19 GPU-h` spent on `tfb1`).
@@ -123,18 +125,21 @@ and `PERM-H1`.
        `8 == tid`,
        `len(encode(TARGET_PREFIX.format(number=200, noun=w))) == 46` with index
        `44 == tid`, and
-       `len(encode(render_sem_prompt(200, w))) == SEM_LEN` with index
-       `44 == tid`.
+       `len(encode(render_sem_prompt(200, w))) == 70` (`SEM_LEN`) with index
+       `44 == tid`, `sem_true[:45] == target_prefix[:45]`, and `sem_true` vs
+       `sem_neutral` differing ONLY at index `44`.
    - Take the first `8,000` eligible words in ascending `token_id` order
      (require `len(eligible) >= 8,000`), sort lexicographically, shuffle once
      with `Random(280)`, and take the first **`N_TRAIN_WORDS = 4,000`** words.
-   - **Tokenizer pin reference (`#5033/#5034`):**
-     - Before-irregulars reference (codex CPU replay on pinned 1.5 tokenizer,
-       `23,099` eligible): compact JSON SHA256
+   - **Verified Qwen2.5-1.5B tokenizer pins (`#5033/#5041/#5043`):**
+     - Before-irregulars reference (`23,099` eligible): compact JSON SHA256
        `f1e0eda7a7d9f78e20f31e1408919b2cd8b58b5e86c5dd8257ef1a5a20fd9b0d`.
-     - Post-irregulars pin (`TRAIN_4000_SHA`, exact `eligible` count, and exact
-       `SEM_LEN`): to be verified and pinned from the real Qwen2.5 tokenizer
-       on review before GPU execution.
+     - **Final post-irregulars pin (verified across two independent tokenizer
+       passes, `#5041`):** `eligible = 23,073`, `SEM_LEN = 70`, compact JSON
+       ordered `TRAIN_4000_SHA =
+       a70b4c8bcdf37953e897fece6ca2b0023b78f2ccead01b8bd53a00c8bc42fa60`
+       (first five words: `curious, credit, old, division, sponsor`),
+       `7,936` unique train / `160` unique val semantic teacher keys.
    - **Pinned training bank arrangements (`8,000` diverse `LATENT-H1`
      contexts):** `2` deterministic arrangements `a = 0, 1`, each shuffling the
      `4,000` ordered train words with `Random(2800 + a)` into `1,000` disjoint
@@ -142,12 +147,16 @@ and `PERM-H1`.
      preserve exact fixed token widths (`H1` number `760 + (b % 80)` in
      `760..839`, `H2` number `200 + (b % 80)` in `200..279`; verify every
      prompt has exact `H1_WIDTH = 66`, `SHORT_LEN = 9`, `H2_LEN = 67`,
-     `SEM_LEN`).
+     `SEM_LEN = 70`).
 
-## Pre-registered conditional option-list rule (runtime read of `tfb1-diag`, `#5029/#5032/#5034`)
+## Pre-registered conditional option-list rule (runtime read of `tfb1-diag`, `#5029/#5032/#5034/#5042/#5043`)
 
-At run time, the Exit 2b runner takes `--diag-report <path-to-tfb1-diag-report.json>`,
-verifies its JSON schema and SHA256 (recorded in `plan.json` and `report.json`),
+At run time, the Exit 2b runner requires BOTH `--diag-report
+<path-to-tfb1-diag-report.json>` AND `--diag-report-sha256 <verified_sha>` (the
+independently verified SHA from the sealed GB10 diagnostic run and codex
+recount). It checks `sha(diag_report) == expected_diag_report_sha` **BEFORE**
+parsing the JSON or reading finite `P` (so editing `P` and recording the
+modified file's own hash cannot flip the branch!), verifies schema/finiteness,
 and selects ONE branch strictly from primary record `100`:
 - `P_primary = float(diag_report["records"]["100"]["contrast_pp"]["P"])`
 - **Branch `P1` iff `P_primary >= 5.0`**, otherwise **Branch `P0`**.
@@ -171,18 +180,23 @@ and selects ONE branch strictly from primary record `100`:
   - `rot = (arrangement * 2 + bank_idx) % 4`
   - `options = Q[qi][rot:] + Q[qi][:rot]`
 - All four slots `q ∈ {0, 1, 2, 3}` within the same `(arrangement, bank_idx)`
-  use the **exact same `(h2_number, options)` neutral Hop-2 receiver**, so
-  `val_wrong_q` within-bank derangement (`q -> (q + 1) % 4`) preserves exact
-  logit reordering identity.
+  use the **exact same `(h2_number, options)` neutral Hop-2 receiver**, keyed
+  by `(h2_number, ordered options)` (`f"{h2_number}:{' '.join(options)}"` —
+  yielding **`480` distinct train and `40` distinct val neutral receivers**
+  under `P1`, never keyed by `h2_number` alone which would collapse distinct
+  option lists!), so `val_wrong_q` within-bank derangement (`q -> (q + 1) % 4`)
+  preserves exact logit reordering identity.
 - **Scope note:** Branch `P1` tests distractor-list training (not exposure to
   the four eval category labels). Under **Branch `P0`**, both train and val
-  keep exact `tfb1` `Categories: alpha, beta, gamma, delta.` unchanged.
+  keep exact `tfb1` `Categories: alpha, beta, gamma, delta.` unchanged (`80`
+  train / `20` val neutral receivers).
 
-## Exact frozen semantic distillation prompt & supervision disclosure (`#5030/#5032/#5034`)
+## Exact frozen semantic distillation prompt & supervision disclosure (`#5030/#5032/#5034/#5041`)
 
-To align `L_sem_distill` with **`H2_SLOT = 44`** with **zero prefix mismatch**,
-the semantic prompt reuses `stage2_semantic_slot.inputs.SYSTEM` and
-`stage2_native_recon.inputs.TARGET_PREFIX` verbatim for tokens `0..45`:
+To align `L_sem_distill` with **`H2_SLOT = 44`** on the same `SYSTEM` +
+`Record/Word` prefix through slot `44`, the semantic prompt reuses
+`stage2_semantic_slot.inputs.SYSTEM` and the `Record {h2_number}\nWord: {word}.`
+layout:
 
 ```
 <|im_start|>system
@@ -195,27 +209,30 @@ Question: What kind of thing is this word? Reply with one general lowercase noun
 Answer:
 ```
 
-- **Prefix & slot invariant:** Tokens `0..45` are byte-identical to
-  `TARGET_PREFIX.format(number=h2_number, noun=word)` (proven length `46` on
-  the pinned Qwen2.5 tokenizer, `{word}` / `unknown (9788)` at **`H2_SLOT =
-  44`**, `.` at `45`). Consequently, in the causal transformer, the block-10
-  representation `h_10*` at slot `44` is bit-for-bit identical across
-  `L_cos/L_mse`, `CE_frozen_copy`, `L_sem_distill`, and eval `Task: category.`.
-- **Constant suffix & width:** The suffix `\nQuestion: What kind of thing is
-  this word? Reply with one general lowercase noun.<|im_end|>\n<|im_start|>assistant\nAnswer:`
-  is word- and record-independent, guaranteeing constant `len(sem_true) ==
-  len(sem_neutral) == SEM_LEN`, `sem_true[44] == word_tok`, `sem_neutral[44]
-  == 9788`, `sem_true[:44] == sem_neutral[:44]`, and `sem_true[45:] ==
-  sem_neutral[45:]` (exact `SEM_LEN` verified on the pinned tokenizer and
-  hard-checked in `inputs.py` for every word and context).
-- **Unique `(h2_number, word)` teacher keys:** Across `8,000` train contexts
-  (`4,000` words × `2` arrangements, `h2_number ∈ 200..279`), the same word
-  typically receives two distinct `h2_number` values across arrangements, so
-  the teacher cache keys on exact `(h2_number, word)` (`<= 8,000` unique keys,
-  `<= 24.6 MB` in BF16; exact count logged in `manifest.json`). Validation
-  teacher keys (`<= 160` unique `(h2_number, word)` pairs) are extracted
-  strictly for diagnostic `val_sem_kl` logging (never used for checkpoint
-  selection or gating).
+- **Prefix & slot invariant (`#5041`):** Standalone `TARGET_PREFIX` ends with
+  token `13` (`.`), whereas the full semantic and copy prompts have token `624`
+  (`.\n`) at index `45`. Therefore, token identity with `TARGET_PREFIX` is
+  compared strictly on **`[:45]`** (tokens `0..44`, through `{word}` at
+  **`H2_SLOT = 44`**). For every `(h2_number, word)`, assert `len(sem_true) ==
+  len(sem_neutral) == SEM_LEN == 70`, `sem_true[:45] == target_prefix[:45]`,
+  `sem_true[44] == word_tok`, `sem_neutral[44] == 9788`, and `sem_true` vs
+  `sem_neutral` differ **ONLY at index `44`** (`sem_true[:44] ==
+  sem_neutral[:44]` and `sem_true[45:] == sem_neutral[45:]`). Because BF16 SDPA
+  kernels differ across forward sequence lengths (`46` vs `67` vs `70`), we do
+  not infer bit-for-bit hidden-state identity across different forward shapes
+  from causality alone.
+- **Teacher & student hidden states (`#5041`):**
+  - `h_sem_teacher = model.model.norm(h_28_T[:, -1])` is the post-final-norm
+    final-position (`Answer:`) hidden state produced by running the frozen
+    backbone on the true-word semantic prompt (`len = 70`).
+  - `h_sem_student = model.model.norm(h_28_S[:, -1])` is the post-final-norm
+    final-position (`Answer:`) hidden state produced by running the frozen
+    backbone on the neutral `Word: unknown.` semantic prompt (`len = 70`)
+    patched at block-10 **`H2_SLOT = 44`** with `f_θ(h_26, h_28).to(bfloat16)`.
+- **Unique `(h2_number, word)` teacher keys:** Keyed on exact `(h2_number,
+  word)` (`7,936` unique train keys = `24.4 MB` BF16; `160` unique val keys
+  extracted strictly for diagnostic `val_sem_kl` logging, never used for
+  checkpoint selection or gating).
 - **Supervision & interpretation disclosure (`#5030/#5032/#5034`):**
   Although training uses no explicit four-way gold category labels, the frozen
   teacher's full-vocabulary distribution on this semantic prompt places soft
@@ -318,26 +335,41 @@ Carried forward **verbatim** from `slrn-s2-tfb1` (`32fb1c2`,
    byte-exact, verify `reloaded_ce == best_val_ce`, and log matched-BF16
    `train`/`val` fit geometry (`ccos`, `rel_l2`, `norm_ratio`, `ccos_gap`) and
    diagnostic `val_sem_kl`.
-4. **Pre-eval integrity boundary & terminal `val_miss` gate:** Before the first
-   eval forward, verify live `RES-RECON` parameter/buffer snapshot + file
-   SHA256, verify backbone `STATES["1.5"]`, verify all pre-eval seals
+4. **Pre-eval integrity boundary & terminal `val_miss` gate (`#5041`):** Before
+   the first eval forward, verify live `RES-RECON` parameter/buffer snapshot +
+   file SHA256, verify backbone `STATES["1.5"]`, verify all pre-eval seals
    (including `ridge_init.json` with all six `λ` scores, `val_epochs.json`,
    `val_report.json`, `adapter.safetensors`, `val_copy.{npz,json}`,
    `val_wrong_q.{npz,json}`), reload `val_copy` and `val_wrong_q` from disk,
-   and recompute the gate strictly from disk. Require `val_copy_acc >= 50.0%`
-   (`>= 80/160`) AND `val_wrong_q_old_gold < 10.0%` (`< 16/160`) AND
-   `val_wrong_q` exact logit reorder; otherwise stop with terminal
-   **`val_miss`** and **zero eval forwards**.
+   and recompute the gate strictly from disk (`tfb1` `metrics.py:215, 382–387`
+   verbatim):
+   - If any pre-eval integrity check fails — including `h1-self-patch`,
+     `h2-self-patch`, `h2-sem-self-patch`, `adapter_reload_verified`, or
+     `val_wrong_q` exact logit reorder identity — stop with **`inconclusive`**
+     and **zero eval forwards**.
+   - With all integrity checks intact, require `val_copy_acc >= 50.0%`
+     (`>= 80/160`) AND `val_wrong_q_old_gold < 10.0%` (`< 16/160`); otherwise
+     stop with terminal **`val_miss`** and **zero eval forwards**.
 5. **Single sealed Step-4a eval pass & verbatim `tfb1` floors / 5-way ordered
-   verdict:**
-   - Stage-1 & integrity checks: `TEXT-H1` LB `>= 90%`, `GOLD-H2` (`all_four`
-     LB `>= 50%` + positive gains over `N`), `TEXT-CHAIN` (`#4864` mask
-     cross-check + masked `forced`), `ORACLE-U` LB `>= 70%`, `NULL-H1`
-     both-endpoints (`all_four == 0/240` AND equal opposing logits on all `240`
-     opposing pairs), `TRAINED-FOLD-26-28` 8-row byte-exact reuse check,
-     `WRONG-Q` exact logit reorder vs `original[opponent_row]` on raw logits
-     before masking, and post-eval live `RES-RECON` + backbone `STATES["1.5"]`
-     verification.
+   verdict (`#5041/#5042`):**
+   - Stage-1 & integrity checks (`tfb1` `metrics.py:21–29, 304–340`,
+     `experiment.py:642` verbatim):
+     - `TEXT-H1` copy LB `>= 90.0%`.
+     - `GOLD-H2`: category LB `>= 80.0%`, copy LB `>= 80.0%`, `all_four` LB
+       `>= 50.0%`, AND both paired gain lower bounds over `N` (`category_gain`,
+       `copy_gain`) strictly `> 0.0`.
+     - `TEXT-CHAIN`: category LB `>= 80.0%`, copy LB `>= 80.0%`, `all_four` LB
+       `>= 70.0%`, AND exact `#4864` `chain_invalid` boolean mask matching
+       `TEXT-H1` misses + masked `forced`.
+     - `ORACLE-U` `all_four` LB `>= 70.0%`.
+     - `NULL-H1`: equal opposing logits across **all `480` opposing Hop-2
+       pairs** (`240` copy + `240` category), `all_four == 0/240`, AND
+       `both_endpoints_correct == 0/60`.
+     - `TRAINED-FOLD-26-28`: 8-row byte-exact reuse verification.
+     - `WRONG-Q`: exact logit reorder vs `original[opponent_row]` on raw logits
+       before masking.
+     - Post-eval live `RES-RECON` parameter/buffer + file SHA256 and backbone
+       `STATES["1.5"]` verification.
    - **`PASS`** requires ALL SIX (`metrics.py:472–479` verbatim):
      - `category` LB `>= 80.0%`
      - `copy` LB `>= 80.0%`
