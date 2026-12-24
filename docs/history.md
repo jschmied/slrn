@@ -3551,3 +3551,65 @@ Report SHA256 `034287c5593bc09aac4affa6750a47c57785cbe72b71d2769fea5b6f4c04c9c8`
     of the real-list losses (record 100 `VR` by order `41, 90, 89, 82` of 160).
 - **Consequence:** Exit 2b trains and validates on `P1` receivers; the report
   SHA above is a pinned input of the Exit 2b runner.
+
+### Stage 2 · Exit 2b: scaled dual-tap trained foldback bridge (`slrn-s2-tfb2f`)
+
+- **What:** Registered (`98df41b -> 69330e4`, `PLAN b1843d91...`) and
+  implemented (`57717d6 -> 169c915`, `--source-sha256 14666f8e...`) **Exit 2b**
+  (`stage2_trained_foldback_v2`) on frozen `Qwen2.5-1.5B-Instruct` with the
+  pinned `RES-RECON` (`42a8b17e...`). The bridge reads both
+  `[LN(h_26), LN(h_28)]` and writes Hop-2 block-10 slot 44: a full linear map
+  plus a rank-256 residual MLP (about 5.9 M parameters), warm-started by a
+  centered FP64 ridge solve (lambda chosen by validation copy CE), trained on
+  4,000 tokenizer words (`a70b4c8b...`) with frozen copy CE plus indirect
+  semantic self-distillation (hypernym teacher, FP32 `T^2 * KL`, `T = 2`;
+  no category labels for the bridge), dropout 0.15, weight decay 5e-2,
+  lr 3e-4, 12 epochs. Panel branch `P1` (real-option distractor quartets)
+  from the pinned diagnostic report `df724793...`.
+- **Attempts before the sealed run:**
+  - `slrn-s2-tfb2` was killed by the job dispatcher's silence watchdog at
+    20 minutes (epoch 8, nothing evaluated or sealed).
+  - `slrn-s2-tfb2r` ran to the end (28 minutes) but failed the terminal
+    manifest replay: `p_branch` reached `Progress.measure` only as a log
+    field, so `inputs.build` fell back to its `P0` default and trained and
+    validated on placeholder receivers. Invalid; its numbers and checkpoint
+    are not used. Fixed in `169c915` (`functools.partial` binding, no `P0`
+    default, branch, receiver-count and disk-replay asserts before model
+    staging, regression test).
+- **Result (`slrn-s2-tfb2f`, `rc=0`, `1,670.58 s`, peak `16.50 GB` alloc,
+  `36/36` seals, report SHA256
+  `c368ade43d5cc38b4e4e358217f9691924cc248c114f434f894933537a600163`, two
+  independent recounts with `max float diff = 0.000e+00`):** **`PARTIAL`**
+  (`failed_integrity = []`, stop for review). Start receipts: `p_branch P1`,
+  `h2_val_receivers 40`, `h2_sem_val_receivers 20`.
+  - **Validation:** epoch 1 selected (lambda 300), copy `160/160`,
+    `WRONG-Q` old gold `0/160`; epoch-0 ridge alone already `159/160`.
+    `val_sem_kl` kept falling after epoch 1 (`0.625 -> 0.527` at epoch 9)
+    while copy stayed `160/160`.
+  - **Evaluation (`120` unseen nouns, `effective_n = 30`):**
+
+| Arm | `category` (/480) | `copy` (/480) | `all_four` (/240) | `both` (/60) |
+| --- | ---: | ---: | ---: | ---: |
+| `TEXT-CHAIN` (`= GOLD-H2`) | 470 | 480 | 230 | 53 |
+| `NULL-H1` | 124 | 117 | 0 | 0 |
+| **`TRAINED-FOLD-26-28` (primary)** | **420 (lb 84.0%)** | **480** | **181 (75.4%, lb 68.3%)** | **30** |
+| tfb1 `TRAINED-FOLD-28` (Exit 2) | 263 | 185 | 15 | 0 |
+
+  - **PASS misses:** `all_four` lb `68.3%` vs `70%`; paired
+    non-inferiority vs `TEXT-CHAIN` `-20.4 pp` (lb `-27.1 pp`) vs `-15 pp`;
+    `PERM-H1` `180/240` (lb `68.3%`) vs `70%`. `WRONG-Q` reversal `0.0`
+    passed; both `PARTIAL` floors passed.
+  - **Zero-GPU diagnostics (`#5077`, advisor and codex):** all `59` missed
+    quartets come from the `60` category misses (perfect-copy ceiling equals
+    the actual `181/240`; perfect category would give `240/240`). `25/60`
+    category misses emit the copied noun instead of a category; forced
+    category is `436/480`. Bridge-only misses concentrate on vehicle and food
+    nouns. Paired whole-bank gains over tfb1: copy `+61.5 pp`, category
+    `+32.7 pp`, `all_four +69.2 pp` (95% CI `[+61.7, +76.7]`).
+- **Consequence:** The frozen receiver decodes the late-to-early carrier
+  (copy perfect, category mostly); the remaining gap is category, and
+  checkpoint selection by copy CE alone stopped before the semantic loss
+  converged. A selection-only follow-up and a receiver-LoRA comparison are
+  drafted (Track A) but parked behind the native Track B line by user
+  direction. GPU time for Exit 2b including the two failed attempts: about
+  76 minutes.
