@@ -21,6 +21,20 @@ class Trace(NamedTuple):
     reads: torch.Tensor | None  # address vectors or mean attention for diagnostics
 
 
+class HeldTrace(NamedTuple):
+    logits: torch.Tensor
+    halt_read: torch.Tensor  # raw HALT retrieved by this model, detached
+
+
+def held_answer(trace):
+    """Learned STOP disabled. Select the first retrieved HALT or fall back to T."""
+    hit = trace.halt_read >= 0.5
+    miss = ~hit.any(1)
+    index = torch.where(miss, hit.size(1) - 1, hit.long().argmax(1))
+    chosen = trace.logits[torch.arange(len(index), device=index.device), index]
+    return chosen, index + 1, miss
+
+
 def decision(trace):
     """First conditional STOP >= 1/2. Dense evaluation still pays the full cap."""
     scores, hazard, _ = trace
@@ -32,7 +46,7 @@ def decision(trace):
     return scores[torch.arange(len(index), device=index.device), index], index + 1, miss
 
 
-def objective(trace, answer):
+def objective(trace, answer, *, step_cost=0.001):
     logits, hazard, _ = trace
     if hazard is None:
         return F.cross_entropy(logits[:, 0], answer)
@@ -43,7 +57,7 @@ def objective(trace, answer):
         (survive, torch.zeros_like(survive[:, :1])), 1
     )
     ce = F.cross_entropy(logits.transpose(1, 2), answer[:, None].expand_as(mass), reduction="none")
-    return ((mass * ce).sum(1) + 0.001 * (1 + survive.sum(1))).mean()
+    return ((mass * ce).sum(1) + step_cost * (1 + survive.sum(1))).mean()
 
 
 def rotate(h, angles, d):
@@ -106,7 +120,9 @@ class Core(nn.Module):
             return delta_pair(h, coeff)
         return rotate(h, coeff, 4 if self.arm == "SO4x3" else 3)
 
-    def forward(self, records, query, *, inspect=False, forced=None, addresses=None):
+    def forward(self, records, query, *, inspect=False, forced=None, addresses=None, hold=False):
+        if hold and (forced is not None or addresses is not None or inspect):
+            raise ValueError("hold requires autonomous reads")
         keys, raw = records.split([W, 2 * W + 9], -1)
         values = torch.cat((raw, self.encode(raw)), -1)
         bank = keys.transpose(1, 2) @ values
@@ -128,7 +144,10 @@ class Core(nn.Module):
             weight = self.pointer(state).sigmoid()
             query = F.normalize(torch.lerp(a, b, weight), dim=-1, eps=1e-6)
             logits.append(self.head(h))
-            stop.append(self.stop(state).squeeze(-1))
+            # info starts with eight operation bits and the HALT field.
+            stop.append(info[:, 8].detach() if hold else self.stop(state).squeeze(-1))
+        if hold:
+            return HeldTrace(torch.stack(logits, 1), torch.stack(stop, 1))
         return stack(logits, stop, reads)
 
 
@@ -155,7 +174,9 @@ class Loop(nn.Module):
         self.head = nn.Linear(W, classes)
         self.stop = stop_layer(W)
 
-    def forward(self, records, query, *, inspect=False, forced=None):
+    def forward(self, records, query, *, inspect=False, forced=None, hold=False):
+        if hold and (forced is not None or inspect):
+            raise ValueError("hold requires autonomous reads")
         b, k = records.shape[:2]
         d = W // HEADS
         keys, values = self.kv(records).view(b, k, 2, HEADS, d).permute(2, 0, 3, 1, 4).unbind(0)
@@ -174,7 +195,13 @@ class Loop(nn.Module):
             x = x + self.ff(x)
             h = self.norm(x)
             logits.append(self.head(h))
-            stop.append(self.stop(h).squeeze(-1))
+            if hold:
+                raw_halt = records[:, :, -1:]
+                stop.append((weights.detach().mean(1) @ raw_halt).reshape(b))
+            else:
+                stop.append(self.stop(h).squeeze(-1))
+        if hold:
+            return HeldTrace(torch.stack(logits, 1), torch.stack(stop, 1))
         return stack(logits, stop, reads)
 
 

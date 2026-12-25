@@ -10,7 +10,8 @@ from torch.utils.flop_counter import FlopCounterMode
 from data.dihedral import ORDERS
 from data.e1 import WIDTH, generate, public
 
-from .e1 import ARMS, CORES, build, decision, objective
+from .e1 import ARMS, CORES, build, decision, held_answer, objective
+from .e1_ladder import first_op
 
 
 def tensors(batch, device):
@@ -44,7 +45,13 @@ def scores(trace, batch, arm, records, forced=None, paired=False):
     rows = torch.arange(len(target), device=device)
     logits, step, miss = decision(trace)
     ok = correct(logits, target)
-    result = {"n": len(ok), "accuracy": mean(ok)}
+    result = {
+        "n": len(ok),
+        "accuracy": mean(ok),
+        "first_op_accuracy": float(np.mean(first_op(batch) == batch.answer)),
+        "first_step_stop": None if step is None else mean(step == 1),
+        "indexed_time": None,
+    }
     if paired:
         left, right = ok.chunk(2)
         result["both_correct"] = mean(left & right)
@@ -105,6 +112,14 @@ def evaluate(arm, model, batch, device, paired=False):
             indexed_logits=forced.logits.cpu().numpy(),
             indexed_hazard=forced.hazard.cpu().numpy(),
         )
+    if arm == "Transformer":
+        # Final panels are homogeneous in true depth. Include repeated visits.
+        if not (batch.lengths == batch.lengths[0]).all():
+            raise ValueError("path-only attention requires one depth per panel")
+        path = torch.as_tensor(batch.route[:, : batch.lengths[0]], device=device)
+        path_x = x[torch.arange(len(x), device=device)[:, None], path]
+        path_logits = model(path_x, query).logits[:, 0]
+        arrays["path_only_logits"] = path_logits.cpu().numpy()
     if addressed is not None:
         arrays.update(
             key_logits=addressed.logits.cpu().numpy(), key_hazard=addressed.hazard.cpu().numpy()
@@ -112,6 +127,10 @@ def evaluate(arm, model, batch, device, paired=False):
     if not all(np.isfinite(x).all() for x in arrays.values()):
         raise ValueError("nonfinite evidence")
     stats = scores(trace, batch, arm, x, forced, paired)
+    if arm == "Transformer":
+        stats["path_only_accuracy"] = mean(
+            correct(path_logits, torch.as_tensor(batch.answer, device=device))
+        )
     if addressed is not None:
         target = torch.as_tensor(batch.answer, device=device)
         last_step = torch.as_tensor(batch.lengths, device=device) - 1
@@ -140,6 +159,14 @@ def costs(law):
                     if k <= 16:
                         objective(trace, torch.from_numpy(batch.answer)).backward()
                         row["train"] = counter.get_total_flops() // 2
+                if k <= 16 and arm != "Transformer":
+                    model.zero_grad(set_to_none=True)
+                    with FlopCounterMode(display=False) as counter:
+                        chosen, _, _ = held_answer(model(x, q, hold=True))
+                        torch.nn.functional.cross_entropy(
+                            chosen, torch.from_numpy(batch.answer)
+                        ).backward()
+                        row["train_hold"] = counter.get_total_flops() // 2
                 shape[str(k)] = row
             counts[arm] = {
                 "parameters": sum(p.numel() for p in model.parameters()),
@@ -148,7 +175,7 @@ def costs(law):
     ref = counts["SO4x3"]
     for entry in counts.values():
         entry["within_budget"] = abs(entry["parameters"] / ref["parameters"] - 1) <= 0.05 and all(
-            abs(value / ref["shapes"][k][field] - 1) <= 0.10
+            abs(value / ref["shapes"][k]["train" if field == "train_hold" else field] - 1) <= 0.10
             for k, row in entry["shapes"].items()
             for field, value in row.items()
         )
