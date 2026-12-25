@@ -4084,3 +4084,59 @@ Report SHA256 `034287c5593bc09aac4affa6750a47c57785cbe72b71d2769fea5b6f4c04c9c8`
   to L = 512, matching exact addressing. This is a low-load functional
   test (three records in a 32-row bank), with no capacity, compression
   or speed claim. About 5 GPU minutes including the probe.
+
+## 2026-12-25 · Track B DeltaProduct on the D4 and S3 lane streams: inconclusive in all four cells
+
+- **Question:** Does a clean-room, end-to-end single-layer DeltaProduct
+  (Siems et al., NeurIPS 2025, §2 Eq. 2 and §4 Eq. 3 only; no external
+  code) with two signed generalized-Householder factors per token (DP2)
+  retain SO4x3's D4 and S3 classification at the same 12 FP32 state
+  scalars (48 B)? Registered in `docs/track-b-deltaproduct.md`
+  (`a26ae656`, reviewed by both reviewers, forecasts stated first).
+  Implementation `967b151`, pin `51b1f948`. Same lane streams, seeds,
+  curriculum and paired 1 pp criterion as [lanes](track-b-lanes.md); DP1
+  (one factor) and DP2-small (one 3×4 head) descriptive. Steps start near
+  reflections (β = 1.99). Not a paper reproduction and not a fresh
+  held-out replication, since the lane outcomes were known.
+- **Comparator: `cross_task_retained = false`; all four cells
+  `inconclusive_control`.** Four screens ran alone on the GB10 (90-160 s
+  each; probes 593fa0c5, 06801f02), sealed and verified there, recounted
+  by both reviewers. Before scoring, the refitted SO4x3, Q and C
+  reproduced every sealed lanes logit array byte for byte (216/216).
+  DP2 fails its own cyclic control in every cell, so no primary
+  comparison qualifies. At 256 (D4-1, D4-2, S3-1, S3-2):
+
+| Measure | D4 836300 | D4 836400 | S3 837300 | S3 837400 |
+| --- | ---: | ---: | ---: | ---: |
+| DP2 group strict pairs /2,304 | 2,257 | 2,263 | 2,220 | 2,304 |
+| DP2 group strict at 512 | 91.8% | 92.8% | 87.2% | 100% |
+| DP2 cyclic strict pairs /2,304 | 5 | 3 | 1,109 | 2,233 |
+| DP2 minus SO4x3 group, pp (descriptive) | −2.04 [−2.65, −1.48] | −1.78 [−2.34, −1.26] | −3.65 [−4.43, −2.91] | 0 |
+| SO4x3 group and cyclic | 100 through 512 | 100 through 512 | 100 through 512 | 100 through 512 |
+
+  - DP2's only group pass is S3 837400. All three DP arms fail cyclic
+    qualification in all four cells. DP1 stays below 11% on every group
+    panel and 12-35% on cyclic, consistent with a single real reflection
+    having period at most 2. DP2-small passes the D4 group on 836300
+    (2,295/2,304 at 256) but fails on 836400.
+  - Cyclic failure is accumulated phase error: at 128 on D4 836300,
+    6,889 of 6,912 answers are off by exactly +1 mod 8; on S3 the wrong
+    Z6 answers are ±2 (parity preserved). Fourier phases of the trained
+    affine recurrence drift by 0.1-2° per token and predict the observed
+    ordinary-panel phases within 0.5°. Contraction alone does not explain
+    it: better-fitting group models contract more. The heads specialise,
+    one keeping parity while the other carries a drifting phase. These
+    mechanism findings are exploratory.
+  - Forecasts: D4 group miss on at least one seed held; DP2 > DP1 held
+    in all cells; S3 retention on both seeds and DP2 cyclic passes missed;
+    DP2-small beat DP2 on D4 836300, against the forecast.
+  - Platform caveat as before: off-GB10 verify differs only in 19 C/Q
+    diagnostic floats (≤ 2.4e-6); GB10 exact verify is authoritative.
+- **Consequence:** The registered comparison is unresolved: this
+  DeltaProduct recipe could not hold a cyclic counter over long words, so
+  its group results cannot be compared under the control rule. Read
+  descriptively, signed two-factor DeltaProduct learns D4 and S3 nearly
+  as well as SO4x3 at short and medium lengths but degrades with length,
+  while SO4x3 stays exact through 512 on every panel. This holds for this
+  small single-layer model and recipe only. About 7 GPU minutes
+  including probes.
