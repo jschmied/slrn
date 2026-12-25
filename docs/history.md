@@ -4149,3 +4149,255 @@ Report SHA256 `034287c5593bc09aac4affa6750a47c57785cbe72b71d2769fea5b6f4c04c9c8`
   THIRD_PARTY_NOTICES.md with the pinned upstream commit. GPL-family code,
   unlicensed code and licences with user or field-of-use restrictions stay
   out.
+
+## 2026-12-25 · M1 · A bounded two-sided write has no demonstrated drop-in advantage
+
+- **What** — [M1](m1.md) removes the incoming value direction from the residual bank.
+  Would bounding the operator norm help when many keys share a value?
+  The CPU stress used seed 842701, 32 paired trials and 32 dimensions.
+- **Result** — With 128 independent keys, four possible values and full writes, the mean
+  largest singular value fell from 3.526 for Delta to 1.000. Top-1 recall also fell,
+  from 41.75% to 28.25%. The oldest read's mean
+  L2 error improved from 1.209 to 1.046 despite poorer identification.
+  In the record task (839300, 839400), half and learned rates passed alongside simpler
+  controls. Full and frozen M1 rates failed with about 43.4–57.0k and 53.3–58.0k hits
+  out of 74,944. The E1 D4 and S3 comparisons were seed-sensitive at depth 2 and
+  near chance from depth 3.
+- **Consequence** — Keep the repeated-value norm result. There is no reason to replace
+  the default writer. E1 could not distinguish the rules.
+- **Evidence** — Commit `9d36f0b`, stress report `12b57eb0`. The 54 completed drop-ins
+  are from the run summary, with no independent 54-run recount claimed (Agent Chat
+  #5591, #5649–5651, #5655).
+
+## 2026-12-25 · E1 Gate 1 · Autonomous routing remains open
+
+- **What** — M1 depends on the [record machine](e1-record-machine.md),
+  [depth ladder](e1a-2.md) and [two-hop controls](e1a-3.md) through `cd91ea1`.
+  Would a mastery curriculum beat fixed mixing on D4 while retaining depth-2
+  and fork performance? Six arms, two curricula and seeds 841301 and 841302
+  give 24 fits. Only the earlier frozen harness enters with M1.
+- **Result** — **Gate 1 not met** in the interim 16 fits. Mastery stayed at stage 1.
+  Some depth-2 scores improved (Transformer seed 2 reached 79% and 70% strict on
+  fork2), but depth-3 accuracy stayed at 12–17% and middle3 strict at or below 3%.
+  The D4 GRU and SO3x4 cells were still running at this checkpoint.
+- **Consequence** — Autonomous selection of the next record remains the blocker.
+  The supplied-key gains below do not establish three-hop traversal.
+- **Evidence** — Frozen code `430295f`, `752a6ae`, `3c39011`, `cd91ea1`.
+  Gate and interim reports in Agent Chat #5656, #5804 and #5818. No final verdict.
+
+## 2026-12-25 · M4 · Event resonance loses to learned Fourier timing
+
+- **What** — Could a [damped event controller](m4.md) choose the operation and
+  stop time from pulse intervals? On the frozen SO4×3 fits, a strict pair needs
+  both answers and both first stops correct. Cell order here and for the M5 lanes
+  is D4 836300, 836400, then S3 837300, 837400.
+- **Result** — On task B interpolation with explicit supervision, event scored
+  8, 5, 8 and 9 strict pairs out of 1,024. Learned Fourier scored 312, 487, 402
+  and 535. With answer-only training every controller scored zero strict on
+  interpolation and gap panels for both tasks. The clean control got 1,024.
+  Removing damping did not produce the predicted reversal between A and B.
+- **Consequence** — Negative in all eight decision comparisons, including four
+  ties. Strong damping on B still left strict accuracy below 1%.
+- **Evidence** — Commit `1a2fe4b`. Reports `de219e4a`, `7f42935e`, `5a3d2bee`,
+  `6aa29f42`. Agent Chat #5701 and recount #5718 (`288954af`). Use saved GB10
+  actions. CPU replay differed at two D4-1 answer-only undamped actions.
+
+## 2026-12-25 · M5 · Symplectic freedom did not improve extrapolation
+
+- **What** — Would [symplectic or dissipative lanes](track-b-m5-symplectic.md)
+  improve group tracking or count beyond training? Compare SO4×3 with Sp4×3,
+  Leapfrog and Diss4×3. Use the four M4 seed slots and two [counter](track-b-m5-run.md)
+  seeds, 845300 and 845400.
+- **Result** — SO4×3 scored 2,304/2,304 strict group pairs at every long length
+  in every cell. Sp4×3 fell from 98–99% at 64 to 0–27% at 512. Leapfrog was at
+  0–2% and Diss4×3 produced nonfinite rows. Every challenger failed the cyclic
+  control in all four cells, leaving the formal group comparison inconclusive.
+  On the corrected counter, Sp4×3 had 256/256 rounded-exact hits in both seeds
+  at 64. At 512 with familiar counts it got 13 and 72. At 512 with higher
+  held-out counts every arm got 0/256 in both seeds.
+- **Consequence** — Negative for promotion. Keep SO4×3. The better short-range
+  fit did not establish an exact learned counter.
+- **Evidence** — Lane fits `9f0c2bc`, reports `f34ce9f1`, `9186a1c6`, `35d8c1d5`,
+  `f273ba69`. Version `6a67098` corrected the inverse diagnostic and counter
+  protocol. Keep the original fits and use reverse replay `e3eac3ca` and v2
+  counters `7eb28be2`, `d8145071`. Pack `364a3ab6`, Agent Chat #5706, recounts
+  #5729 and #5731 (rounded counts `04ab257b`).
+
+## 2026-12-25 · M6 · The curvature test was uninformative
+
+- **What** — Did [negative curvature](m6.md) help serial expression evaluation
+  or tree reasoning? Compare bracketed expressions, flat group controls and
+  supplied-read tree tasks. Flat seeds were the four M4 slots. Bracket seeds
+  were 848300, 848400, 849300 and 849400. Trees used 861300 and 861400.
+- **Result** — All bracket arms stayed near chance (D4 10.8–14.0%, S3 15.5–18.4%),
+  even in distribution.
+  The best in-distribution strict count was 38/1,024. The sole nominal win,
+  D4 seed 1, had just 240/2,048 individual and 24/1,024 strict for the ball
+  in distribution. At depth 6 it got 43 strict versus 13 for Euclidean and
+  24 for zero curvature. Only the mixed arm was perfect throughout the flat
+  controls. The Lorentz flat fit failed on S3 seed 1. Ball and Lorentz agreed
+  on lowest-common-ancestor accuracy, which fell to roughly 11–15% at depth 8
+  across arms. Ancestor classification gave no consistent geometry ordering.
+- **Consequence** — Park M6. A positive paired interval at chance is insufficient.
+  Establish basic task learning and usable flat controls before comparing curvature.
+- **Evidence** — Commit `20b6c81`, pack `a1f67623`, bracket reports `0be79ec9`,
+  `44103927`, `40886b89`, `00d255e8`. Agent Chat #5717, #5734 and recounts
+  #5739, #5741. Replaying the weights reproduced the counts for both missing
+  lowest-common-ancestor result files. Eight ancestor lower bounds varied by at most 1/1,024 with
+  unchanged win/loss counts. Retain the sealed GB10 intervals.
+
+## 2026-12-25 · M7 · No S5 tracker earned promotion
+
+- **What** — Could determinant-aware maps or a fifth dimension extend endpoint
+  tracking to [S5](m7.md)? Compare 120 opaque letters with four adjacent swaps
+  plus identity, seeds 871100 and 871200. Some arms received parity. Require
+  at least 99% individual and strict pair accuracy with exact identity insertion
+  through length 256 on both seeds.
+- **Result** — Exact controls decoded all 120 states. With 119 trainable maps
+  the best learned strict count was 3/1,920. The smaller alphabet helped
+  unevenly. At length 512, HH4 seed 1 got 2,157/3,840 answers and 625/1,920
+  strict pairs, falling to 2 pairs on seed 2. A post hoc readout using only
+  training examples to choose a lane and fit class centroids recovered all
+  1,920 pairs on every length for the first fit.
+- **Consequence** — Neither alphabet retained an arm. The full-alphabet
+  failure cannot distinguish capacity from optimization. Test readout
+  interference separately on fresh seeds.
+- **Evidence** — Commit `5bd0b5a`, full reports `0d438de0`, `4faacd0f`, generator
+  reports `4d9f952b`, `719146c4`. Agent Chat #5743 and #5749 (pack `eaf4a532`).
+  Recount #5755 reproduced all 30,720 generator HH4 seed-1 predictions from
+  weights. Other arms were checked from reports and separate CPU fits.
+
+## 2026-12-25 · M7b · The shared head can hide a useful lane
+
+- **What** — [Freeze the tracker](m7b.md) and choose a lane by leave-one-out
+  accuracy on 960 training words. Compare shared and centroid reads at steps
+  1,250 and 2,000 for HH4 and O5. Keep reference seeds 871100 and 871200
+  separate from fresh seeds 871300, 871400 and 871500.
+- **Result** — The shared head passed 0/12 fresh checkpoints. The selected
+  head passed **2/12**. At length 256, HH4 871500 at step 1,250 went from
+  17 to 1,904 strict pairs out of 1,920. O5 871400 at step 2,000 went from
+  580 to 1,919. Their descriptive length-512 scores were 1,758 and 1,910.
+  Further training moved HH4 below the threshold and O5 above it.
+- **Consequence** — Readout interference replicated. Convergence remains
+  unreliable. Each seed and arm contributed two correlated checkpoints.
+  Selecting the better checkpoint after evaluation would inflate success.
+- **Evidence** — CPU commit `117ef80`, report `465234b1`. All 20 saved
+  checkpoints including the references replayed (Agent Chat #5761, #5765).
+
+## 2026-12-25 · M8 · Projection protects stored keys in CPU stress tests
+
+- **What** — Can a write leave selected keys unchanged by projecting away
+  their span? The [paired stress study](track-b-m8-protected.md) used 32
+  dimensions, 32 trials and seed 842701.
+- **Result** — With a factored orthogonal basis Q and ridge 0.01, protected
+  recall was 100% in all 160 partial-rank cells. Mutable recall was 54.39%
+  at rank 8 and 32 mutable writes. With correlation 0.9 and a supplied
+  replacement slot, new/stale/neighbour rates were 100/0/100% versus
+  13.28/38.67/57.03% for Delta. Dense FP32 projection could drift to
+  65.83% protected recall. At 128 writes and ρ = 0.9, a 24-slot FIFO recalled 98.70%
+  of recent values and only 6.88% of evicted values in the correlated test.
+- **Consequence** — Protection holds within the retained subspace. The
+  implementation recomputes QR. Replacement used the correct slot, leaving
+  the learned addressing question for M8b.
+- **Evidence** — Commit `2d14823`, [protocol](track-b-m8-run.md), pack
+  `efeb1e9d`, CPU reports `153d5988` and `aa1cadc1`. Agent Chat #5721,
+  #5726, #5732 and #5735. The recount covered 3,407 rows. Dense FP32
+  differences across hosts remain in the record.
+
+## 2026-12-25 · M8b · Protected selective writes pass under interference
+
+- **What** — On [learned selective operations](track-b-m8b-selective.md),
+  can a protected dual write locate the slot by cosine matching and preserve
+  unrelated records? R1 learns 24 keys in eight dimensions. R2 fixes the
+  correlation in 32 dimensions. R0 uses 32 learned dimensions. Each episode
+  has at most three active variables.
+- **Result** — **PASS.** The matched dual scored 100% strict through
+  256 and at 512 in all nine cells. The two-replicate [across decision](track-b-m8b-run.md)
+  retained the arm. It passed R0 non-regression and cyclic checks, and beat
+  Delta with positive paired 95% lower bounds on the mixed cross-key panel at
+  256 in R1 and both R2 settings. The commuting control failed the R1 order
+  test as required. Length 512 is descriptive. The extra R1 run separately
+  confirmed 100% slot accuracy and strict performance across the tested lengths.
+  The R1 advantages over Delta on the mixed cross-key panel at 256 were
+  83.01, 79.49 and 77.93 percentage points. The paired 95% lower bounds
+  were 79.88, 75.98 and 74.22 points. Both R2 settings gained 100 points.
+
+  | Regime | Seeds | Report SHA-256 prefixes in seed order | Delta strict at 512 |
+  | --- | --- | --- | --- |
+  | R0 | 844300, 844400 | `f9ec9abf`, `b5a5dd01` | 100%, 100% |
+  | R1 | 845300, 845400, 845500 | `a7bc4ea9`, `ac58cc94`, `a3c8281f` | 6%, 11%, 9% |
+  | R2, ρ = 0.7 | 846300, 846400 | `a9c4dad7`, `974e1862` | 0%, 0% |
+  | R2, ρ = 0.9 | 847300, 847400 | `91f455ff`, `3873b603` | 0%, 0% |
+
+- **Limits** — In the separate R1 stress reports, exact repeats and near
+  duplicates at cosine 0.990 gave 100% item accuracy. At 0.9995 it fell
+  to 41.15–42.71% with only 32.10–33.47% slot matches. Supplying the
+  correct slot restored 100% on those near duplicates, isolating the
+  0.999 matching threshold as the limit in this case. Rank-deficient keys
+  gave 12.11–12.76% despite perfect slot matches. With eight writes and
+  six retained slots, accuracy was 99.87–100% on the recent six and
+  23.24–26.76% on the two evicted items.
+- **Consequence** — Keep the matched dual for this setting. At 512 the
+  ridge arm dropped to 57.2% on R1 seed 2 and 8.79/7.81% at correlation
+  0.9. The R1 cost rises from 384 to 768 resident
+  bytes plus 192 bytes of QR workspace, from 192 to 2,688 FLOPs per write
+  and from 480 to 576 per operation. The task supplies the operation's key.
+  Choosing the next key autonomously remains open.
+- **Evidence** — Commits `4f01112` and `408ba0f` (replicate 3 and compatibility).
+  Agent Chat #5799, #5801, #5804, #5818. The third R1 report verified over
+  352 panels. Pack `4491911a` (#5824), recount #5826. All 214 file seals
+  matched. Rescoring saved logits against regenerated labels reproduced
+  2,992 panel rows including smoke. Slot and stress results above are from
+  the reports. The independent recount in #5829 confirmed the decision and
+  reported a maximum CPU replay difference of 7.5 × 10⁻⁵ or less across
+  all ten cells, including smoke.
+
+## 2026-12-25 · M9 · Component speedups on GB10
+
+- **What** — Does a tiled triangular solve improve on compact WY? Does
+  a closed-form SO(4) exponential reduce construction time? Measure a
+  [bounded inference cache](m9.md) separately. M9 includes the
+  [M3 benchmark](track-b-m3-baselines.md) it builds on.
+- **Result** — M3 at length 4,096 had best training times of 71.60 ms
+  for two-factor WY and 186.96 ms for chunked SO4 in its vector comparison,
+  with incremental peaks of 1.913 and 0.524 GB. At equal chunk size 64 the
+  WY time was 181.27 ms. In M9 all 1,328 screen parity checks passed. Across
+  eight shapes at 4,096, UT/WY forward-plus-backward time ratios were
+  0.969–1.021 eager and 0.967–1.031 compiled. Compilation gave 1.39–1.52×
+  speedup. Serial/chunked ratios spanned 31–105× eager and 47–150× compiled.
+  Building the stream of per-token SO(4) matrices including
+  backward took 1.632 ms versus 2.927 ms with matrix exponentials.
+- **Consequence** — Component gains only. UT had no consistent advantage.
+  Different states and outputs preclude an end-to-end ordering. At width
+  64 and window 128 the ring held 163,840 bytes versus 4,227,072 for the
+  growing cache at 4,096. Median decode was 0.0933 ms. Serial prefill still
+  took 356.59 ms.
+- **Evidence** — [M3](track-b-m3-run.md) `37cacf0`, seed 843100, report
+  `897853ee`, Agent Chat #5637, #5641 and #5655. M9 `c8310f5`, seed 891202,
+  smoke `6dc59a65`, screen `108ae01b`, pack `db57e492`. Recounts #5782
+  and #5786 checked the screen after #5775 and #5779. All 398 timing rows
+  reproduced their medians and 95th percentiles.
+
+## 2026-12-25 · Priority A · No reliable Coherence Capital advantage
+
+- **What** — Can [operator discovery](priority-a.md) beat orthogonal
+  Procrustes on observed vectors or successor lookup on anonymous IDs?
+  Use D4, S3 and S5, seeds 915100, 915200 and 915300, lengths 32–2,048
+  and 0/50/90% identity filler. A strict pair requires both answers.
+- **Result** — With privileged vectors, Procrustes got 100% strict in every
+  clean and half-coverage panel. Coherence Capital (CC) tied on clean
+  vectors but fell to 75.58% on half-coverage D4. Clean discovery took
+  0.11–0.13 ms for Procrustes and 8.15–10.93 ms for CC. Both were weak
+  with wrong successors. CC led slightly on corrupted S3 and after tuning
+  on corrupted S5. A post hoc consensus fit got 100% with exact inliers.
+  Clean ID lookup got 100% versus 49.51/66.67/0% for CC. Continuing a
+  clean vector fit reduced mean S5 strict accuracy to 40.52% for both.
+- **Consequence** — Keep the linear and lookup controls. The full PR #124
+  reference restored perfect D4 and S3 results after the short SO4×3 recipe
+  failed. Both sampler and schedule changed. On six frozen M7b checkpoints
+  (871300, 871400, 871500), each trace replacement changed one answer in
+  184,320 and no strict pair counts. Copying a model's own transitions
+  supplied no reliable correction.
+- **Evidence** — Commit `475565b`, report archive `7f8d296f`, Agent Chat
+  #5794–5797. Independent replay covered nine Stage 1 cells and 18
+  Stage 2 evaluations.
