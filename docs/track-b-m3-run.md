@@ -29,17 +29,27 @@ python -B -m slrn.m3_bench bench --out "$OUT/m3-gb10" --device cuda --warmup 5 -
 
 Outputs sealed under `$OUT/m3-gb10`:
 * `plan.json`: source pin, environment, hardware, regimes, chunk sizes,
-  warm-up/repeat settings, and M2 hook registration status.
-* `parity.json`: numeric `max_abs_vs_seq_fp32`, `max_rel_vs_seq_fp32`, and
-  `max_abs_vs_seq_fp64` for every `(regime, variant, L, C)` plus `within_1e3`
-  flag. Never drops failing or high-drift rows.
+  warm-up/repeat settings, `regime_b_terminal_only = true`, and M2 hook
+  registration status.
+* `parity.json`: numeric same-precision FP64 parity (`fp64_max_abs_vs_seq`,
+  `fp64_within_1e10`), same-precision FP32 parity (`max_abs_vs_seq_fp32`,
+  `max_rel_vs_seq_fp32`, `within_1e3`), and cross-precision FP32-vs-FP64 drift
+  (`max_abs_vs_seq_fp64`) for every `(regime, variant, L, C)`, plus any
+  `skipped_timing` list. Never drops failing or non-finite rows.
 * `timings.json`: per-configuration synchronized median ms, IQR ms, throughput
-  (`tokens/s`), and peak CUDA allocated bytes (`peak_bytes`) for both
-  `forward` and `forward_backward`.
-* `summary.md`: human-readable Regime A and Regime B comparison tables.
-* `report.json`: file SHA-256 seals, overall parity summary, and wall time.
+  (`tokens/s`), post-warmup baseline (`base_bytes`), peak (`peak_bytes`), and
+  incremental peak (`peak_delta_bytes`) CUDA allocated bytes for both `forward`
+  and `forward_backward`, with Regime B matched on terminal state (`q = None`).
+* `summary.md`: human-readable parity table, dedicated within-family speedup
+  table (isolating scan vs. sequential within each family), and raw throughput
+  + incremental peak memory table.
+* `report.json`: file SHA-256 seals, `parity_all_1e3`, `parity_fp64_all_1e10`,
+  `skipped_timing_count`, max drift/parity summaries, and wall time.
 
-If any `(L, C)` fails `1e-3` FP32 parity on CUDA, the runner records the exact
-drift in `parity.json` and marks `parity_all_1e3 = false` (still timing the
-row if finite so the drift/speed tradeoff is visible, unless `--strict-parity`
-is set to abort before timing).
+Parity (both FP64 `1e-10` and FP32 `1e-3`) is checked **before** timing every
+shape. Any shape failing parity preserves its exact evidence in `parity.json`
+and has its timing skipped; `slrn.m3_bench verify` **refuses to certify**
+(exits non-zero) whenever `parity_all_1e3` or `parity_fp64_all_1e10` is false
+or `skipped_timing_count > 0` (pass `--allow-parity-failure` only for seal-only
+forensic inspection). Pass `--strict-parity` on `smoke`/`bench` to also exit
+non-zero after sealing the preserved evidence.

@@ -31,13 +31,25 @@ occupy fundamentally different geometric regimes.
 
 | Mechanism | Transition / Write Operator | Eigenvalue Spectrum | Norm Bound | Single-Step Group Reachability | Primary Failure Mode |
 | --- | --- | --- | --- | --- | --- |
-| **`SO4x3`** (SLRN primary) | `3` lanes of `exp(skew_4) ∈ SO(4)` | `\|λ\| = 1`, up to 2 conjugate pairs/lane (`det = +1`) | Exact `‖G‖₂ = 1` | `Z6, Z8, D4, S3`, **and `Q8`** (4D double rotation) | Needs multi-lane (`>= 3`) optimization reliability (PR #124) |
-| **M2 Rank-2 Cayley** (`R^12`) | `R = (I - W)^{-1}(I + W)`, `W = u wᵀ - w uᵀ` | `\|λ\| = 1`, `10` eigenvalues `+1`, one pair `e^{±iθ}` (`det = +1`) | Exact `‖R‖₂ = 1` | `Z6, Z8, D4, S3` in 1 step; **cannot do `Q8` double rotation in 1 step** (unrestricted products span `SO(12)`; a 6-token table spans only the subgroup of its 6 learned planes) | Single-plane step limit; 2x2 Woodbury per step |
-| **DeltaProduct (`n_h = 1`)** | `H' = (I - β k kᵀ) H + β k vᵀ`, `β ∈ (0, 2)` | Real only: `{1, …, 1, 1 - β} ⊂ (-1, 1)` | Linear part `‖A‖₂ ≤ 1`; full Delta write `‖H'‖₂² ≤ ‖H‖₂² + 1` (`√m` on repeats) | Period `≤ 2` only (`Z2`); **fails `D4, S3, Z6, Z8`** | Real-symmetric spectrum obstruction (PR #126: `< 1%` group) |
-| **DeltaProduct (`n_h = 2`)** | `∏_{j=1}^2 (I - β_j k_j k_jᵀ)` + affine writes, `β_j ∈ (0, 2)` | `\|λ\| ≤ 1`, one complex pair or two real eigenvalues (`det ∈ (-1, 1)`) | Linear part `‖A‖₂ ≤ 1`; contractive for `β_j ∈ (0, 2)` | `Z6, Z8, D4, S3` in `R^3`; **needs `n_h ≥ 4` for `Q8` in `R^4`** | **Phase drift** (`0.1–2°/tok`) & write drift at long `L` (PR #126) |
-| **GSA-2** (`arXiv:2610.02816`) | Two-stage latent slots: **Gated Oja-2** (key-side) + **Gated Delta-2** (value-side) with `Diag(α_t)` and decoupled erase/write gates `(b_t, c_t)` | Dissipative / real-positive decay (`α_t ∈ (0,1)`, positive gates) | Bounded by decay & decoupled erase/write | Associative recall / slot compression; **no signed reflection/group tracking** without negative eigenvalues | Not norm-preserving; designed for retrieval, not exact group orbits |
+| **`SO4x3`** (SLRN primary) | `3` lanes of `exp(skew_4) ∈ SO(4)` | `\|λ\| = 1`, up to 2 conjugate pairs/lane (`det = +1`, includes `-1` via `π` rotation) | Exact `‖G‖₂ = 1` | Faithful exact 1-step representations of `Z6, Z8, D4, S3`, **and `Q8`** (4D double rotation) | Needs multi-lane (`>= 3`) optimization reliability (PR #124) |
+| **M2 Rank-2 Cayley** (`R^12`) | `R = (I - W)^{-1}(I + W)`, `W = u wᵀ - w uᵀ` (finite skew `W`) | `\|λ\| = 1`, `10` eigenvalues `+1`, one pair `e^{±iθ}` with `θ ∈ (-π, π)` (**finite Cayley never has eigenvalue `-1`**; `det = +1`) | Exact `‖R‖₂ = 1` | Individual turns `θ ≠ π` in 1 step; **no exact 1-step faithful representation** of `D4, S3, Z6, Z8` (each needs a nonidentity involution, eigenvalue `-1`, reachable only as `‖W‖ → ∞` limit or product of ≥ 2 steps; distinguish from learned finite-length classification); **cannot do `Q8` double rotation in 1 step** | Single-plane step limit & no finite `-1` eigenvalue; `2×2` Woodbury solve is amortized over a 6-op table in fixed-table tasks (paid per step if data-dependent) |
+| **DeltaProduct (`n_h = 1`)** | `H' = (I - β k kᵀ) H + β k vᵀ`, `β ∈ (0, 2)` | Real only: `1` on `k⊥` (mult. `n - 1`) and `1 - β ∈ (-1, 1)` (`β = 2` is the reflection endpoint `λ = -1`) | Linear part `‖A‖₂ ≤ 1`; for `β = 1` and `‖v‖₂ ≤ 1`, full Delta satisfies `‖H'‖₂² ≤ ‖H‖₂² + 1` (`√m` on repeats; general `β ∈ (0, 2)` scales write by `β²`) | Exact reflection `Z2` requires the `β = 2` endpoint; open `β ∈ (0, 2)` has no exact order-2 involution; **fails `D4, S3, Z6, Z8`** | Real-symmetric spectrum obstruction (PR #126: `< 1%` group) |
+| **DeltaProduct (`n_h = 2`)** | `∏_{j=1}^2 (I - β_j k_j k_jᵀ)` + affine writes, `β_j ∈ (0, 2)` | `\|λ\| ≤ 1`; in `R^3` fixes `span(k₁, k₂)⊥` (`λ = 1`, nonexpansive there) with 2 remaining eigenvalues on the plane (`det = (1-β₁)(1-β₂) ∈ (-1, 1)`) | Linear part `‖A‖₂ ≤ 1` (nonexpansive on complement, contractive only on `span(k₁, k₂)` for `β_j ∈ (0, 2)`) | Exact orthogonal rotations from two reflections require the **`β₁ = β₂ = 2` endpoints** (and `n_h ≥ 4` for `Q8` in `R^4`); open `β_j ∈ (0, 2)` yields damped approximations / finite-length learned classification | **Phase drift** (`0.1–2°/tok`) & write drift at long `L` (PR #126) |
+| **GSA-2** (`arXiv:2610.02816`) | Two-stage latent slots: **Gated Oja-2** (key-side) + **Gated Delta-2** (value-side) with `Diag(α_t)` and decoupled erase/write gates `(b_t, c_t)` | Dissipative / real-positive decay (`α_t ∈ (0,1)`, positive gates) | **No operator-norm bound proved from positive gates alone** (nonsymmetric erase + affine writes; relies on learned decay) | Associative recall / slot compression; **no signed reflection/group tracking** without negative eigenvalues | Not norm-preserving; designed for retrieval, not exact group orbits |
 | **M1 Two-Sided Bounded** | `A' = (1-s)A + s[v kᵀ + (I - v vᵀ) A (I - k kᵀ)]`, `s ∈ [0, 1]` | Contractive projector on both sides | Exact `‖A'‖₂ ≤ max(1, ‖A‖₂)` for unit `k, v` | Bounded associative storage only; **not** a group action | **Repeated-value erasure:** `(I - v vᵀ)` zeros prior orthogonal key `k₁` sharing value `v` (leaves `(1-s)v`, `0` at `s=1`) |
 | **Compact Householder-WY** | `∏_{i=1}^m (I - β_i k_i k_iᵀ) = I - Kᵀ W`, `W = L^{-1}(B K)` | Identical to sequential Householder / DeltaProduct | Identical to sequential Householder / DeltaProduct | **Execution equivalence only** — zero change to expressivity | `m × m` triangular solve & chunk memory; FP32 drift at large `(L, C)` near `β = 2` |
+
+> **Exact one-step representation vs. limits and finite-length learning.** Every
+> even-order target group (`D4, S3, Z6, Z8, Q8`) contains at least one
+> nonidentity involution (an element `g ≠ e` with `g² = e`, requiring an
+> eigenvalue `-1`). Neither finite-`W` Cayley (`R = (I-W)^{-1}(I+W)`, whose
+> eigenvalues `(1+iω)/(1-iω)` exclude `-1`) nor open-interval Householder
+> (`β ∈ (0, 2)`, whose reflection eigenvalue `1 - β` excludes `-1`) contains
+> an exact one-step involution without taking a boundary/norm limit (`‖W‖ → ∞`
+> or `β → 2`) or composing multiple steps. Learned finite-length classification
+> can still approximate such tasks via large norms or multi-step products, but
+> this must be distinguished from an exact one-step faithful group
+> representation (which `exp(skew_4) ∈ SO(4)` achieves directly).
 
 ### 2.1 Precise Scope Distinction: M1 vs. GSA-2 (`arXiv:2610.02816`)
 
@@ -49,9 +61,10 @@ as an unrelated mechanism. Their exact structural differences are:
 1. **Architecture & state factorization:** GSA-2 maintains **two coupled
    memories through `m` shared latent slots** (key memory `K_t` updated via
    *Gated Oja Rule-2*, value memory `V_t` updated via *Gated Delta Rule-2*,
-   coupled by softmax slot attention at readout). M1 acts on a **single direct
+   coupled by a **SiLU** intermediate slot readout in GSA-2 Eq. 13; whereas the
+   earlier GSA `arXiv:2409.07146` used softmax). M1 acts on a **single direct
    associative matrix `A ∈ R^{d_v × d_k}`** with linear readout `A k` and no
-   slot bottleneck or softmax.
+   slot bottleneck or nonlinearity.
 2. **Projection axes & bilinear cross-term:** GSA-2 updates its key-side slot
    state with a left-side value-direction erase `(I - v_t (b_t ⊙ v_t)ᵀ)
    Diag(α_t) S_{t-1} + v_t (c_t ⊙ k_t)ᵀ` (Gated Oja-2) and its value-side slot
@@ -143,29 +156,37 @@ For `SO4`-block transitions, orthogonality composes associatively without any
   propagate `M_next = advance(M_prev, G_chunk) + Δ_chunk` across `L / C`
   chunks.
 * **M2 Rank-2 Cayley hook:** Rank-2 Cayley rotations `R_t = (I - W_t)^{-1}
-  (I + W_t) ∈ SO(12)` also compose associatively; `slrn/m3_bench.py` exposes a
-  placeholder hook (`M2_HOOK`) so once M2 lands it plugs directly into Regime A
-  at matched `48 B` state.
+  (I + W_t) ∈ SO(12)` also compose associatively; `slrn/m3_bench.py` exposes
+  `M2_CAYLEY_HOOK` (registered via `register_m2_hook`) so once M2 lands it
+  executes live in Regime A at matched `48 B` state.
 
 ## 4. GB10 Microbenchmark Protocol & Pre-Run Forecasts
 
 Pure PyTorch/CUDA FP32, deterministic settings, synchronized CUDA events,
-`5` warm-ups + `20` timed repeats (median, IQR, tok/s, peak CUDA VRAM),
-measured separately for **forward-only** and **forward+backward**.
+`5` warm-ups + `20` timed repeats (median, IQR, tok/s, and incremental CUDA
+peak memory `peak_delta_bytes` above post-warmup baseline with warmup outputs
+released), measured separately for **forward-only** and **forward+backward**.
+Time/chunk dimensions are unbound once before every sequential or chunk loop so
+autograd stays `O(L)` rather than `O(L^2)`.
 
-* **Mandatory parity gate before timing:** Every chunked/parallel path must
-  match its sequential baseline within `rtol = atol = 1e-3` in FP32 and
-  `1e-10` in FP64 (with exact numeric `max_abs_vs_seq_fp32`,
-  `max_rel_vs_seq_fp32`, and `max_abs_vs_seq_fp64` reported at **every**
-  `(L, C)`, never just pass/fail).
+* **Mandatory parity gate before timing:** Before timing each `(regime,
+  variant, L, C)`, the runner checks **both** same-precision FP64 parity
+  (`rtol = atol = 1e-10`) and same-precision FP32 parity (`rtol = atol = 1e-3`,
+  plus FP32-vs-FP64 drift), logging exact numeric values for every shape. Any
+  shape failing parity preserves its evidence in `parity.json` and has its
+  timing skipped; `verify` refuses to certify any report with false parity or
+  skipped timings.
 * **Regime A (`48 B/seq`, `B = 192`, `L ∈ {64, 256, 1024, 4096}`):**
   `SO4x3` sequential vs. `SO4x3` Hillis-Steele prefix scan vs. `SO4x3` chunked
   scan (`C ∈ {16, 32, 64}`) vs. `DP2` (`2 × 3×2`, `n_h = 2`) sequential vs.
   `DP2` chunked WY (`C ∈ {16, 32, 64}`) vs. `DP1` (`n_h = 1`) sequential/WY.
 * **Regime B (`H = 4`, `d ∈ {32, 64}`, `16 / 64 KiB` state, `B = 16`,
-  `L ∈ {256, 1024, 4096}`):** Sequential Householder/`DP2` vs. chunked WY
-  (`C ∈ {32, 64}`) vs. sequential `SO4`-block value-axis matrix update vs.
-  chunked associative `SO4`-block scan (`C ∈ {32, 64}`).
+  `L ∈ {256, 1024, 4096}`, matched terminal state `q = None`):** Sequential
+  Householder/`DP2` vs. chunked WY (`C ∈ {32, 64}`) vs. sequential `SO4`-block
+  value-axis matrix update vs. chunked associative `SO4`-block scan
+  (`C ∈ {32, 64}`). Within-family speedups are reported separately from raw
+  timings (`SO4` backward includes `matrix_exp` table construction, whereas `DP`
+  backward differentiates input tensors directly).
 
 ### Falsifiable Forecasts Before Any GB10 Run
 

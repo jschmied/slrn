@@ -1,16 +1,17 @@
 """M3 clean-room baseline microbenchmark: chunked Householder-WY vs sequential vs SO4-block.
 
-Compares matched-state throughput, peak memory, and exact FP32/FP64 numerical parity in two
-regimes:
+Compares matched-state throughput, incremental peak memory, and exact FP64 + FP32 numerical
+parity in two regimes:
   - Regime A (SLRN tiny state, 48 B/seq): SO4x3 sequential/prefix/chunked vs DP2/DP1 seq/WY
-    (plus an extension hook for M2 rank-2 Cayley associative scan).
-  - Regime B (matrix memory, H x d x d): DP2 sequential vs chunked WY vs SO4-block value-axis
-    sequential and chunked associative scan.
+    (plus a live Regime A extension hook for M2 rank-2 Cayley associative scan).
+  - Regime B (matrix memory, H x d x d, matched terminal state q=None): DP2 sequential vs
+    chunked WY vs SO4-block value-axis sequential and chunked associative scan.
 
 Pure PyTorch (CPU or CUDA), deterministic, no external kernels or network imports.
 """
 
 import argparse
+import gc
 import hashlib
 import json
 import platform
@@ -20,7 +21,8 @@ from time import perf_counter
 import numpy as np
 import torch
 
-from .c3 import inclusive_scan, reduce_last, table as c3_table
+from .c3 import inclusive_scan, reduce_last
+from .c3 import table as c3_table
 from .track_b_run import sync
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -32,7 +34,7 @@ PIN_FILES = (
 )
 
 # Extension hook for M2 (rank-2 Cayley rotation in R^12) once codex's M2 lands.
-# Expected signature: fn(u, w, h0, chunk_size) -> [B, L, 12] or [B, 12] terminal state.
+# Expected signature: fn(u, w, h0, chunk_size=None) -> [B, 12] terminal state.
 M2_CAYLEY_HOOK = None
 
 
@@ -75,27 +77,29 @@ def configure(device):
 def householder_seq(k, v, beta, h0, q=None):
     """Sequential generalized Householder recurrence on left-multiplied state H [B, H, n, d].
 
-    Inputs:
-      k:    [B, H, L, f, n] unit keys
-      v:    [B, H, L, f, d] values
-      beta: [B, H, L, f]    step sizes in (0, 2)
-      h0:   [B, H, n, d]    initial state
-      q:    optional [B, H, L, n] per-token queries; if supplied, returns [B, H, L, d] outputs
-            after the final factor of each token; otherwise returns terminal state H_L [B, H, n, d].
+    Flattens (L, f) and unbinds once before the loop so autograd uses O(L) unbind_backward
+    rather than O(L^2) select_backward allocations.
     """
-    b, heads, length, factors, _ = k.shape
+    b, heads, length, factors, n = k.shape
+    d = v.shape[-1]
     h = h0
+    k_steps = k.reshape(b, heads, length * factors, n).unbind(2)
+    v_steps = v.reshape(b, heads, length * factors, d).unbind(2)
+    b_steps = beta.reshape(b, heads, length * factors, 1).unbind(2)
+    q_steps = q.unbind(2) if q is not None else None
     outs = [] if q is not None else None
+    idx = 0
     for t in range(length):
-        for j in range(factors):
-            kj = k[:, :, t, j]  # [B, H, n]
-            vj = v[:, :, t, j]  # [B, H, d]
-            bj = beta[:, :, t, j].unsqueeze(-1)  # [B, H, 1]
-            htk = (kj.unsqueeze(-2) @ h).squeeze(-2)  # [B, H, d]
+        for _ in range(factors):
+            kj = k_steps[idx]
+            vj = v_steps[idx]
+            bj = b_steps[idx]
+            htk = (kj.unsqueeze(-2) @ h).squeeze(-2)
             r = bj * (vj - htk)
             h = h + kj.unsqueeze(-1) * r.unsqueeze(-2)
+            idx += 1
         if outs is not None:
-            outs.append((q[:, :, t].unsqueeze(-2) @ h).squeeze(-2))
+            outs.append((q_steps[t].unsqueeze(-2) @ h).squeeze(-2))
     return torch.stack(outs, dim=2) if outs is not None else h
 
 
@@ -104,7 +108,7 @@ def householder_wy_chunked(k, v, beta, h0, chunk_size, q=None):
 
     Within each chunk of C tokens (m = C * f micro-steps), solves the unit lower-triangular
     system L [W | U] = [B K | B V] where L = I_m + B * strict_lower(K K^T) in parallel across
-    all chunks, then advances state across L/C chunks via H_next = H + K^T (U - W H).
+    all chunks, then unbinds chunk views once and advances across L/C chunks.
     """
     b, heads, length, factors, n = k.shape
     d = v.shape[-1]
@@ -113,42 +117,47 @@ def householder_wy_chunked(k, v, beta, h0, chunk_size, q=None):
     n_chunks = length // chunk_size
     m = chunk_size * factors
 
-    # Pack chunks: [B, H, n_chunks, m, ...]
     kc = k.reshape(b, heads, n_chunks, m, n)
     vc = v.reshape(b, heads, n_chunks, m, d)
     bc = beta.reshape(b, heads, n_chunks, m)
 
-    # Build L = I_m + diag(bc) @ strict_lower(K K^T), det(L) = 1.
-    gram = kc @ kc.transpose(-1, -2)  # [B, H, n_chunks, m, m]
+    gram = kc @ kc.transpose(-1, -2)
     strict_lower = torch.tril(gram, diagonal=-1)
     eye_m = torch.eye(m, dtype=k.dtype, device=k.device)
     lower = eye_m + bc.unsqueeze(-1) * strict_lower
 
-    # Solve L [W | U] = [B K | B V] in one batched triangular solve.
     bk = bc.unsqueeze(-1) * kc
     bv = bc.unsqueeze(-1) * vc
-    rhs = torch.cat((bk, bv), dim=-1)  # [B, H, n_chunks, m, n + d]
+    rhs = torch.cat((bk, bv), dim=-1)
     sol = torch.linalg.solve_triangular(lower, rhs, upper=False, unitriangular=True)
-    w_all, u_all = sol.split((n, d), dim=-1)  # [B, H, n_chunks, m, n] and [..., m, d]
+    w_all, u_all = sol.split((n, d), dim=-1)
+
+    w_chunks = w_all.unbind(2)
+    u_chunks = u_all.unbind(2)
+    kt_chunks = kc.transpose(-1, -2).unbind(2)
 
     if q is not None:
         qc = q.reshape(b, heads, n_chunks, chunk_size, n)
-        # Causal mask selecting micro-steps <= (token_idx + 1) * factors - 1.
         tok_end = (torch.arange(chunk_size, device=k.device) + 1) * factors - 1
         step_ix = torch.arange(m, device=k.device)
-        causal = (step_ix[None, :] <= tok_end[:, None]).to(k.dtype)  # [C, m]
-        qk_causal = (qc @ kc.transpose(-1, -2)) * causal  # [B, H, n_chunks, C, m]
+        causal = (step_ix[None, :] <= tok_end[:, None]).to(k.dtype)
+        qk_chunks = ((qc @ kc.transpose(-1, -2)) * causal).unbind(2)
+        q_chunks = qc.unbind(2)
+        outs = []
+        h = h0
+        for wc, uc, ktc, qch, qkc in zip(
+            w_chunks, u_chunks, kt_chunks, q_chunks, qk_chunks, strict=True
+        ):
+            rc = uc - wc @ h
+            outs.append(qch @ h + qkc @ rc)
+            h = h + ktc @ rc
+        return torch.cat(outs, dim=2)
 
     h = h0
-    outs = [] if q is not None else None
-    for c in range(n_chunks):
-        wc = w_all[:, :, c]  # [B, H, m, n]
-        uc = u_all[:, :, c]  # [B, H, m, d]
-        rc = uc - wc @ h  # [B, H, m, d]
-        if outs is not None:
-            outs.append(qc[:, :, c] @ h + qk_causal[:, :, c] @ rc)
-        h = h + kc[:, :, c].transpose(-1, -2) @ rc
-    return torch.cat(outs, dim=2) if outs is not None else h
+    for wc, uc, ktc in zip(w_chunks, u_chunks, kt_chunks, strict=True):
+        rc = uc - wc @ h
+        h = h + ktc @ rc
+    return h
 
 
 # ---------------------------------------------------------------------------
@@ -193,29 +202,23 @@ def _apply_so4_value_axis(mem, g):
     """Apply block-diagonal SO(4) [B, H, lanes, 4, 4] to value axis of mem [B, H, n, d]."""
     b, heads, n, d = mem.shape
     lanes = d // 4
-    # [B, H, n, lanes, 4] -> [B, H, lanes, n, 4] @ [B, H, lanes, 4, 4]^T
     x = mem.reshape(b, heads, n, lanes, 4).transpose(2, 3)
     return (x @ g.transpose(-1, -2)).transpose(2, 3).reshape(b, heads, n, d)
 
 
 def so4_mat_seq(k, v, g, m0):
-    """Sequential value-axis SO4-block matrix memory: M_{t+1} = M_t G_t^T + k_t v_t^T."""
+    """Sequential value-axis SO4-block matrix memory: M_{t+1} = M_t G_t^T + k_t v_t^T.
+
+    Unbinds time once before the loop so autograd stays O(L).
+    """
     m = m0
-    length = k.shape[2]
-    for t in range(length):
-        m = _apply_so4_value_axis(m, g[:, :, t]) + k[:, :, t].unsqueeze(-1) * v[:, :, t].unsqueeze(
-            -2
-        )
+    for kt, vt, gt in zip(k.unbind(2), v.unbind(2), g.unbind(2), strict=True):
+        m = _apply_so4_value_axis(m, gt) + kt.unsqueeze(-1) * vt.unsqueeze(-2)
     return m
 
 
 def so4_mat_chunked(k, v, g, m0, chunk_size):
-    """Chunked associative SO4-block matrix memory scan (zero triangular solves).
-
-    Inside each chunk of C tokens, computes suffix products S_s = G_{C-1} ... G_{s+1} via
-    parallel O(log C) scan in reverse, rotates values v_rot_s = S_s v_s, forms chunk write
-    Delta_chunk = K_chunk^T V_rot_chunk in one GEMM, and updates across L/C chunks.
-    """
+    """Chunked associative SO4-block matrix memory scan (zero triangular solves)."""
     b, heads, length, n = k.shape
     d = v.shape[-1]
     lanes = d // 4
@@ -227,11 +230,7 @@ def so4_mat_chunked(k, v, g, m0, chunk_size):
     vc = v.reshape(b, heads, n_chunks, chunk_size, lanes, 4)
     gc = g.reshape(b * heads * n_chunks, chunk_size, lanes, 4, 4)
 
-    # Suffix products: for index s, we need G_{C-1} ... G_{s+1} (identity at s = C-1).
-    # Reverse gc so chronological index C-1..0 becomes 0..C-1; inclusive scan with right-mul
-    # gives P_r = G_{C-1} ... G_{C-1-r}. Shift by 1 with identity for s = C-1.
     rev = gc.flip(1)
-    # Right-multiply so later in reversed order goes on the right: P_{r} = P_{r-1} @ rev_r.
     rev_scan = inclusive_scan(rev, lambda later, earlier: earlier @ later)
     g_total = rev_scan[:, -1].reshape(b, heads, n_chunks, lanes, 4, 4)
     eye4 = torch.eye(4, dtype=g.dtype, device=g.device).expand(
@@ -240,13 +239,12 @@ def so4_mat_chunked(k, v, g, m0, chunk_size):
     suffix = torch.cat((eye4, rev_scan[:, :-1]), dim=1).flip(1)
     suffix = suffix.reshape(b, heads, n_chunks, chunk_size, lanes, 4, 4)
 
-    # Rotate every write inside each chunk in parallel, then contract K^T V_rot via GEMM.
     v_rot = (suffix @ vc.unsqueeze(-1)).squeeze(-1).reshape(b, heads, n_chunks, chunk_size, d)
-    delta = kc.transpose(-1, -2) @ v_rot  # [B, H, n_chunks, n, d]
+    delta = kc.transpose(-1, -2) @ v_rot
 
     m = m0
-    for c in range(n_chunks):
-        m = _apply_so4_value_axis(m, g_total[:, :, c]) + delta[:, :, c]
+    for gt, dc in zip(g_total.unbind(2), delta.unbind(2), strict=True):
+        m = _apply_so4_value_axis(m, gt) + dc
     return m
 
 
@@ -262,7 +260,6 @@ def make_householder_inputs(b, heads, length, factors, n, d, *, seed, device, dt
     v = (torch.randn(b, heads, length, factors, d, generator=gen, dtype=torch.float64) * 0.2).to(
         dtype=dtype, device=device
     )
-    # Beta centered near 1.99 (matching PR #126 reflection-adjacent operating regime).
     u = torch.full(
         (b, heads, length, factors), float(np.log(199.0)), dtype=torch.float64
     ) + 0.5 * torch.randn(b, heads, length, factors, generator=gen, dtype=torch.float64)
@@ -278,7 +275,6 @@ def make_householder_inputs(b, heads, length, factors, n, d, *, seed, device, dt
 
 def make_so4_vec_inputs(b, length, *, seed, device, dtype=torch.float32):
     gen = torch.Generator(device="cpu").manual_seed(seed)
-    # Token-indexed 6-element SO(4)^3 table (matching PR #124/PR #126).
     raw = torch.randn(6, 3, 6, generator=gen, dtype=torch.float64) * 0.5
     idx = torch.randint(0, 6, (b, length), generator=gen)
     h0 = torch.tensor([1.0, 0.0, 1.0, 0.0], dtype=torch.float64).repeat(3, 1) / np.sqrt(6.0)
@@ -298,7 +294,6 @@ def make_so4_mat_inputs(b, heads, length, n, d, *, seed, device, dtype=torch.flo
     v = (torch.randn(b, heads, length, d, generator=gen, dtype=torch.float64) * 0.2).to(
         dtype=dtype, device=device
     )
-    # Per-head, per-token skew angles -> SO(4) blocks via matrix_exp (token-table indexed).
     raw = torch.randn(6, lanes, 6, generator=gen, dtype=torch.float64) * 0.5
     idx = torch.randint(0, 6, (b, heads, length), generator=gen)
     m0 = torch.randn(b, heads, n, d, generator=gen, dtype=torch.float64)
@@ -319,20 +314,51 @@ def make_so4_mat_inputs(b, heads, length, n, d, *, seed, device, dtype=torch.flo
 # ---------------------------------------------------------------------------
 
 
-def drift_metrics(cand_fp32, seq_fp32, seq_fp64):
-    c64 = cand_fp32.detach().double()
-    s32_64 = seq_fp32.detach().double()
-    s64 = seq_fp64.detach().double()
-    abs_32 = float((c64 - s32_64).abs().max().item())
-    denom = max(float(s32_64.abs().max().item()), 1e-12)
-    rel_32 = abs_32 / denom
-    abs_64 = float((c64 - s64).abs().max().item())
-    within = bool(torch.allclose(cand_fp32.detach(), seq_fp32.detach(), rtol=1e-3, atol=1e-3))
+def drift_metrics(cand_fp32, seq_fp32, seq_fp64, cand_fp64=None):
+    """Compare on CPU so mixed CUDA/CPU reference tensors never trigger device mismatch.
+
+    Reports same-precision FP32 parity (cand_fp32 vs seq_fp32), cross-precision FP32 drift
+    (cand_fp32 vs seq_fp64), and same-precision FP64 parity (cand_fp64 vs seq_fp64).
+    """
+    c32 = cand_fp32.detach().cpu()
+    s32 = seq_fp32.detach().cpu()
+    s64 = seq_fp64.detach().cpu().double()
+    c32_64 = c32.double()
+    s32_64 = s32.double()
+
+    finite = bool(torch.isfinite(c32).all() and torch.isfinite(s32).all() and torch.isfinite(s64).all())
+    if finite:
+        abs_32 = float((c32_64 - s32_64).abs().max().item())
+        denom = max(float(s32_64.abs().max().item()), 1e-12)
+        rel_32 = abs_32 / denom
+        abs_64 = float((c32_64 - s64).abs().max().item())
+        within_1e3 = bool(torch.allclose(c32, s32, rtol=1e-3, atol=1e-3))
+    else:
+        abs_32 = None
+        rel_32 = None
+        abs_64 = None
+        within_1e3 = False
+
+    fp64_abs = None
+    fp64_within_1e10 = None
+    if cand_fp64 is not None:
+        c64 = cand_fp64.detach().cpu().double()
+        f64 = finite and bool(torch.isfinite(c64).all())
+        if f64:
+            fp64_abs = float((c64 - s64).abs().max().item())
+            fp64_within_1e10 = bool(torch.allclose(c64, s64, rtol=1e-10, atol=1e-10))
+        else:
+            fp64_abs = None
+            fp64_within_1e10 = False
+
     return {
+        "finite": finite,
         "max_abs_vs_seq_fp32": abs_32,
         "max_rel_vs_seq_fp32": rel_32,
         "max_abs_vs_seq_fp64": abs_64,
-        "within_1e3": within,
+        "within_1e3": within_1e3,
+        "fp64_max_abs_vs_seq": fp64_abs,
+        "fp64_within_1e10": fp64_within_1e10,
     }
 
 
@@ -341,9 +367,14 @@ def measure_fn(fn, *, device, warmup, repeats, backward=False):
         out = fn()
         if backward:
             out.square().mean().backward()
+        del out
     sync(device)
     if device == "cuda":
+        gc.collect()
         torch.cuda.reset_peak_memory_stats()
+        base_bytes = int(torch.cuda.memory_allocated())
+    else:
+        base_bytes = None
     samples_ms = []
     for _ in range(repeats):
         if device == "cuda":
@@ -356,13 +387,19 @@ def measure_fn(fn, *, device, warmup, repeats, backward=False):
             ev1.record()
             torch.cuda.synchronize()
             samples_ms.append(float(ev0.elapsed_time(ev1)))
+            del out
         else:
             t0 = perf_counter()
             out = fn()
             if backward:
                 out.square().mean().backward()
             samples_ms.append((perf_counter() - t0) * 1e3)
-    peak = int(torch.cuda.max_memory_allocated()) if device == "cuda" else None
+            del out
+    if device == "cuda":
+        peak_total = int(torch.cuda.max_memory_allocated())
+        peak_delta = max(0, peak_total - base_bytes)
+    else:
+        peak_total = peak_delta = None
     arr = np.asarray(samples_ms, dtype=np.float64)
     q25, med, q75 = np.percentile(arr, [25.0, 50.0, 75.0])
     return {
@@ -370,7 +407,9 @@ def measure_fn(fn, *, device, warmup, repeats, backward=False):
         "iqr_ms": float(q75 - q25),
         "min_ms": float(arr.min()),
         "max_ms": float(arr.max()),
-        "peak_bytes": peak,
+        "base_bytes": base_bytes,
+        "peak_bytes": peak_total,
+        "peak_delta_bytes": peak_delta,
     }
 
 
@@ -392,6 +431,14 @@ def benchmark_spec(mode):
     }
 
 
+def _parity_ok(row):
+    return bool(
+        row["finite"]
+        and row["within_1e3"]
+        and (row["fp64_within_1e10"] is None or row["fp64_within_1e10"])
+    )
+
+
 def run_benchmark(
     out_dir, *, mode="bench", device="cpu", warmup=5, repeats=20, seed=843100, strict_parity=False
 ):
@@ -411,6 +458,7 @@ def run_benchmark(
         "strict_parity": strict_parity,
         "spec": spec,
         "m2_hook_registered": M2_CAYLEY_HOOK is not None,
+        "regime_b_terminal_only": True,
         "source_pin": pin,
         "source_files": pin_files,
         "python": platform.python_version(),
@@ -423,20 +471,26 @@ def run_benchmark(
 
     parity_rows = []
     timing_rows = []
+    skipped_rows = []
 
-    def record_timing(regime, variant, length, chunk, batch, state_bytes, fwd_fn, bwd_factory):
+    def record_timing(
+        regime, family, variant, length, chunk, batch, state_bytes, fwd_fn, bwd_factory, parity_ok=True
+    ):
+        if not parity_ok:
+            skipped_rows.append(
+                {"regime": regime, "family": family, "variant": variant, "length": length, "chunk": chunk}
+            )
+            return
         with torch.no_grad():
             fwd = measure_fn(fwd_fn, device=device, warmup=warmup, repeats=repeats, backward=False)
         fwd["tokens_per_s"] = float(batch * length / (fwd["median_ms"] * 1e-3))
 
-        def step():
-            return bwd_factory()
-
-        bwd = measure_fn(step, device=device, warmup=warmup, repeats=repeats, backward=True)
+        bwd = measure_fn(bwd_factory, device=device, warmup=warmup, repeats=repeats, backward=True)
         bwd["tokens_per_s"] = float(batch * length / (bwd["median_ms"] * 1e-3))
         timing_rows.append(
             {
                 "regime": regime,
+                "family": family,
                 "variant": variant,
                 "length": length,
                 "chunk": chunk,
@@ -448,50 +502,62 @@ def run_benchmark(
         )
 
     # ------------------------------------------------------------------
-    # Regime A: SLRN tiny state (48 B / seq)
+    # Regime A: SLRN tiny state (48 B / seq, terminal state)
     # ------------------------------------------------------------------
     ra = spec["regime_a"]
     b_a = ra["batch"]
+    # Keep FP64 parity slices compact at L=4096 (first 4 batch items) so CPU FP64 stays fast.
+    b_p64_a = min(b_a, 4)
+
     for length in ra["lengths"]:
         # 1. SO4x3 (3 lanes x 4 scalars = 12 FP32 = 48 B)
         raw, idx, h0 = make_so4_vec_inputs(b_a, length, seed=seed + length, device=device)
         raw64, idx64, h0_64 = make_so4_vec_inputs(
-            b_a, length, seed=seed + length, device="cpu", dtype=torch.float64
+            b_p64_a, length, seed=seed + length, device="cpu", dtype=torch.float64
         )
         with torch.no_grad():
             ops32 = c3_table(raw, "SO4x3")[idx]
+            ops64 = c3_table(raw64, "SO4x3")[idx64]
             seq_so4_32 = so4_vec_seq(ops32, h0)
-            seq_so4_64 = so4_vec_seq(c3_table(raw64, "SO4x3")[idx64], h0_64)
-            pref_so4_32 = so4_vec_prefix(ops32, h0)
-            parity_rows.append(
-                {
-                    "regime": "A",
-                    "variant": "SO4x3-prefix",
-                    "length": length,
-                    "chunk": None,
-                    **drift_metrics(pref_so4_32, seq_so4_32, seq_so4_64),
-                }
-            )
+            seq_so4_64 = so4_vec_seq(ops64, h0_64)
+
+            pref_32 = so4_vec_prefix(ops32, h0)
+            pref_64 = so4_vec_prefix(ops64, h0_64)
+            p_pref = {
+                "regime": "A",
+                "family": "SO4x3",
+                "variant": "SO4x3-prefix",
+                "length": length,
+                "chunk": None,
+                **drift_metrics(pref_32[:b_p64_a], seq_so4_32[:b_p64_a], seq_so4_64, pref_64),
+            }
+            parity_rows.append(p_pref)
+
+            so4_chunk_parity = {}
             for csz in ra["chunks"]:
                 if length % csz:
                     continue
-                ch_so4_32 = so4_vec_chunked(ops32, h0, csz)
-                parity_rows.append(
-                    {
-                        "regime": "A",
-                        "variant": "SO4x3-chunked",
-                        "length": length,
-                        "chunk": csz,
-                        **drift_metrics(ch_so4_32, seq_so4_32, seq_so4_64),
-                    }
-                )
+                ch_32 = so4_vec_chunked(ops32, h0, csz)
+                ch_64 = so4_vec_chunked(ops64, h0_64, csz)
+                p_ch = {
+                    "regime": "A",
+                    "family": "SO4x3",
+                    "variant": "SO4x3-chunked",
+                    "length": length,
+                    "chunk": csz,
+                    **drift_metrics(ch_32[:b_p64_a], seq_so4_32[:b_p64_a], seq_so4_64, ch_64),
+                }
+                parity_rows.append(p_ch)
+                so4_chunk_parity[csz] = _parity_ok(p_ch)
+            del seq_so4_32, seq_so4_64, pref_32, pref_64, ops64, raw64, idx64, h0_64
 
-        def _so4_bwd(fn):
+        def _so4_bwd(fn, raw=raw, idx=idx, h0=h0):
             p = raw.detach().clone().requires_grad_(True)
             return fn(c3_table(p, "SO4x3")[idx], h0)
 
         record_timing(
             "A",
+            "SO4x3",
             "SO4x3-seq",
             length,
             None,
@@ -502,6 +568,7 @@ def run_benchmark(
         )
         record_timing(
             "A",
+            "SO4x3",
             "SO4x3-prefix",
             length,
             None,
@@ -509,12 +576,14 @@ def run_benchmark(
             48,
             lambda ops32=ops32, h0=h0: so4_vec_prefix(ops32, h0),
             lambda: _so4_bwd(so4_vec_prefix),
+            parity_ok=_parity_ok(p_pref),
         )
         for csz in ra["chunks"]:
             if length % csz:
                 continue
             record_timing(
                 "A",
+                "SO4x3",
                 "SO4x3-chunked",
                 length,
                 csz,
@@ -522,7 +591,10 @@ def run_benchmark(
                 48,
                 lambda ops32=ops32, h0=h0, csz=csz: so4_vec_chunked(ops32, h0, csz),
                 lambda csz=csz: _so4_bwd(lambda o, h, csz=csz: so4_vec_chunked(o, h, csz)),
+                parity_ok=so4_chunk_parity[csz],
             )
+        del raw, idx, h0, ops32, _so4_bwd
+        gc.collect()
 
         # 2. DP2 (m=2, n=3, d=2, f=2 -> 12 FP32 = 48 B) & DP1 (f=1 -> 48 B)
         for label, factors in (("DP2", 2), ("DP1", 1)):
@@ -531,8 +603,9 @@ def run_benchmark(
                 b_a, 2, length, factors, 3, 2, seed=s, device=device
             )
             k64, v64, b64, hh0_64, _ = make_householder_inputs(
-                b_a, 2, length, factors, 3, 2, seed=s, device="cpu", dtype=torch.float64
+                b_p64_a, 2, length, factors, 3, 2, seed=s, device="cpu", dtype=torch.float64
             )
+            dp_chunk_parity = {}
             with torch.no_grad():
                 seq_dp_32 = householder_seq(k, v, beta, hh0)
                 seq_dp_64 = householder_seq(k64, v64, b64, hh0_64)
@@ -540,15 +613,18 @@ def run_benchmark(
                     if length % csz:
                         continue
                     wy_32 = householder_wy_chunked(k, v, beta, hh0, csz)
-                    parity_rows.append(
-                        {
-                            "regime": "A",
-                            "variant": f"{label}-WY",
-                            "length": length,
-                            "chunk": csz,
-                            **drift_metrics(wy_32, seq_dp_32, seq_dp_64),
-                        }
-                    )
+                    wy_64 = householder_wy_chunked(k64, v64, b64, hh0_64, csz)
+                    p_wy = {
+                        "regime": "A",
+                        "family": label,
+                        "variant": f"{label}-WY",
+                        "length": length,
+                        "chunk": csz,
+                        **drift_metrics(wy_32[:b_p64_a], seq_dp_32[:b_p64_a], seq_dp_64, wy_64),
+                    }
+                    parity_rows.append(p_wy)
+                    dp_chunk_parity[csz] = _parity_ok(p_wy)
+                del seq_dp_32, seq_dp_64, k64, v64, b64, hh0_64
 
             def _dp_bwd(fn, k=k, v=v, beta=beta, hh0=hh0):
                 kk = k.detach().clone().requires_grad_(True)
@@ -558,6 +634,7 @@ def run_benchmark(
 
             record_timing(
                 "A",
+                label,
                 f"{label}-seq",
                 length,
                 None,
@@ -571,6 +648,7 @@ def run_benchmark(
                     continue
                 record_timing(
                     "A",
+                    label,
                     f"{label}-WY",
                     length,
                     csz,
@@ -586,63 +664,143 @@ def run_benchmark(
                         beta,
                         hh0,
                     ),
+                    parity_ok=dp_chunk_parity[csz],
                 )
+            del k, v, beta, hh0, _dp_bwd
+            gc.collect()
+
+        # 3. Optional M2 rank-2 Cayley hook in Regime A (48 B state)
+        if M2_CAYLEY_HOOK is not None:
+            gen = torch.Generator(device="cpu").manual_seed(seed + 7000 + length)
+            u32 = (torch.randn(b_a, length, 12, generator=gen, dtype=torch.float64) * 0.25).to(
+                device=device, dtype=torch.float32
+            )
+            w32 = (torch.randn(b_a, length, 12, generator=gen, dtype=torch.float64) * 0.25).to(
+                device=device, dtype=torch.float32
+            )
+            h_m2 = torch.zeros(b_a, 12, device=device, dtype=torch.float32)
+            h_m2[:, 0] = 1.0
+
+            def _m2_bwd(csz, u32=u32, w32=w32, h_m2=h_m2):
+                uu = u32.detach().clone().requires_grad_(True)
+                ww = w32.detach().clone().requires_grad_(True)
+                return M2_CAYLEY_HOOK(uu, ww, h_m2, csz)
+
+            record_timing(
+                "A",
+                "M2-Cayley",
+                "M2-Cayley-seq",
+                length,
+                None,
+                b_a,
+                48,
+                lambda u32=u32, w32=w32, h_m2=h_m2: M2_CAYLEY_HOOK(u32, w32, h_m2, None),
+                lambda: _m2_bwd(None),
+            )
+            for csz in ra["chunks"]:
+                if length % csz:
+                    continue
+                with torch.no_grad():
+                    m2_seq = M2_CAYLEY_HOOK(u32[:b_p64_a], w32[:b_p64_a], h_m2[:b_p64_a], None)
+                    m2_ch = M2_CAYLEY_HOOK(u32[:b_p64_a], w32[:b_p64_a], h_m2[:b_p64_a], csz)
+                    m2_seq64 = M2_CAYLEY_HOOK(
+                        u32[:b_p64_a].cpu().double(),
+                        w32[:b_p64_a].cpu().double(),
+                        h_m2[:b_p64_a].cpu().double(),
+                        None,
+                    )
+                    m2_ch64 = M2_CAYLEY_HOOK(
+                        u32[:b_p64_a].cpu().double(),
+                        w32[:b_p64_a].cpu().double(),
+                        h_m2[:b_p64_a].cpu().double(),
+                        csz,
+                    )
+                    p_m2 = {
+                        "regime": "A",
+                        "family": "M2-Cayley",
+                        "variant": "M2-Cayley-chunked",
+                        "length": length,
+                        "chunk": csz,
+                        **drift_metrics(m2_ch, m2_seq, m2_seq64, m2_ch64),
+                    }
+                    parity_rows.append(p_m2)
+                record_timing(
+                    "A",
+                    "M2-Cayley",
+                    "M2-Cayley-chunked",
+                    length,
+                    csz,
+                    b_a,
+                    48,
+                    lambda u32=u32, w32=w32, h_m2=h_m2, csz=csz: M2_CAYLEY_HOOK(
+                        u32, w32, h_m2, csz
+                    ),
+                    lambda csz=csz: _m2_bwd(csz),
+                    parity_ok=_parity_ok(p_m2),
+                )
+            del u32, w32, h_m2, _m2_bwd
+            gc.collect()
 
     # ------------------------------------------------------------------
-    # Regime B: Matrix-memory scaling (H x d x d matched state bytes)
+    # Regime B: Matrix-memory scaling (H x d x d matched terminal state, q=None)
     # ------------------------------------------------------------------
     rb = spec["regime_b"]
     b_b, h_b = rb["batch"], rb["heads"]
+    b_p64_b = min(b_b, 2)
+
     for dim in rb["dims"]:
         state_bytes = h_b * dim * dim * 4
         for length in rb["lengths"]:
-            # 1. Matrix-state DP2 (n_h=2) sequential vs chunked WY
+            # 1. Matrix-state DP2 (n_h=2, terminal state q=None) sequential vs chunked WY
             s_dp = seed + 50000 + dim * 100 + length
-            k, v, beta, hh0, q = make_householder_inputs(
+            k, v, beta, hh0, _ = make_householder_inputs(
                 b_b, h_b, length, 2, dim, dim, seed=s_dp, device=device
             )
-            k64, v64, b64, hh0_64, q64 = make_householder_inputs(
-                b_b, h_b, length, 2, dim, dim, seed=s_dp, device="cpu", dtype=torch.float64
+            k64, v64, b64, hh0_64, _ = make_householder_inputs(
+                b_p64_b, h_b, length, 2, dim, dim, seed=s_dp, device="cpu", dtype=torch.float64
             )
+            dp_m_parity = {}
             with torch.no_grad():
-                seq_m32 = householder_seq(k, v, beta, hh0, q=q)
-                seq_m64 = householder_seq(k64, v64, b64, hh0_64, q=q64)
+                seq_m32 = householder_seq(k, v, beta, hh0, q=None)
+                seq_m64 = householder_seq(k64, v64, b64, hh0_64, q=None)
                 for csz in rb["chunks"]:
                     if length % csz:
                         continue
-                    wy_m32 = householder_wy_chunked(k, v, beta, hh0, csz, q=q)
-                    parity_rows.append(
-                        {
-                            "regime": f"B-d{dim}",
-                            "variant": "DP2-mat-WY",
-                            "length": length,
-                            "chunk": csz,
-                            **drift_metrics(wy_m32, seq_m32, seq_m64),
-                        }
-                    )
+                    wy_m32 = householder_wy_chunked(k, v, beta, hh0, csz, q=None)
+                    wy_m64 = householder_wy_chunked(k64, v64, b64, hh0_64, csz, q=None)
+                    p_mwy = {
+                        "regime": f"B-d{dim}",
+                        "family": "DP2-mat",
+                        "variant": "DP2-mat-WY",
+                        "length": length,
+                        "chunk": csz,
+                        **drift_metrics(wy_m32[:b_p64_b], seq_m32[:b_p64_b], seq_m64, wy_m64),
+                    }
+                    parity_rows.append(p_mwy)
+                    dp_m_parity[csz] = _parity_ok(p_mwy)
+                del seq_m32, seq_m64, k64, v64, b64, hh0_64
 
-            def _dp_mat_bwd(fn, k=k, v=v, beta=beta, hh0=hh0, q=q):
+            def _dp_mat_bwd(fn, k=k, v=v, beta=beta, hh0=hh0):
                 kk = k.detach().clone().requires_grad_(True)
                 vv = v.detach().clone().requires_grad_(True)
                 bb = beta.detach().clone().requires_grad_(True)
-                qq = q.detach().clone().requires_grad_(True)
-                return fn(kk, vv, bb, hh0, qq)
+                return fn(kk, vv, bb, hh0)
 
             record_timing(
                 f"B-d{dim}",
+                "DP2-mat",
                 "DP2-mat-seq",
                 length,
                 None,
                 b_b,
                 state_bytes,
-                lambda k=k, v=v, beta=beta, hh0=hh0, q=q: householder_seq(k, v, beta, hh0, q=q),
-                lambda k=k, v=v, beta=beta, hh0=hh0, q=q: _dp_mat_bwd(
-                    lambda a, b_, c_, h_, q_: householder_seq(a, b_, c_, h_, q=q_),
+                lambda k=k, v=v, beta=beta, hh0=hh0: householder_seq(k, v, beta, hh0, q=None),
+                lambda k=k, v=v, beta=beta, hh0=hh0: _dp_mat_bwd(
+                    lambda a, b_, c_, h_: householder_seq(a, b_, c_, h_, q=None),
                     k,
                     v,
                     beta,
                     hh0,
-                    q,
                 ),
             )
             for csz in rb["chunks"]:
@@ -650,51 +808,59 @@ def run_benchmark(
                     continue
                 record_timing(
                     f"B-d{dim}",
+                    "DP2-mat",
                     "DP2-mat-WY",
                     length,
                     csz,
                     b_b,
                     state_bytes,
-                    lambda k=k, v=v, beta=beta, hh0=hh0, q=q, csz=csz: householder_wy_chunked(
-                        k, v, beta, hh0, csz, q=q
+                    lambda k=k, v=v, beta=beta, hh0=hh0, csz=csz: householder_wy_chunked(
+                        k, v, beta, hh0, csz, q=None
                     ),
-                    lambda k=k, v=v, beta=beta, hh0=hh0, q=q, csz=csz: _dp_mat_bwd(
-                        lambda a, b_, c_, h_, q_, csz=csz: householder_wy_chunked(
-                            a, b_, c_, h_, csz, q=q_
+                    lambda k=k, v=v, beta=beta, hh0=hh0, csz=csz: _dp_mat_bwd(
+                        lambda a, b_, c_, h_, csz=csz: householder_wy_chunked(
+                            a, b_, c_, h_, csz, q=None
                         ),
                         k,
                         v,
                         beta,
                         hh0,
-                        q,
                     ),
+                    parity_ok=dp_m_parity[csz],
                 )
+            del k, v, beta, hh0, _dp_mat_bwd
+            gc.collect()
 
-            # 2. Value-axis SO4-block matrix memory (d/4 lanes, C4-style)
+            # 2. Value-axis SO4-block matrix memory (d/4 lanes, C4-style, terminal state)
             s_so4 = seed + 90000 + dim * 100 + length
             ks, vs, raw_s, idx_s, m0 = make_so4_mat_inputs(
                 b_b, h_b, length, dim, dim, seed=s_so4, device=device
             )
             ks64, vs64, raw64, idx64, m0_64 = make_so4_mat_inputs(
-                b_b, h_b, length, dim, dim, seed=s_so4, device="cpu", dtype=torch.float64
+                b_p64_b, h_b, length, dim, dim, seed=s_so4, device="cpu", dtype=torch.float64
             )
+            so4_m_parity = {}
             with torch.no_grad():
                 g32 = c3_table(raw_s, "SO4x")[idx_s]
+                g64 = c3_table(raw64, "SO4x")[idx64]
                 seq_s32 = so4_mat_seq(ks, vs, g32, m0)
-                seq_s64 = so4_mat_seq(ks64, vs64, c3_table(raw64, "SO4x")[idx64], m0_64)
+                seq_s64 = so4_mat_seq(ks64, vs64, g64, m0_64)
                 for csz in rb["chunks"]:
                     if length % csz:
                         continue
                     ch_s32 = so4_mat_chunked(ks, vs, g32, m0, csz)
-                    parity_rows.append(
-                        {
-                            "regime": f"B-d{dim}",
-                            "variant": "SO4-mat-chunked",
-                            "length": length,
-                            "chunk": csz,
-                            **drift_metrics(ch_s32, seq_s32, seq_s64),
-                        }
-                    )
+                    ch_s64 = so4_mat_chunked(ks64, vs64, g64, m0_64, csz)
+                    p_ms = {
+                        "regime": f"B-d{dim}",
+                        "family": "SO4-mat",
+                        "variant": "SO4-mat-chunked",
+                        "length": length,
+                        "chunk": csz,
+                        **drift_metrics(ch_s32[:b_p64_b], seq_s32[:b_p64_b], seq_s64, ch_s64),
+                    }
+                    parity_rows.append(p_ms)
+                    so4_m_parity[csz] = _parity_ok(p_ms)
+                del seq_s32, seq_s64, g64, ks64, vs64, raw64, idx64, m0_64
 
             def _so4_mat_bwd(fn, ks=ks, vs=vs, raw_s=raw_s, idx_s=idx_s, m0=m0):
                 kk = ks.detach().clone().requires_grad_(True)
@@ -704,6 +870,7 @@ def run_benchmark(
 
             record_timing(
                 f"B-d{dim}",
+                "SO4-mat",
                 "SO4-mat-seq",
                 length,
                 None,
@@ -719,6 +886,7 @@ def run_benchmark(
                     continue
                 record_timing(
                     f"B-d{dim}",
+                    "SO4-mat",
                     "SO4-mat-chunked",
                     length,
                     csz,
@@ -735,72 +903,146 @@ def run_benchmark(
                         idx_s,
                         m0,
                     ),
+                    parity_ok=so4_m_parity[csz],
                 )
+            del ks, vs, raw_s, idx_s, m0, g32, _so4_mat_bwd
+            gc.collect()
 
-    all_ok = all(r["within_1e3"] for r in parity_rows)
-    if strict_parity and not all_ok:
-        raise ValueError("FP32 parity exceeded 1e-3 under --strict-parity")
+    all_fp32_ok = all(r["within_1e3"] for r in parity_rows)
+    all_fp64_ok = all(
+        r["fp64_within_1e10"] for r in parity_rows if r["fp64_within_1e10"] is not None
+    )
+    fp32_vals = [r["max_abs_vs_seq_fp32"] for r in parity_rows]
+    fp64_vals = [
+        r["fp64_max_abs_vs_seq"] for r in parity_rows if r["fp64_within_1e10"] is not None
+    ]
+    max_fp32_drift = max(fp32_vals) if all(v is not None for v in fp32_vals) else None
+    max_fp64_parity = (
+        max(fp64_vals, default=0.0) if all(v is not None for v in fp64_vals) else None
+    )
 
     def write_json(name, obj):
         (out / name).write_text(json.dumps(obj, sort_keys=True, indent=2, allow_nan=False) + "\n")
 
     write_json("plan.json", plan)
-    write_json("parity.json", {"all_within_1e3": all_ok, "rows": parity_rows})
-    write_json("timings.json", {"rows": timing_rows})
-    (out / "summary.md").write_text(render_summary(plan, parity_rows, timing_rows))
+    write_json(
+        "parity.json",
+        {
+            "all_within_1e3": all_fp32_ok,
+            "all_fp64_within_1e10": all_fp64_ok,
+            "skipped_timing": skipped_rows,
+            "rows": parity_rows,
+        },
+    )
+    write_json("timings.json", {"rows": timing_rows, "skipped": skipped_rows})
+    (out / "summary.md").write_text(render_summary(plan, parity_rows, timing_rows, skipped_rows))
 
     files = {p.name: sha_file(p) for p in sorted(out.iterdir()) if p.is_file()}
     report = {
         "mode": mode,
         "device": device,
         "source_pin": pin,
-        "parity_all_1e3": all_ok,
-        "max_fp32_drift": max(r["max_abs_vs_seq_fp32"] for r in parity_rows),
+        "parity_all_1e3": all_fp32_ok,
+        "parity_fp64_all_1e10": all_fp64_ok,
+        "skipped_timing_count": len(skipped_rows),
+        "max_fp32_drift": max_fp32_drift,
+        "max_fp64_parity": max_fp64_parity,
         "wall_s": perf_counter() - t_start,
         "files": files,
     }
     write_json("report.json", report)
-    return sha_file(out / "report.json"), report
+    rep_sha = sha_file(out / "report.json")
+    if strict_parity and not (all_fp32_ok and all_fp64_ok):
+        raise ValueError("Parity gate failed under --strict-parity (evidence preserved in output)")
+    return rep_sha, report
 
 
-def render_summary(plan, parity_rows, timing_rows):
+def _fmt_sci(val):
+    return "nonfinite" if val is None else f"{val:.3e}"
+
+
+def render_summary(plan, parity_rows, timing_rows, skipped_rows):
     lines = [
         f"# Track B · M3 Hardware Microbenchmark ({plan['mode']} · {plan['hardware']})",
         "",
-        "## Numerical Parity (FP32 vs Sequential FP32 and FP64)",
+        "Regime B compares matched terminal states (`q=None`). Within-family speedups are",
+        "reported separately from raw timings to isolate scan vs. sequential amortization;",
+        "note SO4 backward includes `matrix_exp` table build while DP backward differentiates",
+        "input tensors directly. Peak memory reports incremental CUDA allocation",
+        "(`peak_delta_bytes`) above post-warmup baseline with warmup outputs released.",
         "",
-        "| Regime | Variant | L | C | max_abs vs seq FP32 | max_rel vs seq FP32 | max_abs vs seq FP64 | <= 1e-3 |",
-        "| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |",
+        "## Numerical Parity (Same-Precision FP64 & FP32, plus FP32 vs FP64)",
+        "",
+        "| Regime | Variant | L | C | FP64 parity | max_abs FP32 | max_rel FP32 | FP32 vs FP64 | Pass |",
+        "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
     ]
     for r in parity_rows:
         c = "-" if r["chunk"] is None else str(r["chunk"])
+        p64 = "-" if r["fp64_within_1e10"] is None else _fmt_sci(r["fp64_max_abs_vs_seq"])
         lines.append(
-            f"| {r['regime']} | {r['variant']} | {r['length']} | {c} | "
-            f"{r['max_abs_vs_seq_fp32']:.3e} | {r['max_rel_vs_seq_fp32']:.3e} | "
-            f"{r['max_abs_vs_seq_fp64']:.3e} | {r['within_1e3']} |"
+            f"| {r['regime']} | {r['variant']} | {r['length']} | {c} | {p64} | "
+            f"{_fmt_sci(r['max_abs_vs_seq_fp32'])} | {_fmt_sci(r['max_rel_vs_seq_fp32'])} | "
+            f"{_fmt_sci(r['max_abs_vs_seq_fp64'])} | {_parity_ok(r)} |"
         )
+
+    seq_ref = {
+        (r["regime"], r["family"], r["length"]): r
+        for r in timing_rows
+        if r["variant"].endswith("-seq")
+    }
     lines.extend(
         [
             "",
-            "## Throughput & Peak Memory",
+            "## Within-Family Speedups (Parallel / Chunked vs. Sequential Baseline)",
             "",
-            "| Regime | Variant | L | C | State B | Fwd ms (IQR) | Fwd tok/s | Fwd+Bwd ms (IQR) | Fwd+Bwd tok/s | Peak MB (Bwd) |",
-            "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+            "| Regime | Family | Variant | L | C | Fwd speedup | Fwd+Bwd speedup | Delta MB (Bwd) |",
+            "| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |",
+        ]
+    )
+    for r in timing_rows:
+        if r["variant"].endswith("-seq"):
+            continue
+        base = seq_ref.get((r["regime"], r["family"], r["length"]))
+        if base is None:
+            continue
+        c = "-" if r["chunk"] is None else str(r["chunk"])
+        f_sp = base["forward"]["median_ms"] / r["forward"]["median_ms"]
+        b_sp = base["forward_backward"]["median_ms"] / r["forward_backward"]["median_ms"]
+        pk = (
+            "-"
+            if r["forward_backward"]["peak_delta_bytes"] is None
+            else f"{r['forward_backward']['peak_delta_bytes'] / 1e6:.2f}"
+        )
+        lines.append(
+            f"| {r['regime']} | {r['family']} | {r['variant']} | {r['length']} | {c} | "
+            f"{f_sp:.2f}x | {b_sp:.2f}x | {pk} |"
+        )
+
+    lines.extend(
+        [
+            "",
+            "## Raw Throughput & Incremental Peak Memory",
+            "",
+            "| Regime | Family | Variant | L | C | State B | Fwd ms (IQR) | Fwd tok/s | Fwd+Bwd ms (IQR) | Fwd+Bwd tok/s | Delta MB (Bwd) |",
+            "| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
         ]
     )
     for r in timing_rows:
         c = "-" if r["chunk"] is None else str(r["chunk"])
         f, b = r["forward"], r["forward_backward"]
-        pk = "-" if b["peak_bytes"] is None else f"{b['peak_bytes'] / 1e6:.2f}"
+        pk = "-" if b["peak_delta_bytes"] is None else f"{b['peak_delta_bytes'] / 1e6:.2f}"
         lines.append(
-            f"| {r['regime']} | {r['variant']} | {r['length']} | {c} | {r['state_bytes']} | "
-            f"{f['median_ms']:.2f} ({f['iqr_ms']:.2f}) | {f['tokens_per_s']:,.0f} | "
-            f"{b['median_ms']:.2f} ({b['iqr_ms']:.2f}) | {b['tokens_per_s']:,.0f} | {pk} |"
+            f"| {r['regime']} | {r['family']} | {r['variant']} | {r['length']} | {c} | "
+            f"{r['state_bytes']} | {f['median_ms']:.2f} ({f['iqr_ms']:.2f}) | "
+            f"{f['tokens_per_s']:,.0f} | {b['median_ms']:.2f} ({b['iqr_ms']:.2f}) | "
+            f"{b['tokens_per_s']:,.0f} | {pk} |"
         )
+    if skipped_rows:
+        lines.extend(["", f"Skipped timing due to parity failure: {len(skipped_rows)} rows."])
     return "\n".join(lines) + "\n"
 
 
-def verify_report(out_dir, expected_sha):
+def verify_report(out_dir, expected_sha, *, require_parity=True):
     out = Path(out_dir)
     rep_path = out / "report.json"
     if sha_file(rep_path) != expected_sha:
@@ -819,10 +1061,36 @@ def verify_report(out_dir, expected_sha):
     plan = json.loads((out / "plan.json").read_text())
     parity = json.loads((out / "parity.json").read_text())
     timings = json.loads((out / "timings.json").read_text())
-    if plan["source_pin"] != pin or parity["all_within_1e3"] != report["parity_all_1e3"]:
+    recomp_fp32 = all(r["within_1e3"] for r in parity["rows"])
+    recomp_fp64 = all(
+        r["fp64_within_1e10"] for r in parity["rows"] if r["fp64_within_1e10"] is not None
+    )
+    recomp_failed = sum(not _parity_ok(r) for r in parity["rows"])
+    if (
+        plan["source_pin"] != pin
+        or parity["all_within_1e3"] != report["parity_all_1e3"]
+        or parity["all_fp64_within_1e10"] != report["parity_fp64_all_1e10"]
+        or parity["all_within_1e3"] != recomp_fp32
+        or parity["all_fp64_within_1e10"] != recomp_fp64
+        or len(timings["skipped"]) != report["skipped_timing_count"]
+        or len(timings["skipped"]) != recomp_failed
+    ):
         raise ValueError("plan or parity mismatch")
-    if (out / "summary.md").read_text() != render_summary(plan, parity["rows"], timings["rows"]):
+    if (out / "summary.md").read_text() != render_summary(
+        plan, parity["rows"], timings["rows"], timings["skipped"]
+    ):
         raise ValueError("summary drift")
+    if require_parity and not (
+        report["parity_all_1e3"]
+        and report["parity_fp64_all_1e10"]
+        and report["skipped_timing_count"] == 0
+    ):
+        raise ValueError(
+            "parity certification failed: "
+            f"parity_all_1e3={report['parity_all_1e3']}, "
+            f"parity_fp64_all_1e10={report['parity_fp64_all_1e10']}, "
+            f"skipped_timing_count={report['skipped_timing_count']}"
+        )
     return report
 
 
@@ -833,6 +1101,11 @@ def main():
     vsub = subs.add_parser("verify")
     vsub.add_argument("--out", type=Path, required=True)
     vsub.add_argument("--report-sha256", required=True)
+    vsub.add_argument(
+        "--allow-parity-failure",
+        action="store_true",
+        help="Verify file seals even when parity certification fails (emits certified=false).",
+    )
     for mode in ("smoke", "bench"):
         sub = subs.add_parser(mode)
         sub.add_argument("--out", type=Path, required=True)
@@ -845,14 +1118,25 @@ def main():
     if args.action == "pin":
         print(source_pin()[0])
     elif args.action == "verify":
-        rep = verify_report(args.out, args.report_sha256)
+        rep = verify_report(
+            args.out, args.report_sha256, require_parity=not args.allow_parity_failure
+        )
+        certified = bool(
+            rep["parity_all_1e3"]
+            and rep["parity_fp64_all_1e10"]
+            and rep["skipped_timing_count"] == 0
+        )
         print(
             json.dumps(
                 {
-                    "verified": True,
+                    "certified": certified,
+                    "seals_valid": True,
                     "mode": rep["mode"],
                     "parity_all_1e3": rep["parity_all_1e3"],
+                    "parity_fp64_all_1e10": rep["parity_fp64_all_1e10"],
+                    "skipped_timing_count": rep["skipped_timing_count"],
                     "max_fp32_drift": rep["max_fp32_drift"],
+                    "max_fp64_parity": rep["max_fp64_parity"],
                 },
                 sort_keys=True,
             )

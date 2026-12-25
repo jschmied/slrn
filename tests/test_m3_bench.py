@@ -92,14 +92,172 @@ def test_so4_mat_chunked_fp64_parity_and_gradients(chunk_size):
         torch.testing.assert_close(a, b, rtol=1e-10, atol=1e-10)
 
 
-def test_m2_hook_placeholder():
+def _walk_grad_fn_names(tensor):
+    seen = set()
+    names = []
+    stack = [tensor.grad_fn]
+    while stack:
+        fn = stack.pop()
+        if fn is None or fn in seen:
+            continue
+        seen.add(fn)
+        names.append(type(fn).__name__)
+        for nxt, _ in fn.next_functions:
+            if nxt is not None:
+                stack.append(nxt)
+    return names
+
+
+def test_unbind_single_pass_no_select_backward():
+    """Sequential and chunked loops unbind time/chunks once (no per-step SelectBackward)."""
+    k, v, beta, h0, _ = m3.make_householder_inputs(
+        2, 2, 16, 2, 4, 4, seed=505, device="cpu", dtype=torch.float32
+    )
+    k.requires_grad_(True)
+    v.requires_grad_(True)
+    beta.requires_grad_(True)
+    for out in (
+        m3.householder_seq(k, v, beta, h0, q=None),
+        m3.householder_wy_chunked(k, v, beta, h0, 8, q=None),
+    ):
+        names = _walk_grad_fn_names(out)
+        assert "UnbindBackward0" in names
+        assert "SelectBackward0" not in names
+
+    ks, vs, raw_s, idx_s, m0 = m3.make_so4_mat_inputs(
+        2, 2, 16, 8, 8, seed=506, device="cpu", dtype=torch.float32
+    )
+    ks.requires_grad_(True)
+    vs.requires_grad_(True)
+    raw_s.requires_grad_(True)
+    g = c3_table(raw_s, "SO4x")[idx_s]
+    for fn_name, out, max_select in (
+        ("so4_mat_seq", m3.so4_mat_seq(ks, vs, g, m0), 0),
+        ("so4_mat_chunked", m3.so4_mat_chunked(ks, vs, g, m0, 8), 1),
+    ):
+        names = _walk_grad_fn_names(out)
+        assert "UnbindBackward0" in names, fn_name
+        assert names.count("SelectBackward0") <= max_select, (fn_name, names.count("SelectBackward0"))
+
+
+def test_drift_metrics_cpu_normalization_and_nonfinite():
+    """drift_metrics moves every input via .cpu() (avoiding CUDA/CPU mismatch) and handles NaN."""
+    calls = []
+
+    class _TrackedTensor:
+        def __init__(self, inner, tag):
+            self._inner = inner
+            self._tag = tag
+
+        def detach(self):
+            return self
+
+        def cpu(self):
+            calls.append(self._tag)
+            return self._inner
+
+    x32 = torch.tensor([1.0, 2.0], dtype=torch.float32)
+    x64 = x32.double()
+    res = m3.drift_metrics(
+        _TrackedTensor(x32, "c32"),
+        _TrackedTensor(x32, "s32"),
+        _TrackedTensor(x64, "s64"),
+        _TrackedTensor(x64, "c64"),
+    )
+    assert calls == ["c32", "s32", "s64", "c64"]
+    assert res["finite"] is True
+    assert res["within_1e3"] is True
+    assert res["fp64_within_1e10"] is True
+    assert res["fp64_max_abs_vs_seq"] == 0.0
+
+    bad = m3.drift_metrics(
+        torch.tensor([float("nan"), 1.0]), x32, x64, torch.tensor([float("inf"), 1.0], dtype=torch.float64)
+    )
+    assert bad["finite"] is False
+    assert bad["within_1e3"] is False
+    assert bad["fp64_within_1e10"] is False
+    assert bad["max_abs_vs_seq_fp32"] is None
+    assert bad["fp64_max_abs_vs_seq"] is None
+    json.dumps(bad, allow_nan=False)
+
+
+def _cayley_rank2_step(u, w, h):
+    """Exact rank-2 Cayley R = (I - W)^-1(I + W), W = u w^T - w u^T via 2x2 Woodbury."""
+    uu = (u * u).sum(dim=-1)
+    ww = (w * w).sum(dim=-1)
+    uw = (u * w).sum(dim=-1)
+    uh = (u * h).sum(dim=-1)
+    wh = (w * h).sum(dim=-1)
+    det = 1.0 + uu * ww - uw * uw
+    c_u = 2.0 * ((1.0 + uw) * wh - ww * uh) / det
+    c_w = 2.0 * (-uu * wh - (1.0 - uw) * uh) / det
+    return h + c_u.unsqueeze(-1) * u + c_w.unsqueeze(-1) * w
+
+
+def _cayley_rank2_hook(u, w, h0, chunk_size=None):
+    """Live Regime A M2 hook: sequential (chunk_size=None) and chunked matrix product."""
+    b, length, d = u.shape
+    if chunk_size is None:
+        h = h0
+        for ut, wt in zip(u.unbind(1), w.unbind(1), strict=True):
+            h = _cayley_rank2_step(ut, wt, h)
+        return h
+    # Chunked: build 12x12 Cayley operator per token via rank-2 Woodbury, reduce chunk, apply.
+    eye = torch.eye(d, dtype=u.dtype, device=u.device)
+    w_mat = u.unsqueeze(-1) * w.unsqueeze(-2) - w.unsqueeze(-1) * u.unsqueeze(-2)
+    mats = torch.linalg.solve(eye - w_mat, eye + w_mat)
+    n_chunks = length // chunk_size
+    chunked = mats.reshape(b * n_chunks, chunk_size, d, d)
+    g = m3.reduce_last(chunked, torch.matmul).reshape(b, n_chunks, d, d)
+    h = h0.unsqueeze(-1)
+    for gc_mat in g.unbind(1):
+        h = gc_mat @ h
+    return h.squeeze(-1)
+
+
+def test_m2_hook_placeholder_and_live_execution(tmp_path):
     with pytest.raises(NotImplementedError):
         m3.cayley_rank2_placeholder(None, None, None)
     assert m3.M2_CAYLEY_HOOK is None
-    sentinel = lambda u, w, h0, chunk_size=None: h0
-    m3.register_m2_hook(sentinel)
+    m3.register_m2_hook(_cayley_rank2_hook)
     try:
-        assert m3.M2_CAYLEY_HOOK is sentinel
+        out = tmp_path / "m2_live"
+        rep_sha, rep = m3.run_benchmark(out, mode="smoke", device="cpu", warmup=1, repeats=2)
+        assert rep["parity_all_1e3"] is True
+        assert rep["parity_fp64_all_1e10"] is True
+        assert rep["skipped_timing_count"] == 0
+        plan = json.loads((out / "plan.json").read_text())
+        assert plan["m2_hook_registered"] is True
+        assert plan["regime_b_terminal_only"] is True
+        parity = json.loads((out / "parity.json").read_text())
+        assert any(r["family"] == "M2-Cayley" for r in parity["rows"])
+        verified = m3.verify_report(out, rep_sha)
+        assert verified["parity_fp64_all_1e10"] is True
+    finally:
+        m3.register_m2_hook(None)
+
+
+def test_parity_failure_skips_timing_and_verify_refuses_certify(tmp_path):
+    def _bad_m2_hook(u, w, h0, chunk_size=None):
+        base = h0 + 0.0 * (u.sum() + w.sum())
+        if chunk_size is None:
+            return base
+        return base + 5.0  # guaranteed parity failure
+
+    m3.register_m2_hook(_bad_m2_hook)
+    try:
+        out = tmp_path / "m2_bad"
+        rep_sha, rep = m3.run_benchmark(out, mode="smoke", device="cpu", warmup=1, repeats=2)
+        assert rep["parity_all_1e3"] is False
+        assert rep["parity_fp64_all_1e10"] is False
+        assert rep["skipped_timing_count"] > 0
+        timings = json.loads((out / "timings.json").read_text())
+        assert all(r["variant"] != "M2-Cayley-chunked" for r in timings["rows"])
+        assert len(timings["skipped"]) == rep["skipped_timing_count"]
+        with pytest.raises(ValueError, match="parity certification failed"):
+            m3.verify_report(out, rep_sha)
+        forensic = m3.verify_report(out, rep_sha, require_parity=False)
+        assert forensic["parity_all_1e3"] is False
     finally:
         m3.register_m2_hook(None)
 
@@ -108,7 +266,10 @@ def test_smoke_cli_and_seals(tmp_path):
     out = tmp_path / "smoke"
     rep_sha, rep = m3.run_benchmark(out, mode="smoke", device="cpu", warmup=1, repeats=2)
     assert rep["parity_all_1e3"] is True
+    assert rep["parity_fp64_all_1e10"] is True
+    assert rep["skipped_timing_count"] == 0
     assert rep["max_fp32_drift"] < 1e-3
+    assert rep["max_fp64_parity"] < 1e-10
     assert rep_sha == m3.sha_file(out / "report.json")
     for fname, digest in rep["files"].items():
         assert m3.sha_file(out / fname) == digest
@@ -117,11 +278,22 @@ def test_smoke_cli_and_seals(tmp_path):
     for row in parity["rows"]:
         assert all(
             k in row
-            for k in ("max_abs_vs_seq_fp32", "max_rel_vs_seq_fp32", "max_abs_vs_seq_fp64", "within_1e3")
+            for k in (
+                "finite",
+                "max_abs_vs_seq_fp32",
+                "max_rel_vs_seq_fp32",
+                "max_abs_vs_seq_fp64",
+                "within_1e3",
+                "fp64_max_abs_vs_seq",
+                "fp64_within_1e10",
+            )
         )
-    assert "Regime" in (out / "summary.md").read_text()
+    summary_text = (out / "summary.md").read_text()
+    assert "Within-Family Speedups" in summary_text
+    assert "q=None" in summary_text
     verified = m3.verify_report(out, rep_sha)
     assert verified["parity_all_1e3"] is True
+    assert verified["parity_fp64_all_1e10"] is True
     (out / "summary.md").write_text("tampered\n")
     with pytest.raises(ValueError, match="file seal mismatch"):
         m3.verify_report(out, rep_sha)
