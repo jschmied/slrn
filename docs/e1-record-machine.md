@@ -95,6 +95,18 @@ at initialization and every 5,760 examples. Null means never reached.
 No early selection. Preserve each attempt, report hash, plan, training
 digest, checkpoints, progress, all 36 panels (96 items each) and costs.
 
+For each fit, `report.json` includes the signed ID accuracy slope
+(`id_slope_pp_per_check`) over the final three checks at 46,080,
+51,840 and 57,600 training examples. With equal spacing, least squares
+gives half the endpoint change in percentage points per 5,760 examples.
+Flag `plateau` only if the absolute slope is ≤1 point per check and
+the three-check range (`id_span_pp`) is ≤3 points, guarding against
+a transient swing. Smoke and probe have two checks and return null.
+These exploratory cutoffs describe short-run stability. A flat trace
+cannot establish a capability ceiling. Report the signed trend for
+each arm and seed, especially if controls are still improving. Never
+change the schedule or select a checkpoint based on this flag.
+
 The runner checks ±5% trainable parameters and ±10% dense FLOPs against
 SO4x3 for each K, including backward for training sizes. Count CPU math
 attention and matrix contractions with PyTorch FlopCounterMode at two

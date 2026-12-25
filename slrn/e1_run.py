@@ -62,6 +62,30 @@ def monitor(model, law, seed, size, device):
     return total / (size * len(KS))
 
 
+def monitor_trend(progress):
+    """Descriptive only. Also accepts the original runner's progress.jsonl."""
+    rows = (json.loads(line) for line in progress.read_text().splitlines())
+    tail = [row for row in rows if row["phase"] == "monitor"][-3:]
+    result = {"plateau": None, "id_slope_pp_per_check": None, "id_span_pp": None}
+    if len(tail) < 3:
+        return result
+    x = [row["examples"] for row in tail]
+    if x[1] <= x[0] or x[1] - x[0] != x[2] - x[1]:
+        raise ValueError("expected equally spaced monitor checks")
+    y = [row["accuracy"] for row in tail]
+    if not all(0 <= acc <= 1 for acc in y):
+        raise ValueError("invalid monitor accuracy")
+    # OLS on three equally spaced observations gives zero weight to the
+    # midpoint. Check the full range too so reversals cannot hide a swing.
+    slope = 50 * (y[2] - y[0])
+    span = 100 * (max(y) - min(y))
+    return {
+        "plateau": abs(slope) <= 1 and span <= 3,
+        "id_slope_pp_per_check": slope,
+        "id_span_pp": span,
+    }
+
+
 def run(out, mode, arm, law, seed, device):
     start = perf_counter()
     out.mkdir(parents=True, exist_ok=False)
@@ -176,6 +200,7 @@ def run(out, mode, arm, law, seed, device):
     if source() != config["source"]:
         raise ValueError("source changed")
     summary = {
+        **monitor_trend(progress),
         "first_id90_examples": first,
         "train_examples": size * updates,
         "train_flops": train_flops,

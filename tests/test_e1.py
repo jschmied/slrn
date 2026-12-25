@@ -1,5 +1,6 @@
 """E1a CPU contracts. No accelerator, external fixtures or training screen."""
 
+import json
 from dataclasses import replace
 
 import numpy as np
@@ -10,7 +11,7 @@ from data.dihedral import multiply
 from data.e1 import cap, generate, interpret, panels, permutation_table, public
 from slrn.e1 import ARMS, CORES, Trace, build, decision, delta_pair, objective, rotate
 from slrn.e1_eval import costs, evaluate, scores, tensors
-from slrn.e1_run import learn
+from slrn.e1_run import learn, monitor_trend
 
 
 @pytest.fixture(autouse=True, scope="module")
@@ -137,3 +138,38 @@ def test_match(law):
             assert r["forward"] > 1000000
             if int(k) <= 16:
                 assert r["train"] > 2 * r["forward"]
+
+
+@pytest.mark.parametrize(
+    ("hits", "expected"),
+    [
+        ((200, 201, 205), True),
+        ((200, 202, 206), False),
+        ((206, 202, 200), False),
+        ((200, 209, 200), False),
+        ((200, 208, 200), True),
+    ],
+)
+def test_monitor_trend(tmp_path, hits, expected):
+    progress = tmp_path / "progress.jsonl"
+    rows = []
+    for i, count in enumerate((0, *hits)):
+        rows.append({"phase": "monitor", "examples": (i + 7) * 5760, "accuracy": count / 288})
+        rows.append({"phase": "fit", "loss": 1.0})
+    rows.append({"phase": "test", "accuracy": 1.0})
+    progress.write_text("".join(json.dumps(row) + "\n" for row in rows))
+    result = monitor_trend(progress)
+    assert result["plateau"] is expected
+    assert result["id_slope_pp_per_check"] == pytest.approx(50 * (hits[-1] - hits[0]) / 288)
+    assert result["id_span_pp"] == pytest.approx(100 * (max(hits) - min(hits)) / 288)
+
+
+def test_incomplete_or_irregular_monitor(tmp_path):
+    progress = tmp_path / "progress.jsonl"
+    rows = [{"phase": "monitor", "examples": x, "accuracy": 0.5} for x in (0, 864, 5760)]
+    progress.write_text("".join(json.dumps(row) + "\n" for row in rows[:2]))
+    assert all(v is None for v in monitor_trend(progress).values())
+    with progress.open("a") as stream:
+        print(json.dumps(rows[-1]), file=stream)
+    with pytest.raises(ValueError, match="equally spaced"):
+        monitor_trend(progress)
