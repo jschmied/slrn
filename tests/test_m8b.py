@@ -161,3 +161,14 @@ def test_smoke_verify_and_tamper_detection(tmp_path: Path):
     p.write_bytes(p.read_bytes() + b"\x00")
     with pytest.raises(ValueError, match="file seal mismatch"):
         m8b_run.verify_cell(out, rep_sha)
+
+
+def test_rep3_plan_and_compat_pin():
+    """Verify --rep 3 gets a distinct non-overlapping seed and preserves rep 1/2 seeds."""
+    p1 = m8b_run.make_plan("screen", "R1", 1, "cpu")
+    p2 = m8b_run.make_plan("screen", "R1", 2, "cpu")
+    p3 = m8b_run.make_plan("screen", "R1", 3, "cpu")
+    assert (p1["seed"], p2["seed"], p3["seed"]) == (845300, 845400, 845500)
+    with pytest.raises(ValueError, match="screen requires --rep 1, 2, or 3"):
+        m8b_run.make_plan("screen", "R1", 4, "cpu")
+    assert "d12400f3bf4b5a9c64821f6871bfd37e6ec7ef0e336730504d4d6d96d533afe3" in m8b_run.COMPAT_SOURCE_PINS

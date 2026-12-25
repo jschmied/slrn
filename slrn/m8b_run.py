@@ -38,6 +38,12 @@ from .m8b import (
 from .track_b_run import sha, state, sync
 
 ROOT = Path(__file__).resolve().parent.parent
+COMPAT_SOURCE_PINS = frozenset(
+    {
+        # 4f01112d: identical model/data/eval; pre --rep 3 fast-forward
+        "d12400f3bf4b5a9c64821f6871bfd37e6ec7ef0e336730504d4d6d96d533afe3",
+    }
+)
 FILES = (
     "data/c4.py",
     "data/dihedral.py",
@@ -96,8 +102,8 @@ def make_plan(mode: str, regime: str, rep: int | None, device: str) -> dict:
     if mode == "smoke":
         cfg = (844100 + REGIMES.index(regime) * 10, 12, 2, 2, 12, 16, 100, 32)
     elif mode == "screen":
-        if rep not in (1, 2):
-            raise ValueError("screen requires --rep 1 or 2")
+        if rep not in (1, 2, 3):
+            raise ValueError("screen requires --rep 1, 2, or 3")
         cfg = (844200 + REGIMES.index(regime) * 1000 + 100 * rep, 192, 100, 50, 256, 512, 10000, 256)
     else:
         raise ValueError(f"unknown mode: {mode}")
@@ -403,8 +409,13 @@ def verify_cell(out_dir: Path, expected_sha: str | None = None) -> dict:
         raise ValueError(f"report hash mismatch: got {got_sha}, expected {expected_sha}")
     report = json.loads(rep_p.read_text())
     plan = json.loads((out_dir / "plan.json").read_text())
-    if report["source_pin"] != source_pin():
-        raise ValueError("source_pin mismatch")
+    cur_pin = source_pin()
+    pin_compat = False
+    if report["source_pin"] != cur_pin:
+        if report["source_pin"] in COMPAT_SOURCE_PINS:
+            pin_compat = True
+        else:
+            raise ValueError("source_pin mismatch")
     for fname, exp in report["files"].items():
         if sha(out_dir / fname) != exp:
             raise ValueError(f"file seal mismatch: {fname}")
@@ -449,6 +460,27 @@ def verify_cell(out_dir: Path, expected_sha: str | None = None) -> dict:
     if check_retention_cell(report) != report["cell_summary"]:
         raise ValueError("cell_summary mismatch")
 
+    slot_summary = {}
+    for arm, pscores in report["scores"]["group"].items():
+        s_le256 = [
+            row["slot_acc"]
+            for pname, row in pscores.items()
+            if int(pname.split("-")[1]) <= 256 and row.get("slot_acc") is not None
+        ]
+        s_512 = [
+            row["slot_acc"]
+            for pname, row in pscores.items()
+            if int(pname.split("-")[1]) == 512 and row.get("slot_acc") is not None
+        ]
+        if s_le256 or s_512:
+            slot_summary[arm] = {
+                "min_slot_acc_le256": min(s_le256) if s_le256 else None,
+                "min_slot_acc_512": min(s_512) if s_512 else None,
+            }
+    cost_summary = {
+        arm: fit["cost"] for arm, fit in report["fits"]["group"].items() if "cost" in fit
+    }
+
     out = {
         "regime": report["regime"],
         "rep": report["rep"],
@@ -458,14 +490,22 @@ def verify_cell(out_dir: Path, expected_sha: str | None = None) -> dict:
         "max_abs_diff": max_diff,
         "replay_max_diff": replay_max_diff,
         "source_pin": report["source_pin"],
+        "source_pin_compat": pin_compat,
+        "slot_summary": slot_summary,
+        "cost_ledger": cost_summary,
     }
     print(json.dumps(out, sort_keys=True))
     return out
 
 
-def across_gate(root_dir: Path, hashes: list[str] | None = None) -> dict:
-    """Evaluate cross-regime M8b retention gate over R0, R1, R2_07, R2_09 x rep 1,2."""
-    cells = [(r, rep) for r in REGIMES for rep in (1, 2)]
+def across_gate(
+    root_dir: Path,
+    hashes: list[str] | None = None,
+    reps: tuple[int, ...] = (1, 2),
+) -> dict:
+    """Evaluate cross-regime M8b retention gate over R0, R1, R2_07, R2_09 x reps."""
+    reps = tuple(reps)
+    cells = [(r, rep) for r in REGIMES for rep in reps]
     if hashes is not None and len(hashes) != len(cells):
         raise ValueError(f"expected {len(cells)} hashes, got {len(hashes)}")
     reports = {}
@@ -476,24 +516,25 @@ def across_gate(root_dir: Path, hashes: list[str] | None = None) -> dict:
         reports[(reg, rep)] = json.loads((d / "report.json").read_text())
 
     # Gate checks:
-    # 1. R0 non-regression: m8_dual_match passes >=99% through L=256 in both seeds
-    r0_ok = all(reports[("R0", r)]["cell_summary"]["m8_dual_match"]["passes_99_through_256"] for r in (1, 2))
+    # 1. R0 non-regression: m8_dual_match passes >=99% through L=256 in all seeds
+    r0_ok = all(reports[("R0", r)]["cell_summary"]["m8_dual_match"]["passes_99_through_256"] for r in reps)
     # 2. Cyclic positive control: m8_dual_match passes cyclic >=99% through L=256 in all cells
     cyclic_ok = all(
         (reports[(reg, rep)]["cell_summary"]["m8_dual_match"]["cyclic_min_item_le256"] or 0.0) >= 0.99
         for reg, rep in cells
     )
-    # 3. R1 & R2 wins: m8_dual_match >=99% through L=256 AND beats delta with positive 95% CI on 3-256-cross-mixed in both seeds
+    # 3. R1 & R2 wins: m8_dual_match >=99% through L=256 AND beats delta with positive 95% CI on 3-256-cross-mixed
     interference_ok = True
     details = {}
     for reg in ("R1", "R2_07", "R2_09"):
         reg_ok = True
-        for rep in (1, 2):
+        for rep in reps:
             cs = reports[(reg, rep)]["cell_summary"]["m8_dual_match"]
             ci = reports[(reg, rep)]["contrasts"]["3-256-cross-mixed"]["m8_dual_match_vs_delta"]
             ok = bool(cs["passes_99_through_256"] and ci["lo_pp"] > 0.0)
             details[f"{reg}-{rep}"] = {
                 "m8_dual_match_min_strict_256": cs["min_strict_le256"],
+                "m8_dual_match_min_strict_512": cs["min_strict_512"],
                 "delta_min_strict_256": reports[(reg, rep)]["cell_summary"]["delta"]["min_strict_le256"],
                 "cross256_gap_pp": ci["gap_pp"],
                 "cross256_lo_pp": ci["lo_pp"],
@@ -504,10 +545,11 @@ def across_gate(root_dir: Path, hashes: list[str] | None = None) -> dict:
     # 4. Commuting C control fails order-* twins on R1
     c_fails_order = all(
         reports[("R1", r)]["scores"]["group"]["C_delta"]["3-256-order-mixed"]["strict"] <= 0.05
-        for r in (1, 2)
+        for r in reps
     )
     retained = bool(r0_ok and cyclic_ok and interference_ok and c_fails_order)
     res = {
+        "reps": list(reps),
         "r0_non_regression": r0_ok,
         "cyclic_control_ok": cyclic_ok,
         "interference_wins": interference_ok,
@@ -532,7 +574,7 @@ def main():
 
     p_sc = sub.add_parser("screen")
     p_sc.add_argument("--regime", choices=REGIMES, required=True)
-    p_sc.add_argument("--rep", type=int, choices=(1, 2), required=True)
+    p_sc.add_argument("--rep", type=int, choices=(1, 2, 3), required=True)
     p_sc.add_argument("--out", type=Path, required=True)
     p_sc.add_argument("--device", default="cuda")
 
@@ -543,6 +585,7 @@ def main():
     p_a = sub.add_parser("across")
     p_a.add_argument("--root", type=Path, required=True)
     p_a.add_argument("--hashes", nargs="*", default=None)
+    p_a.add_argument("--reps", type=int, nargs="+", default=[1, 2], choices=(1, 2, 3))
 
     args = p.parse_args()
     if args.cmd == "pin":
@@ -554,7 +597,7 @@ def main():
     elif args.cmd == "verify":
         verify_cell(args.out, args.report_sha256)
     elif args.cmd == "across":
-        across_gate(args.root, args.hashes)
+        across_gate(args.root, args.hashes, tuple(args.reps))
 
 
 if __name__ == "__main__":
