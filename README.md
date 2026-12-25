@@ -174,4 +174,8 @@ See the [screening guide](docs/screening.md) for the training driver, evaluation
 
 ## License
 
-Not decided yet.
+Apache License 2.0, see [LICENSE](LICENSE). Copyright 2026 Jürgen Schmied.
+
+Code copied from other projects keeps its original notices and is listed in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Only code under a licence compatible with
+Apache-2.0 (for example MIT, BSD, ISC, Apache-2.0) may be copied in.

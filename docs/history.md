@@ -4140,3 +4140,12 @@ Report SHA256 `034287c5593bc09aac4affa6750a47c57785cbe72b71d2769fea5b6f4c04c9c8`
   while SO4x3 stays exact through 512 on every panel. This holds for this
   small single-layer model and recipe only. About 7 GPU minutes
   including probes.
+
+## 2026-12-25 · Licence: Apache-2.0
+
+- **Decision:** SLRN is licensed under the Apache License 2.0. Code from
+  other projects may now be copied in if its licence is compatible (MIT,
+  BSD, ISC, Apache-2.0); it keeps its original headers and gets a row in
+  THIRD_PARTY_NOTICES.md with the pinned upstream commit. GPL-family code,
+  unlicensed code and licences with user or field-of-use restrictions stay
+  out.
