@@ -67,8 +67,22 @@ def floor_monitor(model, law, seed, device, exact):
     return rows
 
 
-def run(out, mode, arm, law, seed, device, smoke=False, *, whitened=False, clean_encode=False):
+def run(
+    out,
+    mode,
+    arm,
+    law,
+    seed,
+    device,
+    smoke=False,
+    *,
+    whitened=False,
+    clean_encode=False,
+    ablation=None,
+):
     variant = whitened or clean_encode
+    if ablation and (variant or mode != "floor" or arm != "SO4x3"):
+        raise ValueError("isolated SO4x3 load only")
     if variant and (mode != "floor" or arm not in VARIANT_ARMS):
         raise ValueError("bank variants require SO4x3 or DeltaProduct floor")
     if mode not in MODES or (mode == "exact" and arm == "Transformer"):
@@ -113,6 +127,8 @@ def run(out, mode, arm, law, seed, device, smoke=False, *, whitened=False, clean
         "device": device,
         "hardware": torch.cuda.get_device_name() if device == "cuda" else "cpu",
     }
+    if ablation:
+        plan["writer"] = ablation.config()
     dump(out / "plan.json", plan)
     if exact:
         shape = {str(k): exact_cost(arm, law, k) for k in KS}
@@ -128,10 +144,12 @@ def run(out, mode, arm, law, seed, device, smoke=False, *, whitened=False, clean
                 if metric in row:
                     row[metric] += extra
             row["estimated_load_extra"] = extra
-    dump(out / "costs.json", shape)
+    dump(out / ("baseline_costs.json" if ablation else "costs.json"), shape)
     classes = 2 * ORDERS[law]
     model = (
-        FloorCore(arm, classes, whitened, clean_encode) if variant else build(arm, classes)
+        ablation.build(classes)
+        if ablation
+        else (FloorCore(arm, classes, whitened, clean_encode) if variant else build(arm, classes))
     ).to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=0.001, weight_decay=0.01, foreach=False)
     torch.save(model.state_dict(), out / "start.pt")
@@ -165,7 +183,11 @@ def run(out, mode, arm, law, seed, device, smoke=False, *, whitened=False, clean
         event(phase="fit", update=done, k=k, stage=stage, seconds=seconds, **stats)
         if done % CHECK and done != updates:
             continue
-        position = {"update": done, "examples": done * batch_size, "train_flops": flops}
+        position = {
+            "update": done,
+            "examples": done * batch_size,
+            "baseline_train_flops" if ablation else "train_flops": flops,
+        }
         if later:
             row, seconds = timed(
                 device, lambda done=done: promotion(model, law, seed, done, gate, device)
@@ -190,6 +212,8 @@ def run(out, mode, arm, law, seed, device, smoke=False, *, whitened=False, clean
         k, depth, kind, novel = spec
         paired = kind in ("fork", "fork2", "middle3")
         row, arrays = final_panel(model, arm, batch, law, device, paired, exact)
+        if ablation:
+            arrays.update(ablation.observe(model, batch, device))
         np.savez(out / f"panel-{index}.npz", **arrays)
         results[index] = {
             **row,
@@ -200,12 +224,14 @@ def run(out, mode, arm, law, seed, device, smoke=False, *, whitened=False, clean
             "legacy": index < 52,
         }
         event(phase="test", index=index, **results[index])
+    if ablation and ablation.config() != plan["writer"]:
+        raise ValueError("writer changed")
     if pins() != plan["source"]:
         raise ValueError("source changed")
     result = {
         "train_examples": batch_size * updates,
         "training_data": data.hexdigest(),
-        "train_flops": flops,
+        "baseline_train_flops" if ablation else "train_flops": flops,
         "train_s": training_s,
         "check_s": check_s,
         "masked_encoder_weights": 2 * WIDTH * model.encode[0].out_features if clean_encode else 0,
