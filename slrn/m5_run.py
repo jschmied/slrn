@@ -13,7 +13,7 @@ import torch
 from torch.nn import functional as F
 
 from data.c3 import LENGTHS, LONG
-from data.m5_counter import DEC, INC, make_eval_panels, make_train_batches
+from data.m5_counter import DEC, INC, make_eval_panels, make_train_batches, peak_abs_depth
 from eval import dihedral, lanes
 
 from . import lanes_run
@@ -67,7 +67,9 @@ def contrast(a, b, rng, draws):
     }
 
 
-def decision(arm, group, cyclic, lo, violation):
+def decision(arm, group, cyclic, lo, violation, *, diverged=False):
+    if diverged:
+        return "diverged"
     if violation:
         return "review_commuting_pair"
     if not cyclic["C"]:
@@ -93,8 +95,9 @@ def _safe_predict_lane(model, panels, device):
     return out
 
 
-def _score_lane_all(raw, test, book, plan):
+def _score_lane_all(raw, test, book, plan, *, diverged=None):
     """Score all lane arms, treating any non-finite logit row cleanly as a miss."""
+    diverged = diverged or {}
     # Clean non-finite logits to uniform NaN-free misses for eval.lanes.summarize,
     # while recording exact nonfinite row counts separately.
     clean_raw = {}
@@ -136,7 +139,9 @@ def _score_lane_all(raw, test, book, plan):
             for n in LENGTHS + LONG
         }
         contrasts[arm] = gaps
-        verdicts[arm] = decision(arm, group, cyclic, gaps["256"]["lo_pp"], violation)
+        verdicts[arm] = decision(
+            arm, group, cyclic, gaps["256"]["lo_pp"], violation, diverged=bool(diverged.get(arm))
+        )
     return {
         "scores": rows,
         "nonfinite_rows": nonfinite,
@@ -236,7 +241,12 @@ def run_lane_cell(out, plan):
     check = lanes.diagnostic(evaluate(FIRST, "diag", diag), diag, book, plan)
     result = {"diagnostic": check, "fits": fits, "verdict": check["gate"]}
     if check["gate"] == "expand" or plan["mode"] == "smoke":
-        scored = _score_lane_all(evaluate(LANE_ARMS, "test", test), test, book, plan)
+        raw_test = evaluate(LANE_ARMS, "test", test)
+        div_map = {
+            arm: any(fits[f"{arm}-{law}"].get("diverged", False) for law in plan["laws"])
+            for arm in CANDIDATE_ARMS
+        }
+        scored = _score_lane_all(raw_test, test, book, plan, diverged=div_map)
         result.update(scored)
         result["verdict"] = "evaluated"
     return result
@@ -262,18 +272,23 @@ def _eval_counter_model(model, panels, pure, device):
             preds.append(model_dev.head(h).squeeze(-1).cpu().numpy())
         yhat = np.concatenate(preds, axis=0).astype(np.float64)
         hnorm = np.concatenate(norms, axis=0).astype(np.float64)
+        peaks = peak_abs_depth(panel["x"])
         fin = np.isfinite(yhat) & np.isfinite(hnorm)
         n_bad = int((~fin).sum())
+        n_fin = int(fin.sum())
         if fin.any():
             err = np.abs(yhat[fin] - y[fin])
             exact_hits = int((np.rint(yhat[fin]) == y[fin]).sum())
             mae = _safe_float(err.mean())
             nonzero = y[fin] != 0
-            sign_acc = (
-                _safe_float(((yhat[fin][nonzero] > 0) == (y[fin][nonzero] > 0)).mean())
-                if nonzero.any()
-                else None
-            )
+            if nonzero.any():
+                # Score zero predictions explicitly as a sign miss (np.sign(0.0) == 0 != +-1).
+                sign_hits = np.sign(yhat[fin][nonzero]) == np.sign(y[fin][nonzero])
+                sign_acc = _safe_float(sign_hits.mean())
+                zero_pred_nonzero = int((yhat[fin][nonzero] == 0.0).sum())
+            else:
+                sign_acc = None
+                zero_pred_nonzero = 0
             abs_d = np.abs(y[fin])
             if abs_d.std() > 1e-12 and hnorm[fin].std() > 1e-12:
                 corr = _safe_float(np.corrcoef(abs_d, hnorm[fin])[0, 1])
@@ -284,15 +299,28 @@ def _eval_counter_model(model, panels, pure, device):
                 corr, slope = None, None
             max_norm = _safe_float(hnorm[fin].max())
         else:
-            exact_hits, mae, sign_acc, corr, slope, max_norm = 0, None, None, None, None, None
+            exact_hits, mae, sign_acc, zero_pred_nonzero, corr, slope, max_norm = (
+                0,
+                None,
+                None,
+                0,
+                None,
+                None,
+                None,
+            )
 
         panel_metrics[name] = {
             "n": len(y),
+            "finite_n": n_fin,
+            "finite_coverage": float(n_fin / len(y)),
             "nonfinite": n_bad,
+            "peak_abs_depth_max": int(peaks.max()),
+            "peak_abs_depth_median": float(np.median(peaks)),
             "rounded_exact": float(exact_hits / len(y)),
             "rounded_hits": exact_hits,
-            "mae": mae,
-            "sign_acc": sign_acc,
+            "mae_finite": mae,
+            "sign_acc_finite": sign_acc,
+            "zero_pred_on_nonzero": zero_pred_nonzero,
             "max_norm": max_norm,
             "norm_depth_corr": corr,
             "norm_depth_slope": slope,
@@ -520,6 +548,85 @@ def across(paths):
     return {arm: lanes.across(cells) for arm, cells in per_arm.items()}
 
 
+def replay_rev(out_dir, lane_dirs):
+    """Replay exact rollout norm and FP32/FP64 reversibility from saved M5 lane checkpoints.
+
+    Authenticates each input directory's report.json seals, regenerates exact test panels via
+    lanes_run.streams(plan), checks streams.json manifest, and replays rollout_diagnostics on
+    all saved M5 arms without retraining.
+    """
+    out = Path(out_dir)
+    if out.resolve().is_relative_to(ROOT) or any(
+        out.resolve().is_relative_to(Path(d).resolve()) for d in lane_dirs
+    ):
+        raise ValueError("output must be outside source and input directories")
+    configure("cpu")
+    out.mkdir(parents=True, exist_ok=False)
+    pin, pin_files = source_pin()
+    cells = {}
+    for raw_dir in lane_dirs:
+        d = Path(raw_dir)
+        rep_path = d / "report.json"
+        rep_sha = sha(rep_path)
+        rep = json.loads(rep_path.read_text())
+        cfg = json.loads((d / "plan.json").read_text())
+        if cfg["base"] != lanes_run.pin():
+            raise ValueError(f"base pin mismatch in {d}")
+        plan = cfg["plan"]
+        for req_name in ("plan.json", "streams.json"):
+            if rep["files"].get(req_name) != sha(d / req_name):
+                raise ValueError(f"input seal mismatch: {d / req_name}")
+        data = lanes_run.streams(plan)
+        if manifest(data) != json.loads((d / "streams.json").read_text()):
+            raise ValueError(f"stream manifest drift in {d}")
+        test = data[3]
+        key = f"{cfg['task']}-{cfg['rep'] or 'smoke'}"
+        if key in cells:
+            raise ValueError(f"duplicate lane cell: {key}")
+        replayed = {}
+        weight_seals = {}
+        for arm in M5_ARMS:
+            for law in plan["laws"]:
+                name = f"{arm}-{law}"
+                wf = f"{name}-final.npz"
+                wp = d / wf
+                if not wp.is_file():
+                    continue
+                if rep["files"].get(wf) != sha(wp):
+                    raise ValueError(f"weight seal mismatch: {wp}")
+                weight_seals[wf] = rep["files"][wf]
+                model = LaneModel(arm, plan)
+                with np.load(wp) as weights:
+                    model.load_state_dict({k: torch.from_numpy(a) for k, a in weights.items()})
+                replayed[name] = {
+                    str(L): rollout_diagnostics(model.core, model.start, test[L]["x"])
+                    for L in plan["lengths"]
+                }
+        cells[key] = {
+            "input_dir": str(d),
+            "input_report_sha256": rep_sha,
+            "input_source_pin": rep.get("source_pin"),
+            "task": cfg["task"],
+            "rep": cfg["rep"],
+            "weight_seals": weight_seals,
+            "rollout": replayed,
+        }
+    result = {
+        "task": "replay-rev",
+        "source_pin": pin,
+        "source_files": pin_files,
+        "base": lanes_run.pin(),
+        "cells": cells,
+    }
+    write(out / "report.json", result)
+    return {
+        "task": "replay-rev",
+        "source_pin": pin,
+        "cells": sorted(cells),
+        "sha256": sha(out / "report.json"),
+    }
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     subs = p.add_subparsers(dest="cmd", required=True)
@@ -531,6 +638,9 @@ def main():
     vsub.add_argument("--report-sha256", required=True)
     asub = subs.add_parser("across")
     asub.add_argument("dirs", nargs=4, type=Path)
+    rsub = subs.add_parser("replay-rev")
+    rsub.add_argument("out", type=Path)
+    rsub.add_argument("dirs", nargs="+", type=Path)
     for task in ("D4", "S3", "counter"):
         tsub = subs.add_parser(task)
         tsub.add_argument("out", type=Path)
@@ -545,6 +655,8 @@ def main():
         print(json.dumps(verify(args.out, args.report_sha256), sort_keys=True))
     elif args.cmd == "across":
         print(json.dumps(across(args.dirs), sort_keys=True, indent=2))
+    elif args.cmd == "replay-rev":
+        print(json.dumps(replay_rev(args.out, args.dirs), sort_keys=True))
     else:
         print(json.dumps(run(args.cmd, args.out, args.rep, args.device), sort_keys=True))
 

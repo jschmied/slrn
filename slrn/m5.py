@@ -99,10 +99,11 @@ def diss4_basis(dtype=torch.float64, device="cpu"):
 def matrix_generator(raw, arm):
     """Map raw [..., 6] parameters to 4x4 Lie-algebra matrices [..., 4, 4]."""
     if arm == "SO4x3":
-        a = torch.zeros((*raw.shape[:-1], 4, 4), dtype=raw.dtype, device=raw.device)
-        idx = torch.triu_indices(4, 4, offset=1, device=raw.device)
-        a[..., idx[0], idx[1]] = raw
-        return a - a.mT
+        # Match slrn/c3.py exact skew sign convention: upper triangle is -raw, lower is +raw.
+        a, b, c, d, e, f = raw.unbind(-1)
+        z = torch.zeros_like(a)
+        skew = ((z, -a, -b, -c), (a, z, -d, -e), (b, d, z, -f), (c, e, f, z))
+        return torch.stack([torch.stack(row, -1) for row in skew], -2)
     if arm == "Sp4x3":
         basis = sp4_basis(dtype=raw.dtype, device=raw.device)
         return torch.einsum("...k,kij->...ij", raw, basis)
@@ -114,8 +115,8 @@ def matrix_generator(raw, arm):
 
 def matrix_table(raw, arm, *, inverse=False):
     """Return 4x4 transition matrices [n_ops, 3, 4, 4] (or exact inverses via exp(-G))."""
-    if arm == "SO4x3" and not inverse:
-        return c3.table(raw, "SO4x3")
+    if arm == "SO4x3":
+        return c3.table(-raw if inverse else raw, "SO4x3")
     g = matrix_generator(raw, arm)
     return torch.matrix_exp(-g if inverse else g)
 
@@ -185,10 +186,6 @@ def _basis_displacement_rms(arm, raw, scale):
 
 def init_raw(arm, n_ops, seed, target_rms=0.1):
     """Initialize [n_ops, 3, 6] transition parameters with matched RMS basis displacement."""
-    if arm == "SO4x3":
-        gen = torch.Generator().manual_seed(seed)
-        raw = torch.randn(n_ops, 3, 6, generator=gen) * (0.1 / math.sqrt(3.0))
-        return raw, 0.1 / math.sqrt(3.0)
     gen = torch.Generator().manual_seed(seed)
     noise = torch.randn(n_ops, 3, 6, dtype=torch.float64, generator=gen)
     lo, hi = 0.0, 1.0
@@ -257,6 +254,7 @@ class LaneModel(nn.Module):
         if arm == "SO4x3":
             with torch.no_grad():
                 self.core.raw.copy_(original.raw)
+            self.core.scale = getattr(original, "scale", self.core.scale)
 
     @property
     def scale(self):

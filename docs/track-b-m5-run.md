@@ -37,6 +37,13 @@ Aggregate the four lane screens (only) with:
 python -B -m slrn.m5_run across "$OUT/D4-1" "$OUT/D4-2" "$OUT/S3-1" "$OUT/S3-2"
 ```
 
+To replay exact rollout norm and FP32/FP64 reversibility (`rev_err`) from saved
+lane checkpoints without retraining:
+
+```sh
+python -B -m slrn.m5_run replay-rev "$OUT/replay-rev" "$OUT/D4-1" "$OUT/D4-2" "$OUT/S3-1" "$OUT/S3-2"
+```
+
 Counter results are descriptive across all separated evaluation panels
 (`id_L64`, `long_same_depth_L{128,256,512}`, `heldout_depth_L{64,128,256,512}`,
 and `pure_runs`), plus `inc·dec` inverse error and FP32/FP64 reversibility.

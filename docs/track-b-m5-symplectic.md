@@ -87,18 +87,23 @@ nonlinear norms) and per-length norm trajectory + FP32/FP64 time-reversibility.
 
 ### Cell Set B: Unbounded Integer Counter (`inc`/`dec`/`noop`, reps `1, 2`)
 Unnormalized affine scalar depth readout (`nn.Linear(12, 1)`, `67` total params
-per arm), MSE loss, trained on `L ∈ {16, 24, 32, 48, 64}` with `|depth| ≤ 16`
-(signed symmetry + cancellation-heavy near-zero returns). Evaluation separates:
-* `id_L64` (`L=64`, `|d| ≤ 16`),
-* `long_same_depth_L{128,256,512}` (longer strings within trained `|d| ≤ 16`),
-* `heldout_depth_L64` (unseen `|d| ∈ [20, 48]` at equal trained length `L=64`),
+per arm), MSE loss, trained on `L ∈ {16, 24, 32, 48, 64}` with strict bounded
+path depth `|d_t| ≤ 16` at every prefix `t` (signed symmetry + cancellation-heavy
+near-zero returns). Evaluation separates:
+* `id_L64` (`L=64`, strict path `|d_t| ≤ 16`),
+* `long_same_depth_L{128,256,512}` (longer strings with strict path `|d_t| ≤ 16`
+  at every prefix `t`, plus `peak_abs_depth_max` logged),
+* `heldout_depth_L64` (unseen final `|d| ∈ [20, 48]` at equal trained length `L=64`),
 * `heldout_depth_L{128,256,512}` (extrapolated length & unseen depths up to `±256`),
 * `pure_runs` (`inc^L` and `dec^L` at `L ∈ {16, 64, 128, 256, 512}`).
 
-Reported per panel: rounded exact accuracy, MAE, sign accuracy, `‖h_L‖₂` vs
+Reported per panel: `finite_coverage`, `peak_abs_depth_max/median`, rounded
+exact accuracy, finite MAE (`mae_finite`), finite sign accuracy (`sign_acc_finite`,
+scoring `yhat == 0` explicitly as a sign miss rather than negative), `‖h_L‖₂` vs
 `|d|` correlation/slope/max norm, composed `inc·dec` inverse error, pure-run
-norm growth, and FP32/FP64 reversibility. Non-finite long-horizon rollouts are
-recorded as explicit misses and JSON `null` without aborting sibling arms.
+norm growth, and FP32/FP64 reversibility. Diverged interrupted fits are excluded
+from retention (`verdict = "diverged"`), and non-finite long-horizon rollouts
+are recorded as explicit misses and JSON `null` without aborting sibling arms.
 
 ### Falsifiable Forecasts Before Any GB10 Run
 1. **PR #124 Lanes (`D4`/`S3`):**

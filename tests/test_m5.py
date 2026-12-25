@@ -124,32 +124,62 @@ def test_matched_budgets_flops_and_init_displacement():
         torch.testing.assert_close(lm.start, ref.start.squeeze(-1))
         torch.testing.assert_close(lm.head.weight, ref.head.weight)
         assert sum(p.numel() for p in lm.parameters()) == sum(p.numel() for p in ref.parameters())
-        if arm != "SO4x3":
-            rms = m5._basis_displacement_rms(arm, lm.core.raw.detach().double(), 1.0)
-            assert rms == pytest.approx(0.1, abs=1e-3)
+        rms_lane = m5._basis_displacement_rms(arm, lm.core.raw.detach().double(), 1.0)
+        assert rms_lane == pytest.approx(0.1, abs=1e-3), (arm, rms_lane)
+        if arm == "SO4x3":
+            assert lm.scale == ref.scale
         x = torch.arange(6)[None].repeat(4, 12)
         lm(x).sum().backward()
         assert torch.isfinite(lm.core.raw.grad).all() and lm.core.raw.grad.abs().sum() > 0
 
-        cm = m5.CounterModel(arm, seed=101)
-        assert sum(p.numel() for p in cm.parameters()) == 67  # 54 core + 13 linear head
+        for cseed in (101, 845301, 845401):
+            cm = m5.CounterModel(arm, seed=cseed)
+            assert sum(p.numel() for p in cm.parameters()) == 67  # 54 core + 13 linear head
+            rms_cnt = m5._basis_displacement_rms(arm, cm.core.raw.detach().double(), 1.0)
+            assert rms_cnt == pytest.approx(0.1, abs=1e-4), (arm, cseed, rms_cnt)
         xc = torch.randint(0, 3, (4, 16))
         cm(xc).sum().backward()
         assert torch.isfinite(cm.core.raw.grad).all() and cm.core.raw.grad.abs().sum() > 0
 
 
+@pytest.mark.parametrize("arm", m5.M5_ARMS)
+def test_all_arms_exact_reversed_word_inverse(arm):
+    """Forward rollout followed by reversed-word inverse rollout recovers h0 in FP64 for every arm."""
+    core = m5.CoreDynamics(arm, 6, seed=313).double()
+    h0 = torch.randn(8, 3, 4, dtype=torch.float64, generator=torch.Generator().manual_seed(77))
+    x = torch.randint(0, 6, (8, 32), generator=torch.Generator().manual_seed(88))
+    h_fwd = core.rollout(h0, x, reverse=False)
+    h_back = core.rollout(h_fwd, x, reverse=True)
+    torch.testing.assert_close(h_back, h0, atol=1e-11, rtol=1e-11)
+    if arm != "Leapfrog":
+        fwd = core.transitions(inverse=False)
+        inv = core.transitions(inverse=True)
+        eye4 = torch.eye(4, dtype=torch.float64).expand_as(fwd)
+        torch.testing.assert_close(fwd @ inv, eye4, atol=1e-12, rtol=1e-12)
+        torch.testing.assert_close(inv @ fwd, eye4, atol=1e-12, rtol=1e-12)
+        if arm == "SO4x3":
+            torch.testing.assert_close(
+                torch.matrix_exp(m5.matrix_generator(core.raw, "SO4x3")),
+                fwd,
+                atol=1e-12,
+                rtol=1e-12,
+            )
+
+
 def test_counter_generator_separates_length_and_depth():
-    """Verify exact depth labels, signed balance, and strict separation of length vs depth panels."""
+    """Verify exact depth labels, signed balance, and strict bounded-path separation."""
     train = m5_counter.make_train_batches(42, steps=10, batch_size=32)
     for blk in train:
         y = blk["y"]
         assert np.array_equal(y, m5_counter.exact_depth(blk["x"]))
         assert np.abs(y).max() <= m5_counter.TRAIN_MAX_DEPTH
+        assert m5_counter.peak_abs_depth(blk["x"]).max() <= m5_counter.TRAIN_MAX_DEPTH
         assert y.sum() == 0  # matched signed symmetry
 
-    panels, pure = m5_counter.make_eval_panels(99, count=32)
+    panels, pure = m5_counter.make_eval_panels(99, count=64)
     for name in ("id_L64", "long_same_depth_L128", "long_same_depth_L256", "long_same_depth_L512"):
         assert np.abs(panels[name]["y"]).max() <= m5_counter.TRAIN_MAX_DEPTH
+        assert m5_counter.peak_abs_depth(panels[name]["x"]).max() <= m5_counter.TRAIN_MAX_DEPTH
         assert panels[name]["y"].sum() == 0
     assert np.abs(panels["heldout_depth_L64"]["y"]).min() >= 20
     assert panels["heldout_depth_L64"]["x"].shape[1] == 64
@@ -170,6 +200,16 @@ def test_smoke_d4_and_counter_with_verify_and_tamper(tmp_path):
         assert f"{arm}-group" in rep_d4["fits"]
         assert "geometry" in rep_d4["fits"][f"{arm}-group"]
         assert "256" in rep_d4["fits"][f"{arm}-group"]["rollout"]
+    assert rep_d4["fits"]["SO4x3-group"]["rollout"]["256"]["rev_err_fp64"]["max"] < 1e-11
+    assert rep_d4["fits"]["SO4x3-group"]["rollout"]["256"]["rev_err_fp32"]["max"] < 1e-4
+
+    # Replay rev_err directly from the saved lane directory without retraining.
+    out_rep = tmp_path / "m5_replay_rev"
+    rep_res = m5_run.replay_rev(out_rep, [out_d4])
+    rep_doc = json.loads((out_rep / "report.json").read_text())
+    assert rep_doc["cells"]["D4-smoke"]["input_report_sha256"] == res_d4["sha256"]
+    assert rep_doc["cells"]["D4-smoke"]["rollout"]["SO4x3-group"]["256"]["rev_err_fp64"]["max"] < 1e-11
+    assert rep_res["cells"] == ["D4-smoke"]
 
     out_cnt = tmp_path / "m5_counter_smoke"
     res_cnt = m5_run.run("counter", out_cnt, rep=None, device="cpu")
@@ -204,6 +244,19 @@ def test_nonfinite_rollout_handled_gracefully():
             }
     raw["Diss4x3-group"]["512"][0, 0] = float("inf")
     raw["Diss4x3-group"]["512"][1, 2] = float("nan")
-    scored = m5_run._score_lane_all(raw, test, book, plan)
+    scored = m5_run._score_lane_all(raw, test, book, plan, diverged={"Diss4x3": True})
     assert scored["nonfinite_rows"]["Diss4x3-group"]["512"] == 2
+    assert scored["verdicts"]["Diss4x3"] == "diverged"
     json.dumps(scored, allow_nan=False)
+
+    # Verify zero prediction on nonzero target counts as sign miss (not negative) and coverage is logged.
+    cm = m5.CounterModel("SO4x3", seed=5)
+    with torch.no_grad():
+        cm.head.weight.zero_()
+        cm.head.bias.zero_()
+    panels, pure = m5_counter.make_eval_panels(7, count=8)
+    ev = m5_run._eval_counter_model(cm, {"heldout_depth_L64": panels["heldout_depth_L64"]}, pure, "cpu")
+    pm = ev["panels"]["heldout_depth_L64"]
+    assert pm["finite_coverage"] == 1.0
+    assert pm["sign_acc_finite"] == 0.0
+    assert pm["zero_pred_on_nonzero"] == 8
