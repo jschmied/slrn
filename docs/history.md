@@ -4024,3 +4024,63 @@ Report SHA256 `034287c5593bc09aac4affa6750a47c57785cbe72b71d2769fea5b6f4c04c9c8`
   almost exactly, SO(3) lanes cannot. SO4x3 is the only arm that passed
   every group panel, cyclic control and length-512 stress panel in all six
   cells. A single SO(4) lane trains unreliably under this recipe. About 11 GPU minutes including probes.
+
+## 2026-12-25 · Track B selective operations in matrix memory: functional_pass on both seeds
+
+- **Question:** Can one learned 32 × d bank return each record after its
+  own ordered stream of operations while leaving other records alone?
+  Registered in `docs/track-b-selective.md` (`7c4d758a`, reviewed by both
+  reviewers, forecasts stated before fitting). Implementation `d1c3183`,
+  pin `01f12b02`. Three keys A, B, C per bank, written once, then L
+  addressed operations OP(k, t), each a selective update
+  M ← M + a((T(t) − I)Mᵀa)ᵀ with a learned address a(k) and one shared
+  SO4x3 action T; queries see only the bank and the key. Primary
+  endpoint: D4, three keys, L = 256, C idle, reassignment pairs
+  OP(A,r),OP(B,s) vs OP(B,r),OP(A,s) (same token order, global product and
+  per-key counts), all six answers correct on ≥ 973/1,024 pairs, plus
+  ≥ 95% on every three-key paired panel and whole-bank ordinary panel
+  through 256 and ≤ 10 idle-C stability failures per panel, on 2/2 fresh
+  seeds. Training reaches L = 32 only; key triples are held out by split.
+  Controls: Z8 and lookup on both arms, a commuting Complex arm, a
+  key-blind broadcast replay that must score zero strict pairs, and a
+  forced exact-address replay on the same weights.
+- **Screens 839300 + 839400: `functional_pass` on both, comparator
+  `both_pass`** (probe `2ae65608`; screens 167 s and 188 s on the GB10
+  beside two TF CPU builds; reports `0224d806`, `cb0af383`; sealed,
+  recounted by both reviewers, CPU replay of 3.75 M predictions per seed
+  with no change on SO4x3). SO4x3 on D4, strict pairs of 1,024:
+
+| Panel | L=8 (trained) | L=32 (trained) | L=256 | L=512 (stress) |
+| --- | ---: | ---: | ---: | ---: |
+| Singleton order | 1,024 | 1,024 | 1,024 | 1,024 |
+| Three keys, reassignment, C idle | 1,024 | 1,024 | 1,024 | 1,024 |
+| Three keys, reassignment, interleaved | 1,024 | 1,024 | 1,024 | 1,024 |
+| Three keys, order, C idle / interleaved | 1,024 | 1,024 | 1,024 | 1,024 |
+| C stability failures (idle panels) | 0 | 0 | 0 | 0 |
+
+  - Identical on both seeds, and identical under forced exact addresses
+    (learned minus forced 0 pp [0, 0], degenerate). Codex's forecast of
+    −0.5 pp and of more interleaved errors at 512 both missed.
+  - Learned addresses are nearly orthogonal (Gram off-diagonal max
+    0.0061 and 0.0070, no norm-floor hits). Interference is measurable
+    but never changes an answer: C's terminal twin-read RMS difference
+    at 256 is 0.0035/0.0041 with C idle and 0.029/0.031 interleaved
+    (0.036/0.042 at 512), against zero C flips.
+  - Complex passes every Z8 and lookup control but gets 0-2/1,024 on D4
+    reassignment and 0 on every order panel, including singletons.
+    SO4x3 minus Complex on the primary: +99.80 pp [99.51, 100]. Because
+    Complex already misses single-key order, this gap cannot be assigned
+    to selection specifically.
+  - Key-blind broadcast replay gives byte-identical logits on every
+    reassignment twin pair: 0/12,288 strict per fit, including stress;
+    its 6-23 exact single banks per 2,048 never coincide across twins.
+  - Platform caveat: exact start regeneration off the GB10 differs by
+    ≤ 2.98e-8 in a few symbol and address entries; GB10 exact verify and
+    compare are authoritative.
+- **Consequence:** With one learned bank, one shared SO(4)³ action and
+  learned near-orthogonal addresses, addressed in-place updates execute
+  each record's own noncommuting stream and leave idle records' answers
+  untouched, at three keys, on held-out key triples, from L ≤ 32 training
+  to L = 512, matching exact addressing. This is a low-load functional
+  test (three records in a 32-row bank), with no capacity, compression
+  or speed claim. About 5 GPU minutes including the probe.
