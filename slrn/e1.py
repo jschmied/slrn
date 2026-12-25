@@ -120,12 +120,15 @@ class Core(nn.Module):
             return delta_pair(h, coeff)
         return rotate(h, coeff, 4 if self.arm == "SO4x3" else 3)
 
+    def load_bank(self, keys, raw):
+        values = torch.cat((raw, self.encode(raw)), -1)
+        return keys.transpose(1, 2) @ values, values
+
     def forward(self, records, query, *, inspect=False, forced=None, addresses=None, hold=False):
         if hold and (forced is not None or addresses is not None or inspect):
             raise ValueError("hold requires autonomous reads")
         keys, raw = records.split([W, 2 * W + 9], -1)
-        values = torch.cat((raw, self.encode(raw)), -1)
-        bank = keys.transpose(1, 2) @ values
+        bank, values = self.load_bank(keys, raw)
         h = self.start.expand(len(query), -1)
         logits, stop, reads = [], [], []
         for t in range(cap(records.size(1))):
