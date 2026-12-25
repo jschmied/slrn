@@ -317,21 +317,27 @@ def make_so4_mat_inputs(b, heads, length, n, d, *, seed, device, dtype=torch.flo
 def drift_metrics(cand_fp32, seq_fp32, seq_fp64, cand_fp64=None):
     """Compare on CPU so mixed CUDA/CPU reference tensors never trigger device mismatch.
 
-    Reports same-precision FP32 parity (cand_fp32 vs seq_fp32), cross-precision FP32 drift
-    (cand_fp32 vs seq_fp64), and same-precision FP64 parity (cand_fp64 vs seq_fp64).
+    Evaluates same-precision FP32 parity (cand_fp32 vs seq_fp32) across the ENTIRE batch,
+    slices only the cross-precision FP32-vs-FP64 comparison to seq_fp64.shape[0], and
+    evaluates same-precision FP64 parity (cand_fp64 vs seq_fp64) on the FP64 reference slice.
     """
     c32 = cand_fp32.detach().cpu()
     s32 = seq_fp32.detach().cpu()
     s64 = seq_fp64.detach().cpu().double()
+    if c32.shape != s32.shape:
+        raise ValueError(f"FP32 shape mismatch: {c32.shape} vs {s32.shape}")
+    if c32.shape[1:] != s64.shape[1:] or s64.shape[0] > c32.shape[0]:
+        raise ValueError(f"FP64 slice shape mismatch: {s64.shape} vs {c32.shape}")
     c32_64 = c32.double()
     s32_64 = s32.double()
+    n_ref = s64.shape[0]
 
     finite = bool(torch.isfinite(c32).all() and torch.isfinite(s32).all() and torch.isfinite(s64).all())
     if finite:
         abs_32 = float((c32_64 - s32_64).abs().max().item())
         denom = max(float(s32_64.abs().max().item()), 1e-12)
         rel_32 = abs_32 / denom
-        abs_64 = float((c32_64 - s64).abs().max().item())
+        abs_64 = float((c32_64[:n_ref] - s64).abs().max().item())
         within_1e3 = bool(torch.allclose(c32, s32, rtol=1e-3, atol=1e-3))
     else:
         abs_32 = None
@@ -343,6 +349,8 @@ def drift_metrics(cand_fp32, seq_fp32, seq_fp64, cand_fp64=None):
     fp64_within_1e10 = None
     if cand_fp64 is not None:
         c64 = cand_fp64.detach().cpu().double()
+        if c64.shape != s64.shape:
+            raise ValueError(f"FP64 candidate shape mismatch: {c64.shape} vs {s64.shape}")
         f64 = finite and bool(torch.isfinite(c64).all())
         if f64:
             fp64_abs = float((c64 - s64).abs().max().item())
@@ -415,9 +423,11 @@ def measure_fn(fn, *, device, warmup, repeats, backward=False):
 
 def benchmark_spec(mode):
     if mode == "smoke":
+        # Smoke intentionally uses B > b_p64 (6 > 4 in A, 4 > 2 in B) so unequal-size
+        # single-source FP64 slicing and full-batch FP32 parity are exercised every run.
         return {
-            "regime_a": {"batch": 4, "lengths": [16, 32], "chunks": [8, 16]},
-            "regime_b": {"batch": 2, "heads": 2, "dims": [8], "lengths": [32], "chunks": [16]},
+            "regime_a": {"batch": 6, "lengths": [16, 32], "chunks": [8, 16]},
+            "regime_b": {"batch": 4, "heads": 2, "dims": [8], "lengths": [32], "chunks": [16]},
         }
     return {
         "regime_a": {"batch": 192, "lengths": [64, 256, 1024, 4096], "chunks": [16, 32, 64]},
@@ -511,10 +521,16 @@ def run_benchmark(
 
     for length in ra["lengths"]:
         # 1. SO4x3 (3 lanes x 4 scalars = 12 FP32 = 48 B)
-        raw, idx, h0 = make_so4_vec_inputs(b_a, length, seed=seed + length, device=device)
-        raw64, idx64, h0_64 = make_so4_vec_inputs(
-            b_p64_a, length, seed=seed + length, device="cpu", dtype=torch.float64
+        # Generate full CPU float64 once, slice FP64 reference, cast full set to device FP32.
+        raw64, idx64_full, h0_64_full = make_so4_vec_inputs(
+            b_a, length, seed=seed + length, device="cpu", dtype=torch.float64
         )
+        raw = raw64.to(device=device, dtype=torch.float32)
+        idx = idx64_full.to(device=device)
+        h0 = h0_64_full.to(device=device, dtype=torch.float32)
+        idx64 = idx64_full[:b_p64_a].clone()
+        h0_64 = h0_64_full[:b_p64_a].clone()
+        del idx64_full, h0_64_full
         with torch.no_grad():
             ops32 = c3_table(raw, "SO4x3")[idx]
             ops64 = c3_table(raw64, "SO4x3")[idx64]
@@ -529,7 +545,7 @@ def run_benchmark(
                 "variant": "SO4x3-prefix",
                 "length": length,
                 "chunk": None,
-                **drift_metrics(pref_32[:b_p64_a], seq_so4_32[:b_p64_a], seq_so4_64, pref_64),
+                **drift_metrics(pref_32, seq_so4_32, seq_so4_64, pref_64),
             }
             parity_rows.append(p_pref)
 
@@ -545,7 +561,7 @@ def run_benchmark(
                     "variant": "SO4x3-chunked",
                     "length": length,
                     "chunk": csz,
-                    **drift_metrics(ch_32[:b_p64_a], seq_so4_32[:b_p64_a], seq_so4_64, ch_64),
+                    **drift_metrics(ch_32, seq_so4_32, seq_so4_64, ch_64),
                 }
                 parity_rows.append(p_ch)
                 so4_chunk_parity[csz] = _parity_ok(p_ch)
@@ -599,12 +615,18 @@ def run_benchmark(
         # 2. DP2 (m=2, n=3, d=2, f=2 -> 12 FP32 = 48 B) & DP1 (f=1 -> 48 B)
         for label, factors in (("DP2", 2), ("DP1", 1)):
             s = seed + 1000 * factors + length
-            k, v, beta, hh0, _ = make_householder_inputs(
-                b_a, 2, length, factors, 3, 2, seed=s, device=device
+            k64_full, v64_full, b64_full, hh0_64_full, _ = make_householder_inputs(
+                b_a, 2, length, factors, 3, 2, seed=s, device="cpu", dtype=torch.float64
             )
-            k64, v64, b64, hh0_64, _ = make_householder_inputs(
-                b_p64_a, 2, length, factors, 3, 2, seed=s, device="cpu", dtype=torch.float64
-            )
+            k = k64_full.to(device=device, dtype=torch.float32)
+            v = v64_full.to(device=device, dtype=torch.float32)
+            beta = b64_full.to(device=device, dtype=torch.float32)
+            hh0 = hh0_64_full.to(device=device, dtype=torch.float32)
+            k64 = k64_full[:b_p64_a].clone()
+            v64 = v64_full[:b_p64_a].clone()
+            b64 = b64_full[:b_p64_a].clone()
+            hh0_64 = hh0_64_full[:b_p64_a].clone()
+            del k64_full, v64_full, b64_full, hh0_64_full
             dp_chunk_parity = {}
             with torch.no_grad():
                 seq_dp_32 = householder_seq(k, v, beta, hh0)
@@ -620,7 +642,7 @@ def run_benchmark(
                         "variant": f"{label}-WY",
                         "length": length,
                         "chunk": csz,
-                        **drift_metrics(wy_32[:b_p64_a], seq_dp_32[:b_p64_a], seq_dp_64, wy_64),
+                        **drift_metrics(wy_32, seq_dp_32, seq_dp_64, wy_64),
                     }
                     parity_rows.append(p_wy)
                     dp_chunk_parity[csz] = _parity_ok(p_wy)
@@ -672,14 +694,38 @@ def run_benchmark(
         # 3. Optional M2 rank-2 Cayley hook in Regime A (48 B state)
         if M2_CAYLEY_HOOK is not None:
             gen = torch.Generator(device="cpu").manual_seed(seed + 7000 + length)
-            u32 = (torch.randn(b_a, length, 12, generator=gen, dtype=torch.float64) * 0.25).to(
-                device=device, dtype=torch.float32
-            )
-            w32 = (torch.randn(b_a, length, 12, generator=gen, dtype=torch.float64) * 0.25).to(
-                device=device, dtype=torch.float32
-            )
-            h_m2 = torch.zeros(b_a, 12, device=device, dtype=torch.float32)
-            h_m2[:, 0] = 1.0
+            u64_full = torch.randn(b_a, length, 12, generator=gen, dtype=torch.float64) * 0.25
+            w64_full = torch.randn(b_a, length, 12, generator=gen, dtype=torch.float64) * 0.25
+            h64_full = torch.zeros(b_a, 12, dtype=torch.float64)
+            h64_full[:, 0] = 1.0
+            u32 = u64_full.to(device=device, dtype=torch.float32)
+            w32 = w64_full.to(device=device, dtype=torch.float32)
+            h_m2 = h64_full.to(device=device, dtype=torch.float32)
+            u64 = u64_full[:b_p64_a].clone()
+            w64 = w64_full[:b_p64_a].clone()
+            h64 = h64_full[:b_p64_a].clone()
+            del u64_full, w64_full, h64_full
+
+            m2_chunk_parity = {}
+            with torch.no_grad():
+                m2_seq = M2_CAYLEY_HOOK(u32, w32, h_m2, None)
+                m2_seq64 = M2_CAYLEY_HOOK(u64, w64, h64, None)
+                for csz in ra["chunks"]:
+                    if length % csz:
+                        continue
+                    m2_ch = M2_CAYLEY_HOOK(u32, w32, h_m2, csz)
+                    m2_ch64 = M2_CAYLEY_HOOK(u64, w64, h64, csz)
+                    p_m2 = {
+                        "regime": "A",
+                        "family": "M2-Cayley",
+                        "variant": "M2-Cayley-chunked",
+                        "length": length,
+                        "chunk": csz,
+                        **drift_metrics(m2_ch, m2_seq, m2_seq64, m2_ch64),
+                    }
+                    parity_rows.append(p_m2)
+                    m2_chunk_parity[csz] = _parity_ok(p_m2)
+                del m2_seq, m2_seq64, u64, w64, h64
 
             def _m2_bwd(csz, u32=u32, w32=w32, h_m2=h_m2):
                 uu = u32.detach().clone().requires_grad_(True)
@@ -700,30 +746,6 @@ def run_benchmark(
             for csz in ra["chunks"]:
                 if length % csz:
                     continue
-                with torch.no_grad():
-                    m2_seq = M2_CAYLEY_HOOK(u32[:b_p64_a], w32[:b_p64_a], h_m2[:b_p64_a], None)
-                    m2_ch = M2_CAYLEY_HOOK(u32[:b_p64_a], w32[:b_p64_a], h_m2[:b_p64_a], csz)
-                    m2_seq64 = M2_CAYLEY_HOOK(
-                        u32[:b_p64_a].cpu().double(),
-                        w32[:b_p64_a].cpu().double(),
-                        h_m2[:b_p64_a].cpu().double(),
-                        None,
-                    )
-                    m2_ch64 = M2_CAYLEY_HOOK(
-                        u32[:b_p64_a].cpu().double(),
-                        w32[:b_p64_a].cpu().double(),
-                        h_m2[:b_p64_a].cpu().double(),
-                        csz,
-                    )
-                    p_m2 = {
-                        "regime": "A",
-                        "family": "M2-Cayley",
-                        "variant": "M2-Cayley-chunked",
-                        "length": length,
-                        "chunk": csz,
-                        **drift_metrics(m2_ch, m2_seq, m2_seq64, m2_ch64),
-                    }
-                    parity_rows.append(p_m2)
                 record_timing(
                     "A",
                     "M2-Cayley",
@@ -736,7 +758,7 @@ def run_benchmark(
                         u32, w32, h_m2, csz
                     ),
                     lambda csz=csz: _m2_bwd(csz),
-                    parity_ok=_parity_ok(p_m2),
+                    parity_ok=m2_chunk_parity[csz],
                 )
             del u32, w32, h_m2, _m2_bwd
             gc.collect()
@@ -753,12 +775,18 @@ def run_benchmark(
         for length in rb["lengths"]:
             # 1. Matrix-state DP2 (n_h=2, terminal state q=None) sequential vs chunked WY
             s_dp = seed + 50000 + dim * 100 + length
-            k, v, beta, hh0, _ = make_householder_inputs(
-                b_b, h_b, length, 2, dim, dim, seed=s_dp, device=device
+            k64_full, v64_full, b64_full, hh0_64_full, _ = make_householder_inputs(
+                b_b, h_b, length, 2, dim, dim, seed=s_dp, device="cpu", dtype=torch.float64
             )
-            k64, v64, b64, hh0_64, _ = make_householder_inputs(
-                b_p64_b, h_b, length, 2, dim, dim, seed=s_dp, device="cpu", dtype=torch.float64
-            )
+            k = k64_full.to(device=device, dtype=torch.float32)
+            v = v64_full.to(device=device, dtype=torch.float32)
+            beta = b64_full.to(device=device, dtype=torch.float32)
+            hh0 = hh0_64_full.to(device=device, dtype=torch.float32)
+            k64 = k64_full[:b_p64_b].clone()
+            v64 = v64_full[:b_p64_b].clone()
+            b64 = b64_full[:b_p64_b].clone()
+            hh0_64 = hh0_64_full[:b_p64_b].clone()
+            del k64_full, v64_full, b64_full, hh0_64_full
             dp_m_parity = {}
             with torch.no_grad():
                 seq_m32 = householder_seq(k, v, beta, hh0, q=None)
@@ -774,7 +802,7 @@ def run_benchmark(
                         "variant": "DP2-mat-WY",
                         "length": length,
                         "chunk": csz,
-                        **drift_metrics(wy_m32[:b_p64_b], seq_m32[:b_p64_b], seq_m64, wy_m64),
+                        **drift_metrics(wy_m32, seq_m32, seq_m64, wy_m64),
                     }
                     parity_rows.append(p_mwy)
                     dp_m_parity[csz] = _parity_ok(p_mwy)
@@ -833,12 +861,19 @@ def run_benchmark(
 
             # 2. Value-axis SO4-block matrix memory (d/4 lanes, C4-style, terminal state)
             s_so4 = seed + 90000 + dim * 100 + length
-            ks, vs, raw_s, idx_s, m0 = make_so4_mat_inputs(
-                b_b, h_b, length, dim, dim, seed=s_so4, device=device
+            ks64_full, vs64_full, raw64, idx64_full, m0_64_full = make_so4_mat_inputs(
+                b_b, h_b, length, dim, dim, seed=s_so4, device="cpu", dtype=torch.float64
             )
-            ks64, vs64, raw64, idx64, m0_64 = make_so4_mat_inputs(
-                b_p64_b, h_b, length, dim, dim, seed=s_so4, device="cpu", dtype=torch.float64
-            )
+            ks = ks64_full.to(device=device, dtype=torch.float32)
+            vs = vs64_full.to(device=device, dtype=torch.float32)
+            raw_s = raw64.to(device=device, dtype=torch.float32)
+            idx_s = idx64_full.to(device=device)
+            m0 = m0_64_full.to(device=device, dtype=torch.float32)
+            ks64 = ks64_full[:b_p64_b].clone()
+            vs64 = vs64_full[:b_p64_b].clone()
+            idx64 = idx64_full[:b_p64_b].clone()
+            m0_64 = m0_64_full[:b_p64_b].clone()
+            del ks64_full, vs64_full, idx64_full, m0_64_full
             so4_m_parity = {}
             with torch.no_grad():
                 g32 = c3_table(raw_s, "SO4x")[idx_s]
@@ -856,7 +891,7 @@ def run_benchmark(
                         "variant": "SO4-mat-chunked",
                         "length": length,
                         "chunk": csz,
-                        **drift_metrics(ch_s32[:b_p64_b], seq_s32[:b_p64_b], seq_s64, ch_s64),
+                        **drift_metrics(ch_s32, seq_s32, seq_s64, ch_s64),
                     }
                     parity_rows.append(p_ms)
                     so4_m_parity[csz] = _parity_ok(p_ms)

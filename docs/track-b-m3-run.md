@@ -14,11 +14,14 @@ python -B -m slrn.m3_bench smoke --out /tmp/m3-smoke --device cpu
 python -B -m slrn.m3_bench verify --out /tmp/m3-smoke --report-sha256 "$SMOKE_SHA"
 ```
 
-Smoke runs small shapes (`B = 4`, `L ∈ {16, 32}`, `C ∈ {8, 16}` in Regime A;
-`B = 2`, `H = 2`, `d = 8`, `L = 32`, `C = 16` in Regime B), checks FP64
-(`rtol = atol = 1e-10`) and FP32 (`1e-3`) parity plus exact autograd gradient
-parity, logs numeric FP32/FP64 drift at every `(L, C)`, and seals `report.json`
-with `source_pin` and `report_sha256`.
+Smoke runs small unequal-batch shapes (`B = 6 > 4`, `L ∈ {16, 32}`,
+`C ∈ {8, 16}` in Regime A; `B = 4 > 2`, `H = 2`, `d = 8`, `L = 32`, `C = 16` in
+Regime B) so single-source FP64 slicing and full-batch FP32 parity are exercised
+on every smoke run. Full CPU `float64` inputs are generated once per shape,
+sliced for the FP64 reference, and cast in full to device `float32`; FP32 parity
+checks cover all batch rows while only the cross-precision FP32-vs-FP64
+subtraction slices to the FP64 reference batch. Outputs are sealed in
+`report.json` with `source_pin` and `report_sha256`.
 
 ## GB10 Microbenchmark
 

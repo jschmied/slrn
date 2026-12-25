@@ -262,6 +262,79 @@ def test_parity_failure_skips_timing_and_verify_refuses_certify(tmp_path):
         m3.register_m2_hook(None)
 
 
+def test_tail_only_fp32_mismatch_and_unequal_batch_single_source(tmp_path, monkeypatch):
+    """FP32 parity covers all batch rows (catching tail-only corruption beyond b_p64),
+    and unequal-batch single-source generation keeps cross-precision drift tiny."""
+    # 1. Unit check: drift_metrics catches corruption on row 5 when seq_fp64 only has 4 rows.
+    s32 = torch.zeros(6, 12, dtype=torch.float32)
+    c32 = s32.clone()
+    c32[-1, 0] = 100.0
+    s64 = torch.zeros(4, 12, dtype=torch.float64)
+    c64 = torch.zeros(4, 12, dtype=torch.float64)
+    dm = m3.drift_metrics(c32, s32, s64, c64)
+    assert dm["within_1e3"] is False
+    assert dm["max_abs_vs_seq_fp32"] == pytest.approx(100.0)
+    assert dm["fp64_within_1e10"] is True
+    assert dm["max_abs_vs_seq_fp64"] == 0.0
+
+    # 2. End-to-end smoke check: smoke has B=6 (>4) in A and B=4 (>2) in B, so single-source
+    #    FP64 slicing must yield small cross-precision drift across ALL rows (never ~6.7 RNG desync).
+    out_clean = tmp_path / "unequal_clean"
+    rep_sha, rep = m3.run_benchmark(out_clean, mode="smoke", device="cpu", warmup=1, repeats=2)
+    parity = json.loads((out_clean / "parity.json").read_text())
+    assert rep["parity_all_1e3"] is True
+    assert rep["parity_fp64_all_1e10"] is True
+    for row in parity["rows"]:
+        assert row["max_abs_vs_seq_fp64"] < 1e-4, row
+    m3.verify_report(out_clean, rep_sha)
+
+    # 3. End-to-end tail-only FP32 corruption on WY (row -1 only, outside b_p64=4 in A & 2 in B).
+    orig_wy = m3.householder_wy_chunked
+
+    def _corrupt_tail_wy(k, v, beta, h0, chunk_size, q=None):
+        out = orig_wy(k, v, beta, h0, chunk_size, q=q)
+        if out.dtype == torch.float32:
+            out = out.clone()
+            out[-1] = out[-1] + 100.0
+        return out
+
+    monkeypatch.setattr(m3, "householder_wy_chunked", _corrupt_tail_wy)
+    out_tail = tmp_path / "tail_corrupt_wy"
+    bad_sha, bad_rep = m3.run_benchmark(out_tail, mode="smoke", device="cpu", warmup=1, repeats=2)
+    assert bad_rep["parity_all_1e3"] is False
+    assert bad_rep["parity_fp64_all_1e10"] is True
+    assert bad_rep["skipped_timing_count"] > 0
+    bad_parity = json.loads((out_tail / "parity.json").read_text())
+    wy_rows = [r for r in bad_parity["rows"] if r["variant"].endswith("-WY")]
+    assert len(wy_rows) > 0
+    assert all(r["within_1e3"] is False and r["max_abs_vs_seq_fp32"] >= 99.0 for r in wy_rows)
+    with pytest.raises(ValueError, match="parity certification failed"):
+        m3.verify_report(out_tail, bad_sha)
+    monkeypatch.setattr(m3, "householder_wy_chunked", orig_wy)
+
+    # 4. End-to-end tail-only FP32 corruption on M2 hook (row -1 only, outside b_p64_a=4).
+    def _corrupt_tail_m2(u, w, h0, chunk_size=None):
+        out = _cayley_rank2_hook(u, w, h0, chunk_size)
+        if chunk_size is not None and out.dtype == torch.float32:
+            out = out.clone()
+            out[-1] = out[-1] + 100.0
+        return out
+
+    m3.register_m2_hook(_corrupt_tail_m2)
+    try:
+        out_m2_tail = tmp_path / "tail_corrupt_m2"
+        m2_sha, m2_rep = m3.run_benchmark(
+            out_m2_tail, mode="smoke", device="cpu", warmup=1, repeats=2
+        )
+        assert m2_rep["parity_all_1e3"] is False
+        assert m2_rep["parity_fp64_all_1e10"] is True
+        assert m2_rep["skipped_timing_count"] > 0
+        with pytest.raises(ValueError, match="parity certification failed"):
+            m3.verify_report(out_m2_tail, m2_sha)
+    finally:
+        m3.register_m2_hook(None)
+
+
 def test_smoke_cli_and_seals(tmp_path):
     out = tmp_path / "smoke"
     rep_sha, rep = m3.run_benchmark(out, mode="smoke", device="cpu", warmup=1, repeats=2)
