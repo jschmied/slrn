@@ -25,34 +25,22 @@ The longer-term goal is reasoning in that state: a small compute core that works
 before answering, compared with models that think out loud in text. That comes only after this memory pilot passes,
 because a reasoning loop needs a memory it can rely on.
 
-## Current status (2026-12-21)
+## Current status (2026-12-25)
 
-The pilot has moved past the plan's first steps. In short:
+**Autonomous routing remains the blocker.** The memory can update the right record when given a key.
+The model still struggles to follow a chain of records and decide when to stop.
 
-- **Works:** a matrix memory recalls independent key-value facts and switches answers after an edit.
-  Calibrated Delta-b10 (delta rule, write gate starting at 0.1) beats additive M0 overall at the same state size
-  ([wide results](docs/results/ak-wide-2026-12-19/README.md)).
-- **Its weakness:** Delta-b10 loses accuracy on the oldest writes. At 32x16 and 32 writes the oldest-eight gap
-  against M0 is −2.31 points. Widening keys to 64x16 brings it within margin at 32 writes (+0.04 points,
-  [capacity](docs/results/ak-capacity-2026-12-20/README.md)), but at 64 writes it returns: −2.05 points on the
-  oldest quarter while overall accuracy is still +3.71 ([load and split](docs/results/ak-load-split-2026-12-20/README.md)).
-- **Closed:** half subtraction (λ = 0.5) only trades recent for old answers
-  ([retention](docs/results/ak-retention-2026-12-20/README.md)); fixed 8+8 delta/additive channel splits lose
-  against it at 2,048 bytes per block. The spectral time-addressed arm A-T stays stopped
-  ([history](docs/history.md)), and the shared S32 memory failed under competition.
-  The G2-Clifford and SIR options of Plan v0.12 were never approved and are not planned.
-- **SLRN-Adapter (started 2026-12-21):** transferring the memory into a frozen pretrained language model as a small
-  adapter. Stage 0 checked that the frozen model can do the task with every fact in context. With natural questions
-  both Qwen2.5-0.5B and 1.5B missed the 80% floors ([revision 5](docs/adapter-stage0-r5-results.md)). Asking with
-  the fact's exact wording, 1.5B passed: 86–88% recall and 83–84% edit switches, and every adapter wiring check
-  ([revision 6](docs/adapter-stage0-r6-results.md)). Stage 1, adapter-only training on frozen 1.5B
-  ([design](docs/adapter-r6.md)), has not passed: the learned writes stored values but did not bind keys.
-  A run of frozen development diagnostics then found the causes (scan overwrite of earlier slots, interference in
-  the additive read). A 64 KiB ridge write with context-free stem addresses passed every gate under linear probes
-  (about 91% recall, 83% edit switches, 2–3% collateral; [shared address](docs/adapter-stable-address.md)).
-  Read through the language model, recall is still only 27–80 of 4,096 and edits do not switch; training had not
-  converged, so a longer schedule comes next ([history](docs/history.md)). Test data stays sealed.
-  The A-K training budget has 2,432 positions left.
+| Status | Evidence |
+| --- | --- |
+| Established | [M8](docs/track-b-m8-protected.md) protected stored values in CPU stress tests. [M8b](docs/track-b-m8b-selective.md) passed the learned selective-operation gate. At lengths through 512, the protected write solved both members of every test pair across nine runs. |
+| Established within the benchmark | [M7b](docs/m7b.md) isolated interference in the shared readout, but only 2 of 12 fresh checkpoints passed with a selected lane. [M9](docs/m9.md) measured a 1.39–1.52× speedup from compilation. End-to-end speed remains untested. |
+| Closed negative | [M1](docs/m1.md) showed no drop-in advantage. [M4](docs/m4.md) lost to learned Fourier timing. [M5](docs/track-b-m5-symplectic.md) gave no reliable long-range improvement. [Priority A](docs/priority-a.md) found no reliable Coherence Capital advantage over linear fits or lookup. |
+| Inconclusive | [M6](docs/m6.md) missed the basic task needed to test curvature. [M7](docs/m7.md) promoted no learned S5 tracker. |
+| Open | [E1 Gate 1](docs/e1a-3.md) is failing at depth 3. On the interim D4 grid, mastery stayed at stage 1 and strict accuracy on the middle-record intervention was at most 3%. |
+
+See the [project history](docs/history.md) for seeds, controls, costs and failed runs, including
+the earlier [key-value pilot](docs/results/ak-wide-2026-12-19/README.md) and
+[adapter work](docs/adapter-stable-address.md).
 
 Older plan pointers: Plan v0.12 (2026-12-18) in [English chapters](docs/plan/README.md) and the
 [German original](docs/experiment-plan-v0.12.de.md); [screening guide](docs/screening.md).
