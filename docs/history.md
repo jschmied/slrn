@@ -3916,3 +3916,47 @@ Report SHA256 `034287c5593bc09aac4affa6750a47c57785cbe72b71d2769fea5b6f4c04c9c8`
   STOP as a fixed point (e.g. more K > D supervision or a STOP parameterized
   as identity on the readout subspace), then the queued lane/group ablation.
   About 1.5 GPU minutes including the probe.
+
+## 2026-12-25 · Track B soft STOP identity penalty: functional_pass, stability supported
+
+- **Question:** Does one explicit prior on the learned STOP operator,
+  R = (1/16) Σ_lanes ‖T_ℓ(STOP) − I₄‖²_F added once to the mean loss, make
+  STOP a stable fixed point for the supplied-routing tied step S of the
+  iteration registration, without other changes? Registered in
+  `docs/track-b-stop.md` (`573b0f2e`, approved by both reviewers after
+  choosing it over a uniform L2 on all generators, which would also pull the
+  active rotations toward identity). The loss knows the STOP ID, so this
+  claims no discovery of STOP; STOP stays trainable. Implementation
+  `9da3375`, pin `da495a0b`. Same 47 accuracy checks and ≤10/1,024 K=4→K=8
+  regression cap per fit; the fix passes only on 2/2 fresh paired seeds.
+  A separate comparative claim needs a positive lower bound on the common
+  H4-correct subset and no fewer S+ strict hits at either endpoint.
+- **Screen 835300 + 835400: `functional_pass`, comparative stability
+  `supported`** (probe `551e98e2`; screen 23.2 s on the GB10, report
+  `94d40f39`; sealed, recounted by both reviewers, CPU replay of 913,408
+  predictions with no argmax change). D4 last-hop (H4, H8) pair counts:
+
+| Seed | Arm | both | K4 only (regressed) | neither | Verdict |
+| --- | --- | ---: | ---: | ---: | --- |
+| 835300 | S | 997 | 27 | 0 | miss (cap) |
+| 835300 | S+ | 1,023 | 1 | 0 | pass |
+| 835400 | S | 959 | 61 | 4 | miss (cap and 7 K=8 cells) |
+| 835400 | S+ | 1,020 | 0 | 4 | pass |
+
+  - Common-H4 loss reduction: 835300 +2.54 pp [1.66, 3.52] (26 S-only
+    losses vs 0 on 1,024 pairs); 835400 +5.80 pp [4.41, 7.27] (59 vs 0 on
+    the 1,018 common K4 hits; 61 vs 0 over all 1,024 pairs). S+ has no
+    fewer strict hits at K4 or K8 on either seed.
+  - ‖T_STOP − I‖_F falls from 0.668 to 0.053 and from 0.718 to 0.056. FP64
+    replay K=4…8: S+ stays flat (1,024→1,023; 1,020 throughout), S drifts
+    (1,024→997; 1,020→959). The original S reproduces the iteration miss on
+    both fresh seeds.
+  - Platform caveat: exact start regeneration off the GB10 differs in at
+    most two entries by ≤2 ULP on 835300; GB10 exact verify is
+    authoritative.
+- **Consequence:** Under supplied routing, the residual STOP rotation was
+  the cause of the iteration miss, and a STOP-specific identity prior
+  removes it: a tied step trained on at most two hops now runs past the end
+  of the path without degrading through K=8. Learned routing, exact
+  identity and indefinite halting remain open. About 0.6 GPU minutes
+  including the probe.
