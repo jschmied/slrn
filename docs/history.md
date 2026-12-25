@@ -3863,3 +3863,56 @@ Report SHA256 `034287c5593bc09aac4affa6750a47c57785cbe72b71d2769fea5b6f4c04c9c8`
   and commuting actions fail at matched size. One seed, D4 only, stated
   loads; no Delta, attention or speed comparison. Next: weight-shared latent
   iterations. About 2.5 GPU minutes including both probes.
+
+## 2026-12-25 · Track B weight-shared latent iterations: functional_miss on STOP stability
+
+- **Question:** Does one tied SO4x4r step, trained only on paths of at most
+  two hops (mixed K in {0,1,2}, D <= K), follow longer paths through a frozen
+  M0 snapshot by running more steps at test time, and stay correct when run
+  past the end? Registered in `docs/track-b-iterations.md` (`07565024`,
+  reviewed by both reviewers after three design fixes: ABAB gauge
+  cancellation, a parallel control blind to bank permutations, and a
+  commuting-rotation gauge at fixed K=2). Implementation `b86aad4`, pin
+  `b8f814da`. Primary routing is supplied (one-hot cursor); the traversal
+  rule is built in. Functional verdict on S alone: >=95% on every panel at
+  K=2 (D<=2), K=D (D=3,4) and K=4,8 (D<=4), and at most 10/1,024 D=4
+  last-hop pairs may regress from K=4 to K=8.
+- **Screen 834300: `functional_miss`** (probe `efc98c86`, 7.9 s; screen
+  73.5 s on the GB10, report `5e1ac02b`; sealed, both reviewers recounted all
+  913,408 predictions and replayed on CPU with no argmax change). All 47
+  required S accuracy cells pass; the only failed rule is 15/1,024 K=4 -> K=8
+  regressions (1.47%, cap 10). Strict both-correct pairs, last-hop panel:
+
+| Arm | D3 K3 | D3 K8 | D4 K4 | D4 K8 | D7 K7 (stress) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| S (tied, supplied routing) | 100% | 97.5% | 99.9% | 98.4% | 98.7% |
+| S-learned (learned unit addresses, so(4) tangent reads) | 100% | 97.2% | 100% | 97.6% | 99.5% |
+| U4 (untied, 4 steps) | 0 | — | 0 | — | 0 |
+| U2 replayed ABAB (K=4) | — | — | 99.3% | — | 0 |
+| G (parallel pointer-doubling shared-pair, qualified 9/9) | — | — | 70.8% (K4-equiv.) | — | 0 |
+
+  - S4 minus G on D4 last-hop: +29.10 pp [26.37, 31.93] (10,000 paired
+    resamples; 299 S-only wins vs 1 G-only). U4 is zero strict at D >= 3 but
+    has 166/1,024 D4 ordinary and 179/1,024 irrelevant strict hits. U2 replay:
+    ABA (K=3) collapses, ABAB (K=4) recovers to 99.3%, as the gauge argument
+    predicts; repeating a learned two-step block works about as well as a
+    tied loop at even K. F (unshared global context) passes D <= 2 and is 0
+    beyond.
+  - STOP drift: the learned T_STOP is not the identity (||T_STOP − I||_F =
+    0.626; residual 0.14-0.33 rad rotation in the plane complementary to the
+    D4 action). FP64 replay gives 1,023 -> 1,023 -> 1,022 -> 1,016 -> 1,008
+    strict D4 last-hop hits at K=4..8. D0 ordinary stays 1,024/1,024 through
+    K=8. S-learned drifts the same way (25 losses) although its cursor finds
+    the right key at every hop (2,048/2,048), so addressing does not explain
+    the drift.
+  - Platform caveat as before: exact start regeneration differs off the GB10
+    in QR/randn rounding (<= 4.8e-7); GB10 exact verify is authoritative.
+- **Consequence:** Registered verdict is a miss, kept as such. Descriptively,
+  a tied step trained on at most two hops extrapolates to 3, 4 and 7 hops
+  when run for the matching number of steps, with supplied and with learned
+  addressing, and beats a qualified parallel shared-pair benchmark by 29 pp.
+  It does not yet halt stably: extra STOP steps rotate completed states by
+  about 1-2% of pairs over four steps. Next: a separate registration to fix
+  STOP as a fixed point (e.g. more K > D supervision or a STOP parameterized
+  as identity on the readout subspace), then the queued lane/group ablation.
+  About 1.5 GPU minutes including the probe.
