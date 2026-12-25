@@ -3960,3 +3960,67 @@ Report SHA256 `034287c5593bc09aac4affa6750a47c57785cbe72b71d2769fea5b6f4c04c9c8`
   of the path without degrading through K=8. Learned routing, exact
   identity and indefinite halting remain open. About 0.6 GPU minutes
   including the probe.
+
+## 2026-12-25 · Track B rotation lanes at matched width: cross-task retention not met
+
+- **Question:** Can four independent SO(3) lanes (SO3x4) retain the D4 and
+  S3 classification of three full SO(4) lanes (SO4x3) at equal state width
+  12 and 48 FP32 bytes? Registered in `docs/track-b-lanes.md` (`40487783`,
+  reviewed by both reviewers, forecasts stated before fitting).
+  Implementation `9b08599`, pin `082da049`. Primary endpoint: strict
+  both-correct swap pairs at length 256; retention needs a group pass for
+  both arms, qualified cyclic controls and a paired lower bound above −1 pp
+  in each of four cells (D4 and S3, two fresh seeds each). SO4x2 (equal
+  transition count to SO3x4 at width 8) and SO4x1 are descriptive. Q8 is a
+  separate diagnostic with classification, multiplication residuals and
+  central sign reported apart.
+- **Comparator: `cross_task_retained = false`** (D4 `retained`,
+  `retained`; S3 `retained`, `inconclusive_control`). Six screens ran
+  alone on the GB10 (62-130 s each; probes 5a8a94aa, 2230259b, 8778c73c);
+  every cell sealed, verified on the GB10 and recounted independently by
+  both reviewers with CPU replay. Strict both-correct pairs on the group
+  task, lengths through 256 (512 stress):
+
+| Cell | SO3x4 | SO4x3 | SO4x2 | SO4x1 | Q | C | Verdict |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| D4 836300 | 100 (100) | 100 (100) | 100 (70.4) | ≤0.7 | ≤2.7 | 0 | retained |
+| D4 836400 | 100 (100) | 100 (100) | miss from 128 | ≤0.2 | ≤1.6 | 0 | retained |
+| S3 837300 | 100 (100) | 100 (100) | 100 (100) | 100 (100) | ≤1.4 | 0 | retained |
+| S3 837400 | 100 (100) | 100 (100) | 100 (100) | 100 (100) | ≤2.2 | 0 | inconclusive_control |
+
+  - In every D4/S3 cell SO3x4 and SO4x3 are jointly correct on all
+    2,304 pairs at 256 (Δ 0 pp, degenerate [0, 0], 24 further losses
+    needed to reach the margin). S3 837400 is inconclusive because SO3x4
+    misses its cyclic Z6 control at 256 (621/2,304 ordinary): every error
+    is +3 mod 6, mod 3 is preserved, and FP64 replay reproduces it. Two
+    first-harmonic phases drift apart with length until the parity signal
+    vanishes (mean parity coefficient 0.464, 0.065, 0.001 at 128, 256,
+    512). Q and SO4x1 miss Z6 there too; SO4x3 and SO4x2 hold through 512.
+    The miss shows no deficit on the group law itself.
+  - SO4x2 on D4 836400 fails from length 128; its decoded predictions are
+    exactly ĝ = g r² at 256 and g r at 512, a common right factor that
+    leaves every relation correct (2,304/2,304) while every label is wrong.
+  - SO4x1 learns S3 perfectly on both seeds but fails D4 on both (final
+    loss ≈ ln 8; all six learned operators move the start by < 0.013).
+    One SO(4) lane admits an exact D4 embedding, so this is an
+    optimization failure under this recipe. Forecast miss.
+- **Q8 diagnostic (outside the verdict).** SO4x3, SO4x2 and Q classify Q8
+  perfectly through 512 on both seeds; SO3x4 gets 1.5-9.0%, SO4x1 under
+  1%, C 0. SO4x3 and SO4x2 realise Q8 almost exactly (64-product residual
+  max ≤ 0.0123, central displacement 2, minimum opposite-sign distance 2).
+  SO3x4 has large product residuals (max ≈ 1.55) and minimum opposite
+  distance 1.42 and 1.38, below Q's 1.79 in both seeds, as forecast. Q
+  classifies perfectly with product residual max ≈ 0.98-0.99, concentrated
+  in one lane whose head contribution is tiny, so its classification does
+  not imply an exact representation (forecast miss on products). SO4x1
+  leaves opposite-sign states nearly coincident (≤ 0.023). Q fails its Z8
+  control at 256 on 838400 (all +3), so comparisons needing Q's control are
+  inconclusive in that cell.
+- **Consequence:** The registered retention claim is not established. Read
+  descriptively, D4 and S3 need non-commuting orthogonal blocks but not
+  SO(4): SO3x4 matched SO4x3 at ceiling on every group panel. What SO3x4
+  lost was long-length stability of a cyclic counter, not the group law.
+  Q8 separates them as theory predicts: SO(4) lanes (even two) realise it
+  almost exactly, SO(3) lanes cannot. SO4x3 is the only arm that passed
+  every group panel, cyclic control and length-512 stress panel in all six
+  cells. A single SO(4) lane trains unreliably under this recipe. About 11 GPU minutes including probes.
