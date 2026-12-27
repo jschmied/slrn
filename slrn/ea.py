@@ -14,6 +14,9 @@ from .routing import TokenScale, Trace, bit, hard_select, unique
 
 FAMILIES = ("gru", "lstm", "transformer", "ut")
 COUNTS = {"D4": (294, 283, 283, 285), "S3": (220, 215, 225, 220)}
+TIERS = ("scalar", "width12")
+WIDE_COUNTS = {"D4": (931, 1195, 2539, 1400), "S3": (759, 999, 2487, 1348)}
+TIER_COUNTS = {"scalar": COUNTS, "width12": WIDE_COUNTS}
 REFERENCE = {"D4": 283, "S3": 219}
 
 
@@ -67,23 +70,26 @@ class Attention(nn.Module):
 
 
 class Executor(nn.Module):
-    def __init__(self, law, family):
+    def __init__(self, law, family, tier="scalar"):
         super().__init__()
+        if tier not in TIERS:
+            raise ValueError(tier)
+        wide = tier == "width12"
         self.family = family
         self.classes = n = 2 * ORDERS[law]
         d4 = law == "D4"
         self.op_head = TokenScale(n)
         if family == "gru":
-            width = 5
+            width = 12 if wide else 5
             self.core = nn.GRUCell(n, width, bias=d4)
         elif family == "lstm":
-            width = 4
+            width = 12 if wide else 4
             self.core = nn.LSTMCell(n, width, bias=d4)
         elif family == "transformer":
-            width, inner = (4, 4) if d4 else (3, 8)
+            width, inner = (12, 24) if wide else ((4, 4) if d4 else (3, 8))
             self.core = Attention(n, width, inner, False)
         elif family == "ut":
-            width, inner = (5, 7) if d4 else (4, 10)
+            width, inner = (12, 24) if wide else ((5, 7) if d4 else (4, 10))
             self.core = Attention(n, width, inner, True)
         else:
             raise ValueError(family)
@@ -99,7 +105,8 @@ class Executor(nn.Module):
         self.halt_head = nn.Linear(width + 1, 1)
         self.decoder = CosineHead(width, n, bias=False)
         count = sum(p.numel() for p in self.parameters())
-        if count != COUNTS[law][FAMILIES.index(family)] or abs(count / REFERENCE[law] - 1) > 0.05:
+        matched = width == 12 if wide else abs(count / REFERENCE[law] - 1) <= 0.05
+        if not matched or count != TIER_COUNTS[tier][law][FAMILIES.index(family)]:
             raise ValueError(f"unmatched parameter count {count}")
         self.width = width
         self.act_counts = None

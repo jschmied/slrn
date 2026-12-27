@@ -6,7 +6,7 @@ import numpy as np
 import torch
 
 from .e1_eval import tensors
-from .ea import FAMILIES
+from .ea import FAMILIES, TIERS
 from .routing import store, unique
 from .routing_eval import panels, pointer_reference
 from .routing_fit import digest_batch
@@ -15,6 +15,7 @@ from .routing_long_grid import held_out
 CASES = (("D4", 891103), ("D4", 891104), ("D4", 891105), ("D4", 891106), ("S3", 891104))
 ARMS = tuple(product(FAMILIES, ("B", "A")))
 GRID = tuple(product(CASES, ARMS))
+CELLS = tuple(product(TIERS, GRID))
 STORES = ("slot", "m8b")
 SUITES = ("novel", "fresh")
 
@@ -184,3 +185,10 @@ def verdict(scores):
         "B_primary": [k for k, v in result.items() if k.endswith("-B") and v["primary"]],
         "B_replicated": [k for k, v in result.items() if k.endswith("-B") and v["replicated"]],
     }
+
+
+def tier_verdict(scores):
+    """No pooling or promotion across the independently registered budgets."""
+    if set(scores) != set(CELLS):
+        raise ValueError("incomplete two-tier grid")
+    return {tier: verdict({key: scores[tier, key] for key in GRID}) for tier in TIERS}

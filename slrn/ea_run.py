@@ -2,6 +2,7 @@
 
 import argparse
 import json
+from itertools import product
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import perf_counter
@@ -11,8 +12,8 @@ import torch
 
 from .c3_fit import learning_rate, optimizer
 from .e1_run import digest, dump
-from .ea import COUNTS, FAMILIES, Executor
-from .ea_eval import CASES, GRID, assess, verdict
+from .ea import FAMILIES, TIER_COUNTS, TIERS, Executor
+from .ea_eval import CASES, CELLS, assess, tier_verdict
 from .routing_eval import sync
 from .routing_fit import BATCH, LONG, batches, digest_batch, fit, train_step
 from .routing_run import pins
@@ -59,12 +60,14 @@ def sources():
 
 
 def plan_for(index, device, smoke):
-    case, (family, regime) = GRID[index]
+    tier, (case, (family, regime)) = CELLS[index]
     law, seed = case
     if smoke:
         seed = DEV + 1 + CASES.index(case)
+    prefix = "ea" if tier == "scalar" else f"ea-{tier}"
     return {
-        "name": f"ea-{law}-{seed}-{family}-{regime}",
+        "tier": tier,
+        "name": f"{prefix}-{law}-{seed}-{family}-{regime}",
         "index": index,
         "seed": seed,
         "law": law,
@@ -79,7 +82,7 @@ def plan_for(index, device, smoke):
         "single": None,
         "training_store": "slot",
         "K": None if smoke else 12,
-        "parameters": COUNTS[law][FAMILIES.index(family)],
+        "parameters": TIER_COUNTS[tier][law][FAMILIES.index(family)],
         "source": sources(),
         "torch": str(torch.__version__),
         "numpy": np.__version__,
@@ -117,7 +120,7 @@ def run(out, p):
     dump(out / "plan.json", p)
     device = p["device"]
     torch.manual_seed(p["seed"])
-    model = Executor(p["law"], p["family"]).to(device)
+    model = Executor(p["law"], p["family"], p["tier"]).to(device)
     torch.save(model.state_dict(), out / "init.pt")
     if device == "cuda":
         torch.cuda.reset_peak_memory_stats()
@@ -178,7 +181,7 @@ def emit(data):
 
 
 def drive(args):
-    plans = [plan_for(i, args.device, args.smoke) for i in range(len(GRID))]
+    plans = [plan_for(i, args.device, args.smoke) for i in range(len(CELLS))]
     root = args.root
     if root.exists():
         expected = {p["name"]: p for p in plans}
@@ -206,35 +209,36 @@ def drive(args):
         if args.mode == "full" and not (args.resume and (out / "report.json").is_file()):
             run(out, p)
         r = verify(out, p)
-        case, arm = GRID[i]
+        tier, (case, arm) = CELLS[i]
         init = r["files"]["init.pt"]
-        if starts.setdefault((case, arm[0]), init) != init:
+        if starts.setdefault((tier, case, arm[0]), init) != init:
             raise ValueError(f"A/B initialization mismatch {out.name}")
         if streams.setdefault(case, r["stream"]) != r["stream"]:
             raise ValueError("training mismatch")
         if panels.setdefault(case, r["results"]["inputs"]) != r["results"]["inputs"]:
             raise ValueError("evaluation mismatch")
-        scores[GRID[i]] = r["results"]["scores"]
+        scores[CELLS[i]] = r["results"]["scores"]
         emit(
             {
                 "name": out.name,
+                "tier": tier,
                 "report": digest(out / "report.json"),
                 "train_s": r["train_s"],
                 "eval_s": r["eval_s"],
                 "parameters": p["parameters"],
-                "scores": scores[GRID[i]],
+                "scores": scores[CELLS[i]],
             }
         )
     if args.index is None and not args.list:
-        emit({"smoke": args.smoke, "decision": None if args.smoke else verdict(scores)})
+        emit({"smoke": args.smoke, "decision": None if args.smoke else tier_verdict(scores)})
 
 
 def project(device):
     # Benchmark both phases of B. Project D4 timings onto the single S3 case too.
-    total = 0.0
-    for family in FAMILIES:
+    hours_by_tier = {tier: 0.0 for tier in TIERS}
+    for tier, family in product(TIERS, FAMILIES):
         torch.manual_seed(DEV)
-        model = Executor("D4", family).to(device)
+        model = Executor("D4", family, tier).to(device)
         opt = optimizer(model)
         stream = batches(DEV, "D4", LONG, BATCH, "mixed")
 
@@ -268,10 +272,11 @@ def project(device):
                 raise ValueError("projection recount mismatch")
             evaluation = perf_counter() - start
         hours = len(CASES) * (LONG * (a + 0.2 * warm + 0.8 * joint) + 2 * evaluation) / 3600
-        total += hours
+        hours_by_tier[tier] += hours
         emit(
             {
                 "family": family,
+                "tier": tier,
                 "dev_seed": DEV,
                 "A_step_s": a,
                 "B_warm_step_s": warm,
@@ -282,8 +287,9 @@ def project(device):
         )
     emit(
         {
-            "fits": len(GRID),
-            "projected_hours": total,
+            "fits": len(CELLS),
+            "projected_hours": sum(hours_by_tier.values()),
+            "hours_by_tier": hours_by_tier,
             "estimate": "D4 timing for both laws, excludes startup and checkpoint IO",
         }
     )
@@ -294,7 +300,7 @@ def main():
     parser.add_argument("mode", choices=("project", "full", "verify"))
     parser.add_argument("root", type=Path, nargs="?")
     parser.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
-    parser.add_argument("--index", type=int, choices=range(len(GRID)))
+    parser.add_argument("--index", type=int, choices=range(len(CELLS)))
     parser.add_argument("--smoke", action="store_true")
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--list", action="store_true")

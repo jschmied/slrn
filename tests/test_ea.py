@@ -6,8 +6,8 @@ import torch
 
 from data.e1_floor import graphs
 from slrn.e1_eval import tensors
-from slrn.ea import COUNTS, FAMILIES, REFERENCE, Executor
-from slrn.ea_eval import CASES, GRID, decisions, evaluation, recount, verdict
+from slrn.ea import FAMILIES, REFERENCE, TIER_COUNTS, TIERS, Executor
+from slrn.ea_eval import CASES, CELLS, GRID, decisions, evaluation, recount, tier_verdict, verdict
 from slrn.ea_run import DEV, STREAMS, plan_for, run, verify
 from slrn.routing import Controller, store
 from slrn.routing_eval import metrics
@@ -16,8 +16,17 @@ from slrn.routing_fit import batches, labels, train_step
 
 def test_grid():
     assert set(CASES) == set(STREAMS)
-    plans = [plan_for(i, "cuda", False) for i in range(len(GRID))]
-    assert len({p["name"] for p in plans}) == len(plans) == 40
+    plans = [plan_for(i, "cuda", False) for i in range(len(CELLS))]
+    assert len({p["name"] for p in plans}) == len(plans) == 80
+    assert len(GRID) == 40
+    for original, wide in zip(plans[:40], plans[40:], strict=True):
+        assert original["tier"] == "scalar" and wide["tier"] == "width12"
+        assert {k for k in original if original[k] != wide[k]} == {
+            "tier",
+            "index",
+            "name",
+            "parameters",
+        }
     for p in plans:
         assert (p["steps"], p["size"], p["K"]) == (12000, 96, 12)
         assert p["seed"] != DEV and p["training_store"] == "slot"
@@ -27,14 +36,20 @@ def test_grid():
 
 @pytest.mark.parametrize("law", ("D4", "S3"))
 @pytest.mark.parametrize("family", FAMILIES)
-def test_matching_and_supervision(law, family):
+@pytest.mark.parametrize("tier", TIERS)
+def test_matching_and_supervision(law, family, tier):
     torch.set_num_threads(1)
     torch.manual_seed(DEV)
-    model = Executor(law, family)
+    model = Executor(law, family, tier)
     n = sum(p.numel() for p in model.parameters())
     ref = sum(p.numel() for p in Controller(law, "scalar").parameters())
-    assert ref == REFERENCE[law] and abs(n / ref - 1) <= 0.05
-    assert n == COUNTS[law][FAMILIES.index(family)]
+    if tier == "scalar":
+        assert ref == REFERENCE[law] and abs(n / ref - 1) <= 0.05
+    else:
+        assert model.width == 12 and model.decoder.in_features == 12
+        if family in ("transformer", "ut"):
+            assert model.core.layers[0].ff[0].out_features == 24
+    assert n == TIER_COUNTS[tier][law][FAMILIES.index(family)]
     b = next(batches(DEV, law, 12000, 96, "mixed"))
     assert b.ids.shape == (96, 12)
     for regime in ("A", "B"):
@@ -51,10 +66,11 @@ def test_matching_and_supervision(law, family):
 
 
 @pytest.mark.parametrize("family", FAMILIES)
+@pytest.mark.parametrize("tier", TIERS)
 @torch.no_grad()
-def test_stop_and_recount_match_reference(family):
+def test_stop_and_recount_match_reference(family, tier):
     torch.manual_seed(DEV)
-    m = Executor("D4", family).eval()
+    m = Executor("D4", family, tier).eval()
     _, b, paired = next(evaluation(DEV, "D4", True))
     x, q = tensors(b, "cpu")
     bank = store(x, "slot")
@@ -85,9 +101,10 @@ def test_stop_and_recount_match_reference(family):
             assert local["cap_miss"] == len(q) and local["joint"] == 0
 
 
+@pytest.mark.parametrize("tier", TIERS)
 @torch.no_grad()
-def test_act_per_token_remainder_and_depth():
-    m = Executor("D4", "ut").eval()
+def test_act_per_token_remainder_and_depth(tier):
+    m = Executor("D4", "ut", tier).eval()
     x = torch.eye(8)
     h = m.start.expand(8, -1)
     initial = torch.stack((h, m.core.embed(x)), 1)
@@ -151,3 +168,23 @@ def test_seals_and_counts(tmp_path):
     (out / "init.pt").write_bytes(b"corrupt")
     with pytest.raises(ValueError, match="drift"):
         verify(out, p)
+
+
+def test_no_pooling_between_tiers():
+    scores = {}
+    for tier, key in CELLS:
+        (_, seed), arm = key
+        win = arm == ("gru", "B") and (seed <= 891104) == (tier == "scalar")
+        scores[tier, key] = {
+            "slot": {suite: {"gate": {"pass": win}} for suite in ("novel", "fresh")}
+        }
+    assert not any(v["B_primary"] for v in tier_verdict(scores).values())
+    third = ("width12", (("D4", 891104), ("gru", "B")))
+    for suite in ("novel", "fresh"):
+        scores[third]["slot"][suite]["gate"]["pass"] = True
+    result = tier_verdict(scores)
+    assert result["scalar"]["B_primary"] == []
+    assert result["width12"]["B_replicated"] == ["gru-B"]
+    del scores[third]
+    with pytest.raises(ValueError, match="incomplete"):
+        tier_verdict(scores)
