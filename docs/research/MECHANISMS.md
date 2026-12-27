@@ -34,6 +34,7 @@
 - [I-024](DASHBOARD.md#i-024) Exp 4 E1 record capacity and cost (PR #130) —  mixed
 - [I-025](DASHBOARD.md#i-025) Exp 5 HALT semantics and post-STOP (PR #132) —  scoped-pass
 - [I-026](DASHBOARD.md#i-026) Exp 6 noisy op lookup at K=40 vs explicit and slot controls —  open
+- [I-029](DASHBOARD.md#i-029) E-B step 2 answer-only selector controls —  open
 
 **External sources**
 
@@ -124,6 +125,7 @@
 - [I-020](DASHBOARD.md#i-020) Priority A coherence capital —  closed-negative
 - [I-023](DASHBOARD.md#i-023) Exp 2+3 learned selection and long-budget transfer (PR #131) —  scoped-pass
 - [I-025](DASHBOARD.md#i-025) Exp 5 HALT semantics and post-STOP (PR #132) —  scoped-pass
+- [I-029](DASHBOARD.md#i-029) E-B step 2 answer-only selector controls —  open
 
 **External sources**
 
@@ -181,6 +183,7 @@
 **Internal evidence**
 
 - [I-020](DASHBOARD.md#i-020) Priority A coherence capital —  closed-negative
+- [I-029](DASHBOARD.md#i-029) E-B step 2 answer-only selector controls —  open
 
 **External sources**
 

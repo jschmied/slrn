@@ -371,5 +371,19 @@
     "paths": [
       "docs/exp6.md"
     ]
+  },
+  {
+    "id": "I-029",
+    "title": "E-B step 2 answer-only selector controls",
+    "tracks": [
+      "routing",
+      "dynamics",
+      "learning"
+    ],
+    "status": "open",
+    "summary": "Registered on e40eaa7 before implementation. Eight fresh D4 seeds, scalar-A and mlp-A with untreated, positive, balance, anneal and combined selectors. Per-arm gate 6/8, scalar combo forecast 7/8. No result yet.",
+    "paths": [
+      "docs/exp-eb.md"
+    ]
   }
 ]
