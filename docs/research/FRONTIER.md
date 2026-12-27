@@ -8,10 +8,10 @@ property; **[reported]** external claim (E1-E3, source ID); **[speculation]** un
 
 ## Where the evidence stands
 
-1. **Routing is learnable, but only with local supervision.** [measured] With op, branch and HALT supervised, the
-   SO4 core + M8b executes graph programs from d1-2 to d8 on novel identities and fresh topologies in 12/12 D4 seeds,
-   replayed independently (I-023). From the answer alone: 2/12 D4 seeds (I-023). *The core can represent the
-   algorithm; it cannot reliably discover the factorisation by itself.*
+1. **Routing is learnable; reliably only with local supervision.** [measured] With op, branch and HALT supervised, the
+   SO4 core + M8b executes graph programs from d1-2 to d8 on novel identities in 12/12 D4 seeds (I-023); the independent
+   replay and the fresh-topology check covered four selected checkpoints, not all twelve. From the answer alone: 2/12 D4 seeds (I-023). *The core can represent the
+   algorithm; from the answer alone it finds the factorisation only occasionally.*
 2. **M8b has no efficiency edge on small clean tables.** [measured] Slots dominate at K<=32 (I-024). Its remaining
    claims are capability claims: continuous reads, interference control, K>=33. Exp 6 (I-026) tests the first.
 3. **HALT is solved for these tasks.** [measured] Hard absorption at the first halt_logit>=0; drift without it
@@ -67,18 +67,22 @@ contradiction (Contra), cost (3 = cheapest) and falsifiability (Fals).
 parameter- and update-matched, on the exact Exp 2+3 long-grid data with both B (op/branch/HALT) and A (answer-only)
 supervision, same gate (joint answer + route + exact STOP, d1-8, novel identities, >=3/4 D4 seeds), plus the
 fresh-topology replay. *Falsifies* "the SLRN core is needed for depth extrapolation" if a classical executor passes
-with B. If none passes, the SLRN result becomes an architectural one. ~1-2 GPU hours.
+with B. If none passes, the SLRN result becomes an architectural one. Codex's estimate: 40 fits x 12k updates, ~2.2 GB10 hours before attention/ACT overhead. The pointer scaffold stays
+intact and parameters are matched to scalar-B within 5 %; four misses would only bound the tested widths, optimizer
+and budget, while one B pass refutes necessity in this setup.
 
 **E-B. Why does answer-only training fail on 10/12 seeds?** Step 1 (free): R-014 reduction and representation
-probes on the existing checkpoints and training curves (891101/891113 lucky vs the rest): when do op, branch and HALT
-become linearly decodable, and from which state component. Step 2: on 8 fresh D4 seeds, answer-only plus one of:
-latent predictive loss under record interventions; fast/slow state split; hard-reflection actions. *Gate:* >=6/8
+probes on the final checkpoints (A winners 891104 and 891113, not 891101, which passed only familiar K12 to d3) vs the
+failed seeds: from which state component op, branch and HALT are decodable. Dating when they emerge needs retained
+snapshots or a labelled replay; initial/final weights and loss traces cannot date it. Step 2: on 8 fresh D4 seeds, answer-only plus one of:
+latent predictive loss under record interventions (with a collapse control); fast/slow state split; hard-reflection actions. *Gate:* >=6/8
 seeds pass the full long-grid gate (baseline 2/12). An arm that does not beat 2/12 is closed.
 
 **E-C. Can memory carry the program?** Train the core with the op table supplied as M8b records (keys = op IDs,
-values = group action), on D4 only. Test: (1) D4 with permuted op IDs, (2) S3 and a third group by swapping the table,
-no gradient steps. Controls: the I-023 core with semantics in weights (expected to fail the swap), an explicit-slot
-table with equal information, and the same core with a frozen random table. *Gate:* >=95 % joint on the swapped
+values = group action), on D4 only. Keep one state/action interface and a matched readout. Test in stages: (1) op-ID permutation within D4, (2) unseen
+tables of the same size, (3) only then other groups, since changing op IDs and group size together confounds
+execution with output encoding. No gradient steps at test. Controls: the I-023 core with semantics in weights (expected to fail the swap), a same-information indexed
+interpreter and an explicit-slot table (a swap that slots also pass shows memory-carried programs, not an M8b edge), and the same core with a frozen random table. *Gate:* >=95 % joint on the swapped
 algebra at d1-8 in >=3/4 seeds. This is the first test of "swappable semantic memory independent of the reasoning
 core" and of gradient-free continual learning.
 
