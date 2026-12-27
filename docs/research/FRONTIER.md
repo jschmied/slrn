@@ -80,8 +80,10 @@ dRaw_max = 0.0), while its bias is pushed to -10: an absorbing dead-slot saddle.
 and stops perfectly at d8 from the answer alone; its only fault is one collapsed op. *The lottery is an optimisation
 artifact of the selector, not a missing mechanism.* Step 2 therefore starts with a zero-label anti-collapse control
 (positive-scale init, batch-marginal entropy / load balance on the selector, temperature anneal); JEPA, fast/slow
-state or reflections are tested only on failures that keep u = 8/8. Fresh-seed checkpoints (891107-114) are with the
-advisor for the same probe.
+state or reflections are tested only on failures that keep u = 8/8. Fresh seeds (#5953, 16 more checkpoints): scalar-A separates
+12/12 by u (both winners u = 8/8, all 10 failures u < 8/8, 7 with exactly zero op gradient on the dead slot; three
+failures already route and stop perfectly at d8). mlp-A: 7/8 collapse the same way; one seed (891108) keeps u = 8/8
+but fails branch parity (br = 0.50) and composition: a second failure mode, so mlp-A needs both checks.
 
 **E-B. Why does answer-only training fail on 10/12 seeds?** Step 1 (free): R-014 reduction and representation
 probes on the final checkpoints (A winners 891104 and 891113, not 891101, which passed only familiar K12 to d3) vs the
