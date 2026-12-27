@@ -371,5 +371,19 @@
     "paths": [
       "docs/exp6.md"
     ]
+  },
+  {
+    "id": "I-027",
+    "title": "E-A matched classical executors under factorized supervision",
+    "tracks": [
+      "routing",
+      "dynamics",
+      "learning"
+    ],
+    "status": "open",
+    "summary": "Registered on ea4e839 before implementation. Compare GRU, LSTM, Transformer and Universal Transformer with ACT against scalar I-023 at matched parameters and updates, separate B/A gates and fresh-graph replay. No result yet.",
+    "paths": [
+      "docs/exp-ea.md"
+    ]
   }
 ]
