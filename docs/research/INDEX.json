@@ -1,0 +1,3042 @@
+{
+  "schema_version": 1,
+  "tracks": {
+    "routing": "Autonomous routing and halting",
+    "memory": "Binding, retrieval and external memory",
+    "dynamics": "Spectral, spinor and manifold dynamics",
+    "representation": "Latent representations and positional structure",
+    "learning": "Learning, adaptation and optimization",
+    "efficiency": "Compression, quantization and execution",
+    "language": "Language modeling and downstream capability"
+  },
+  "internal": [
+    {
+      "id": "I-001",
+      "title": "Pilot and parity / controls",
+      "tracks": [
+        "memory",
+        "efficiency"
+      ],
+      "status": "completed",
+      "summary": "Synthetic A-K and A-T; equal 1024 B memory variants; preflight/control failures and fixed seeds preserved. No general LM claim.",
+      "paths": [
+        "docs/plan/README.md",
+        "docs/screening.md",
+        "docs/experiment-plan-v0.12.de.md"
+      ]
+    },
+    {
+      "id": "I-002",
+      "title": "A-K storage, retrieval and isolated-read diagnosis",
+      "tracks": [
+        "memory"
+      ],
+      "status": "mixed",
+      "summary": "D0/D1 binding/read limitations; shared gains sometimes help, single-write alternatives did not clear both screens.",
+      "paths": [
+        "docs/ak-read-gain-proposal.md",
+        "docs/ak-d0-diagnostic.md",
+        "docs/results/ak-d0-followup-2026-12-18/README.md",
+        "docs/functional-isolation.md"
+      ]
+    },
+    {
+      "id": "I-003",
+      "title": "A-K Delta and capacity / age effects",
+      "tracks": [
+        "memory"
+      ],
+      "status": "mixed",
+      "summary": "Delta-b10 +6.29/+6.59 pp overall vs M0 on two further initializations; oldest 16 writes regress. Frozen 64-write study retained capacity/age trade-off and no superior hybrid split.",
+      "paths": [
+        "docs/results/ak-replication-2026-12-19/README.md",
+        "docs/results/ak-wide-2026-12-19/README.md",
+        "docs/results/ak-load-split-2026-12-20/README.md",
+        "docs/ak-capacity.md"
+      ]
+    },
+    {
+      "id": "I-004",
+      "title": "H2-T lag and basis resolution",
+      "tracks": [
+        "representation",
+        "memory"
+      ],
+      "status": "inconclusive",
+      "summary": "Matched lag decoders and Legendre/Fourier controls; H2-T closed inconclusive at G2a retrieval floor; swaps can alter logits without answer gains.",
+      "paths": [
+        "docs/plan/README.md",
+        "docs/results/at-h2t-2026-12-19/README.md",
+        "docs/results/at-h2t-crossed-2026-12-19/README.md"
+      ]
+    },
+    {
+      "id": "I-005",
+      "title": "CG-K Clifford / quaternion binding and shared retrieval",
+      "tracks": [
+        "dynamics",
+        "memory"
+      ],
+      "status": "mixed",
+      "summary": "CG-K v1 control failure; v2 stopped at signal check; decoder loss documented. S32 shared retrieval stopped at 245; controlled byte substitution established a read-path effect, not general LM memory.",
+      "paths": [
+        "docs/cg-k.md",
+        "docs/results/cg-k-v2-2026-12-19/README.md",
+        "docs/results/shared-retrieval-2026-12-19/README.md",
+        "docs/results/shared-causal-2026-12-19/README.md"
+      ]
+    },
+    {
+      "id": "I-006",
+      "title": "Frozen LM adapter Stage 0–1",
+      "tracks": [
+        "language",
+        "memory"
+      ],
+      "status": "mixed",
+      "summary": "Stage 0 passed on 1.5B within exact-stem protocol; Stage 1 addressed key/reader fit, interference, capacity and rank. Means, forced reads and oracle writes are diagnostic, not native capability.",
+      "paths": [
+        "docs/adapter-stage0-r6-results.md",
+        "docs/adapter-stage1.md",
+        "docs/adapter-stable-address.md",
+        "docs/adapter-lm-ranks.md"
+      ]
+    },
+    {
+      "id": "I-007",
+      "title": "LM Stage 2 text gates and readout placement",
+      "tracks": [
+        "language",
+        "memory"
+      ],
+      "status": "mixed",
+      "summary": "Late output injection can affect answer but leaves little or no subsequent reasoning; multiple equality/completion/text gates fail. Distinguish forced choice from generation; preserve failed formats.",
+      "paths": [
+        "docs/adapter-stage2.md",
+        "docs/adapter-stage2-completion.md",
+        "docs/adapter-stage2-composition.md",
+        "docs/adapter-stage2-3b.md"
+      ]
+    },
+    {
+      "id": "I-008",
+      "title": "LM Stage 2 writers and native latent communication",
+      "tracks": [
+        "language",
+        "memory",
+        "routing"
+      ],
+      "status": "mixed",
+      "summary": "Independent/contextual writer mismatch, weighted readout retention, tiled parity and native slot transport; late-to-early foldback / K/V workspace carrier trials remain scoped; no new native reasoning claim.",
+      "paths": [
+        "docs/adapter-stage2-weighted-readout.md",
+        "docs/adapter-stage2-tiled-writer.md",
+        "docs/adapter-stage2-native-recon.md",
+        "docs/history.md"
+      ]
+    },
+    {
+      "id": "I-009",
+      "title": "Track B real orthogonal, quaternion and SO(4) lanes",
+      "tracks": [
+        "dynamics",
+        "routing"
+      ],
+      "status": "mixed",
+      "summary": "D4/S3 real orthogonal beats quaternion controls in documented comparison; lane variants/order composition; no blanket rotor advantage. Preserve width-matched controls.",
+      "paths": [
+        "docs/track-b-lanes.md",
+        "docs/history.md"
+      ]
+    },
+    {
+      "id": "I-010",
+      "title": "Track B tied latent iterations and STOP identity",
+      "tracks": [
+        "routing",
+        "dynamics"
+      ],
+      "status": "mixed",
+      "summary": "Soft STOP identity penalty supported stability within benchmark; tied iteration functional miss; rotation-lane cross-task retention not met. No reliable autonomous traversal established.",
+      "paths": [
+        "docs/history.md",
+        "docs/e1a-3.md"
+      ]
+    },
+    {
+      "id": "I-011",
+      "title": "M1 bounded two-sided write",
+      "tracks": [
+        "memory"
+      ],
+      "status": "closed-negative",
+      "summary": "No reliable drop-in advantage within tested task; do not reopen without targeted failure mode and matched baseline.",
+      "paths": [
+        "docs/m1.md"
+      ]
+    },
+    {
+      "id": "I-012",
+      "title": "M4 event resonance vs Fourier",
+      "tracks": [
+        "representation",
+        "dynamics"
+      ],
+      "status": "closed-negative",
+      "summary": "No demonstrated timing advantage over learned Fourier. Separate physical analogy from measured capacity.",
+      "paths": [
+        "docs/m4.md"
+      ]
+    },
+    {
+      "id": "I-013",
+      "title": "M5 symplectic freedom",
+      "tracks": [
+        "dynamics",
+        "representation"
+      ],
+      "status": "closed-negative",
+      "summary": "No reliable long-range extrapolation improvement in tested regime.",
+      "paths": [
+        "docs/track-b-m5-symplectic.md"
+      ]
+    },
+    {
+      "id": "I-014",
+      "title": "M6 curvature",
+      "tracks": [
+        "dynamics",
+        "representation"
+      ],
+      "status": "inconclusive",
+      "summary": "Task floor missed, so curvature hypothesis not tested meaningfully.",
+      "paths": [
+        "docs/m6.md"
+      ]
+    },
+    {
+      "id": "I-015",
+      "title": "M7 S5 tracking",
+      "tracks": [
+        "dynamics",
+        "routing"
+      ],
+      "status": "inconclusive",
+      "summary": "No learned tracker promoted; keep analytic and explicit group controls.",
+      "paths": [
+        "docs/m7.md"
+      ]
+    },
+    {
+      "id": "I-016",
+      "title": "M7b head interference and lanes",
+      "tracks": [
+        "dynamics",
+        "routing"
+      ],
+      "status": "scoped-pass",
+      "summary": "Shared readout can hide a useful lane; only 2/12 selected-lane fresh checkpoints passed. Not reliable cross-task capability.",
+      "paths": [
+        "docs/m7b.md"
+      ]
+    },
+    {
+      "id": "I-017",
+      "title": "M8 protected read/write CPU stress",
+      "tracks": [
+        "memory"
+      ],
+      "status": "scoped-pass",
+      "summary": "Biorthogonal protection of retained distinct keys in CPU stress; oracle slot and conditioning constraints explicit.",
+      "paths": [
+        "docs/track-b-m8-protected.md",
+        "docs/track-b-m8-run.md"
+      ]
+    },
+    {
+      "id": "I-018",
+      "title": "M8b learned selective operations",
+      "tracks": [
+        "memory",
+        "routing"
+      ],
+      "status": "scoped-pass",
+      "summary": "Dual match 100% strict through 512 in nine reported cells (512 descriptive); operation key supplied. Near-duplicate matcher, rank deficiency, eviction and QR cost bound use.",
+      "paths": [
+        "docs/track-b-m8b-selective.md",
+        "docs/track-b-m8b-run.md"
+      ]
+    },
+    {
+      "id": "I-019",
+      "title": "M9 / M3 component performance",
+      "tracks": [
+        "efficiency",
+        "dynamics"
+      ],
+      "status": "scoped-pass",
+      "summary": "Compilation 1.39–1.52×; tiled UT no consistent improvement vs WY; closed-form SO4 construction improved timing. End-to-end performance unestablished.",
+      "paths": [
+        "docs/m9.md",
+        "docs/track-b-m3-baselines.md"
+      ]
+    },
+    {
+      "id": "I-020",
+      "title": "Priority A coherence capital",
+      "tracks": [
+        "representation",
+        "dynamics",
+        "learning"
+      ],
+      "status": "closed-negative",
+      "summary": "Orthogonal Procrustes / indexed lookup won or tied clean tests; no reliable CC advantage; use as controls.",
+      "paths": [
+        "docs/priority-a.md"
+      ]
+    },
+    {
+      "id": "I-021",
+      "title": "E1a-3 autonomous routing",
+      "tracks": [
+        "routing",
+        "memory"
+      ],
+      "status": "completed",
+      "summary": "December 25 depth-three strict middle intervention <=3%. Superseded: Exp 1 (I-022) split the failure into STOP, branch and execution/readout; Exp 2+3 (I-023) solved it with local supervision.",
+      "paths": [
+        "docs/e1a-3.md",
+        "docs/e1-record-machine.md",
+        "docs/e1a-2.md"
+      ]
+    },
+    {
+      "id": "I-022",
+      "title": "Exp 1 frozen factorial replay (PR #129)",
+      "tracks": [
+        "routing",
+        "memory"
+      ],
+      "status": "completed",
+      "summary": "Main documents all 528 reference counts recovered. Native middle3 matrix 19/1200 vs M8b 14/1200; supplied route/time plus learned output: 7/1200 (matrix), 8/1200 (M8b), all-supplied exact 1200. Storage alone not the principal fix. M8b early stops 2303/2400; distinguish path from lucky products. Rows are privileged diagnostics and not training results.",
+      "paths": [
+        "docs/exp1-routing.md"
+      ]
+    },
+    {
+      "id": "I-023",
+      "title": "Exp 2+3 learned selection and long-budget transfer (PR #131)",
+      "tracks": [
+        "routing",
+        "dynamics"
+      ],
+      "status": "scoped-pass",
+      "summary": "Long grid (12k updates, trained d1-2, tested d1-8 on novel identities, joint answer+route+exact STOP): privileged scalar-B 12/12 D4 seeds (4 grid + 8 fresh) and mlp-B 4/4 pass 1,728/1,728; answer-only scalar-A 2/12 and mlp-A 0/8 (seed lottery). Independent replay 0 mismatches over 39,960 items; fresh graph topologies 1,728/1,728. Not shown: an edge over explicit pointer/slot controls.",
+      "paths": [
+        "docs/exp23-routing.md",
+        "docs/exp23-long-grid.md",
+        "docs/results/exp23-long-grid-2026-12-26/README.md"
+      ]
+    },
+    {
+      "id": "I-024",
+      "title": "Exp 4 E1 record capacity and cost (PR #130)",
+      "tracks": [
+        "memory",
+        "routing",
+        "efficiency"
+      ],
+      "status": "mixed",
+      "summary": "Streaming M8b recall 1.000 in every regime where additive superposition collapses, but explicit hard slots dominate at K<=32 on bytes, FLOPs, rank-deficient keys and eps snapping (slot_hard fails only near-duplicate keys + eps .05: 74/1,728). GB10 regeneration reproduces verdicts. M8b needs K>=33, noisy continuous keys or mutation to have a case.",
+      "paths": [
+        "docs/exp4-m8b-record-capacity.md",
+        "docs/exp4-run.md",
+        "docs/results/exp4-capacity-2026-12-25/README.md"
+      ]
+    },
+    {
+      "id": "I-025",
+      "title": "Exp 5 HALT semantics and post-STOP (PR #132)",
+      "tracks": [
+        "routing",
+        "dynamics"
+      ],
+      "status": "scoped-pass",
+      "summary": "Clean records: every HALT head stops exactly at d3-8 after d1-2 training; Exp 1 early STOP came from the unlearned core. Noisy reads: mlp/cosine robust, scalar leaks state. Without latching post-STOP rollout flips 98% of answers; SO(4) latch 0%. Continuous product latch breaks shallow scalar heads: use hard absorption at the first halt_logit>=0.",
+      "paths": [
+        "docs/exp5-autonomous-halt.md",
+        "docs/exp5-run.md",
+        "docs/results/exp5-halt-2026-12-27/README.md"
+      ]
+    },
+    {
+      "id": "I-026",
+      "title": "Exp 6 noisy op lookup at K=40 vs explicit and slot controls",
+      "tracks": [
+        "routing",
+        "memory",
+        "efficiency"
+      ],
+      "status": "open",
+      "summary": "Registered before implementation (5bde2e9): frozen D4 scalar-B checkpoints, ops observed as noisy two-key mixtures from a 40-key dictionary; gate = joint quality on clean and mixed at every depth plus >=20% less CPU time than the fastest passing explicit AND slot controls (paired upper bound <=0.80). Compiled scalar control aliases M8b exactly, so a unique speed claim needs the distinct controls. Run queued 2026-12-27.",
+      "paths": [
+        "docs/exp6.md"
+      ]
+    }
+  ],
+  "ideas": [
+    {
+      "id": "R-001",
+      "internal": [
+        "I-022",
+        "I-023",
+        "I-025"
+      ],
+      "priority": "P1",
+      "sources": [
+        "S-011",
+        "S-003"
+      ],
+      "status": "candidate",
+      "title": "Fast/slow latent routing dynamics",
+      "tracks": [
+        "routing",
+        "dynamics"
+      ],
+      "updated": "2026-12-27",
+      "file": "ideas/r-001.md"
+    },
+    {
+      "id": "R-002",
+      "internal": [
+        "I-018",
+        "I-021",
+        "I-022",
+        "I-023",
+        "I-025",
+        "I-026"
+      ],
+      "priority": "P0",
+      "sources": [
+        "S-003",
+        "S-007",
+        "S-008",
+        "S-017"
+      ],
+      "status": "validated",
+      "title": "Autonomous routing: factor record retrieval, action, branch and halt",
+      "tracks": [
+        "routing",
+        "memory",
+        "dynamics"
+      ],
+      "updated": "2026-12-27",
+      "file": "ideas/r-002.md"
+    },
+    {
+      "id": "R-003",
+      "internal": [
+        "I-017",
+        "I-018",
+        "I-022",
+        "I-024",
+        "I-026"
+      ],
+      "priority": "P0",
+      "sources": [
+        "S-003",
+        "S-004",
+        "S-015"
+      ],
+      "status": "existing",
+      "title": "M8b vs explicit slots: mutable record capacity and conditioning",
+      "tracks": [
+        "memory",
+        "routing",
+        "efficiency"
+      ],
+      "updated": "2026-12-27",
+      "file": "ideas/r-003.md"
+    },
+    {
+      "id": "R-004",
+      "internal": [
+        "I-010",
+        "I-022",
+        "I-025"
+      ],
+      "priority": "P0",
+      "sources": [
+        "S-003",
+        "S-011"
+      ],
+      "status": "validated",
+      "title": "HALT calibration and absorbing STOP",
+      "tracks": [
+        "routing",
+        "dynamics"
+      ],
+      "updated": "2026-12-27",
+      "file": "ideas/r-004.md"
+    },
+    {
+      "id": "R-005",
+      "internal": [
+        "I-009",
+        "I-015",
+        "I-016"
+      ],
+      "priority": "P1",
+      "sources": [
+        "S-004",
+        "S-016"
+      ],
+      "status": "candidate",
+      "title": "Hard group reflections and determinant parity",
+      "tracks": [
+        "dynamics",
+        "routing"
+      ],
+      "updated": "2026-12-27",
+      "file": "ideas/r-005.md"
+    },
+    {
+      "id": "R-006",
+      "internal": [
+        "I-011",
+        "I-019"
+      ],
+      "priority": "P2",
+      "sources": [
+        "S-004",
+        "S-015"
+      ],
+      "status": "conditional",
+      "title": "Block WY / delta scan and two-sided writes",
+      "tracks": [
+        "memory",
+        "dynamics",
+        "efficiency"
+      ],
+      "updated": "2026-12-27",
+      "file": "ideas/r-006.md"
+    },
+    {
+      "id": "R-007",
+      "internal": [
+        "I-018",
+        "I-023"
+      ],
+      "priority": "P2",
+      "sources": [
+        "S-003",
+        "S-018"
+      ],
+      "status": "candidate",
+      "title": "Gated pulse law and selective state updates",
+      "tracks": [
+        "routing",
+        "learning",
+        "dynamics"
+      ],
+      "updated": "2026-12-27",
+      "file": "ideas/r-007.md"
+    },
+    {
+      "id": "R-008",
+      "internal": [
+        "I-010",
+        "I-013",
+        "I-025"
+      ],
+      "priority": "P1",
+      "sources": [
+        "S-003",
+        "S-018"
+      ],
+      "status": "conditional",
+      "title": "Fix phase precession without suppressing valid trajectories",
+      "tracks": [
+        "routing",
+        "dynamics"
+      ],
+      "updated": "2026-12-27",
+      "file": "ideas/r-008.md"
+    },
+    {
+      "id": "R-009",
+      "internal": [
+        "I-019",
+        "I-024"
+      ],
+      "priority": "P1",
+      "sources": [
+        "S-006",
+        "S-013"
+      ],
+      "status": "external-implemented",
+      "title": "Certified per-key INT8 selection and exact rerank",
+      "tracks": [
+        "memory",
+        "routing",
+        "efficiency"
+      ],
+      "updated": "2026-12-27",
+      "file": "ideas/r-009.md"
+    },
+    {
+      "id": "R-010",
+      "internal": [
+        "I-019",
+        "I-024"
+      ],
+      "priority": "P2",
+      "sources": [
+        "S-013",
+        "S-006",
+        "S-007"
+      ],
+      "status": "candidate",
+      "title": "Dyadic archive + sample-tail attention certificates",
+      "tracks": [
+        "memory",
+        "routing",
+        "efficiency"
+      ],
+      "updated": "2026-12-27",
+      "file": "ideas/r-010.md"
+    },
+    {
+      "id": "R-011",
+      "internal": [
+        "I-006",
+        "I-008",
+        "I-018"
+      ],
+      "priority": "P2",
+      "sources": [
+        "S-005",
+        "S-007",
+        "S-010"
+      ],
+      "status": "candidate",
+      "title": "Portable semantic memory cartridges",
+      "tracks": [
+        "memory",
+        "language",
+        "representation"
+      ],
+      "updated": "2026-12-27",
+      "file": "ideas/r-011.md"
+    },
+    {
+      "id": "R-012",
+      "internal": [
+        "I-003",
+        "I-006",
+        "I-018"
+      ],
+      "priority": "P2",
+      "sources": [
+        "S-003",
+        "S-004"
+      ],
+      "status": "candidate",
+      "title": "Nullspace-protected online edits and key lifting",
+      "tracks": [
+        "memory",
+        "learning"
+      ],
+      "updated": "2026-12-27",
+      "file": "ideas/r-012.md"
+    },
+    {
+      "id": "R-013",
+      "internal": [
+        "I-019"
+      ],
+      "priority": "P2",
+      "sources": [
+        "S-004",
+        "S-005",
+        "S-011"
+      ],
+      "status": "candidate",
+      "title": "Quantization-aware sphere vs scalar cap and Hadamard mixing",
+      "tracks": [
+        "efficiency",
+        "dynamics"
+      ],
+      "updated": "2026-12-27",
+      "file": "ideas/r-013.md"
+    },
+    {
+      "id": "R-014",
+      "internal": [
+        "I-009",
+        "I-020"
+      ],
+      "priority": "P2",
+      "sources": [
+        "S-001",
+        "S-002",
+        "S-011",
+        "S-014"
+      ],
+      "status": "candidate",
+      "title": "Analytical reduction / SVD after learning",
+      "tracks": [
+        "learning",
+        "dynamics",
+        "efficiency"
+      ],
+      "updated": "2026-12-27",
+      "file": "ideas/r-014.md"
+    },
+    {
+      "id": "R-015",
+      "internal": [
+        "I-004",
+        "I-012"
+      ],
+      "priority": "P3",
+      "sources": [
+        "S-001",
+        "S-013",
+        "S-016"
+      ],
+      "status": "conditional",
+      "title": "Position, time-frequency basis and spectral resolution",
+      "tracks": [
+        "representation",
+        "memory",
+        "dynamics"
+      ],
+      "updated": "2026-12-27",
+      "file": "ideas/r-015.md"
+    },
+    {
+      "id": "R-016",
+      "internal": [
+        "I-007",
+        "I-008",
+        "I-023"
+      ],
+      "priority": "P2",
+      "sources": [
+        "S-008",
+        "S-016",
+        "S-017"
+      ],
+      "status": "deferred",
+      "title": "Continuous latent reasoning vs text and explicit search",
+      "tracks": [
+        "language",
+        "routing"
+      ],
+      "updated": "2026-12-27",
+      "file": "ideas/r-016.md"
+    },
+    {
+      "id": "R-017",
+      "internal": [
+        "I-006",
+        "I-020"
+      ],
+      "priority": "P2",
+      "sources": [
+        "S-009",
+        "S-016",
+        "S-018"
+      ],
+      "status": "candidate",
+      "title": "Latent representation learning with intervention sufficiency",
+      "tracks": [
+        "representation",
+        "language",
+        "learning"
+      ],
+      "updated": "2026-12-27",
+      "file": "ideas/r-017.md"
+    },
+    {
+      "id": "R-018",
+      "internal": [
+        "I-006",
+        "I-007",
+        "I-008"
+      ],
+      "priority": "P2",
+      "sources": [
+        "S-005",
+        "S-008",
+        "S-009"
+      ],
+      "status": "conditional",
+      "title": "Native LM memory bridge before remaining layers",
+      "tracks": [
+        "language",
+        "memory",
+        "routing"
+      ],
+      "updated": "2026-12-27",
+      "file": "ideas/r-018.md"
+    },
+    {
+      "id": "R-019",
+      "internal": [
+        "I-008",
+        "I-020"
+      ],
+      "priority": "P3",
+      "sources": [
+        "S-007",
+        "S-009",
+        "S-012"
+      ],
+      "status": "candidate",
+      "title": "Head pruning, ridge repair and cross-model transport",
+      "tracks": [
+        "representation",
+        "learning",
+        "efficiency"
+      ],
+      "updated": "2026-12-27",
+      "file": "ideas/r-019.md"
+    },
+    {
+      "id": "R-020",
+      "internal": [
+        "I-019",
+        "I-024"
+      ],
+      "priority": "P2",
+      "sources": [
+        "S-002",
+        "S-006",
+        "S-011",
+        "S-012"
+      ],
+      "status": "conditional",
+      "title": "Kernel and runtime engineering for compact state",
+      "tracks": [
+        "efficiency",
+        "memory"
+      ],
+      "updated": "2026-12-27",
+      "file": "ideas/r-020.md"
+    },
+    {
+      "id": "R-021",
+      "internal": [
+        "I-022",
+        "I-023"
+      ],
+      "priority": "P3",
+      "sources": [
+        "S-017",
+        "S-008",
+        "S-007"
+      ],
+      "status": "deferred",
+      "title": "Explicit tool organ and typed external action routing",
+      "tracks": [
+        "routing",
+        "language"
+      ],
+      "updated": "2026-12-27",
+      "file": "ideas/r-021.md"
+    },
+    {
+      "id": "R-022",
+      "internal": [
+        "I-001",
+        "I-019"
+      ],
+      "priority": "P3",
+      "sources": [
+        "S-001",
+        "S-002",
+        "S-018"
+      ],
+      "status": "candidate",
+      "title": "Physics-inspired optimizer and adaptive growth",
+      "tracks": [
+        "learning",
+        "dynamics",
+        "efficiency"
+      ],
+      "updated": "2026-12-27",
+      "file": "ideas/r-022.md"
+    },
+    {
+      "id": "R-023",
+      "internal": [
+        "I-006",
+        "I-007"
+      ],
+      "priority": "P3",
+      "sources": [
+        "S-001",
+        "S-004",
+        "S-008"
+      ],
+      "status": "deferred",
+      "title": "Tokenization and byte/latent interfaces",
+      "tracks": [
+        "language",
+        "representation",
+        "efficiency"
+      ],
+      "updated": "2026-12-27",
+      "file": "ideas/r-023.md"
+    },
+    {
+      "id": "R-024",
+      "internal": [
+        "I-009",
+        "I-012",
+        "I-013",
+        "I-014",
+        "I-015",
+        "I-019"
+      ],
+      "priority": "P2",
+      "sources": [
+        "S-001",
+        "S-002",
+        "S-003",
+        "S-015",
+        "S-018"
+      ],
+      "status": "conditional",
+      "title": "LLG/Cayley vs conventional dynamical integrators",
+      "tracks": [
+        "dynamics",
+        "routing"
+      ],
+      "updated": "2026-12-27",
+      "file": "ideas/r-024.md"
+    }
+  ],
+  "sources": [
+    {
+      "as_of": "2026-12-27",
+      "evidence": "E1",
+      "id": "S-001",
+      "title": "Korobochka / cirnosad — spinor and cybernetic research",
+      "tracks": [
+        "dynamics",
+        "representation",
+        "learning",
+        "language"
+      ],
+      "file": "sources/s-001.md"
+    },
+    {
+      "as_of": "2026-12-27",
+      "evidence": "E2",
+      "id": "S-002",
+      "title": "MarsMV4 — learned Othello evaluator and search",
+      "tracks": [
+        "dynamics",
+        "learning",
+        "efficiency"
+      ],
+      "file": "sources/s-002.md"
+    },
+    {
+      "as_of": "2026-12-27",
+      "evidence": "E1",
+      "id": "S-003",
+      "title": "PB_AI — physics-inspired dynamics and memory",
+      "tracks": [
+        "routing",
+        "memory",
+        "dynamics",
+        "learning",
+        "efficiency"
+      ],
+      "file": "sources/s-003.md"
+    },
+    {
+      "as_of": "2026-12-27",
+      "evidence": "E1",
+      "id": "S-004",
+      "title": "Max Roisch — recurrent memory, bounded cache and continual editing",
+      "tracks": [
+        "memory",
+        "routing",
+        "dynamics",
+        "learning",
+        "efficiency"
+      ],
+      "file": "sources/s-004.md"
+    },
+    {
+      "as_of": "2026-12-27",
+      "evidence": "E2",
+      "id": "S-005",
+      "title": "SpinorMind — hierarchy, product keys and quantized runtime",
+      "tracks": [
+        "memory",
+        "representation",
+        "dynamics",
+        "efficiency"
+      ],
+      "file": "sources/s-005.md"
+    },
+    {
+      "as_of": "2026-12-27",
+      "evidence": "E2",
+      "id": "S-006",
+      "title": "HorizonKV — tiered KV storage and certified selection",
+      "tracks": [
+        "memory",
+        "routing",
+        "efficiency"
+      ],
+      "file": "sources/s-006.md"
+    },
+    {
+      "as_of": "2026-12-27",
+      "evidence": "E2",
+      "id": "S-007",
+      "title": "Project 89 — coherence lattice and reversible archive",
+      "tracks": [
+        "memory",
+        "routing",
+        "representation",
+        "learning",
+        "efficiency"
+      ],
+      "file": "sources/s-007.md"
+    },
+    {
+      "as_of": "2026-12-27",
+      "evidence": "E2",
+      "id": "S-008",
+      "title": "COCONUT — continuous latent thoughts",
+      "tracks": [
+        "language",
+        "routing",
+        "representation"
+      ],
+      "file": "sources/s-008.md"
+    },
+    {
+      "as_of": "2026-12-27",
+      "evidence": "E2",
+      "id": "S-009",
+      "title": "JEPA, PMAX and Platonic representation learning",
+      "tracks": [
+        "representation",
+        "language",
+        "learning"
+      ],
+      "file": "sources/s-009.md"
+    },
+    {
+      "as_of": "2026-12-27",
+      "evidence": "E2",
+      "id": "S-010",
+      "title": "Symbolia-Assurance hybrid-cls-v2 — tiered context and plasticity",
+      "tracks": [
+        "memory",
+        "learning",
+        "efficiency"
+      ],
+      "file": "sources/s-010.md"
+    },
+    {
+      "as_of": "2026-12-27",
+      "evidence": "E3",
+      "id": "S-011",
+      "title": "Aurel — wave evaluator, fast and slow state",
+      "tracks": [
+        "dynamics",
+        "routing",
+        "learning",
+        "efficiency"
+      ],
+      "file": "sources/s-011.md"
+    },
+    {
+      "as_of": "2026-12-27",
+      "evidence": "E2",
+      "id": "S-012",
+      "title": "TensorFold and Qwen4-Hyperopt — deployment baselines",
+      "tracks": [
+        "efficiency",
+        "memory"
+      ],
+      "file": "sources/s-012.md"
+    },
+    {
+      "as_of": "2026-12-27",
+      "evidence": "E1",
+      "id": "S-013",
+      "title": "Selective attention — hierarchical summaries and certificates",
+      "tracks": [
+        "memory",
+        "routing",
+        "representation",
+        "efficiency"
+      ],
+      "file": "sources/s-013.md"
+    },
+    {
+      "as_of": "2026-12-27",
+      "evidence": "E1",
+      "id": "S-014",
+      "title": "RANUNCULUS — compressed nonlocal spin-field model",
+      "tracks": [
+        "dynamics",
+        "language",
+        "learning"
+      ],
+      "file": "sources/s-014.md"
+    },
+    {
+      "as_of": "2026-12-27",
+      "evidence": "E1",
+      "id": "S-015",
+      "title": "Associative Householder-WY and spinor board comparisons",
+      "tracks": [
+        "memory",
+        "dynamics",
+        "efficiency"
+      ],
+      "file": "sources/s-015.md"
+    },
+    {
+      "as_of": "2026-12-27",
+      "evidence": "E2",
+      "id": "S-016",
+      "title": "SLRN prior art — algebra, SSMs, binding and recurrent depth",
+      "tracks": [
+        "memory",
+        "representation",
+        "dynamics",
+        "routing",
+        "language",
+        "learning",
+        "efficiency"
+      ],
+      "file": "sources/s-016.md"
+    },
+    {
+      "as_of": "2026-12-27",
+      "evidence": "E2",
+      "id": "S-017",
+      "title": "CORTEX — modular cognition and explicit tool organs",
+      "tracks": [
+        "routing",
+        "language",
+        "learning"
+      ],
+      "file": "sources/s-017.md"
+    },
+    {
+      "as_of": "2026-12-27",
+      "evidence": "E0",
+      "id": "S-018",
+      "title": "Cybernetics, LLG and physical analogies",
+      "tracks": [
+        "dynamics",
+        "representation"
+      ],
+      "file": "sources/s-018.md"
+    }
+  ],
+  "history": [
+    {
+      "title": "2026-12-17: Plan reviews v0.7 – v0.9 (before the repository existed)",
+      "level": 2,
+      "first_line": 11,
+      "last_line": 15,
+      "date": "2026-12-17"
+    },
+    {
+      "title": "v0.7: the real basis cannot separate time candidates",
+      "level": 3,
+      "first_line": 16,
+      "last_line": 25,
+      "date": "2026-12-17"
+    },
+    {
+      "title": "v0.8: the ranking depends on candidate spacing",
+      "level": 3,
+      "first_line": 26,
+      "last_line": 33,
+      "date": "2026-12-17"
+    },
+    {
+      "title": "v0.9: numbers reproduced, one design flaw",
+      "level": 3,
+      "first_line": 34,
+      "last_line": 40,
+      "date": "2026-12-17"
+    },
+    {
+      "title": "2026-12-17: Repository and plan v0.10",
+      "level": 2,
+      "first_line": 41,
+      "last_line": 48,
+      "date": "2026-12-17"
+    },
+    {
+      "title": "2026-12-17: Plan v0.11 – five corrections before coding (G1 review)",
+      "level": 2,
+      "first_line": 49,
+      "last_line": 66,
+      "date": "2026-12-17"
+    },
+    {
+      "title": "2026-12-17: README in plain words",
+      "level": 2,
+      "first_line": 67,
+      "last_line": 72,
+      "date": "2026-12-17"
+    },
+    {
+      "title": "2026-12-17: G1 – CPU reference implementation (PR #1)",
+      "level": 2,
+      "first_line": 73,
+      "last_line": 93,
+      "date": "2026-12-17"
+    },
+    {
+      "title": "2026-12-17: G1 on the GB10 – GPU preflight",
+      "level": 2,
+      "first_line": 94,
+      "last_line": 122,
+      "date": "2026-12-17"
+    },
+    {
+      "title": "2026-12-17 – BF16 projections with FP32 memory",
+      "level": 2,
+      "first_line": 123,
+      "last_line": 148,
+      "date": "2026-12-17"
+    },
+    {
+      "title": "2026-12-17: G1 on the GB10 – memory per sequence",
+      "level": 2,
+      "first_line": 149,
+      "last_line": 165,
+      "date": "2026-12-17"
+    },
+    {
+      "title": "2026-12-17 – G2a training and screening driver",
+      "level": 2,
+      "first_line": 166,
+      "last_line": 178,
+      "date": "2026-12-17"
+    },
+    {
+      "title": "2026-12-17 – G2a on the GB10",
+      "level": 2,
+      "first_line": 179,
+      "last_line": 188,
+      "date": "2026-12-17"
+    },
+    {
+      "title": "A-K – controls passed, spectral models near chance",
+      "level": 3,
+      "first_line": 189,
+      "last_line": 211,
+      "date": "2026-12-17"
+    },
+    {
+      "title": "A-T – stopped at validation",
+      "level": 3,
+      "first_line": 212,
+      "last_line": 224,
+      "date": "2026-12-17"
+    },
+    {
+      "title": "Exploratory follow-up – A-K signal strength",
+      "level": 3,
+      "first_line": 225,
+      "last_line": 254,
+      "date": "2026-12-17"
+    },
+    {
+      "title": "Exploratory follow-up – A-T timestamp selection",
+      "level": 3,
+      "first_line": 255,
+      "last_line": 284,
+      "date": "2026-12-17"
+    },
+    {
+      "title": "2026-12-18 – A-K read gain on the GB10 (exploratory)",
+      "level": 2,
+      "first_line": 285,
+      "last_line": 342,
+      "date": "2026-12-18"
+    },
+    {
+      "title": "2026-12-18 — A-K read gain v1 approved and calibrated",
+      "level": 2,
+      "first_line": 343,
+      "last_line": 368,
+      "date": "2026-12-18"
+    },
+    {
+      "title": "2026-12-18 — Shared gain improved D0 retrieval at 16 writes",
+      "level": 2,
+      "first_line": 369,
+      "last_line": 399,
+      "date": "2026-12-18"
+    },
+    {
+      "title": "2026-12-18 — Single-write diagnosis of the 11/12 checkpoints",
+      "level": 3,
+      "first_line": 400,
+      "last_line": 418,
+      "date": "2026-12-18"
+    },
+    {
+      "title": "2026-12-18 — One D0 replication fixed before data generation",
+      "level": 2,
+      "first_line": 419,
+      "last_line": 433,
+      "date": "2026-12-18"
+    },
+    {
+      "title": "2026-12-18 — D0 gain reproduced at 16 writes",
+      "level": 2,
+      "first_line": 434,
+      "last_line": 450,
+      "date": "2026-12-18"
+    },
+    {
+      "title": "2026-12-18 — A-K single-write reads approved and frozen",
+      "level": 2,
+      "first_line": 451,
+      "last_line": 467,
+      "date": "2026-12-18"
+    },
+    {
+      "title": "2026-12-18 — Neither A-K single-write candidate passed",
+      "level": 2,
+      "first_line": 468,
+      "last_line": 484,
+      "date": "2026-12-18"
+    },
+    {
+      "title": "2026-12-18 — Proposed D0 diagnostic for review",
+      "level": 2,
+      "first_line": 485,
+      "last_line": 500,
+      "date": "2026-12-18"
+    },
+    {
+      "title": "2026-12-18 — Offline D0 diagnostic ready for replay",
+      "level": 2,
+      "first_line": 501,
+      "last_line": 515,
+      "date": "2026-12-18"
+    },
+    {
+      "title": "2026-12-18 — First D0 replay stopped during metric collection",
+      "level": 2,
+      "first_line": 516,
+      "last_line": 530,
+      "date": "2026-12-18"
+    },
+    {
+      "title": "2026-12-18 — D0 loses quality both in isolation and under interference",
+      "level": 2,
+      "first_line": 531,
+      "last_line": 547,
+      "date": "2026-12-18"
+    },
+    {
+      "title": "2026-12-18 — Three D0 follow-ups proposed for review",
+      "level": 2,
+      "first_line": 548,
+      "last_line": 560,
+      "date": "2026-12-18"
+    },
+    {
+      "title": "2026-12-18 — D0 follow-up replay ready for the first screen",
+      "level": 2,
+      "first_line": 561,
+      "last_line": 574,
+      "date": "2026-12-18"
+    },
+    {
+      "title": "2026-12-18 — Plan v0.12 adds two possible research directions",
+      "level": 2,
+      "first_line": 575,
+      "last_line": 589,
+      "date": "2026-12-18"
+    },
+    {
+      "title": "2026-12-18 — No D0 read change passed both stages",
+      "level": 2,
+      "first_line": 590,
+      "last_line": 604,
+      "date": "2026-12-18"
+    },
+    {
+      "title": "2026-12-18 — Proposed A-T controls for timestamp selection",
+      "level": 2,
+      "first_line": 605,
+      "last_line": 620,
+      "date": "2026-12-18"
+    },
+    {
+      "title": "2026-12-18 — Isolated A-T control runner",
+      "level": 2,
+      "first_line": 621,
+      "last_line": 632,
+      "date": "2026-12-18"
+    },
+    {
+      "title": "2026-12-18 — A-T shifted controls stopped at the negative control",
+      "level": 2,
+      "first_line": 633,
+      "last_line": 643,
+      "date": "2026-12-18"
+    },
+    {
+      "title": "2026-12-19 — Preregister one independent A-T confirmation",
+      "level": 2,
+      "first_line": 644,
+      "last_line": 655,
+      "date": "2026-12-19"
+    },
+    {
+      "title": "2026-12-19 — Add a per-cell excess veto before confirmation",
+      "level": 2,
+      "first_line": 656,
+      "last_line": 667,
+      "date": "2026-12-19"
+    },
+    {
+      "title": "2026-12-19 — A-T shifted controls pass the v2 screen",
+      "level": 2,
+      "first_line": 668,
+      "last_line": 678,
+      "date": "2026-12-19"
+    },
+    {
+      "title": "2026-12-19 — H2-T stage 1 on hand-built CPU histories",
+      "level": 2,
+      "first_line": 679,
+      "last_line": 691,
+      "date": "2026-12-19"
+    },
+    {
+      "title": "2026-12-19 — Add the H2-T device preflight",
+      "level": 2,
+      "first_line": 692,
+      "last_line": 701,
+      "date": "2026-12-19"
+    },
+    {
+      "title": "2026-12-19 — Prepare one guarded H2-T matrix",
+      "level": 2,
+      "first_line": 702,
+      "last_line": 712,
+      "date": "2026-12-19"
+    },
+    {
+      "title": "2026-12-19 — H2-T inconclusive at the retrieval floor",
+      "level": 2,
+      "first_line": 713,
+      "last_line": 723,
+      "date": "2026-12-19"
+    },
+    {
+      "title": "2026-12-19 — H2-T frozen endpoint diagnostic prepared",
+      "level": 2,
+      "first_line": 724,
+      "last_line": 731,
+      "date": "2026-12-19"
+    },
+    {
+      "title": "2026-12-19 — Distant value swaps move D1-L logits without new wins",
+      "level": 2,
+      "first_line": 732,
+      "last_line": 740,
+      "date": "2026-12-19"
+    },
+    {
+      "title": "2026-12-19 — Fixed read gain preregistered for frozen A-T weights",
+      "level": 2,
+      "first_line": 741,
+      "last_line": 748,
+      "date": "2026-12-19"
+    },
+    {
+      "title": "2026-12-19 — H2-T closed at G2a as inconclusive",
+      "level": 2,
+      "first_line": 749,
+      "last_line": 759,
+      "date": "2026-12-19"
+    },
+    {
+      "title": "2026-12-19 — G-C0 CPU reference for complex and quaternion binding",
+      "level": 2,
+      "first_line": 760,
+      "last_line": 788,
+      "date": "2026-12-19"
+    },
+    {
+      "title": "2026-12-19 — Proposed CG-K interference and capacity screen",
+      "level": 2,
+      "first_line": 789,
+      "last_line": 798,
+      "date": "2026-12-19"
+    },
+    {
+      "title": "2026-12-19 — Proposed crossed A-T test on frozen weights",
+      "level": 2,
+      "first_line": 799,
+      "last_line": 808,
+      "date": "2026-12-19"
+    },
+    {
+      "title": "2026-12-19 — Implement the frozen crossed A-T diagnostic",
+      "level": 2,
+      "first_line": 809,
+      "last_line": 818,
+      "date": "2026-12-19"
+    },
+    {
+      "title": "2026-12-19 — Implement the CG-K preflight, controls and early signal check",
+      "level": 2,
+      "first_line": 819,
+      "last_line": 829,
+      "date": "2026-12-19"
+    },
+    {
+      "title": "2026-12-19 — Crossed A-T detects a two-label preference only",
+      "level": 2,
+      "first_line": 830,
+      "last_line": 837,
+      "date": "2026-12-19"
+    },
+    {
+      "title": "2026-12-19 — The CG-K control failure follows the fitted T0",
+      "level": 2,
+      "first_line": 838,
+      "last_line": 846,
+      "date": "2026-12-19"
+    },
+    {
+      "title": "2026-12-19 — CG-K v2 stops at the memory signal check",
+      "level": 2,
+      "first_line": 847,
+      "last_line": 854,
+      "date": "2026-12-19"
+    },
+    {
+      "title": "2026-12-19 — CG-K read-path review points to the first decoder",
+      "level": 2,
+      "first_line": 855,
+      "last_line": 863,
+      "date": "2026-12-19"
+    },
+    {
+      "title": "2026-12-19 — CG-K decoder loss extends to both blocks",
+      "level": 2,
+      "first_line": 864,
+      "last_line": 872,
+      "date": "2026-12-19"
+    },
+    {
+      "title": "2026-12-19 — CG-K recovers isolated bytes before the vocabulary head",
+      "level": 2,
+      "first_line": 873,
+      "last_line": 882,
+      "date": "2026-12-19"
+    },
+    {
+      "title": "2026-12-19 — CG-K reads favor the byte but rarely win",
+      "level": 2,
+      "first_line": 883,
+      "last_line": 894,
+      "date": "2026-12-19"
+    },
+    {
+      "title": "Next",
+      "level": 2,
+      "first_line": 895,
+      "last_line": 906,
+      "date": "2026-12-19"
+    },
+    {
+      "title": "2026-12-19 — Shared A-K comparison implemented, reusing the v2 controls",
+      "level": 2,
+      "first_line": 907,
+      "last_line": 915,
+      "date": "2026-12-19"
+    },
+    {
+      "title": "2026-12-19 — Shared retrieval stopped at 245",
+      "level": 2,
+      "first_line": 916,
+      "last_line": 924,
+      "date": "2026-12-19"
+    },
+    {
+      "title": "2026-12-19 — CPU replay for the stopped shared retrieval pair",
+      "level": 2,
+      "first_line": 925,
+      "last_line": 932,
+      "date": "2026-12-19"
+    },
+    {
+      "title": "2026-12-19 — Recovered answers follow a controlled byte substitution",
+      "level": 2,
+      "first_line": 933,
+      "last_line": 940,
+      "date": "2026-12-19"
+    },
+    {
+      "title": "2026-12-19 — Proposed functional isolation comparison",
+      "level": 2,
+      "first_line": 941,
+      "last_line": 948,
+      "date": "2026-12-19"
+    },
+    {
+      "title": "2026-12-19 — Implemented the functional isolation study",
+      "level": 2,
+      "first_line": 949,
+      "last_line": 959,
+      "date": "2026-12-19"
+    },
+    {
+      "title": "2026-12-19 — Functional isolation passed, competition failed",
+      "level": 2,
+      "first_line": 960,
+      "last_line": 967,
+      "date": "2026-12-19"
+    },
+    {
+      "title": "2026-12-19 — Compared calibrated C2 and delta writes",
+      "level": 2,
+      "first_line": 968,
+      "last_line": 978,
+      "date": "2026-12-19"
+    },
+    {
+      "title": "2026-12-19 — Prepared the low-β and matrix shape comparison",
+      "level": 2,
+      "first_line": 979,
+      "last_line": 995,
+      "date": "2026-12-19"
+    },
+    {
+      "title": "2026-12-19 — Prepared a configurable A-K sweep",
+      "level": 2,
+      "first_line": 996,
+      "last_line": 1005,
+      "date": "2026-12-19"
+    },
+    {
+      "title": "2026-12-19 — A-K sweep and matched replication",
+      "level": 2,
+      "first_line": 1006,
+      "last_line": 1019,
+      "date": "2026-12-19"
+    },
+    {
+      "title": "2026-12-19 — Prepared the wide A-K follow-up",
+      "level": 2,
+      "first_line": 1020,
+      "last_line": 1026,
+      "date": "2026-12-19"
+    },
+    {
+      "title": "2026-12-19 — Wide A-K results on fresh streams",
+      "level": 2,
+      "first_line": 1027,
+      "last_line": 1038,
+      "date": "2026-12-19"
+    },
+    {
+      "title": "2026-12-20 · Frozen A-K follow-up",
+      "level": 2,
+      "first_line": 1039,
+      "last_line": 1047,
+      "date": "2026-12-20"
+    },
+    {
+      "title": "2026-12-20 · A-K retention confirmation protocol",
+      "level": 2,
+      "first_line": 1048,
+      "last_line": 1056,
+      "date": "2026-12-20"
+    },
+    {
+      "title": "2026-12-20 · A-K retention results",
+      "level": 2,
+      "first_line": 1057,
+      "last_line": 1068,
+      "date": "2026-12-20"
+    },
+    {
+      "title": "2026-12-20 · A-K capacity at 32 writes",
+      "level": 2,
+      "first_line": 1069,
+      "last_line": 1087,
+      "date": "2026-12-20"
+    },
+    {
+      "title": "2026-12-20 · Frozen A-K load protocol",
+      "level": 2,
+      "first_line": 1088,
+      "last_line": 1096,
+      "date": "2026-12-20"
+    },
+    {
+      "title": "2026-12-20 · A-K at 64 writes and the frozen split",
+      "level": 2,
+      "first_line": 1097,
+      "last_line": 1109,
+      "date": "2026-12-20"
+    },
+    {
+      "title": "2026-12-20 · README status",
+      "level": 2,
+      "first_line": 1110,
+      "last_line": 1115,
+      "date": "2026-12-20"
+    },
+    {
+      "title": "2026-12-21 · SLRN-Adapter stage 0",
+      "level": 2,
+      "first_line": 1116,
+      "last_line": 1125,
+      "date": "2026-12-21"
+    },
+    {
+      "title": "2026-12-21 · Revision 5 full-context results",
+      "level": 2,
+      "first_line": 1126,
+      "last_line": 1132,
+      "date": "2026-12-21"
+    },
+    {
+      "title": "2026-12-21 · Revision 6 exact-stem completion",
+      "level": 2,
+      "first_line": 1133,
+      "last_line": 1141,
+      "date": "2026-12-21"
+    },
+    {
+      "title": "2026-12-21 · Revision 6 results: stage 0 passes on 1.5B",
+      "level": 2,
+      "first_line": 1142,
+      "last_line": 1148,
+      "date": "2026-12-21"
+    },
+    {
+      "title": "2026-12-21 · Stage 1 oracle-write screen",
+      "level": 2,
+      "first_line": 1149,
+      "last_line": 1160,
+      "date": "2026-12-21"
+    },
+    {
+      "title": "2026-12-21 · Stage 1 preflight timeout",
+      "level": 2,
+      "first_line": 1161,
+      "last_line": 1170,
+      "date": "2026-12-21"
+    },
+    {
+      "title": "2026-12-21 · Stage 1 transfer stall",
+      "level": 2,
+      "first_line": 1171,
+      "last_line": 1181,
+      "date": "2026-12-21"
+    },
+    {
+      "title": "2026-12-21 · Stage 1 results and one 2M development screen",
+      "level": 2,
+      "first_line": 1182,
+      "last_line": 1193,
+      "date": "2026-12-21"
+    },
+    {
+      "title": "2026-12-21 · Stage 1 at 2M and the addressing diagnostic",
+      "level": 2,
+      "first_line": 1194,
+      "last_line": 1206,
+      "date": "2026-12-21"
+    },
+    {
+      "title": "2026-12-21 · Correcting the interpretation of forced value reads",
+      "level": 2,
+      "first_line": 1207,
+      "last_line": 1222,
+      "date": "2026-12-21"
+    },
+    {
+      "title": "2026-12-21 · Polarity results and the frozen selection probe",
+      "level": 2,
+      "first_line": 1223,
+      "last_line": 1236,
+      "date": "2026-12-21"
+    },
+    {
+      "title": "2026-12-21 · Selection results and the frozen interference panel",
+      "level": 2,
+      "first_line": 1237,
+      "last_line": 1249,
+      "date": "2026-12-21"
+    },
+    {
+      "title": "2026-12-21 · Interference results and the frozen write-order panel",
+      "level": 2,
+      "first_line": 1250,
+      "last_line": 1263,
+      "date": "2026-12-21"
+    },
+    {
+      "title": "2026-12-21 · Write order and the frozen shared-address panel",
+      "level": 2,
+      "first_line": 1264,
+      "last_line": 1276,
+      "date": "2026-12-21"
+    },
+    {
+      "title": "2026-12-21 · Shared ridge results and the frozen-writer model screen",
+      "level": 2,
+      "first_line": 1277,
+      "last_line": 1293,
+      "date": "2026-12-21"
+    },
+    {
+      "title": "2026-12-21 · LM binding scores and the frozen rank diagnostic",
+      "level": 2,
+      "first_line": 1294,
+      "last_line": 1317,
+      "date": "2026-12-21"
+    },
+    {
+      "title": "2026-12-21 · Direct-fit results: stop at development review",
+      "level": 2,
+      "first_line": 1318,
+      "last_line": 1334,
+      "date": "2026-12-21"
+    },
+    {
+      "title": "2026-12-21 · Direct-value panel proposal and open questions",
+      "level": 2,
+      "first_line": 1335,
+      "last_line": 1372,
+      "date": "2026-12-21"
+    },
+    {
+      "title": "2026-12-21 · Direct-value panel implementation",
+      "level": 2,
+      "first_line": 1373,
+      "last_line": 1380,
+      "date": "2026-12-21"
+    },
+    {
+      "title": "2026-12-21 · Direct-value results and site by scale design",
+      "level": 2,
+      "first_line": 1381,
+      "last_line": 1398,
+      "date": "2026-12-21"
+    },
+    {
+      "title": "2026-12-21 · Site by scale results and fixed H2 ridge comparison",
+      "level": 2,
+      "first_line": 1399,
+      "last_line": 1413,
+      "date": "2026-12-21"
+    },
+    {
+      "title": "2026-12-21 · H2 ridge results and frozen assignment controls",
+      "level": 2,
+      "first_line": 1414,
+      "last_line": 1428,
+      "date": "2026-12-21"
+    },
+    {
+      "title": "2026-12-22 · H2 edit interference and the Stage 1 comparator",
+      "level": 2,
+      "first_line": 1429,
+      "last_line": 1448,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "2026-12-22 · H2 interference results and query sensitivity",
+      "level": 2,
+      "first_line": 1449,
+      "last_line": 1470,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "Stage 1 · From ridge sensitivity to explicit memory",
+      "level": 3,
+      "first_line": 1471,
+      "last_line": 1483,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "Stage 1 · Testing capacity after P3",
+      "level": 3,
+      "first_line": 1484,
+      "last_line": 1494,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "Stage 1 · Ridge memory at 16–128 facts",
+      "level": 3,
+      "first_line": 1495,
+      "last_line": 1531,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "Stage 2 · Native latent communication",
+      "level": 3,
+      "first_line": 1532,
+      "last_line": 1544,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "Stage 2 · Bridge screen at 64 updates",
+      "level": 3,
+      "first_line": 1545,
+      "last_line": 1561,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "Stage 2 · Frozen retrieval and logit trace",
+      "level": 3,
+      "first_line": 1562,
+      "last_line": 1578,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "Stage 2 · Frozen direction, strength and site swaps",
+      "level": 3,
+      "first_line": 1579,
+      "last_line": 1593,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "Stage 2 · H2 training with a fixed relative norm",
+      "level": 3,
+      "first_line": 1594,
+      "last_line": 1629,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "Stage 2 · Frozen H2 comparison on fresh development histories",
+      "level": 3,
+      "first_line": 1630,
+      "last_line": 1666,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "Stage 2 · Fixed relative norm before the last two blocks",
+      "level": 3,
+      "first_line": 1667,
+      "last_line": 1711,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "Stage 2 · Frozen block 26 replication",
+      "level": 3,
+      "first_line": 1712,
+      "last_line": 1752,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "Stage 2 · Two-fact equality stopped at the explicit reference",
+      "level": 3,
+      "first_line": 1753,
+      "last_line": 1782,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "Stage 2 · All six explicit equality formats missed the screen",
+      "level": 3,
+      "first_line": 1783,
+      "last_line": 1820,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "Stage 2 · Conditional lookup often returned the alias",
+      "level": 3,
+      "first_line": 1821,
+      "last_line": 1856,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "Stage 2 · The final 1.5B completion screen stopped on panel 1",
+      "level": 3,
+      "first_line": 1857,
+      "last_line": 1890,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "Stage 2 · Frozen 3B passed only the forced-choice gate",
+      "level": 3,
+      "first_line": 1891,
+      "last_line": 1923,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "Stage 2 · Block 26 retained an edit advantage through 32 rows",
+      "level": 3,
+      "first_line": 1924,
+      "last_line": 1965,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "Stage 2 · The 64-row loss followed the retrieved value",
+      "level": 3,
+      "first_line": 1966,
+      "last_line": 2008,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "Stage 2 · Neither two-fact format cleared the frozen text screen",
+      "level": 3,
+      "first_line": 2009,
+      "last_line": 2047,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "Stage 2 · Longer compass replies recovered some words but missed the benchmark",
+      "level": 3,
+      "first_line": 2048,
+      "last_line": 2084,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "Stage 2 · Spacing and extra context both reduced the primary reader’s accuracy",
+      "level": 3,
+      "first_line": 2085,
+      "last_line": 2126,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "Stage 2 · Independent writes lost recall with all three frozen readers",
+      "level": 3,
+      "first_line": 2127,
+      "last_line": 2166,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "Stage 2 · A fixed mean correction recovered most of the primary reader’s loss",
+      "level": 3,
+      "first_line": 2167,
+      "last_line": 2213,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "Stage 2 · Neither frozen model passed the heading and turn screen",
+      "level": 3,
+      "first_line": 2214,
+      "last_line": 2253,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "Stage 2 · Card lookup and turn calculation both missed their thresholds",
+      "level": 3,
+      "first_line": 2254,
+      "last_line": 2298,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "Stage 2 · Fitting the readout to independent writes helped, with a cost on contextual writes",
+      "level": 3,
+      "first_line": 2299,
+      "last_line": 2339,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "Stage 2 · One readout for both writers missed two retention checks",
+      "level": 3,
+      "first_line": 2340,
+      "last_line": 2387,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "Stage 2 · Paired training retained both overall accuracies and missed the late contextual bound",
+      "level": 3,
+      "first_line": 2388,
+      "last_line": 2440,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "Stage 2 · Two-to-one contextual weighting passed all three retention checks",
+      "level": 3,
+      "first_line": 2441,
+      "last_line": 2498,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "Stage 2 · Batched writes matched exactly, but single writes failed parity",
+      "level": 3,
+      "first_line": 2499,
+      "last_line": 2554,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "Stage 2 · Fixed tiles restored single-write parity at a cost",
+      "level": 3,
+      "first_line": 2555,
+      "last_line": 2595,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "Stage 2 · V1: Block-26 linear readout L fails on held-out value words",
+      "level": 3,
+      "first_line": 2596,
+      "last_line": 2646,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "Stage 2 · S1 stopped at the spelling questions",
+      "level": 3,
+      "first_line": 2647,
+      "last_line": 2677,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "Stage 2 · Native latent communication step 1: full-width slot transfer",
+      "level": 3,
+      "first_line": 2678,
+      "last_line": 2726,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "Stage 2 · Native latent communication step 2: activation reconstruction (Residual vs. K/V vs. CE)",
+      "level": 3,
+      "first_line": 2727,
+      "last_line": 2817,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "Stage 2 · Native communication at block 10: override and a second lookup",
+      "level": 3,
+      "first_line": 2818,
+      "last_line": 2878,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "Stage 2 · A2: explicit capital assignments, familiar and fictional",
+      "level": 3,
+      "first_line": 2879,
+      "last_line": 2916,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "Stage 2 · A3: which subject owns each city?",
+      "level": 3,
+      "first_line": 2917,
+      "last_line": 2961,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "Stage 2 · Native latent communication step 3a & 3b: multi-slot text-gate stops (`ms1`, `ms2r`)",
+      "level": 3,
+      "first_line": 2962,
+      "last_line": 3008,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "Stage 2 · Native latent communication step 3c: multi-slot storage, permutation, substitution and conditional semantics",
+      "level": 3,
+      "first_line": 3009,
+      "last_line": 3117,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "Stage 2 · Native latent communication step 4a: late-to-early latent foldback (`slrn-s2-fb1`)",
+      "level": 3,
+      "first_line": 3118,
+      "last_line": 3220,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "Stage 2 · Native latent communication step 4b: frozen K/V workspace isolation (`slrn-s2-kvw1`, `slrn-s2-kvw2`)",
+      "level": 3,
+      "first_line": 3221,
+      "last_line": 3288,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "Stage 2 · Native latent communication step 4b-F: two-turn text-only format check (`slrn-s2-kvf1`, `slrn-s2-kvf2`)",
+      "level": 3,
+      "first_line": 3289,
+      "last_line": 3350,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "Stage 2 · Native latent communication step 4c: single-turn frozen K/V word-slot transplant (`slrn-s2-kvt1`)",
+      "level": 3,
+      "first_line": 3351,
+      "last_line": 3432,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "Stage 2 · Native latent communication Exit 2: small trained late-to-early foldback bridge (`slrn-s2-tfb1`)",
+      "level": 3,
+      "first_line": 3433,
+      "last_line": 3528,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "Stage 2 · Exit 2 diagnostic: frozen tfb1 carriers under placeholder vs real option lists (`slrn-s2-diag1`)",
+      "level": 3,
+      "first_line": 3529,
+      "last_line": 3554,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "Stage 2 · Exit 2b: scaled dual-tap trained foldback bridge (`slrn-s2-tfb2f`)",
+      "level": 3,
+      "first_line": 3555,
+      "last_line": 3616,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "Track B stage 1 · native attention-free memory reads: B0 vs trained B0-cut (`slrn-tb1-screen1`, `r1`, `r2`)",
+      "level": 3,
+      "first_line": 3617,
+      "last_line": 3665,
+      "date": "2026-12-22"
+    },
+    {
+      "title": "2026-12-24 · Track B C3: ordered composition with geometric rotors",
+      "level": 2,
+      "first_line": 3666,
+      "last_line": 3724,
+      "date": "2026-12-24"
+    },
+    {
+      "title": "2026-12-24 · Track B D4/S3 transfer: real orthogonal beats quaternion rotors",
+      "level": 2,
+      "first_line": 3725,
+      "last_line": 3777,
+      "date": "2026-12-24"
+    },
+    {
+      "title": "2026-12-24 · Track B D4/S3 directional replication: 4/4",
+      "level": 2,
+      "first_line": 3778,
+      "last_line": 3817,
+      "date": "2026-12-24"
+    },
+    {
+      "title": "2026-12-24 · Track B C4: ordered D4 actions inside the stage-1 matrix memory",
+      "level": 2,
+      "first_line": 3818,
+      "last_line": 3866,
+      "date": "2026-12-24"
+    },
+    {
+      "title": "2026-12-25 · Track B weight-shared latent iterations: functional_miss on STOP stability",
+      "level": 2,
+      "first_line": 3867,
+      "last_line": 3919,
+      "date": "2026-12-25"
+    },
+    {
+      "title": "2026-12-25 · Track B soft STOP identity penalty: functional_pass, stability supported",
+      "level": 2,
+      "first_line": 3920,
+      "last_line": 3963,
+      "date": "2026-12-25"
+    },
+    {
+      "title": "2026-12-25 · Track B rotation lanes at matched width: cross-task retention not met",
+      "level": 2,
+      "first_line": 3964,
+      "last_line": 4027,
+      "date": "2026-12-25"
+    },
+    {
+      "title": "2026-12-25 · Track B selective operations in matrix memory: functional_pass on both seeds",
+      "level": 2,
+      "first_line": 4028,
+      "last_line": 4087,
+      "date": "2026-12-25"
+    },
+    {
+      "title": "2026-12-25 · Track B DeltaProduct on the D4 and S3 lane streams: inconclusive in all four cells",
+      "level": 2,
+      "first_line": 4088,
+      "last_line": 4143,
+      "date": "2026-12-25"
+    },
+    {
+      "title": "2026-12-25 · Licence: Apache-2.0",
+      "level": 2,
+      "first_line": 4144,
+      "last_line": 4152,
+      "date": "2026-12-25"
+    },
+    {
+      "title": "2026-12-25 · M1 · A bounded two-sided write has no demonstrated drop-in advantage",
+      "level": 2,
+      "first_line": 4153,
+      "last_line": 4171,
+      "date": "2026-12-25"
+    },
+    {
+      "title": "2026-12-25 · E1 Gate 1 · Autonomous routing remains open",
+      "level": 2,
+      "first_line": 4172,
+      "last_line": 4187,
+      "date": "2026-12-25"
+    },
+    {
+      "title": "2026-12-25 · M4 · Event resonance loses to learned Fourier timing",
+      "level": 2,
+      "first_line": 4188,
+      "last_line": 4204,
+      "date": "2026-12-25"
+    },
+    {
+      "title": "2026-12-25 · M5 · Symplectic freedom did not improve extrapolation",
+      "level": 2,
+      "first_line": 4205,
+      "last_line": 4225,
+      "date": "2026-12-25"
+    },
+    {
+      "title": "2026-12-25 · M6 · The curvature test was uninformative",
+      "level": 2,
+      "first_line": 4226,
+      "last_line": 4248,
+      "date": "2026-12-25"
+    },
+    {
+      "title": "2026-12-25 · M7 · No S5 tracker earned promotion",
+      "level": 2,
+      "first_line": 4249,
+      "last_line": 4269,
+      "date": "2026-12-25"
+    },
+    {
+      "title": "2026-12-25 · M7b · The shared head can hide a useful lane",
+      "level": 2,
+      "first_line": 4270,
+      "last_line": 4286,
+      "date": "2026-12-25"
+    },
+    {
+      "title": "2026-12-25 · M8 · Projection protects stored keys in CPU stress tests",
+      "level": 2,
+      "first_line": 4287,
+      "last_line": 4306,
+      "date": "2026-12-25"
+    },
+    {
+      "title": "2026-12-25 · M8b · Protected selective writes pass under interference",
+      "level": 2,
+      "first_line": 4307,
+      "last_line": 4354,
+      "date": "2026-12-25"
+    },
+    {
+      "title": "2026-12-25 · M9 · Component speedups on GB10",
+      "level": 2,
+      "first_line": 4355,
+      "last_line": 4380,
+      "date": "2026-12-25"
+    },
+    {
+      "title": "2026-12-25 · Priority A · No reliable Coherence Capital advantage",
+      "level": 2,
+      "first_line": 4381,
+      "last_line": 4403,
+      "date": "2026-12-25"
+    }
+  ],
+  "edges": [
+    {
+      "source": "R-001",
+      "target": "S-011",
+      "relation": "sources"
+    },
+    {
+      "source": "R-001",
+      "target": "S-003",
+      "relation": "sources"
+    },
+    {
+      "source": "R-001",
+      "target": "I-022",
+      "relation": "internal"
+    },
+    {
+      "source": "R-001",
+      "target": "I-023",
+      "relation": "internal"
+    },
+    {
+      "source": "R-001",
+      "target": "I-025",
+      "relation": "internal"
+    },
+    {
+      "source": "R-002",
+      "target": "S-003",
+      "relation": "sources"
+    },
+    {
+      "source": "R-002",
+      "target": "S-007",
+      "relation": "sources"
+    },
+    {
+      "source": "R-002",
+      "target": "S-008",
+      "relation": "sources"
+    },
+    {
+      "source": "R-002",
+      "target": "S-017",
+      "relation": "sources"
+    },
+    {
+      "source": "R-002",
+      "target": "I-018",
+      "relation": "internal"
+    },
+    {
+      "source": "R-002",
+      "target": "I-021",
+      "relation": "internal"
+    },
+    {
+      "source": "R-002",
+      "target": "I-022",
+      "relation": "internal"
+    },
+    {
+      "source": "R-002",
+      "target": "I-023",
+      "relation": "internal"
+    },
+    {
+      "source": "R-002",
+      "target": "I-025",
+      "relation": "internal"
+    },
+    {
+      "source": "R-002",
+      "target": "I-026",
+      "relation": "internal"
+    },
+    {
+      "source": "R-003",
+      "target": "S-003",
+      "relation": "sources"
+    },
+    {
+      "source": "R-003",
+      "target": "S-004",
+      "relation": "sources"
+    },
+    {
+      "source": "R-003",
+      "target": "S-015",
+      "relation": "sources"
+    },
+    {
+      "source": "R-003",
+      "target": "I-017",
+      "relation": "internal"
+    },
+    {
+      "source": "R-003",
+      "target": "I-018",
+      "relation": "internal"
+    },
+    {
+      "source": "R-003",
+      "target": "I-022",
+      "relation": "internal"
+    },
+    {
+      "source": "R-003",
+      "target": "I-024",
+      "relation": "internal"
+    },
+    {
+      "source": "R-003",
+      "target": "I-026",
+      "relation": "internal"
+    },
+    {
+      "source": "R-004",
+      "target": "S-003",
+      "relation": "sources"
+    },
+    {
+      "source": "R-004",
+      "target": "S-011",
+      "relation": "sources"
+    },
+    {
+      "source": "R-004",
+      "target": "I-010",
+      "relation": "internal"
+    },
+    {
+      "source": "R-004",
+      "target": "I-022",
+      "relation": "internal"
+    },
+    {
+      "source": "R-004",
+      "target": "I-025",
+      "relation": "internal"
+    },
+    {
+      "source": "R-005",
+      "target": "S-004",
+      "relation": "sources"
+    },
+    {
+      "source": "R-005",
+      "target": "S-016",
+      "relation": "sources"
+    },
+    {
+      "source": "R-005",
+      "target": "I-009",
+      "relation": "internal"
+    },
+    {
+      "source": "R-005",
+      "target": "I-015",
+      "relation": "internal"
+    },
+    {
+      "source": "R-005",
+      "target": "I-016",
+      "relation": "internal"
+    },
+    {
+      "source": "R-006",
+      "target": "S-004",
+      "relation": "sources"
+    },
+    {
+      "source": "R-006",
+      "target": "S-015",
+      "relation": "sources"
+    },
+    {
+      "source": "R-006",
+      "target": "I-011",
+      "relation": "internal"
+    },
+    {
+      "source": "R-006",
+      "target": "I-019",
+      "relation": "internal"
+    },
+    {
+      "source": "R-007",
+      "target": "S-003",
+      "relation": "sources"
+    },
+    {
+      "source": "R-007",
+      "target": "S-018",
+      "relation": "sources"
+    },
+    {
+      "source": "R-007",
+      "target": "I-018",
+      "relation": "internal"
+    },
+    {
+      "source": "R-007",
+      "target": "I-023",
+      "relation": "internal"
+    },
+    {
+      "source": "R-008",
+      "target": "S-003",
+      "relation": "sources"
+    },
+    {
+      "source": "R-008",
+      "target": "S-018",
+      "relation": "sources"
+    },
+    {
+      "source": "R-008",
+      "target": "I-010",
+      "relation": "internal"
+    },
+    {
+      "source": "R-008",
+      "target": "I-013",
+      "relation": "internal"
+    },
+    {
+      "source": "R-008",
+      "target": "I-025",
+      "relation": "internal"
+    },
+    {
+      "source": "R-009",
+      "target": "S-006",
+      "relation": "sources"
+    },
+    {
+      "source": "R-009",
+      "target": "S-013",
+      "relation": "sources"
+    },
+    {
+      "source": "R-009",
+      "target": "I-019",
+      "relation": "internal"
+    },
+    {
+      "source": "R-009",
+      "target": "I-024",
+      "relation": "internal"
+    },
+    {
+      "source": "R-010",
+      "target": "S-013",
+      "relation": "sources"
+    },
+    {
+      "source": "R-010",
+      "target": "S-006",
+      "relation": "sources"
+    },
+    {
+      "source": "R-010",
+      "target": "S-007",
+      "relation": "sources"
+    },
+    {
+      "source": "R-010",
+      "target": "I-019",
+      "relation": "internal"
+    },
+    {
+      "source": "R-010",
+      "target": "I-024",
+      "relation": "internal"
+    },
+    {
+      "source": "R-011",
+      "target": "S-005",
+      "relation": "sources"
+    },
+    {
+      "source": "R-011",
+      "target": "S-007",
+      "relation": "sources"
+    },
+    {
+      "source": "R-011",
+      "target": "S-010",
+      "relation": "sources"
+    },
+    {
+      "source": "R-011",
+      "target": "I-006",
+      "relation": "internal"
+    },
+    {
+      "source": "R-011",
+      "target": "I-008",
+      "relation": "internal"
+    },
+    {
+      "source": "R-011",
+      "target": "I-018",
+      "relation": "internal"
+    },
+    {
+      "source": "R-012",
+      "target": "S-003",
+      "relation": "sources"
+    },
+    {
+      "source": "R-012",
+      "target": "S-004",
+      "relation": "sources"
+    },
+    {
+      "source": "R-012",
+      "target": "I-003",
+      "relation": "internal"
+    },
+    {
+      "source": "R-012",
+      "target": "I-006",
+      "relation": "internal"
+    },
+    {
+      "source": "R-012",
+      "target": "I-018",
+      "relation": "internal"
+    },
+    {
+      "source": "R-013",
+      "target": "S-004",
+      "relation": "sources"
+    },
+    {
+      "source": "R-013",
+      "target": "S-005",
+      "relation": "sources"
+    },
+    {
+      "source": "R-013",
+      "target": "S-011",
+      "relation": "sources"
+    },
+    {
+      "source": "R-013",
+      "target": "I-019",
+      "relation": "internal"
+    },
+    {
+      "source": "R-014",
+      "target": "S-001",
+      "relation": "sources"
+    },
+    {
+      "source": "R-014",
+      "target": "S-002",
+      "relation": "sources"
+    },
+    {
+      "source": "R-014",
+      "target": "S-011",
+      "relation": "sources"
+    },
+    {
+      "source": "R-014",
+      "target": "S-014",
+      "relation": "sources"
+    },
+    {
+      "source": "R-014",
+      "target": "I-009",
+      "relation": "internal"
+    },
+    {
+      "source": "R-014",
+      "target": "I-020",
+      "relation": "internal"
+    },
+    {
+      "source": "R-015",
+      "target": "S-001",
+      "relation": "sources"
+    },
+    {
+      "source": "R-015",
+      "target": "S-013",
+      "relation": "sources"
+    },
+    {
+      "source": "R-015",
+      "target": "S-016",
+      "relation": "sources"
+    },
+    {
+      "source": "R-015",
+      "target": "I-004",
+      "relation": "internal"
+    },
+    {
+      "source": "R-015",
+      "target": "I-012",
+      "relation": "internal"
+    },
+    {
+      "source": "R-016",
+      "target": "S-008",
+      "relation": "sources"
+    },
+    {
+      "source": "R-016",
+      "target": "S-016",
+      "relation": "sources"
+    },
+    {
+      "source": "R-016",
+      "target": "S-017",
+      "relation": "sources"
+    },
+    {
+      "source": "R-016",
+      "target": "I-007",
+      "relation": "internal"
+    },
+    {
+      "source": "R-016",
+      "target": "I-008",
+      "relation": "internal"
+    },
+    {
+      "source": "R-016",
+      "target": "I-023",
+      "relation": "internal"
+    },
+    {
+      "source": "R-017",
+      "target": "S-009",
+      "relation": "sources"
+    },
+    {
+      "source": "R-017",
+      "target": "S-016",
+      "relation": "sources"
+    },
+    {
+      "source": "R-017",
+      "target": "S-018",
+      "relation": "sources"
+    },
+    {
+      "source": "R-017",
+      "target": "I-006",
+      "relation": "internal"
+    },
+    {
+      "source": "R-017",
+      "target": "I-020",
+      "relation": "internal"
+    },
+    {
+      "source": "R-018",
+      "target": "S-005",
+      "relation": "sources"
+    },
+    {
+      "source": "R-018",
+      "target": "S-008",
+      "relation": "sources"
+    },
+    {
+      "source": "R-018",
+      "target": "S-009",
+      "relation": "sources"
+    },
+    {
+      "source": "R-018",
+      "target": "I-006",
+      "relation": "internal"
+    },
+    {
+      "source": "R-018",
+      "target": "I-007",
+      "relation": "internal"
+    },
+    {
+      "source": "R-018",
+      "target": "I-008",
+      "relation": "internal"
+    },
+    {
+      "source": "R-019",
+      "target": "S-007",
+      "relation": "sources"
+    },
+    {
+      "source": "R-019",
+      "target": "S-009",
+      "relation": "sources"
+    },
+    {
+      "source": "R-019",
+      "target": "S-012",
+      "relation": "sources"
+    },
+    {
+      "source": "R-019",
+      "target": "I-008",
+      "relation": "internal"
+    },
+    {
+      "source": "R-019",
+      "target": "I-020",
+      "relation": "internal"
+    },
+    {
+      "source": "R-020",
+      "target": "S-002",
+      "relation": "sources"
+    },
+    {
+      "source": "R-020",
+      "target": "S-006",
+      "relation": "sources"
+    },
+    {
+      "source": "R-020",
+      "target": "S-011",
+      "relation": "sources"
+    },
+    {
+      "source": "R-020",
+      "target": "S-012",
+      "relation": "sources"
+    },
+    {
+      "source": "R-020",
+      "target": "I-019",
+      "relation": "internal"
+    },
+    {
+      "source": "R-020",
+      "target": "I-024",
+      "relation": "internal"
+    },
+    {
+      "source": "R-021",
+      "target": "S-017",
+      "relation": "sources"
+    },
+    {
+      "source": "R-021",
+      "target": "S-008",
+      "relation": "sources"
+    },
+    {
+      "source": "R-021",
+      "target": "S-007",
+      "relation": "sources"
+    },
+    {
+      "source": "R-021",
+      "target": "I-022",
+      "relation": "internal"
+    },
+    {
+      "source": "R-021",
+      "target": "I-023",
+      "relation": "internal"
+    },
+    {
+      "source": "R-022",
+      "target": "S-001",
+      "relation": "sources"
+    },
+    {
+      "source": "R-022",
+      "target": "S-002",
+      "relation": "sources"
+    },
+    {
+      "source": "R-022",
+      "target": "S-018",
+      "relation": "sources"
+    },
+    {
+      "source": "R-022",
+      "target": "I-001",
+      "relation": "internal"
+    },
+    {
+      "source": "R-022",
+      "target": "I-019",
+      "relation": "internal"
+    },
+    {
+      "source": "R-023",
+      "target": "S-001",
+      "relation": "sources"
+    },
+    {
+      "source": "R-023",
+      "target": "S-004",
+      "relation": "sources"
+    },
+    {
+      "source": "R-023",
+      "target": "S-008",
+      "relation": "sources"
+    },
+    {
+      "source": "R-023",
+      "target": "I-006",
+      "relation": "internal"
+    },
+    {
+      "source": "R-023",
+      "target": "I-007",
+      "relation": "internal"
+    },
+    {
+      "source": "R-024",
+      "target": "S-001",
+      "relation": "sources"
+    },
+    {
+      "source": "R-024",
+      "target": "S-002",
+      "relation": "sources"
+    },
+    {
+      "source": "R-024",
+      "target": "S-003",
+      "relation": "sources"
+    },
+    {
+      "source": "R-024",
+      "target": "S-015",
+      "relation": "sources"
+    },
+    {
+      "source": "R-024",
+      "target": "S-018",
+      "relation": "sources"
+    },
+    {
+      "source": "R-024",
+      "target": "I-009",
+      "relation": "internal"
+    },
+    {
+      "source": "R-024",
+      "target": "I-012",
+      "relation": "internal"
+    },
+    {
+      "source": "R-024",
+      "target": "I-013",
+      "relation": "internal"
+    },
+    {
+      "source": "R-024",
+      "target": "I-014",
+      "relation": "internal"
+    },
+    {
+      "source": "R-024",
+      "target": "I-015",
+      "relation": "internal"
+    },
+    {
+      "source": "R-024",
+      "target": "I-019",
+      "relation": "internal"
+    }
+  ]
+}

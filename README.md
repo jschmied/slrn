@@ -4,6 +4,8 @@ A research project on compact latent memory states: can a small, fixed state wit
 and recall independent relations, and does a spectral rotation (a complex diagonal recurrence) help compared with
 real-valued time bases?
 
+**[Research atlas](docs/research/ATLAS.md)** — research dashboard, complete history index, external sources, negative results and linked hypotheses.
+
 ## In plain words
 
 A language model remembers what it has read in a memory that grows with the text: twice the text, twice the

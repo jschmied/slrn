@@ -1,0 +1,375 @@
+[
+  {
+    "id": "I-001",
+    "title": "Pilot and parity / controls",
+    "tracks": [
+      "memory",
+      "efficiency"
+    ],
+    "status": "completed",
+    "summary": "Synthetic A-K and A-T; equal 1024 B memory variants; preflight/control failures and fixed seeds preserved. No general LM claim.",
+    "paths": [
+      "docs/plan/README.md",
+      "docs/screening.md",
+      "docs/experiment-plan-v0.12.de.md"
+    ]
+  },
+  {
+    "id": "I-002",
+    "title": "A-K storage, retrieval and isolated-read diagnosis",
+    "tracks": [
+      "memory"
+    ],
+    "status": "mixed",
+    "summary": "D0/D1 binding/read limitations; shared gains sometimes help, single-write alternatives did not clear both screens.",
+    "paths": [
+      "docs/ak-read-gain-proposal.md",
+      "docs/ak-d0-diagnostic.md",
+      "docs/results/ak-d0-followup-2026-12-18/README.md",
+      "docs/functional-isolation.md"
+    ]
+  },
+  {
+    "id": "I-003",
+    "title": "A-K Delta and capacity / age effects",
+    "tracks": [
+      "memory"
+    ],
+    "status": "mixed",
+    "summary": "Delta-b10 +6.29/+6.59 pp overall vs M0 on two further initializations; oldest 16 writes regress. Frozen 64-write study retained capacity/age trade-off and no superior hybrid split.",
+    "paths": [
+      "docs/results/ak-replication-2026-12-19/README.md",
+      "docs/results/ak-wide-2026-12-19/README.md",
+      "docs/results/ak-load-split-2026-12-20/README.md",
+      "docs/ak-capacity.md"
+    ]
+  },
+  {
+    "id": "I-004",
+    "title": "H2-T lag and basis resolution",
+    "tracks": [
+      "representation",
+      "memory"
+    ],
+    "status": "inconclusive",
+    "summary": "Matched lag decoders and Legendre/Fourier controls; H2-T closed inconclusive at G2a retrieval floor; swaps can alter logits without answer gains.",
+    "paths": [
+      "docs/plan/README.md",
+      "docs/results/at-h2t-2026-12-19/README.md",
+      "docs/results/at-h2t-crossed-2026-12-19/README.md"
+    ]
+  },
+  {
+    "id": "I-005",
+    "title": "CG-K Clifford / quaternion binding and shared retrieval",
+    "tracks": [
+      "dynamics",
+      "memory"
+    ],
+    "status": "mixed",
+    "summary": "CG-K v1 control failure; v2 stopped at signal check; decoder loss documented. S32 shared retrieval stopped at 245; controlled byte substitution established a read-path effect, not general LM memory.",
+    "paths": [
+      "docs/cg-k.md",
+      "docs/results/cg-k-v2-2026-12-19/README.md",
+      "docs/results/shared-retrieval-2026-12-19/README.md",
+      "docs/results/shared-causal-2026-12-19/README.md"
+    ]
+  },
+  {
+    "id": "I-006",
+    "title": "Frozen LM adapter Stage 0–1",
+    "tracks": [
+      "language",
+      "memory"
+    ],
+    "status": "mixed",
+    "summary": "Stage 0 passed on 1.5B within exact-stem protocol; Stage 1 addressed key/reader fit, interference, capacity and rank. Means, forced reads and oracle writes are diagnostic, not native capability.",
+    "paths": [
+      "docs/adapter-stage0-r6-results.md",
+      "docs/adapter-stage1.md",
+      "docs/adapter-stable-address.md",
+      "docs/adapter-lm-ranks.md"
+    ]
+  },
+  {
+    "id": "I-007",
+    "title": "LM Stage 2 text gates and readout placement",
+    "tracks": [
+      "language",
+      "memory"
+    ],
+    "status": "mixed",
+    "summary": "Late output injection can affect answer but leaves little or no subsequent reasoning; multiple equality/completion/text gates fail. Distinguish forced choice from generation; preserve failed formats.",
+    "paths": [
+      "docs/adapter-stage2.md",
+      "docs/adapter-stage2-completion.md",
+      "docs/adapter-stage2-composition.md",
+      "docs/adapter-stage2-3b.md"
+    ]
+  },
+  {
+    "id": "I-008",
+    "title": "LM Stage 2 writers and native latent communication",
+    "tracks": [
+      "language",
+      "memory",
+      "routing"
+    ],
+    "status": "mixed",
+    "summary": "Independent/contextual writer mismatch, weighted readout retention, tiled parity and native slot transport; late-to-early foldback / K/V workspace carrier trials remain scoped; no new native reasoning claim.",
+    "paths": [
+      "docs/adapter-stage2-weighted-readout.md",
+      "docs/adapter-stage2-tiled-writer.md",
+      "docs/adapter-stage2-native-recon.md",
+      "docs/history.md"
+    ]
+  },
+  {
+    "id": "I-009",
+    "title": "Track B real orthogonal, quaternion and SO(4) lanes",
+    "tracks": [
+      "dynamics",
+      "routing"
+    ],
+    "status": "mixed",
+    "summary": "D4/S3 real orthogonal beats quaternion controls in documented comparison; lane variants/order composition; no blanket rotor advantage. Preserve width-matched controls.",
+    "paths": [
+      "docs/track-b-lanes.md",
+      "docs/history.md"
+    ]
+  },
+  {
+    "id": "I-010",
+    "title": "Track B tied latent iterations and STOP identity",
+    "tracks": [
+      "routing",
+      "dynamics"
+    ],
+    "status": "mixed",
+    "summary": "Soft STOP identity penalty supported stability within benchmark; tied iteration functional miss; rotation-lane cross-task retention not met. No reliable autonomous traversal established.",
+    "paths": [
+      "docs/history.md",
+      "docs/e1a-3.md"
+    ]
+  },
+  {
+    "id": "I-011",
+    "title": "M1 bounded two-sided write",
+    "tracks": [
+      "memory"
+    ],
+    "status": "closed-negative",
+    "summary": "No reliable drop-in advantage within tested task; do not reopen without targeted failure mode and matched baseline.",
+    "paths": [
+      "docs/m1.md"
+    ]
+  },
+  {
+    "id": "I-012",
+    "title": "M4 event resonance vs Fourier",
+    "tracks": [
+      "representation",
+      "dynamics"
+    ],
+    "status": "closed-negative",
+    "summary": "No demonstrated timing advantage over learned Fourier. Separate physical analogy from measured capacity.",
+    "paths": [
+      "docs/m4.md"
+    ]
+  },
+  {
+    "id": "I-013",
+    "title": "M5 symplectic freedom",
+    "tracks": [
+      "dynamics",
+      "representation"
+    ],
+    "status": "closed-negative",
+    "summary": "No reliable long-range extrapolation improvement in tested regime.",
+    "paths": [
+      "docs/track-b-m5-symplectic.md"
+    ]
+  },
+  {
+    "id": "I-014",
+    "title": "M6 curvature",
+    "tracks": [
+      "dynamics",
+      "representation"
+    ],
+    "status": "inconclusive",
+    "summary": "Task floor missed, so curvature hypothesis not tested meaningfully.",
+    "paths": [
+      "docs/m6.md"
+    ]
+  },
+  {
+    "id": "I-015",
+    "title": "M7 S5 tracking",
+    "tracks": [
+      "dynamics",
+      "routing"
+    ],
+    "status": "inconclusive",
+    "summary": "No learned tracker promoted; keep analytic and explicit group controls.",
+    "paths": [
+      "docs/m7.md"
+    ]
+  },
+  {
+    "id": "I-016",
+    "title": "M7b head interference and lanes",
+    "tracks": [
+      "dynamics",
+      "routing"
+    ],
+    "status": "scoped-pass",
+    "summary": "Shared readout can hide a useful lane; only 2/12 selected-lane fresh checkpoints passed. Not reliable cross-task capability.",
+    "paths": [
+      "docs/m7b.md"
+    ]
+  },
+  {
+    "id": "I-017",
+    "title": "M8 protected read/write CPU stress",
+    "tracks": [
+      "memory"
+    ],
+    "status": "scoped-pass",
+    "summary": "Biorthogonal protection of retained distinct keys in CPU stress; oracle slot and conditioning constraints explicit.",
+    "paths": [
+      "docs/track-b-m8-protected.md",
+      "docs/track-b-m8-run.md"
+    ]
+  },
+  {
+    "id": "I-018",
+    "title": "M8b learned selective operations",
+    "tracks": [
+      "memory",
+      "routing"
+    ],
+    "status": "scoped-pass",
+    "summary": "Dual match 100% strict through 512 in nine reported cells (512 descriptive); operation key supplied. Near-duplicate matcher, rank deficiency, eviction and QR cost bound use.",
+    "paths": [
+      "docs/track-b-m8b-selective.md",
+      "docs/track-b-m8b-run.md"
+    ]
+  },
+  {
+    "id": "I-019",
+    "title": "M9 / M3 component performance",
+    "tracks": [
+      "efficiency",
+      "dynamics"
+    ],
+    "status": "scoped-pass",
+    "summary": "Compilation 1.39–1.52×; tiled UT no consistent improvement vs WY; closed-form SO4 construction improved timing. End-to-end performance unestablished.",
+    "paths": [
+      "docs/m9.md",
+      "docs/track-b-m3-baselines.md"
+    ]
+  },
+  {
+    "id": "I-020",
+    "title": "Priority A coherence capital",
+    "tracks": [
+      "representation",
+      "dynamics",
+      "learning"
+    ],
+    "status": "closed-negative",
+    "summary": "Orthogonal Procrustes / indexed lookup won or tied clean tests; no reliable CC advantage; use as controls.",
+    "paths": [
+      "docs/priority-a.md"
+    ]
+  },
+  {
+    "id": "I-021",
+    "title": "E1a-3 autonomous routing",
+    "tracks": [
+      "routing",
+      "memory"
+    ],
+    "status": "completed",
+    "summary": "December 25 depth-three strict middle intervention <=3%. Superseded: Exp 1 (I-022) split the failure into STOP, branch and execution/readout; Exp 2+3 (I-023) solved it with local supervision.",
+    "paths": [
+      "docs/e1a-3.md",
+      "docs/e1-record-machine.md",
+      "docs/e1a-2.md"
+    ]
+  },
+  {
+    "id": "I-022",
+    "title": "Exp 1 frozen factorial replay (PR #129)",
+    "tracks": [
+      "routing",
+      "memory"
+    ],
+    "status": "completed",
+    "summary": "Main documents all 528 reference counts recovered. Native middle3 matrix 19/1200 vs M8b 14/1200; supplied route/time plus learned output: 7/1200 (matrix), 8/1200 (M8b), all-supplied exact 1200. Storage alone not the principal fix. M8b early stops 2303/2400; distinguish path from lucky products. Rows are privileged diagnostics and not training results.",
+    "paths": [
+      "docs/exp1-routing.md"
+    ]
+  },
+  {
+    "id": "I-023",
+    "title": "Exp 2+3 learned selection and long-budget transfer (PR #131)",
+    "tracks": [
+      "routing",
+      "dynamics"
+    ],
+    "status": "scoped-pass",
+    "summary": "Long grid (12k updates, trained d1-2, tested d1-8 on novel identities, joint answer+route+exact STOP): privileged scalar-B 12/12 D4 seeds (4 grid + 8 fresh) and mlp-B 4/4 pass 1,728/1,728; answer-only scalar-A 2/12 and mlp-A 0/8 (seed lottery). Independent replay 0 mismatches over 39,960 items; fresh graph topologies 1,728/1,728. Not shown: an edge over explicit pointer/slot controls.",
+    "paths": [
+      "docs/exp23-routing.md",
+      "docs/exp23-long-grid.md",
+      "docs/results/exp23-long-grid-2026-12-26/README.md"
+    ]
+  },
+  {
+    "id": "I-024",
+    "title": "Exp 4 E1 record capacity and cost (PR #130)",
+    "tracks": [
+      "memory",
+      "routing",
+      "efficiency"
+    ],
+    "status": "mixed",
+    "summary": "Streaming M8b recall 1.000 in every regime where additive superposition collapses, but explicit hard slots dominate at K<=32 on bytes, FLOPs, rank-deficient keys and eps snapping (slot_hard fails only near-duplicate keys + eps .05: 74/1,728). GB10 regeneration reproduces verdicts. M8b needs K>=33, noisy continuous keys or mutation to have a case.",
+    "paths": [
+      "docs/exp4-m8b-record-capacity.md",
+      "docs/exp4-run.md",
+      "docs/results/exp4-capacity-2026-12-25/README.md"
+    ]
+  },
+  {
+    "id": "I-025",
+    "title": "Exp 5 HALT semantics and post-STOP (PR #132)",
+    "tracks": [
+      "routing",
+      "dynamics"
+    ],
+    "status": "scoped-pass",
+    "summary": "Clean records: every HALT head stops exactly at d3-8 after d1-2 training; Exp 1 early STOP came from the unlearned core. Noisy reads: mlp/cosine robust, scalar leaks state. Without latching post-STOP rollout flips 98% of answers; SO(4) latch 0%. Continuous product latch breaks shallow scalar heads: use hard absorption at the first halt_logit>=0.",
+    "paths": [
+      "docs/exp5-autonomous-halt.md",
+      "docs/exp5-run.md",
+      "docs/results/exp5-halt-2026-12-27/README.md"
+    ]
+  },
+  {
+    "id": "I-026",
+    "title": "Exp 6 noisy op lookup at K=40 vs explicit and slot controls",
+    "tracks": [
+      "routing",
+      "memory",
+      "efficiency"
+    ],
+    "status": "open",
+    "summary": "Registered before implementation (5bde2e9): frozen D4 scalar-B checkpoints, ops observed as noisy two-key mixtures from a 40-key dictionary; gate = joint quality on clean and mixed at every depth plus >=20% less CPU time than the fastest passing explicit AND slot controls (paired upper bound <=0.80). Compiled scalar control aliases M8b exactly, so a unique speed claim needs the distinct controls. Run queued 2026-12-27.",
+    "paths": [
+      "docs/exp6.md"
+    ]
+  }
+]
