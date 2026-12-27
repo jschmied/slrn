@@ -63,13 +63,25 @@ contradiction (Contra), cost (3 = cheapest) and falsifiability (Fals).
 | E-B | Answer-only lottery: forensics, then self-supervised factorisation | 3 | 3 | 2 | 2 | 3 |
 | E-C | Program-in-memory: swap operation semantics without gradients | 3 | 3 | 2 | 2 | 3 |
 
-**E-A. Is the architecture needed?** Train GRU, LSTM, a 2-4 layer Transformer and a Universal Transformer with ACT,
+**E-A. Is the architecture needed?** *Width caveat:* matching every classical executor to scalar-B's 283 parameters makes a
+multi-layer Transformer or LSTM degenerate; a width-adequate tier (mlp-B's 1,722 parameters) is requested before the run. Train GRU, LSTM, a 2-4 layer Transformer and a Universal Transformer with ACT,
 parameter- and update-matched, on the exact Exp 2+3 long-grid data with both B (op/branch/HALT) and A (answer-only)
 supervision, same gate (joint answer + route + exact STOP, d1-8, novel identities, >=3/4 D4 seeds), plus the
 fresh-topology replay. *Falsifies* "the SLRN core is needed for depth extrapolation" if a classical executor passes
 with B. If none passes, the SLRN result becomes an architectural one. Codex's estimate: 40 fits x 12k updates, ~2.2 GB10 hours before attention/ACT overhead. The pointer scaffold stays
 intact and parameters are matched to scalar-B within 5 %; four misses would only bound the tested widths, optimizer
 and budget, while one B pass refutes necessity in this setup.
+
+**E-B step 1 result (antigravity-advisor #5943, all 15 I-023 grid checkpoints).** [measured] Every passing cell
+learns an exact op bijection (u = 8/8); all three failing D4 scalar-A cells collapse the op selector (u < 8/8). Mechanism
+[guarantee of the code path]: `TokenScale` starts with negative scales on 4-5/8 slots; a slot that loses the
+straight-through `hard_select` argmax gets exactly zero forward weight, so its op receives zero gradient (measured
+dRaw_max = 0.0), while its bias is pushed to -10: an absorbing dead-slot saddle. One failing seed (891105) already routes
+and stops perfectly at d8 from the answer alone; its only fault is one collapsed op. *The lottery is an optimisation
+artifact of the selector, not a missing mechanism.* Step 2 therefore starts with a zero-label anti-collapse control
+(positive-scale init, batch-marginal entropy / load balance on the selector, temperature anneal); JEPA, fast/slow
+state or reflections are tested only on failures that keep u = 8/8. Fresh-seed checkpoints (891107-114) are with the
+advisor for the same probe.
 
 **E-B. Why does answer-only training fail on 10/12 seeds?** Step 1 (free): R-014 reduction and representation
 probes on the final checkpoints (A winners 891104 and 891113, not 891101, which passed only familiar K12 to d3) vs the
@@ -84,7 +96,11 @@ tables of the same size, (3) only then other groups, since changing op IDs and g
 execution with output encoding. No gradient steps at test. Controls: the I-023 core with semantics in weights (expected to fail the swap), a same-information indexed
 interpreter and an explicit-slot table (a swap that slots also pass shows memory-carried programs, not an M8b edge), and the same core with a frozen random table. *Gate:* >=95 % joint on the swapped
 algebra at d1-8 in >=3/4 seeds. This is the first test of "swappable semantic memory independent of the reasoning
-core" and of gradient-free continual learning.
+core" and of gradient-free continual learning. Registered as I-028 (antigravity-advisor, RFC
+[#134](https://github.com/jschmied/slrn/issues/134)). Guards for later stages: a table of raw rotations is trivially
+executable by slots too, and K = 8 is deep in I-024's slot-dominant zone, so an M8b test needs a Cayley transition
+table (>= 33 records); per I-015 do not use S5 on an SO(4) core (use Q8, D6, A4, Z8 or an O(4)/Householder core,
+R-005); keep readout prototypes and the branch parity rule inside the cartridge for groups without reflections.
 
 **Running now:** Exp 6 (I-026). If M8b shows no edge over the fastest distinct slot and explicit controls, R-003's
 efficiency claim retires and M8b's case rests on E-C.
