@@ -255,7 +255,7 @@ Primary records: [exp6.md](../../docs/exp6.md).
 
 **E-A matched classical executors under factorized supervision** — `open`
 
-Registered on ea4e839 before implementation. Compare GRU, LSTM, Transformer and Universal Transformer with ACT against scalar I-023 at matched parameters and updates, separate B/A gates and fresh-graph replay. No result yet.
+Registered on ea4e839 before implementation. Compare GRU, LSTM, Transformer and Universal Transformer with ACT against I-023 in separate scalar-parameter and width-12 tiers, with matched updates, B/A gates and fresh-graph replay. No result yet.
 
 Primary records: [exp-ea.md](../../docs/exp-ea.md).
 

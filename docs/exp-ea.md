@@ -20,7 +20,7 @@ SO4x3 for the I-023 gate. Failure of all four bounds these implementations
 under a shared recipe. It cannot prove necessity. No claim about learned
 memory selection, an unrestricted Transformer, speed or language follows.
 
-## Frozen comparison
+## Original scalar-matched tier
 
 Use the original long grid, hard slots for training and primary inference,
 M8b on the same weights for transfer. Replace only the executor and adapt
@@ -55,6 +55,31 @@ the remainder. Freeze completed tokens, return the weighted sum and
 report internal update counts. Charge all four dense rounds. ACT is
 internal and independent of graph STOP. No extra training loss.
 
+## Registration amendment before training · width12
+
+Keep the original 40 scalar-matched cells unchanged. Add 40 disjoint
+receipt directories with the same law, seed, executor and regime order.
+The new tier matches the 12 exposed state coordinates of I-023 SO4x3.
+GRU and LSTM use h12, and LSTM also has c12. Both attention executors
+use d12, FF24. Preserve the per-law biases, initial state rules, single
+attention head, layer counts, ACT, readouts, scaffold and hard first-hit
+STOP above. The scalar parameter tolerance applies only to tier scalar.
+
+| width12 trainable parameters | D4 | S3 |
+| --- | ---: | ---: |
+| GRU | 931 | 759 |
+| LSTM | 1,195 | 999 |
+| Transformer | 2,539 | 2,487 |
+| Universal Transformer with ACT | 1,400 | 1,348 |
+
+[Speculation] Width may limit the scalar-matched tier. A width12 B pass
+would refute necessity at that width. It cannot establish parameter
+parity or isolate width from parameter count. Report both tiers even
+if the first passes. Apply every primary and replication rule within
+each tier separately. Never combine winners or seeds across tiers.
+Pair A/B initialization within each tier, family, law and seed. Require
+identical graph streams and evaluation inputs across both tiers.
+
 ## Budget and execution
 
 * Cross four executors with B and A separately for D4 891103–891106 and
@@ -67,9 +92,11 @@ internal and independent of graph STOP. No extra training loss.
   answer and ponder loss starting at update 2,401. No teacher forcing.
   Keep unmasked K+2 training rollouts. At inference absorb at the first
   halt_logit ≥0 after the current op. A cap miss fails. Charge dense work.
-* Forty fits, 480,000 updates and 46,080,000 training examples. Planning
+* Each tier has 40 fits, 480,000 updates and 46,080,000 training examples. Planning
   estimate ~2.2 GB10 hours at the earlier scalar rate of ~200 seconds/fit
-  before attention and ACT overhead. Project each family on a separate
+  per tier before width, attention and ACT overhead. Combined 80 fits,
+  960,000 updates, 92,160,000 examples and ~4.4 hours at that reference
+  rate. Project each family in both tiers on a separate
   dev seed 892000 before full execution. Smoke and projection cannot score.
   Log time, parameters, recurrent bytes, model buffers, memory and work.
   Preserve all failures, hashes, traces and checkpoints. No retuning.
@@ -111,5 +138,5 @@ python -m slrn.ea_run verify "$ROOT" --device cuda
 
 The full command also verifies. Standalone verify recounts saved decisions.
 For a CPU smoke use full with --smoke and a different root. Use --index
-0 through 39 to run or resume a single cell. Retain interrupted cells
+0–39 for scalar and 40–79 for width12 to run or resume a single cell. Retain interrupted cells
 outside the active root before restarting them. No overwrites.
