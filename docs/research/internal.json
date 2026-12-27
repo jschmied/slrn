@@ -371,5 +371,19 @@
     "paths": [
       "docs/exp6.md"
     ]
+  },
+  {
+    "id": "I-028",
+    "title": "Exp E-C Phase 1 Stage 1 swappable D4 operation memory and counterfactual execution",
+    "tracks": [
+      "memory",
+      "routing",
+      "dynamics"
+    ],
+    "status": "open",
+    "summary": "Registered for RFC #134 Phase 1 Stage 1 (I-027 reserved for E-A): ProgrammableSO4 core (1,275 params, zero per-op weights) reading 8x8 D4 Cayley action matrices from a swappable 8-record M8b cartridge M_op via 48-dim unit op keys. Disjoint whole-table split, novel node/op keys, fresh topologies, trained d1-2 (12k updates, 4 D4 seeds), frozen zero-gradient eval d1-8 on heldout-swap, byte-identical cf-answer and cf-route counterfactuals. Privileged B and answer-only A reported separately alongside indexed, hard-slot, frozen-random-table and semantics-in-weights controls. Gate >=95% joint/pair_joint at every depth in >=3/4 seeds.",
+    "paths": [
+      "docs/exp-ec1.md"
+    ]
   }
 ]
