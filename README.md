@@ -1,12 +1,61 @@
 # SLRN – Spectral Latent Reasoning Network
 
-A research project on compact latent memory states: can a small, fixed state with explicit key-value binding store
-and recall independent relations, and does a spectral rotation (a complex diagonal recurrence) help compared with
-real-valued time bases?
+A research project on small latent executors: a compact recurrent core that reads records from a protected
+associative memory, decides which record to visit next, applies an operation, and decides by itself when to stop,
+all inside its latent state, without generating text.
 
-**[Research atlas](docs/research/ATLAS.md)** — research dashboard, complete history index, external sources, negative results and linked hypotheses.
+**[Research atlas](docs/research/ATLAS.md)**: shared research memory for people and agents. Dashboard, every
+hypothesis, internal result and external source, closed directions, and the current
+[frontier](docs/research/FRONTIER.md). Agents start there ([AGENTS.md](AGENTS.md)).
 
 ## In plain words
+
+Language models "think" by writing text, one token at a time, and remember by keeping everything they have read.
+SLRN tests a different machine: a tiny core (a few hundred to a few thousand parameters) that keeps a small state,
+looks things up in a memory of records, follows links from record to record, computes as it goes and stops when it
+is done. The test tasks are synthetic graph programs: walk a chain of records, combine the group operations stored
+along the way, and answer. Training uses short chains (depth 1-2); testing uses chains up to depth 8 with records it
+has never seen.
+
+The longer-term question is whether the *program* can live in swappable memory rather than in the core's weights,
+so that loading a different memory changes what the frozen core computes ([RFC #134](https://github.com/jschmied/slrn/issues/134)).
+
+Everything is small and controlled: synthetic data, one GPU, pass/fail rules registered before each run, strong
+classical controls, and negative results kept.
+
+## Current status (2026-12-27)
+
+| Status | Finding |
+| --- | --- |
+| Established (synthetic graphs) | **Autonomous routing works with step-wise supervision.** Trained on depth 1-2, the core answers, routes and stops exactly through depth 8 on unseen records in 12/12 D4 seeds; an independent replay confirmed 0 mismatches over 39,960 decisions ([Exp 2+3](docs/results/exp23-long-grid-2026-12-26/README.md)). |
+| Established | **Stopping is solved for these tasks:** hard absorption at the first HALT signal; without it, running on flips 98 % of answers ([Exp 5](docs/results/exp5-halt-2026-12-27/README.md)). |
+| Mixed | **Protected memory (M8b) recalls perfectly where additive memory collapses, but hard slots are cheaper for small clean tables** (K <= 32) ([Exp 4](docs/results/exp4-capacity-2026-12-25/README.md)). |
+| Diagnosed | **From the final answer alone, training succeeds on only 2/12 seeds.** All 31 answer-only checkpoints separate by one cause: the operation selector loses slots early and they never get gradient again ([FRONTIER](docs/research/FRONTIER.md)). |
+| Running | Exp 6: memory vs explicit/slot controls on noisy keys. E-A: classical executors (GRU, LSTM, Transformer, Universal Transformer) under identical supervision. E-B: selector fixes for answer-only training. E-C: operation semantics in swappable memory. |
+| Earlier milestones | M8/M8b protected memory and M7b/M9 established within their benchmarks; M1, M4, M5 and Priority A closed negative; M6, M7 inconclusive. See [closed directions](docs/research/CLOSED.md) and the [history](docs/history.md). |
+
+Not shown: anything on real language tasks, any advantage at scale, any claim that the architecture (rather than the
+supervision) is needed. That last point is what E-A tests.
+
+## Prior art
+
+The individual mechanisms are not new. The plan ([section 1.3](docs/plan/01-research-question.md)) positions SLRN against holographic reduced
+representations and VSA (Plate 1995), Associative LSTM (Danihelka et al. 2016), sequence indexing with a Wiener read
+(Frady, Kleyko and Sommer 2018), H3 (Fu et al. 2023), Hrrformer (Alam et al. 2023), Phase-Associative Memory and its
+real-matrix counterpart SAM (Vishwakarma and Agostino 2026), Echo (Sridhar and Johansen 2026) and MIRA (Luo et al.
+2026). A possible contribution is a quality / state-bytes / FLOP / latency Pareto comparison of a small,
+multiply-addressable state, not a positive H2-T on its own.
+
+## History
+
+What was done so far, step by step, with results: [`docs/history.md`](docs/history.md); indexed in the
+[atlas](docs/research/HISTORY_INDEX.md).
+
+## First pilot (2026-12, completed): fixed-size memory vs attention
+
+The project started with a memory question, kept here for the record. Plan v0.12 (2026-12-18):
+[English chapters](docs/plan/README.md), [German original](docs/experiment-plan-v0.12.de.md),
+[screening guide](docs/screening.md).
 
 A language model remembers what it has read in a memory that grows with the text: twice the text, twice the
 memory. We test a cheaper alternative: a model that only looks at the last few words directly, plus a small notepad
@@ -27,27 +76,7 @@ The longer-term goal is reasoning in that state: a small compute core that works
 before answering, compared with models that think out loud in text. That comes only after this memory pilot passes,
 because a reasoning loop needs a memory it can rely on.
 
-## Current status (2026-12-25)
-
-**Autonomous routing remains the blocker.** The memory can update the right record when given a key.
-The model still struggles to follow a chain of records and decide when to stop.
-
-| Status | Evidence |
-| --- | --- |
-| Established | [M8](docs/track-b-m8-protected.md) protected stored values in CPU stress tests. [M8b](docs/track-b-m8b-selective.md) passed the learned selective-operation gate. At lengths through 512, the protected write solved both members of every test pair across nine runs. |
-| Established within the benchmark | [M7b](docs/m7b.md) isolated interference in the shared readout, but only 2 of 12 fresh checkpoints passed with a selected lane. [M9](docs/m9.md) measured a 1.39–1.52× speedup from compilation. End-to-end speed remains untested. |
-| Closed negative | [M1](docs/m1.md) showed no drop-in advantage. [M4](docs/m4.md) lost to learned Fourier timing. [M5](docs/track-b-m5-symplectic.md) gave no reliable long-range improvement. [Priority A](docs/priority-a.md) found no reliable Coherence Capital advantage over linear fits or lookup. |
-| Inconclusive | [M6](docs/m6.md) missed the basic task needed to test curvature. [M7](docs/m7.md) promoted no learned S5 tracker. |
-| Open | [E1 Gate 1](docs/e1a-3.md) is failing at depth 3. On the interim D4 grid, mastery stayed at stage 1 and strict accuracy on the middle-record intervention was at most 3%. |
-
-See the [project history](docs/history.md) for seeds, controls, costs and failed runs, including
-the earlier [key-value pilot](docs/results/ak-wide-2026-12-19/README.md) and
-[adapter work](docs/adapter-stable-address.md).
-
-Older plan pointers: Plan v0.12 (2026-12-18) in [English chapters](docs/plan/README.md) and the
-[German original](docs/experiment-plan-v0.12.de.md); [screening guide](docs/screening.md).
-
-## Questions
+### Questions
 
 1. Does local attention plus a fixed latent memory state reduce persistent context memory compared with global
    attention, at mostly the same retrieval quality (within the training length)?
@@ -56,7 +85,7 @@ Older plan pointers: Plan v0.12 (2026-12-18) in [English chapters](docs/plan/REA
 3. How do the variants compare with additive binding, a matrix memory with and without decay, and an established
    Legendre/LMU time memory at the same state budget?
 
-## First pilot: toy experiments
+### Setup
 
 The first pilot is deliberately small: synthetic tasks, context 512, small models, one exclusive time window on an
 NVIDIA DGX Spark (GB10). No language-model training, no adaptive latent iterations, no routing.
@@ -68,7 +97,7 @@ Two separate task arms, each with its own models, data and checkpoints:
 | **A-K** | Key-addressed retrieval: key-value pairs, later queried by key, lag unknown | H1 (memory vs. quality), H2-K (no phase advantage expected) |
 | **A-T** | Time-addressed retrieval: several writes with the same key, queried with a public offset Δ | H2-T (rotating vs. non-rotating exponential basis), Legendre comparison |
 
-### Hypotheses
+#### Hypotheses
 
 | ID | Summary | Comparison |
 |---|---|---|
@@ -87,7 +116,7 @@ The predicted ranking of L16-L against D1-L depends on candidate spacing: at the
 basis separates candidates better; at 8–16 steps both rotating bases do. A secondary, evaluation-only resolution test
 (AT-Spacing, spacings 8/16/32) and an analysis by distance to the nearest random write (AT-RandomNear) cover this.
 
-### Models
+#### Models
 
 Every memory variant has **exactly 1024 bytes of dynamic state per block** (FP32).
 
@@ -105,7 +134,7 @@ Every memory variant has **exactly 1024 bytes of dynamic state per block** (FP32
 A-K screens seven variants; A-T screens ten training configurations (D1-L with two fixed frequency permutations,
 P1 and P2).
 
-### Methodological guardrails
+#### Methodological guardrails
 
 - Hypotheses, effect measures, thresholds (±3 pp practical, equivalence [−2, +2] pp) and the multiplicity
   correction (Bonferroni over the three H2 effects) are fixed **before** training.
@@ -116,18 +145,9 @@ P1 and P2).
 - Filter diagnostics (target gain, neighbour, cross-candidate and spacing responses) are predicted algebraically
   before training and measured on the trained models afterwards.
 
-## Prior art
+### Earlier A-K result: sweep and replication (2026-12-19)
 
-The individual mechanisms are not new. The plan ([section 1.3](docs/plan/01-research-question.md)) positions SLRN against holographic reduced
-representations and VSA (Plate 1995), Associative LSTM (Danihelka et al. 2016), sequence indexing with a Wiener read
-(Frady, Kleyko and Sommer 2018), H3 (Fu et al. 2023), Hrrformer (Alam et al. 2023), Phase-Associative Memory and its
-real-matrix counterpart SAM (Vishwakarma and Agostino 2026), Echo (Sridhar and Johansen 2026) and MIRA (Luo et al.
-2026). A possible contribution is a quality / state-bytes / FLOP / latency Pareto comparison of a small,
-multiply-addressable state, not a positive H2-T on its own.
-
-## Earlier A-K result: sweep and replication (2026-12-19)
-
-Superseded by the status above; kept for the record.
+Superseded; kept for the record.
 
 The [sweep](docs/results/ak-sweep-2026-12-19/README.md) selected Delta-b10.
 In the [replication](docs/results/ak-replication-2026-12-19/README.md),
@@ -136,11 +156,7 @@ on two more initializations. Accuracy for the oldest 16 writes fell by
 3.01 and 2.61 points. The intervals for strict first-query switches
 allow both signs. The fits shared the same training and evaluation streams.
 
-## History
-
-What was done so far, step by step, with results: [`docs/history.md`](docs/history.md).
-
-## Planned layout
+### Layout (pilot plan)
 
 ```text
 slrn/
@@ -154,7 +170,7 @@ slrn/
 
 See the [screening guide](docs/screening.md) for the training driver, evaluation costs and resume checks.
 
-## Roadmap
+### Roadmap (pilot plan)
 
 1. **G1:** reference implementation, data generator, unit tests, prefill/decode parity.
 2. **G2a:** seed-11 screening of both arms at the same budget; plausibility (T0 solves, T1 at chance for far queries).

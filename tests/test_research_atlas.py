@@ -35,5 +35,23 @@ class TestResearchAtlas(unittest.TestCase):
         missing = [d for d in docs if d not in linked]
         self.assertEqual(missing, [], "add these to docs/research/internal.json")
 
+    def test_readme_status_not_older_than_atlas(self):
+        """README's "Current status (YYYY-MM-DD)" must be at least as new as the newest atlas card or results record."""
+        import re
+        readme = (REPO / "README.md").read_text()
+        m = re.search(r"^## Current status \((\d{4}-\d{2}-\d{2})\)", readme, re.M)
+        self.assertIsNotNone(m, "README needs a '## Current status (YYYY-MM-DD)' heading")
+        dates = []
+        for card in (REPO / "docs/research/ideas").glob("r-*.md"):
+            meta = re.search(r"^<!-- atlas: (.*?) -->$", card.read_text(), re.M)
+            if meta and json.loads(meta.group(1)).get("updated"):
+                dates.append(json.loads(meta.group(1))["updated"])
+        for d in (REPO / "docs/results").iterdir():
+            hit = re.search(r"(\d{4}-\d{2}-\d{2})$", d.name)
+            if hit:
+                dates.append(hit.group(1))
+        newest = max(dates)
+        self.assertGreaterEqual(m.group(1), newest, f"README status {m.group(1)} is older than the atlas ({newest})")
+
 if __name__ == "__main__":
     unittest.main()
