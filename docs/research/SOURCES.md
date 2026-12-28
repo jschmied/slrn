@@ -24,8 +24,8 @@ Levels describe the evidence available, not universal endorsement. See [definiti
 | [S-016](sources/s-016.md) | SLRN prior art — algebra, SSMs, binding and recurrent depth | E2 | 2026-12-27 |
 | [S-017](sources/s-017.md) | CORTEX — modular cognition and explicit tool organs | E2 | 2026-12-27 |
 | [S-018](sources/s-018.md) | Cybernetics, LLG and physical analogies | E0 | 2026-12-27 |
-| [S-019](sources/s-019.md) | CerebroCortex-RS — spinor-TRM, latent alignment and cognitive memory | E2 | 2026-12-28 |
-| [S-020](sources/s-020.md) | S-BIC — spherical byte induction cache (unverified diagram) | E0 | 2026-12-28 |
-| [S-021](sources/s-021.md) | Neural caches, induction, calibration and learned stopping — prior art | E2 | 2026-12-28 |
-| [S-022](sources/s-022.md) | BIRD — iterative reward design and objective search | E2 | 2026-12-28 |
-| [S-023](sources/s-023.md) | Spinor-Muon — on-manifold unitary/orthogonal PEFT and optimizer | E2 | 2026-12-28 |
+| [S-020](sources/s-020.md) | CerebroCortex-RS — spinor-TRM, latent alignment and cognitive memory | E2 | 2026-12-28 |
+| [S-021](sources/s-021.md) | S-BIC — spherical byte induction cache (unverified diagram) | E0 | 2026-12-28 |
+| [S-022](sources/s-022.md) | Neural caches, induction, calibration and learned stopping — prior art | E2 | 2026-12-28 |
+| [S-023](sources/s-023.md) | BIRD — iterative reward design and objective search | E2 | 2026-12-28 |
+| [S-024](sources/s-024.md) | Spinor-Muon — on-manifold unitary/orthogonal PEFT and optimizer | E2 | 2026-12-28 |

@@ -474,7 +474,7 @@
       "sources": [
         "S-011",
         "S-003",
-        "S-019"
+        "S-020"
       ],
       "status": "candidate",
       "title": "Fast/slow latent routing dynamics",
@@ -531,8 +531,8 @@
         "S-003",
         "S-004",
         "S-015",
-        "S-020",
-        "S-021"
+        "S-021",
+        "S-022"
       ],
       "status": "existing",
       "title": "M8b vs explicit slots: mutable record capacity and conditioning",
@@ -557,9 +557,9 @@
       "sources": [
         "S-003",
         "S-011",
-        "S-019",
         "S-020",
-        "S-021"
+        "S-021",
+        "S-022"
       ],
       "status": "validated",
       "title": "HALT calibration and absorbing STOP",
@@ -622,7 +622,7 @@
       "sources": [
         "S-003",
         "S-018",
-        "S-019"
+        "S-020"
       ],
       "status": "candidate",
       "title": "Gated pulse law and selective state updates",
@@ -645,7 +645,7 @@
       "sources": [
         "S-003",
         "S-018",
-        "S-019"
+        "S-020"
       ],
       "status": "conditional",
       "title": "Fix phase precession without suppressing valid trajectories",
@@ -715,9 +715,9 @@
         "S-005",
         "S-007",
         "S-010",
-        "S-019",
         "S-020",
-        "S-021"
+        "S-021",
+        "S-022"
       ],
       "status": "candidate",
       "title": "Portable semantic memory cartridges",
@@ -763,7 +763,7 @@
         "S-004",
         "S-005",
         "S-011",
-        "S-019"
+        "S-020"
       ],
       "status": "candidate",
       "title": "Quantization-aware sphere vs scalar cap and Hadamard mixing",
@@ -809,7 +809,7 @@
         "S-001",
         "S-013",
         "S-016",
-        "S-019"
+        "S-020"
       ],
       "status": "conditional",
       "title": "Position, time-frequency basis and spectral resolution",
@@ -854,7 +854,7 @@
         "S-009",
         "S-016",
         "S-018",
-        "S-019"
+        "S-020"
       ],
       "status": "candidate",
       "title": "Latent representation learning with intervention sufficiency",
@@ -923,7 +923,7 @@
         "S-006",
         "S-011",
         "S-012",
-        "S-019"
+        "S-020"
       ],
       "status": "conditional",
       "title": "Kernel and runtime engineering for compact state",
@@ -947,7 +947,7 @@
         "S-017",
         "S-008",
         "S-007",
-        "S-019"
+        "S-020"
       ],
       "status": "deferred",
       "title": "Explicit tool organ and typed external action routing",
@@ -969,8 +969,8 @@
         "S-001",
         "S-002",
         "S-018",
-        "S-019",
-        "S-023"
+        "S-020",
+        "S-024"
       ],
       "status": "candidate",
       "title": "Physics-inspired optimizer and adaptive growth",
@@ -993,7 +993,7 @@
         "S-001",
         "S-004",
         "S-008",
-        "S-019"
+        "S-020"
       ],
       "status": "deferred",
       "title": "Tokenization and byte/latent interfaces",
@@ -1023,8 +1023,8 @@
         "S-003",
         "S-015",
         "S-018",
-        "S-019",
-        "S-023"
+        "S-020",
+        "S-024"
       ],
       "status": "conditional",
       "title": "LLG/Cayley vs conventional dynamical integrators",
@@ -1045,7 +1045,7 @@
       ],
       "priority": "P3",
       "sources": [
-        "S-019",
+        "S-020",
         "S-017"
       ],
       "status": "deferred",
@@ -1080,9 +1080,9 @@
       ],
       "priority": "P1",
       "sources": [
-        "S-020",
         "S-021",
-        "S-019"
+        "S-022",
+        "S-020"
       ],
       "status": "candidate",
       "title": "Calibrated retrieval, episodic–latent memory and data-dependent HALT (E-G)",
@@ -1113,8 +1113,8 @@
       ],
       "priority": "P1",
       "sources": [
-        "S-022",
-        "S-021"
+        "S-023",
+        "S-022"
       ],
       "status": "candidate",
       "title": "BIRD-inspired objective discovery for semantic convergence and autonomous HALT (E-K)",
@@ -1144,7 +1144,7 @@
       ],
       "priority": "P2",
       "sources": [
-        "S-023",
+        "S-024",
         "S-016",
         "S-018"
       ],
@@ -1392,7 +1392,7 @@
     {
       "as_of": "2026-12-28",
       "evidence": "E2",
-      "id": "S-019",
+      "id": "S-020",
       "title": "CerebroCortex-RS — spinor-TRM, latent alignment and cognitive memory",
       "tracks": [
         "routing",
@@ -1403,12 +1403,12 @@
         "efficiency",
         "language"
       ],
-      "file": "sources/s-019.md"
+      "file": "sources/s-020.md"
     },
     {
       "as_of": "2026-12-28",
       "evidence": "E0",
-      "id": "S-020",
+      "id": "S-021",
       "title": "S-BIC — spherical byte induction cache (unverified diagram)",
       "tracks": [
         "memory",
@@ -1419,12 +1419,12 @@
         "efficiency",
         "language"
       ],
-      "file": "sources/s-020.md"
+      "file": "sources/s-021.md"
     },
     {
       "as_of": "2026-12-28",
       "evidence": "E2",
-      "id": "S-021",
+      "id": "S-022",
       "title": "Neural caches, induction, calibration and learned stopping — prior art",
       "tracks": [
         "memory",
@@ -1433,24 +1433,24 @@
         "efficiency",
         "language"
       ],
-      "file": "sources/s-021.md"
-    },
-    {
-      "as_of": "2026-12-28",
-      "evidence": "E2",
-      "id": "S-022",
-      "title": "BIRD — iterative reward design and objective search",
-      "tracks": [
-        "routing",
-        "learning",
-        "efficiency"
-      ],
       "file": "sources/s-022.md"
     },
     {
       "as_of": "2026-12-28",
       "evidence": "E2",
       "id": "S-023",
+      "title": "BIRD — iterative reward design and objective search",
+      "tracks": [
+        "routing",
+        "learning",
+        "efficiency"
+      ],
+      "file": "sources/s-023.md"
+    },
+    {
+      "as_of": "2026-12-28",
+      "evidence": "E2",
+      "id": "S-024",
       "title": "Spinor-Muon — on-manifold unitary/orthogonal PEFT and optimizer",
       "tracks": [
         "learning",
@@ -1459,7 +1459,7 @@
         "language",
         "routing"
       ],
-      "file": "sources/s-023.md"
+      "file": "sources/s-024.md"
     }
   ],
   "history": [
@@ -2709,7 +2709,7 @@
     },
     {
       "source": "R-001",
-      "target": "S-019",
+      "target": "S-020",
       "relation": "sources"
     },
     {
@@ -2809,12 +2809,12 @@
     },
     {
       "source": "R-003",
-      "target": "S-020",
+      "target": "S-021",
       "relation": "sources"
     },
     {
       "source": "R-003",
-      "target": "S-021",
+      "target": "S-022",
       "relation": "sources"
     },
     {
@@ -2869,17 +2869,17 @@
     },
     {
       "source": "R-004",
-      "target": "S-019",
-      "relation": "sources"
-    },
-    {
-      "source": "R-004",
       "target": "S-020",
       "relation": "sources"
     },
     {
       "source": "R-004",
       "target": "S-021",
+      "relation": "sources"
+    },
+    {
+      "source": "R-004",
+      "target": "S-022",
       "relation": "sources"
     },
     {
@@ -2964,7 +2964,7 @@
     },
     {
       "source": "R-007",
-      "target": "S-019",
+      "target": "S-020",
       "relation": "sources"
     },
     {
@@ -2989,7 +2989,7 @@
     },
     {
       "source": "R-008",
-      "target": "S-019",
+      "target": "S-020",
       "relation": "sources"
     },
     {
@@ -3069,17 +3069,17 @@
     },
     {
       "source": "R-011",
-      "target": "S-019",
-      "relation": "sources"
-    },
-    {
-      "source": "R-011",
       "target": "S-020",
       "relation": "sources"
     },
     {
       "source": "R-011",
       "target": "S-021",
+      "relation": "sources"
+    },
+    {
+      "source": "R-011",
+      "target": "S-022",
       "relation": "sources"
     },
     {
@@ -3174,7 +3174,7 @@
     },
     {
       "source": "R-013",
-      "target": "S-019",
+      "target": "S-020",
       "relation": "sources"
     },
     {
@@ -3234,7 +3234,7 @@
     },
     {
       "source": "R-015",
-      "target": "S-019",
+      "target": "S-020",
       "relation": "sources"
     },
     {
@@ -3294,7 +3294,7 @@
     },
     {
       "source": "R-017",
-      "target": "S-019",
+      "target": "S-020",
       "relation": "sources"
     },
     {
@@ -3384,7 +3384,7 @@
     },
     {
       "source": "R-020",
-      "target": "S-019",
+      "target": "S-020",
       "relation": "sources"
     },
     {
@@ -3414,7 +3414,7 @@
     },
     {
       "source": "R-021",
-      "target": "S-019",
+      "target": "S-020",
       "relation": "sources"
     },
     {
@@ -3454,12 +3454,12 @@
     },
     {
       "source": "R-022",
-      "target": "S-019",
+      "target": "S-020",
       "relation": "sources"
     },
     {
       "source": "R-022",
-      "target": "S-023",
+      "target": "S-024",
       "relation": "sources"
     },
     {
@@ -3489,7 +3489,7 @@
     },
     {
       "source": "R-023",
-      "target": "S-019",
+      "target": "S-020",
       "relation": "sources"
     },
     {
@@ -3529,12 +3529,12 @@
     },
     {
       "source": "R-024",
-      "target": "S-019",
+      "target": "S-020",
       "relation": "sources"
     },
     {
       "source": "R-024",
-      "target": "S-023",
+      "target": "S-024",
       "relation": "sources"
     },
     {
@@ -3574,7 +3574,7 @@
     },
     {
       "source": "R-025",
-      "target": "S-019",
+      "target": "S-020",
       "relation": "sources"
     },
     {
@@ -3604,17 +3604,17 @@
     },
     {
       "source": "R-026",
-      "target": "S-020",
-      "relation": "sources"
-    },
-    {
-      "source": "R-026",
       "target": "S-021",
       "relation": "sources"
     },
     {
       "source": "R-026",
-      "target": "S-019",
+      "target": "S-022",
+      "relation": "sources"
+    },
+    {
+      "source": "R-026",
+      "target": "S-020",
       "relation": "sources"
     },
     {
@@ -3694,12 +3694,12 @@
     },
     {
       "source": "R-027",
-      "target": "S-022",
+      "target": "S-023",
       "relation": "sources"
     },
     {
       "source": "R-027",
-      "target": "S-021",
+      "target": "S-022",
       "relation": "sources"
     },
     {
@@ -3749,7 +3749,7 @@
     },
     {
       "source": "R-028",
-      "target": "S-023",
+      "target": "S-024",
       "relation": "sources"
     },
     {
