@@ -77,7 +77,7 @@ updates).
   7 cells and `24/48` on 5/7 cells!).
 - **Store comparison (`M8b` candidate only):** Task scores were **bit-for-bit
   identical across `m8b`, `m8b_slot_op`, and `slot` on all `12/12` cells**
-  (`max_abs_err ≈ 2.98e-7` [exact max `2.980232e-7`], `max_cond <= 2.178`,
+  (`max_abs_err ≈ 2.98e-7` [exact max `2.980232238769531e-7`], `max_cond <= 2.178`,
   `all_active = true`, `ids_exact = true`). Equal task scores with `M_op`
   `slot` (`896 B` at `K_op = 2`) `14.1x` smaller than live `M_op` `m8b`
   (`12,672 B` including retained keys) give **no evidence of an M8b
