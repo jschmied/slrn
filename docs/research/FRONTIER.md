@@ -19,7 +19,7 @@ property; **[reported]** external claim (E1-E3, source ID); **[speculation]** un
    at 1.084× scalar-hard and 1.756× explicit-hard CPU time. Mutable workloads remain open.
 
 3. **Absorbing HALT is solved for the tested supplied-bit tasks.** [measured] Hard absorption at the first halt_logit>=0; drift without it
-   flips 98 % of answers (I-025). Native data-dependent completion without a HALT bit remains open (I-031, invalid registered gate; descriptive scores below).
+   flips 98 % of answers (I-025). I-033/X1 separately passed first-positive-hit goal recognition under zero stored halt bits on exact prescribed trajectories; see below. Autonomous action selection, correction and general semantic completion beyond those trajectories remain open.
 4. **Matched classical controls.** [measured] No classical arm passed either tier of
    [I-027](../results/ea-executors-2026-12-28/README.md). The comparison bounds four
    implementations under one training recipe. Architectural necessity remains open.
@@ -171,6 +171,36 @@ all `56/56` cells (`14–33/768` `Q8`, `4–16/1,152` `cf-route`). Scope caveats
 and forced-start arms use an explicit hop-0 slot-0 prior. Meets `I-033` (Phase C / X1)
 eligibility (`B6b-B` selected).
 
+**E-C Phase C / X1 result (I-033).** [measured] Status `scoped-pass` (`slot-factored` memory,
+zero stored halt bits, runner `f484b75`, conditional on `I-032` Stage 2 `>= 7/8`). On the
+primary run over frozen `220p` `B6b-B` cores (chosen for the primary X1 run before X1 results in
+`#6211`, using the same `8` `I-032` Stage 2 seeds `891601–891608`; `run == audit` `9f01437f`,
+manifest `74cb6bed`, `run_valid = true`, `18.71 min` run / `22.25 min` run+verify projected on
+GB10), the preregistered primary readout `H-sem` (`33p` isotropic similarity MLP trained with
+supervised first-hit labels on `d <= 2` and `4` goals only) passed **`8/8` `phase_c_valid_pass`**,
+matching `decoded-sym` (`8/8`) and `gold-sym` (`8/8`) identically across all `24,064`
+trials/mode (including `1,024` seen-goal diagnostic rows, both pair sides, and repeated ladder
+caps, alongside held-out-goal gate panels through `d32` / `K = 36` on unseen `Q8`, `Z4xZ2`, `52`
+loops, and held-out goals `{0, 3, 5, 6}`), with matched budget-ladder gains (`T = 1/2/4/8/16`:
+`64/128/192/256/320` exact hits, mean realized reads `1.0/1.8/2.9/4.2/5.1`, `68.125%` saved at
+`T = 16` relative to always using `16`, exact truncation), both counterfactual path/goal swaps
+(`128/128`), `goal == start` first-return (`128/128`), mid-word hits (`128/128`), and `100%`
+unreachable timeouts (`256/256`). Controls were valid: `gold-sym` `100%` all trials,
+`H-bit-zero` `0/10,752` reachable stops, `H-count` (`233p`) and `H-count-zero-goal` `0/8`
+(`0/128` same-path pairs, `0/256` unreachable per seed), and `GRU-sem` (`1,053p`,
+`forced_start = True`) `5/8` FAIL (`891601/03/04/06/08` passed all gates; `GRU-sem-exec-ceiling`
+`5/8` with `224/239/216` wrong unreachable prefixes out of `256` on `02/05/07`, while readouts
+also differ on failed seeds). A secondary check on answer-only-trained `B6b-A` cores over the
+same `8` Stage 2 seeds (`run == audit` `f2afb8a1`, manifest `09af2e09`, `run_valid = true`;
+`"answer-only"` scopes strictly to `B6b-A` core training) matched primary (`H-sem` `8/8` with
+`8/8` distinct `H-sem` weights; `GRU-sem` and `H-count` checkpoints/traces were byte-identical
+across arms, so `B6b-B` stays primary and `B6b-A` secondary with no pooling or independent
+replication claim). Scope caveat: `H-sem == decoded-sym` on near-simplex frozen prototypes
+(`cos ≈ -1/7`, `sim_margin ≈ 1.142`, `512/512` diagonal `8x8` decisions per run, logits
+`>= 9.286` vs `<= -8.972`) establishes a `33p` learned similarity readout on an already exact
+state code—not global MLP monotonicity or new multi-step search, error recovery, or autonomous
+operation choice (`G2` deeper reasoning remains open).
+
 [Measured, I-026] A future M8b advantage needs separate evidence on capability or updates.
 
 ## External cross-project follow-up: CerebroCortex (2026-12-28)
@@ -188,3 +218,9 @@ eligibility (`B6b-B` selected).
 ## External lead: manifold-aware optimizer (E-L, 2026-12-28)
 
 [Speculation, E0] [RFC #145](https://github.com/jschmied/slrn/issues/145) / [R-028](ideas/r-028.md), [S-024 Spinor-Muon](sources/s-024.md) (inspectable whitepaper, E2). Narrow P2 conditional training-optimizer discriminator, extending R-022/R-024 without replacing the SO(4)^3 action family, changing current objectives or reopening generic geometry. Wait for the active #134/I-032 decision: if actual learned group-valued parameters and a residual fit/conditioning bottleneck are evidenced, first consider an exact small-block reference, then one paired projected-gradient/AdamW/momentum/Polar-Muon comparison. Real orthogonal controls mandatory; weight-norm stability is not semantic correctness, and the reported recurrent-depth accuracy declines for all arms. No new I-record, replay, implementation or compute authorization; #144 concerns a separate objective-design question.
+
+## D21 CerebroCortex follow-up linked to X1 (2026-12-28)
+
+[Reported/inspectable, E2] [S-020 D21](sources/s-020.md#d21-follow-up--reported-trained-results-and-x1-relevance-2026-12-28) records the updated source pin, product-sphere carry, raw field norm and reported 70.77% vs 59.68% fixed-W8A8 comparison; reported 97.82% DirectPlan selective precision at 42.6% eligible coverage, not overall accuracy. Separate mathematical coordinate bound from empirical calibration and end-to-end speed. Fixed-127 clipping may disadvantage RMSNorm; compare dynamic/calibrated scales. Streaming sensor teacher imitation and shock detection do not establish reasoning.
+
+[Measured, I-033/X1](../results/ec5-x1-2026-12-28/README.md) has since passed the *scoped* zero-bit first-positive-hit question on frozen I-032 indexed states (H-sem == decoded-sym == gold-sym; same-seed paired answer-only-core and privileged-core runs). Earlier CC-1, E-G6 and E-K advice above precedes this result. The remaining G2 bottleneck is meaningful action choice, correction and reliability outside the exact prescribed trajectories. [Speculation, E0] [R-029 / D21-1–3](ideas/r-029.md) is a conditional, non-duplicative refinement: trace-level radial/angular reliability vs simple controls; only after real error/headroom and authorization, goal-aware continuation with explicit HIT/timeout/defer outcomes; and only after profiling, bounded-state quantization. Honor existing X1 controls and negative gates. No new I-record, registration, priority/budget change or compute action.
