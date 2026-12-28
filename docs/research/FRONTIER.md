@@ -125,3 +125,7 @@ read-only `decoder_return` hit `48/48` triples on `D4` vs `0/48` on `Q8` and `8�
 `896 B` vs live `m8b` `12,672 B`).
 
 [Measured, I-026] A future M8b advantage needs separate evidence on capability or updates.
+
+## External cross-project follow-up: CerebroCortex (2026-12-28)
+
+[Reported/inspectable, E2] [S-019](sources/s-019.md) records opt-in SP1–SP5, the published [CerebroCortex-RS #86](https://github.com/buckster123/CerebroCortex-RS/issues/86) HALT/termination hint from I-031, and nine **E0 candidate experiment designs** (CC-1–CC-9). For issue #134, semantic HALT, independent cartridge alignment and composable typed primitives are most directly relevant; think/commit, selective plasticity, precession, quantization, topology and byte-data-efficiency are deferred or conditional. No change to active protocols, experiment authorizations, or the pre-existing status/priority of related cards. These designs do not constitute registration or compute approval; #135–138 remain unapproved. The separate SpinorStack screenshot lacks verifiable benchmark receipts and is not evidence for CerebroCortex.

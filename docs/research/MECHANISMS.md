@@ -19,6 +19,7 @@
 - [R-018](ideas/r-018.md) Native LM memory bridge before remaining layers — P2 conditional
 - [R-021](ideas/r-021.md) Explicit tool organ and typed external action routing — P3 deferred
 - [R-024](ideas/r-024.md) LLG/Cayley vs conventional dynamical integrators — P2 conditional
+- [R-025](ideas/r-025.md) Directed higher-order topology as a causal routing signal — P3 deferred
 
 **Internal evidence**
 
@@ -50,6 +51,7 @@
 - [S-013](sources/s-013.md) Selective attention — hierarchical summaries and certificates —  E1
 - [S-016](sources/s-016.md) SLRN prior art — algebra, SSMs, binding and recurrent depth —  E2
 - [S-017](sources/s-017.md) CORTEX — modular cognition and explicit tool organs —  E2
+- [S-019](sources/s-019.md) CerebroCortex-RS — spinor-TRM, latent alignment and cognitive memory —  E2
 
 ## Binding, retrieval and external memory
 
@@ -65,6 +67,7 @@
 - [R-015](ideas/r-015.md) Position, time-frequency basis and spectral resolution — P3 conditional
 - [R-018](ideas/r-018.md) Native LM memory bridge before remaining layers — P2 conditional
 - [R-020](ideas/r-020.md) Kernel and runtime engineering for compact state — P2 conditional
+- [R-025](ideas/r-025.md) Directed higher-order topology as a causal routing signal — P3 deferred
 
 **Internal evidence**
 
@@ -98,6 +101,7 @@
 - [S-013](sources/s-013.md) Selective attention — hierarchical summaries and certificates —  E1
 - [S-015](sources/s-015.md) Associative Householder-WY and spinor board comparisons —  E1
 - [S-016](sources/s-016.md) SLRN prior art — algebra, SSMs, binding and recurrent depth —  E2
+- [S-019](sources/s-019.md) CerebroCortex-RS — spinor-TRM, latent alignment and cognitive memory —  E2
 
 ## Spectral, spinor and manifold dynamics
 
@@ -147,6 +151,7 @@
 - [S-015](sources/s-015.md) Associative Householder-WY and spinor board comparisons —  E1
 - [S-016](sources/s-016.md) SLRN prior art — algebra, SSMs, binding and recurrent depth —  E2
 - [S-018](sources/s-018.md) Cybernetics, LLG and physical analogies —  E0
+- [S-019](sources/s-019.md) CerebroCortex-RS — spinor-TRM, latent alignment and cognitive memory —  E2
 
 ## Latent representations and positional structure
 
@@ -157,6 +162,7 @@
 - [R-017](ideas/r-017.md) Latent representation learning with intervention sufficiency — P2 candidate
 - [R-019](ideas/r-019.md) Head pruning, ridge repair and cross-model transport — P3 candidate
 - [R-023](ideas/r-023.md) Tokenization and byte/latent interfaces — P3 deferred
+- [R-025](ideas/r-025.md) Directed higher-order topology as a causal routing signal — P3 deferred
 
 **Internal evidence**
 
@@ -176,6 +182,7 @@
 - [S-013](sources/s-013.md) Selective attention — hierarchical summaries and certificates —  E1
 - [S-016](sources/s-016.md) SLRN prior art — algebra, SSMs, binding and recurrent depth —  E2
 - [S-018](sources/s-018.md) Cybernetics, LLG and physical analogies —  E0
+- [S-019](sources/s-019.md) CerebroCortex-RS — spinor-TRM, latent alignment and cognitive memory —  E2
 
 ## Learning, adaptation and optimization
 
@@ -187,6 +194,7 @@
 - [R-017](ideas/r-017.md) Latent representation learning with intervention sufficiency — P2 candidate
 - [R-019](ideas/r-019.md) Head pruning, ridge repair and cross-model transport — P3 candidate
 - [R-022](ideas/r-022.md) Physics-inspired optimizer and adaptive growth — P3 candidate
+- [R-025](ideas/r-025.md) Directed higher-order topology as a causal routing signal — P3 deferred
 
 **Internal evidence**
 
@@ -207,6 +215,7 @@
 - [S-014](sources/s-014.md) RANUNCULUS — compressed nonlocal spin-field model —  E1
 - [S-016](sources/s-016.md) SLRN prior art — algebra, SSMs, binding and recurrent depth —  E2
 - [S-017](sources/s-017.md) CORTEX — modular cognition and explicit tool organs —  E2
+- [S-019](sources/s-019.md) CerebroCortex-RS — spinor-TRM, latent alignment and cognitive memory —  E2
 
 ## Compression, quantization and execution
 
@@ -244,6 +253,7 @@
 - [S-013](sources/s-013.md) Selective attention — hierarchical summaries and certificates —  E1
 - [S-015](sources/s-015.md) Associative Householder-WY and spinor board comparisons —  E1
 - [S-016](sources/s-016.md) SLRN prior art — algebra, SSMs, binding and recurrent depth —  E2
+- [S-019](sources/s-019.md) CerebroCortex-RS — spinor-TRM, latent alignment and cognitive memory —  E2
 
 ## Language modeling and downstream capability
 
@@ -270,4 +280,5 @@
 - [S-014](sources/s-014.md) RANUNCULUS — compressed nonlocal spin-field model —  E1
 - [S-016](sources/s-016.md) SLRN prior art — algebra, SSMs, binding and recurrent depth —  E2
 - [S-017](sources/s-017.md) CORTEX — modular cognition and explicit tool organs —  E2
+- [S-019](sources/s-019.md) CerebroCortex-RS — spinor-TRM, latent alignment and cognitive memory —  E2
 

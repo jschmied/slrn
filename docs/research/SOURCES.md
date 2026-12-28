@@ -24,3 +24,4 @@ Levels describe the evidence available, not universal endorsement. See [definiti
 | [S-016](sources/s-016.md) | SLRN prior art — algebra, SSMs, binding and recurrent depth | E2 | 2026-12-27 |
 | [S-017](sources/s-017.md) | CORTEX — modular cognition and explicit tool organs | E2 | 2026-12-27 |
 | [S-018](sources/s-018.md) | Cybernetics, LLG and physical analogies | E0 | 2026-12-27 |
+| [S-019](sources/s-019.md) | CerebroCortex-RS — spinor-TRM, latent alignment and cognitive memory | E2 | 2026-12-28 |

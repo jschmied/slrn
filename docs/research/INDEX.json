@@ -452,12 +452,14 @@
       "internal": [
         "I-022",
         "I-023",
-        "I-025"
+        "I-025",
+        "I-031"
       ],
       "priority": "P1",
       "sources": [
         "S-011",
-        "S-003"
+        "S-003",
+        "S-019"
       ],
       "status": "candidate",
       "title": "Fast/slow latent routing dynamics",
@@ -465,7 +467,7 @@
         "routing",
         "dynamics"
       ],
-      "updated": "2026-12-27",
+      "updated": "2026-12-28",
       "file": "ideas/r-001.md"
     },
     {
@@ -528,12 +530,14 @@
         "I-010",
         "I-022",
         "I-025",
-        "I-027"
+        "I-027",
+        "I-031"
       ],
       "priority": "P0",
       "sources": [
         "S-003",
-        "S-011"
+        "S-011",
+        "S-019"
       ],
       "status": "validated",
       "title": "HALT calibration and absorbing STOP",
@@ -595,7 +599,8 @@
       "priority": "P2",
       "sources": [
         "S-003",
-        "S-018"
+        "S-018",
+        "S-019"
       ],
       "status": "candidate",
       "title": "Gated pulse law and selective state updates",
@@ -604,7 +609,7 @@
         "learning",
         "dynamics"
       ],
-      "updated": "2026-12-27",
+      "updated": "2026-12-28",
       "file": "ideas/r-007.md"
     },
     {
@@ -617,7 +622,8 @@
       "priority": "P1",
       "sources": [
         "S-003",
-        "S-018"
+        "S-018",
+        "S-019"
       ],
       "status": "conditional",
       "title": "Fix phase precession without suppressing valid trajectories",
@@ -625,7 +631,7 @@
         "routing",
         "dynamics"
       ],
-      "updated": "2026-12-27",
+      "updated": "2026-12-28",
       "file": "ideas/r-008.md"
     },
     {
@@ -678,13 +684,15 @@
         "I-008",
         "I-018",
         "I-028",
-        "I-031"
+        "I-031",
+        "I-020"
       ],
       "priority": "P2",
       "sources": [
         "S-005",
         "S-007",
-        "S-010"
+        "S-010",
+        "S-019"
       ],
       "status": "candidate",
       "title": "Portable semantic memory cartridges",
@@ -728,7 +736,8 @@
       "sources": [
         "S-004",
         "S-005",
-        "S-011"
+        "S-011",
+        "S-019"
       ],
       "status": "candidate",
       "title": "Quantization-aware sphere vs scalar cap and Hadamard mixing",
@@ -736,7 +745,7 @@
         "efficiency",
         "dynamics"
       ],
-      "updated": "2026-12-27",
+      "updated": "2026-12-28",
       "file": "ideas/r-013.md"
     },
     {
@@ -773,7 +782,8 @@
       "sources": [
         "S-001",
         "S-013",
-        "S-016"
+        "S-016",
+        "S-019"
       ],
       "status": "conditional",
       "title": "Position, time-frequency basis and spectral resolution",
@@ -782,7 +792,7 @@
         "memory",
         "dynamics"
       ],
-      "updated": "2026-12-27",
+      "updated": "2026-12-28",
       "file": "ideas/r-015.md"
     },
     {
@@ -817,7 +827,8 @@
       "sources": [
         "S-009",
         "S-016",
-        "S-018"
+        "S-018",
+        "S-019"
       ],
       "status": "candidate",
       "title": "Latent representation learning with intervention sufficiency",
@@ -826,7 +837,7 @@
         "language",
         "learning"
       ],
-      "updated": "2026-12-27",
+      "updated": "2026-12-28",
       "file": "ideas/r-017.md"
     },
     {
@@ -885,7 +896,8 @@
         "S-002",
         "S-006",
         "S-011",
-        "S-012"
+        "S-012",
+        "S-019"
       ],
       "status": "conditional",
       "title": "Kernel and runtime engineering for compact state",
@@ -893,20 +905,23 @@
         "efficiency",
         "memory"
       ],
-      "updated": "2026-12-27",
+      "updated": "2026-12-28",
       "file": "ideas/r-020.md"
     },
     {
       "id": "R-021",
       "internal": [
         "I-022",
-        "I-023"
+        "I-023",
+        "I-028",
+        "I-031"
       ],
       "priority": "P3",
       "sources": [
         "S-017",
         "S-008",
-        "S-007"
+        "S-007",
+        "S-019"
       ],
       "status": "deferred",
       "title": "Explicit tool organ and typed external action routing",
@@ -914,7 +929,7 @@
         "routing",
         "language"
       ],
-      "updated": "2026-12-27",
+      "updated": "2026-12-28",
       "file": "ideas/r-021.md"
     },
     {
@@ -927,7 +942,8 @@
       "sources": [
         "S-001",
         "S-002",
-        "S-018"
+        "S-018",
+        "S-019"
       ],
       "status": "candidate",
       "title": "Physics-inspired optimizer and adaptive growth",
@@ -936,7 +952,7 @@
         "dynamics",
         "efficiency"
       ],
-      "updated": "2026-12-27",
+      "updated": "2026-12-28",
       "file": "ideas/r-022.md"
     },
     {
@@ -949,7 +965,8 @@
       "sources": [
         "S-001",
         "S-004",
-        "S-008"
+        "S-008",
+        "S-019"
       ],
       "status": "deferred",
       "title": "Tokenization and byte/latent interfaces",
@@ -958,7 +975,7 @@
         "representation",
         "efficiency"
       ],
-      "updated": "2026-12-27",
+      "updated": "2026-12-28",
       "file": "ideas/r-023.md"
     },
     {
@@ -969,7 +986,8 @@
         "I-013",
         "I-014",
         "I-015",
-        "I-019"
+        "I-019",
+        "I-031"
       ],
       "priority": "P2",
       "sources": [
@@ -977,7 +995,8 @@
         "S-002",
         "S-003",
         "S-015",
-        "S-018"
+        "S-018",
+        "S-019"
       ],
       "status": "conditional",
       "title": "LLG/Cayley vs conventional dynamical integrators",
@@ -985,8 +1004,32 @@
         "dynamics",
         "routing"
       ],
-      "updated": "2026-12-27",
+      "updated": "2026-12-28",
       "file": "ideas/r-024.md"
+    },
+    {
+      "id": "R-025",
+      "internal": [
+        "I-022",
+        "I-023",
+        "I-028",
+        "I-031"
+      ],
+      "priority": "P3",
+      "sources": [
+        "S-019",
+        "S-017"
+      ],
+      "status": "deferred",
+      "title": "Directed higher-order topology as a causal routing signal",
+      "tracks": [
+        "routing",
+        "memory",
+        "representation",
+        "learning"
+      ],
+      "updated": "2026-12-28",
+      "file": "ideas/r-025.md"
     }
   ],
   "sources": [
@@ -1217,6 +1260,22 @@
         "representation"
       ],
       "file": "sources/s-018.md"
+    },
+    {
+      "as_of": "2026-12-28",
+      "evidence": "E2",
+      "id": "S-019",
+      "title": "CerebroCortex-RS — spinor-TRM, latent alignment and cognitive memory",
+      "tracks": [
+        "routing",
+        "memory",
+        "dynamics",
+        "representation",
+        "learning",
+        "efficiency",
+        "language"
+      ],
+      "file": "sources/s-019.md"
     }
   ],
   "history": [
@@ -2466,6 +2525,11 @@
     },
     {
       "source": "R-001",
+      "target": "S-019",
+      "relation": "sources"
+    },
+    {
+      "source": "R-001",
       "target": "I-022",
       "relation": "internal"
     },
@@ -2477,6 +2541,11 @@
     {
       "source": "R-001",
       "target": "I-025",
+      "relation": "internal"
+    },
+    {
+      "source": "R-001",
+      "target": "I-031",
       "relation": "internal"
     },
     {
@@ -2591,6 +2660,11 @@
     },
     {
       "source": "R-004",
+      "target": "S-019",
+      "relation": "sources"
+    },
+    {
+      "source": "R-004",
       "target": "I-010",
       "relation": "internal"
     },
@@ -2607,6 +2681,11 @@
     {
       "source": "R-004",
       "target": "I-027",
+      "relation": "internal"
+    },
+    {
+      "source": "R-004",
+      "target": "I-031",
       "relation": "internal"
     },
     {
@@ -2666,6 +2745,11 @@
     },
     {
       "source": "R-007",
+      "target": "S-019",
+      "relation": "sources"
+    },
+    {
+      "source": "R-007",
       "target": "I-018",
       "relation": "internal"
     },
@@ -2682,6 +2766,11 @@
     {
       "source": "R-008",
       "target": "S-018",
+      "relation": "sources"
+    },
+    {
+      "source": "R-008",
+      "target": "S-019",
       "relation": "sources"
     },
     {
@@ -2761,6 +2850,11 @@
     },
     {
       "source": "R-011",
+      "target": "S-019",
+      "relation": "sources"
+    },
+    {
+      "source": "R-011",
       "target": "I-006",
       "relation": "internal"
     },
@@ -2782,6 +2876,11 @@
     {
       "source": "R-011",
       "target": "I-031",
+      "relation": "internal"
+    },
+    {
+      "source": "R-011",
+      "target": "I-020",
       "relation": "internal"
     },
     {
@@ -2832,6 +2931,11 @@
     {
       "source": "R-013",
       "target": "S-011",
+      "relation": "sources"
+    },
+    {
+      "source": "R-013",
+      "target": "S-019",
       "relation": "sources"
     },
     {
@@ -2891,6 +2995,11 @@
     },
     {
       "source": "R-015",
+      "target": "S-019",
+      "relation": "sources"
+    },
+    {
+      "source": "R-015",
       "target": "I-004",
       "relation": "internal"
     },
@@ -2942,6 +3051,11 @@
     {
       "source": "R-017",
       "target": "S-018",
+      "relation": "sources"
+    },
+    {
+      "source": "R-017",
+      "target": "S-019",
       "relation": "sources"
     },
     {
@@ -3031,6 +3145,11 @@
     },
     {
       "source": "R-020",
+      "target": "S-019",
+      "relation": "sources"
+    },
+    {
+      "source": "R-020",
       "target": "I-019",
       "relation": "internal"
     },
@@ -3056,12 +3175,27 @@
     },
     {
       "source": "R-021",
+      "target": "S-019",
+      "relation": "sources"
+    },
+    {
+      "source": "R-021",
       "target": "I-022",
       "relation": "internal"
     },
     {
       "source": "R-021",
       "target": "I-023",
+      "relation": "internal"
+    },
+    {
+      "source": "R-021",
+      "target": "I-028",
+      "relation": "internal"
+    },
+    {
+      "source": "R-021",
+      "target": "I-031",
       "relation": "internal"
     },
     {
@@ -3077,6 +3211,11 @@
     {
       "source": "R-022",
       "target": "S-018",
+      "relation": "sources"
+    },
+    {
+      "source": "R-022",
+      "target": "S-019",
       "relation": "sources"
     },
     {
@@ -3102,6 +3241,11 @@
     {
       "source": "R-023",
       "target": "S-008",
+      "relation": "sources"
+    },
+    {
+      "source": "R-023",
+      "target": "S-019",
       "relation": "sources"
     },
     {
@@ -3141,6 +3285,11 @@
     },
     {
       "source": "R-024",
+      "target": "S-019",
+      "relation": "sources"
+    },
+    {
+      "source": "R-024",
       "target": "I-009",
       "relation": "internal"
     },
@@ -3167,6 +3316,41 @@
     {
       "source": "R-024",
       "target": "I-019",
+      "relation": "internal"
+    },
+    {
+      "source": "R-024",
+      "target": "I-031",
+      "relation": "internal"
+    },
+    {
+      "source": "R-025",
+      "target": "S-019",
+      "relation": "sources"
+    },
+    {
+      "source": "R-025",
+      "target": "S-017",
+      "relation": "sources"
+    },
+    {
+      "source": "R-025",
+      "target": "I-022",
+      "relation": "internal"
+    },
+    {
+      "source": "R-025",
+      "target": "I-023",
+      "relation": "internal"
+    },
+    {
+      "source": "R-025",
+      "target": "I-028",
+      "relation": "internal"
+    },
+    {
+      "source": "R-025",
+      "target": "I-031",
       "relation": "internal"
     }
   ]
