@@ -43,6 +43,7 @@
 - [I-028](DASHBOARD.md#i-028) Exp E-C Phase 1 Stage 1 swappable D4 operation memory and counterfactual execution —  scoped-pass
 - [I-030](DASHBOARD.md#i-030) Exp E-C Phase 1 Stage 2 unseen order-8 algebras via 64-record M8b Cayley cartridges —  closed-negative
 - [I-031](DASHBOARD.md#i-031) Exp E-C Phase 1 Stage 3 evaluation-only generator cartridges and data-dependent HALT on frozen I-028 cores —  mixed
+- [I-032](DASHBOARD.md#i-032) Exp E-C Phase B convergence recipe transfer and architectural 2x2 on the I-030 core —  scoped-pass
 
 **External sources**
 
@@ -98,6 +99,7 @@
 - [I-028](DASHBOARD.md#i-028) Exp E-C Phase 1 Stage 1 swappable D4 operation memory and counterfactual execution —  scoped-pass
 - [I-030](DASHBOARD.md#i-030) Exp E-C Phase 1 Stage 2 unseen order-8 algebras via 64-record M8b Cayley cartridges —  closed-negative
 - [I-031](DASHBOARD.md#i-031) Exp E-C Phase 1 Stage 3 evaluation-only generator cartridges and data-dependent HALT on frozen I-028 cores —  mixed
+- [I-032](DASHBOARD.md#i-032) Exp E-C Phase B convergence recipe transfer and architectural 2x2 on the I-030 core —  scoped-pass
 
 **External sources**
 
@@ -111,6 +113,7 @@
 - [S-013](sources/s-013.md) Selective attention — hierarchical summaries and certificates —  E1
 - [S-015](sources/s-015.md) Associative Householder-WY and spinor board comparisons —  E1
 - [S-016](sources/s-016.md) SLRN prior art — algebra, SSMs, binding and recurrent depth —  E2
+- [S-019](sources/s-019.md) Moissanite-Labs/weft-loom programmable cartridges and subspace interference —  E2
 - [S-020](sources/s-020.md) CerebroCortex-RS — spinor-TRM, latent alignment and cognitive memory —  E2
 - [S-021](sources/s-021.md) S-BIC — spherical byte induction cache (unverified diagram) —  E0
 - [S-022](sources/s-022.md) Neural caches, induction, calibration and learned stopping — prior art —  E2
@@ -154,6 +157,7 @@
 - [I-028](DASHBOARD.md#i-028) Exp E-C Phase 1 Stage 1 swappable D4 operation memory and counterfactual execution —  scoped-pass
 - [I-030](DASHBOARD.md#i-030) Exp E-C Phase 1 Stage 2 unseen order-8 algebras via 64-record M8b Cayley cartridges —  closed-negative
 - [I-031](DASHBOARD.md#i-031) Exp E-C Phase 1 Stage 3 evaluation-only generator cartridges and data-dependent HALT on frozen I-028 cores —  mixed
+- [I-032](DASHBOARD.md#i-032) Exp E-C Phase B convergence recipe transfer and architectural 2x2 on the I-030 core —  scoped-pass
 
 **External sources**
 
@@ -201,6 +205,7 @@
 - [S-013](sources/s-013.md) Selective attention — hierarchical summaries and certificates —  E1
 - [S-016](sources/s-016.md) SLRN prior art — algebra, SSMs, binding and recurrent depth —  E2
 - [S-018](sources/s-018.md) Cybernetics, LLG and physical analogies —  E0
+- [S-019](sources/s-019.md) Moissanite-Labs/weft-loom programmable cartridges and subspace interference —  E2
 - [S-020](sources/s-020.md) CerebroCortex-RS — spinor-TRM, latent alignment and cognitive memory —  E2
 - [S-021](sources/s-021.md) S-BIC — spherical byte induction cache (unverified diagram) —  E0
 
@@ -224,6 +229,7 @@
 - [I-020](DASHBOARD.md#i-020) Priority A coherence capital —  closed-negative
 - [I-027](DASHBOARD.md#i-027) E-A matched classical executors under factorized supervision —  closed-negative
 - [I-029](DASHBOARD.md#i-029) E-B step 2 answer-only selector controls —  scoped-pass
+- [I-032](DASHBOARD.md#i-032) Exp E-C Phase B convergence recipe transfer and architectural 2x2 on the I-030 core —  scoped-pass
 
 **External sources**
 
@@ -238,6 +244,7 @@
 - [S-014](sources/s-014.md) RANUNCULUS — compressed nonlocal spin-field model —  E1
 - [S-016](sources/s-016.md) SLRN prior art — algebra, SSMs, binding and recurrent depth —  E2
 - [S-017](sources/s-017.md) CORTEX — modular cognition and explicit tool organs —  E2
+- [S-019](sources/s-019.md) Moissanite-Labs/weft-loom programmable cartridges and subspace interference —  E2
 - [S-020](sources/s-020.md) CerebroCortex-RS — spinor-TRM, latent alignment and cognitive memory —  E2
 - [S-021](sources/s-021.md) S-BIC — spherical byte induction cache (unverified diagram) —  E0
 - [S-022](sources/s-022.md) Neural caches, induction, calibration and learned stopping — prior art —  E2

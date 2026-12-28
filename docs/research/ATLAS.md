@@ -10,6 +10,148 @@ One map of the evidence, failed directions, external research and next experimen
 - [Machine-readable index](INDEX.json) — stable IDs and graph edges for Claude, Codex and Neon.
 - [Collected cirnosad technical posts](sources/cirnosad-research-2026-12-14-to-27.md) — partial two-week archive, public links and recovered media references.
 
+## Research steering directive — capability first
+
+**Owner direction, 2026-12-28.** This is the overarching research objective and priority policy, not a new experiment authorization, budget, or additional review gate. It applies to future experimental choices and does not invalidate already registered protocols or alter historical evidence.
+
+### Mission
+
+The objective of SLRN is not to build a more elegant recurrent network, a faster associative memory, or a more physically inspired Transformer. The objective is to discover an architecture capable of learning, remembering and reasoning in ways that could eventually match or surpass conventional LLMs. No such superiority has been established.
+
+Organize the research around three fundamental breakthroughs:
+
+### G1 — Generalizable learned execution
+
+Develop a reusable reasoning core that can acquire new computational behavior from memory without modifying its weights.
+
+- Execute previously unseen operation systems supplied through interchangeable memory cartridges.
+- Compose operations into procedures that were never explicitly stored or trained.
+- Transfer execution behavior across unfamiliar algebras, rules and domains.
+- Learn how to execute a program rather than memorize particular operations.
+
+Use E-C and I-028–I-031 as the starting point; investigate why successful seeds generalize while others fail. Apply the E-B selector findings where relevant, but do not assume selector collapse explains every remaining failure.
+
+**Decisive question:** does the architecture learn a reusable computational mechanism?
+
+### G2 — Autonomous latent reasoning
+
+Develop an internal reasoning process in which additional computation produces additional capability.
+
+- Select appropriate operations autonomously.
+- Maintain coherent intermediate states and recover from incorrect intermediate decisions.
+- Allocate more computation when genuinely necessary.
+- Recognize semantic completion and HALT without an externally supplied stopping bit.
+
+Use [RFC #137](https://github.com/jschmied/slrn/issues/137), [#140](https://github.com/jschmied/slrn/issues/140) and [#142](https://github.com/jschmied/slrn/issues/142) as candidate mechanisms, not mandatory implementations. Distinguish numerical stability, semantic convergence and answer correctness. A decreasing energy function, stable norm, or low residual is not sufficient evidence of reasoning.
+
+**Decisive experiment:** increased inference-time computation enables correct solutions to previously unsolved problems at a smaller computation budget, under a fixed model, memory, task distribution and information access. Compare matched explicit search/algorithmic and conventional learned controls; report exact route, terminal answer, first STOP, wrong stops and actual compute. Distinguish extrapolation to a longer prescribed procedure from deciding to think longer on the same task.
+
+### G3 — Independent knowledge acquisition
+
+Develop a mechanism through which the frozen reasoning core acquires and applies genuinely new knowledge through observation, language or environmental interaction.
+
+- Acquire unfamiliar rules and relationships.
+- Store them in editable, transferable memory.
+- Retain previously acquired knowledge.
+- Combine independently acquired knowledge to derive new conclusions.
+- Adapt without retraining the entire architecture.
+
+Use explicit tables and symbolic interpreters as strong controls. Interchangeable memory is useful only if the executor can do something meaningful with acquired knowledge.
+
+**Decisive experiment:** supply observations, not the completed table or answer; freeze the reasoning core and demonstrate accurate held-out derived behavior after acquiring the missing rule and retaining prior rules. Compare interaction budget, priors and total compute. A pretrained cartridge swap is a necessary interface test, not itself knowledge acquisition.
+
+### Research priorities and compute discipline
+
+Prioritize experiments by their ability to change our understanding of the architecture. Before proposing one, answer:
+
+1. Which breakthrough does it address?
+2. What previously unavailable capability could it establish?
+3. What competing explanations would it eliminate?
+4. What is the cheapest decisive experiment?
+5. Would either a positive or negative result change architectural direction?
+
+If an experiment provides no meaningful answer, deprioritize it. Do not confuse an improved component metric with a breakthrough.
+
+- Begin with mathematical analysis, existing checkpoint inspection, frozen replay, causal interventions and small CPU diagnostics.
+- Train new models only when cheaper approaches cannot resolve the question. Prefer discriminating experiments over broad hyperparameter sweeps; use small models/minimal datasets until a mechanism is established. Increase scale only to test a specific scaling hypothesis.
+- Preserve strong classical, symbolic, recurrent and Transformer controls with matched information, priors and budgets.
+- Stop unpromising branches early. Do not repeatedly optimize a failed mechanism hoping for a favorable seed. Confirm selected methods on fresh seeds and disjoint tasks; report all failures.
+- Respect current compute budgets and explicit experiment authorization. Do not launch pending RFCs merely because they exist.
+
+Avoid substantial compute on marginal retrieval accuracy or kernel speed gains; more rotation/spinor variants without an identified functional limitation; quantization before functional capability; physical analogies without distinct mathematical predictions; or gains on already-solved synthetic tasks without transfer to harder problems.
+
+### Architectural freedom
+
+SLRN is a research hypothesis, not a doctrine. SO(4), spinors, spectral representations, M8b, particular integrators and even the present reasoning core are replaceable components. If a simpler mechanism performs equally well, use it. If conventional attention, explicit slots, discrete state machines, learned programs or another architecture provide a necessary capability, incorporate them rather than defending architectural purity. Do not optimize the architecture merely to preserve its original identity.
+
+### Evidence and next decision
+
+Every claimed breakthrough must survive independent seeds, held-out task structures, counterfactual interventions, strong simpler baselines and explicit accounting of supervision, memory, compute and prior knowledge. Distinguish measured results, mathematical guarantees, external reports and speculation. Preserve negative results; do not silently relax failed gates. The research atlas remains collaborative memory, not administrative bureaucracy.
+
+Review latest E-A/B/C evidence and identify the principal bottleneck. Recommend at most three candidate experiments, each with target capability, existing evidence, mechanistic hypothesis, cheapest decisive test, expected information gain, estimated compute and success/termination criteria. Use the existing protocol/issue workflow, not another mandated document. Select the highest-information work within the authorized budget. Pending RFCs are a library of possible mechanisms, not a queue that must be executed.
+
+**Ultimate criterion:** discover whether intelligence can be decomposed into reusable reasoning mechanisms, independently acquired knowledge and autonomous latent computation. Optimize for discoveries, not benchmark increments.
+
+## Current capability review — 2026-12-28
+
+Snapshot of main `19bb50d` (I-001–I-031) and the [#134 I-032 development report](https://github.com/jschmied/slrn/issues/134#issuecomment-8154998249). I-032 is agent-reported in the issue, not a merged result in the reviewed tree; referenced runner `bbf20e9` was not accessible from the repository at review, so no independent verification or E4 promotion is made here. [PR #139](https://github.com/jschmied/slrn/pull/139) remains an open atlas-only proposal, not measured evidence. The following priority assessment is advisory, not a change to registered experiment status, gate, compute allocation or active executor plan.
+
+| Goal | Strongest evidence | Missing breakthrough | Priority |
+| --- | --- | --- | --- |
+| G1 execution | I-023/I-029 held-out D4 routing; I-028 programmable D4; I-030 two perfect but same-seed fits on unseen order-8 algebras; I-031 descriptive in-span generator composition; reported I-032 dev convergence | Reliable independent fresh-seed generalization to genuinely unfamiliar procedures; learn primitive/action semantics rather than merely execute supplied next-state/branch transitions | P0 confirm and diagnose |
+| G2 latent reasoning | I-023 depth extrapolation; I-025 first-hit absorption; I-031 D4 decoder-return diagnostic | Semantic HALT without stored bit, adaptive compute that actually improves correctness, correction/replanning; no established general capability | P0 (diagnosis), after G1 valid execution for full test |
+| G3 acquired knowledge | I-017/I-018 protected edits; I-028 frozen cartridge swaps; I-006–008 scoped LM retrieval/communication | Learn missing rules from observations or language, retain/edit, compose without supplied tables, transfer with no core gradients | P1 after usable G1 interface; cheap exact control may calibrate earlier |
+
+### G1: current active direction is well aligned — but confirm before extending
+
+- [Measured I-023](../results/exp23-long-grid-2026-12-26/README.md): 12/12 privileged scalar-B D4 seeds, novel identity d1–8 after d1–2 training; untreated answer-only 2/12. [Measured I-029](../results/eb-selector-2026-12-28/README.md): combo 8/8 each for scalar and MLP, identity-transfer gate only; positive identity initialization contributes structure; full coverage alone insufficient when parity fails.
+- [Measured I-027](../results/ea-executors-2026-12-28/README.md): no tested classical arm passed either tier; this bounds tested GRU/LSTM/other implementations/recipe, not all classical or attention architectures. Indexed interpreter remains exact, important baseline.
+- [Measured I-028](../results/ec1-stage1-2026-12-28/README.md): frozen programmable core executed held-out D4 cartridge swaps, 4/4 privileged and 3/4 answer-only, no test gradients. Memory-carried semantics established within familiar algebra; slots tie M8b.
+- [Measured I-030](../results/ec2-stage2-2026-12-28/README.md): no arm met >=3/4 seed gate; cayley-B/group-only-B 1/4 each (same seed 891501, both perfect across eight panels); cayley-A/GRU 0/4. The 14 failures also failed fresh/replayed d1/d2 before transfer, and storage choice did not change pass sets. The next-state + branch bit supplied in Cayley records is an execution interface, not proof of planning or discovery. 222 minutes GB10; the slot-factored store used fewer bytes and was much faster to build than dual M8b.
+- [Measured I-031](../results/ec3-stage3-2026-12-28/README.md), **run_valid=false, no registered gate passes:** seven eligible frozen cores composed two in-span D4 generators exactly (510/510 branch-free including 424 unstored, 1,728/1,728 routed); unseen Q8/Z4xZ2 generator transfers failed. Counterfactual identity collisions invalidate the old baked-control threshold; preserve it and use a collision-aware control in a future separately registered test rather than reinterpret the failed gate.
+- [Agent-reported I-030 post-hoc mechanistic replay](https://github.com/jschmied/slrn/issues/134#issuecomment-8152300225): 9/12 B-type fits trapped in wrong initial-state addresses and branch BCE ~0.685 before answer loss; 3 escaped to true slot 0 by pass 4–5. This describes the observed initial-state trap, not universal cause or guarantee.
+- **Latest [agent-reported I-032 screen](https://github.com/jschmied/slrn/issues/134#issuecomment-8154998249):** 53 min GB10; 64 development fits, 3,000/12,000 updates. B0-start0 and B6b (tied recurrence + fixed start, 220 parameters) each 4/4 qualifying in A and B, whereas B0 0/4 in both; all 16 forced-start fits 1,536/1,536 at d1/d2. Prior fixes initial state *by task design*, not learned discovery of arbitrary initial state. Recurrent-only B6r 1/4 B, 0/4 A; some arms early-cut, not a full-budget rejection. B4-A occupancy auxiliary is not strictly answer-only. Confirmation on fresh seeds 891601–891608 at 12k, with locked ranking, control arms, frozen transfer/counterfactual/wrong-table panels, awaits compute go per issue. No claim of independent unseen-algebra transfer until that confirmation.
+- **Recommendation:** prioritize the already designed I-032 confirmation if authorized. It is the most informative currently proposed spend; keep slot-factored storage and the locked baseline/GRU controls, do not add geometry arms, do not redesign the test after reading outcomes. Distinguish a known-start prior from arbitrary start discovery by a later separately registered variable-start task with same permitted start metadata for controls. If transfer remains negative despite training convergence, separate wrong state, retrieved transition, branch, readout and stop before new training. If transfer passes, challenge the executor with genuinely novel primitive/composed procedures, not another rerun of familiar D4.
+
+### G2: do not confuse correct absorption or stable repeated dynamics with semantic reasoning
+
+- [Measured I-025](../results/exp5-halt-2026-12-27/README.md): first-hit hard absorption prevents post-STOP flips (98% without latch, 0% with); learned stop-bit detection extrapolates under tested clean records. It establishes how to stop after finding STOP, not how to infer when a task is complete.
+- I-031 zero-halt-bit return task native head: 0/144 on all 12 cells, every group; D4 decoder-return read-only diagnostic 48/48 triples on all seven eligible cells, but Q8 0/48 and Z4xZ2 8–16/48. Descriptive only because I-031 gate invalid. Correct latent goal evidence already exists in familiar D4 for a narrowly defined completion detector; do not mistake oracle/read-only diagnostic for autonomous HALT.
+- I-010 tied latent iteration functional miss; I-013 symplectic variation negative. Do not reopen simply to improve norm or energy. I-023/I-029 show longer correct execution under fixed task structure, not solving additional problems by deciding to think longer.
+- **Recommendation:** after valid G1 execution, reuse frozen correct D4 and mixed-success cross-algebra trajectories; separate reachability from detection under zero halt bits. Start with a simple declared task-goal predicate or state/decoder/margin signal as diagnostic upper bound and matched alternative; train a tiny completion detector only if necessary. Test first-hit recurrence, wrong stable state, legal loops, unreachable goals (abstention is not success), changed goal and held-out path length. Then introduce a task with short/long budgets on identical examples, where extra reasoning must fix previously wrong solutions, not blindly execute more steps. Use #140 H6/#142 and #137 only if residual failures motivate a particular inner solver. Hard latch remains mandatory.
+
+### G3: direct target is under-tested — protect it from unrelated optimization
+
+- I-017/I-018 show bounded protected edit/selective memory correctness given prescribed information/keys; I-003 highlights old-fact loss/capacity trade-offs. These are storage mechanisms, not newly acquired semantic rules.
+- I-006–008 frozen LM adapters: scoped retrieval/communication and late-head injection; generation/composition not established. A pre-output logit change is not evidence that the facts become available for downstream reasoning. Avoid spending on further marginal adapter accuracy absent a causal demonstration of newly derived behavior.
+- I-028 validates frozen same-interface cartridge use, but supplied complete tables are not observations. #135 E-D specifically proposes to learn a cartridge from observations (D0 exact adaptive learning baseline; D1 frozen executor, compare indexed slots/M8b; D2/D3 conditional). #138 E-F tests discovering useful action geometry from interaction; no need to assume geometry before data. #140 E-G concerns uncertainty/episodic memory; #136 growth is conditional on demonstrated capacity limitation. None are authorized by this review.
+- **Recommendation:** once the frozen executor has a reliable interface, use the smallest observation-to-cartridge task (learn a hidden D4 operation mapping via interaction, same observation budget and prior for exact indexed solver), with zero-write, full-table oracle, strong explicit matching/interpreter and held-out counterfactual tests. Test derived answers absent from stored records and no core gradients. D0 cheap exact calibration could be considered first when authorized; a full RL/continual/world-model run is premature. If slots match SLRN storage, keep slots and pursue learned execution/knowledge, not a forced M8b advantage.
+
+### Whole-atlas triage against the three goals
+
+| Studies / pending RFCs | Capability contribution | Disposition (recommendation only) |
+| --- | --- | --- |
+| I-001–005 pilot/retrieval, I-017–018 protected/selective writes | G3/G1 enabling controls | Reuse as needed; no standalone small-table capacity or binding sweeps without a demonstrated obstacle. |
+| I-006–008 LM adapters | G3 and eventual LM integration | Park marginal adapter metrics; reopen only with causal memory-to-reasoning intervention or a meaningful real language task. |
+| I-009–010 and I-015–016 geometry/readout | G1/G2 mechanism/control | Keep real orthogonal and simple alternatives; no lane/rotor sweeps without an implicated failure. |
+| I-011–014, I-020 bounded writes/resonance/symplectic/curvature/coherence | Component hypotheses; negative/inconclusive | Preserve closed/inconclusive evidence, no generic reruns. |
+| I-019 compilation/kernel | Efficiency only | Defer until capability limits or deployment make it a bottleneck. |
+| I-021–023, I-027–031, reported I-032 | Direct G1/G2 evidence | Highest-value active line: confirm simple start prior, generalization, then semantic HALT. |
+| I-024, I-026 static M8b | Efficiency and baseline | Retire failed static speed claim; no M8b victory required, use slots for G1/G2. |
+| I-025 | G2 enabling invariant | Preserve first STOP hard latch, not another latch tuning study. |
+| #134 E-C | G1 | Active plan; prioritize confirmation/causal diagnosis, not parallel RFC launches. |
+| #135 E-D, #138 E-F | G3 (also G1) | High relevance but larger stages conditional, begin with cheap rule-learning discriminator using a proven interface. |
+| #137 two-clock, #140 E-G6, #142 E-I | G2 | Targeted follow-up to valid execution, prioritize simple semantic-HALT diagnostics over physical solvers; avoid duplicate experiments. |
+| #136 E-E, #140 E-G1–5, #141 E-H, #143 E-J; open #139 | Mostly enabling mechanisms | Defer pending explicit functional bottleneck (capacity, reliability, archive scale, nuisance noise, topology). No experiments from documentation-only proposals. |
+
+### Ranked next decisions (at most three; not new protocols or approvals)
+
+1. **G1, highest IG — I-032 locked fresh-seed confirmation.** Test whether the known-start architectural prior fixes the training trap and yields reliable transfer, not just d1/d2 development accuracy. Use the existing locked confirmation arms, controls, 8 fresh seeds and 12k schedule. Estimate workload using the registered plan/project command before approval (7 arms × 8 seeds × 12k updates = 672k maximum scheduled updates if all run full length; actual runtime not verified here; do not equate development 53 min or I-030's 222 min to this run). Existing gate and scope take precedence over this review; stop new directions if current simple control passes and only marginal geometry improvements remain. If confirmation misses, frozen causal diagnosis of converged vs failed cells before larger training.
+2. **G2 — semantic completion and useful extra compute.** After valid executor trajectories, reuse #140/#142 frozen tests first; CPU/no new training initially, exact predicate and state-only controls, then small detector mandate only if evidence shows detection bottleneck. Candidate success = joint goal reachability + first semantic STOP without external halt bit, no premature STOP or post-STOP drift, held-out depth/goals, compare simple predicate. Separately require measurable correct-answer gains on identical tasks with additional compute at matched information. Estimate new training only after diagnostics, no large run authorized.
+3. **G3 — acquire, store, apply missing rules.** Conditional on reliable interface; #135 D0/D1 observation-driven hidden-rule identification with frozen core, explicit solver and identical prior. CPU exact-control calibration first, no large RL training. Gate = held-out derived behavior from observations without finished table, preserved earlier rules, gradient-free core, reported interaction/compute totals and controls. Stop if task reduces to literal recall or executor cannot apply known rules.
+
+This review covers all registered study families through I-031 and the latest reported I-032 screen but not private checkpoint/ledger contents or still-unpublished experiment receipts. No new experiments have been initiated. **Do not use the rankings as compute authorization.**
+
 ## Evidence is not a leaderboard
 
 | Level | Meaning |
