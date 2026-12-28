@@ -172,29 +172,33 @@ and forced-start arms use an explicit hop-0 slot-0 prior. Meets `I-033` (Phase C
 eligibility (`B6b-B` selected).
 
 **E-C Phase C / X1 result (I-033).** [measured] Status `scoped-pass` (`slot-factored` memory,
-zero stored halt bits, runner `f484b75`, conditional on `I-032` Stage 2 `>= 7/8`). On
-preselected primary frozen `220p` `B6b-B` cores (`8` fresh seeds `891601–891608`, `run == audit`
-`9f01437f`, manifest `74cb6bed`, `run_valid = true`, `18.71 min` run / `22.25 min` run+verify
-projected on GB10), `H-sem` (`33p` isotropic similarity MLP trained with supervised first-hit
-labels on `d <= 2` and `4` goals only) passed **`8/8` `phase_c_valid_pass`**, matching
-`decoded-sym` (`8/8`) and `gold-sym` (`8/8`) identically across all `24,064` trials/mode through
-`d32` (`K = 36`) on unseen `Q8`, `Z4xZ2`, `52` loops, and held-out goals `{0, 3, 5, 6}`, with
-matched budget-ladder gains (`T = 1/2/4/8/16`: `64/128/192/256/320` exact hits, mean realized
-reads `1.0/1.8/2.9/4.2/5.1`, exact truncation), both counterfactual path/goal swaps (`128/128`),
-`goal == start` first-return (`128/128`), mid-word hits (`128/128`), and `100%` unreachable
-timeouts (`256/256`). Controls were valid: `gold-sym` `100%` all trials, `H-bit-zero`
-`0/10,752` reachable stops, `H-count` (`233p`) and `H-count-zero-goal` `0/8` (`0/128` same-path
-pairs, `0/256` unreachable per seed), and `GRU-sem` (`1,053p`, `forced_start = True`) `5/8` FAIL
-(`891601/03/04/06/08`; `GRU-sem-exec-ceiling` `5/8` with `224/239/216` wrong unreachable
-prefixes out of `256` on `02/05/07`, while readouts also differ on failed seeds). A secondary
-check on answer-only-trained `B6b-A` cores (`run == audit` `f2afb8a1`, manifest `09af2e09`,
-`run_valid = true`; `"answer-only"` scopes strictly to `B6b-A` core training) matched primary
-(`H-sem` `8/8` with `8/8` distinct `H-sem` weights; `GRU-sem` and `H-count` checkpoints/traces
-were byte-identical across arms, so `B6b-B` stays primary and `B6b-A` secondary with no pooling
-or independent replication claim). Scope caveat: `H-sem == decoded-sym` on near-simplex frozen
-prototypes (`cos ≈ -1/7`, `sim_margin ≈ 1.142`, `512/512` diagonal `8x8` decisions per run)
-establishes a `33p` learned similarity readout on an already exact state code—not global MLP
-monotonicity or new multi-step search, error recovery, or autonomous operation choice (`G2`
-deeper reasoning remains open).
+zero stored halt bits, runner `f484b75`, conditional on `I-032` Stage 2 `>= 7/8`). On the
+primary run over frozen `220p` `B6b-B` cores (chosen for the primary X1 run before X1 results in
+`#6211`, using the same `8` `I-032` Stage 2 seeds `891601–891608`; `run == audit` `9f01437f`,
+manifest `74cb6bed`, `run_valid = true`, `18.71 min` run / `22.25 min` run+verify projected on
+GB10), the preregistered primary readout `H-sem` (`33p` isotropic similarity MLP trained with
+supervised first-hit labels on `d <= 2` and `4` goals only) passed **`8/8` `phase_c_valid_pass`**,
+matching `decoded-sym` (`8/8`) and `gold-sym` (`8/8`) identically across all `24,064`
+trials/mode (including `1,024` seen-goal diagnostic rows, both pair sides, and repeated ladder
+caps, alongside held-out-goal gate panels through `d32` / `K = 36` on unseen `Q8`, `Z4xZ2`, `52`
+loops, and held-out goals `{0, 3, 5, 6}`), with matched budget-ladder gains (`T = 1/2/4/8/16`:
+`64/128/192/256/320` exact hits, mean realized reads `1.0/1.8/2.9/4.2/5.1`, `68.125%` saved at
+`T = 16` relative to always using `16`, exact truncation), both counterfactual path/goal swaps
+(`128/128`), `goal == start` first-return (`128/128`), mid-word hits (`128/128`), and `100%`
+unreachable timeouts (`256/256`). Controls were valid: `gold-sym` `100%` all trials,
+`H-bit-zero` `0/10,752` reachable stops, `H-count` (`233p`) and `H-count-zero-goal` `0/8`
+(`0/128` same-path pairs, `0/256` unreachable per seed), and `GRU-sem` (`1,053p`,
+`forced_start = True`) `5/8` FAIL (`891601/03/04/06/08` passed all gates; `GRU-sem-exec-ceiling`
+`5/8` with `224/239/216` wrong unreachable prefixes out of `256` on `02/05/07`, while readouts
+also differ on failed seeds). A secondary check on answer-only-trained `B6b-A` cores over the
+same `8` Stage 2 seeds (`run == audit` `f2afb8a1`, manifest `09af2e09`, `run_valid = true`;
+`"answer-only"` scopes strictly to `B6b-A` core training) matched primary (`H-sem` `8/8` with
+`8/8` distinct `H-sem` weights; `GRU-sem` and `H-count` checkpoints/traces were byte-identical
+across arms, so `B6b-B` stays primary and `B6b-A` secondary with no pooling or independent
+replication claim). Scope caveat: `H-sem == decoded-sym` on near-simplex frozen prototypes
+(`cos ≈ -1/7`, `sim_margin ≈ 1.142`, `512/512` diagonal `8x8` decisions per run, logits
+`>= 9.286` vs `<= -8.972`) establishes a `33p` learned similarity readout on an already exact
+state code—not global MLP monotonicity or new multi-step search, error recovery, or autonomous
+operation choice (`G2` deeper reasoning remains open).
 
 [Measured, I-026] A future M8b advantage needs separate evidence on capability or updates.

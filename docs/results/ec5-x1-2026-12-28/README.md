@@ -8,8 +8,11 @@ conditional on `I-032` Stage 2 passing `>= 7/8` fresh seeds (bound to Stage 1
 manifest `c3e837e5df6d48606114db4342fe8a0053cf1e8487253e1d6ca57ab92c79961a` and
 Stage 2 `final.pt` checkpoints).
 
-- **Preselected primary run (`B6b-B`, `220p` privileged-trained frozen cores,
-  `8` fresh seeds `891601–891608`):**
+- **Primary run (`B6b-B`, `220p` privileged-trained frozen cores, using the
+  eight `I-032` Stage 2 fresh seeds `891601–891608`; `H-sem` is the
+  preregistered primary readout in `ce93faf`, and `B6b-B` was chosen for the
+  primary X1 run before X1 results in `#6211`, matching `project`'s default
+  while `run` requires `--core-arm`):**
   - `run.rc = 0`, `audit.rc = 0`, `run.jsonl == audit.jsonl` byte-identical,
     `run_valid = true`.
   - Receipts archive SHA-256:
@@ -22,7 +25,7 @@ Stage 2 `final.pt` checkpoints).
     `long_eval 0.20`, `run_internal_recount 3.54`,
     `standalone_verify_recount 3.54`; reporting-only, no cap).
 - **User-approved secondary check (`B6b-A`, `220p` strict answer-only-trained
-  frozen cores, `8` fresh seeds `891601–891608`):**
+  frozen cores, using the same eight `I-032` Stage 2 seeds `891601–891608`):**
   - `run.rc = 0`, `audit.rc = 0`, `run.jsonl == audit.jsonl` byte-identical,
     `run_valid = true`.
   - Receipts archive SHA-256:
@@ -36,24 +39,27 @@ Stage 2 `final.pt` checkpoints).
 
 ## Verdict (`[measured]`, `I-033`, Atlas status: `scoped-pass`)
 
-- **Preselected primary (`B6b-B`) MET the registered `>= 7/8` gate with
-  `run_valid = true`:**
-  - **`H-sem` (`33p` isotropic similarity MLP on frozen `220p` `B6b-B`):**
-    **`8/8` `phase_c_valid_pass`**, matching `decoded-sym` (`8/8`) and
-    `gold-sym` (`8/8`) on **every single saved stop, realized-read count,
-    answer, and address across all `24,064` trials per mode** (`100.0%` zero
-    errors across all `10` panels and all `8` seeds, trained only on `d <= 2`
-    and `TRAIN_GOALS = {1, 2, 4, 7}`, tested zero-shot on unseen `Q8`,
-    `Z4xZ2`, `52` non-associative loops, held-out `TEST_GOALS = {0, 3, 5, 6}`,
-    and varying-op depths up to `d32` / `K = 36`).
+- **Primary run (`B6b-B`, with preregistered primary readout `H-sem`) MET the
+  registered `>= 7/8` gate with `run_valid = true`:**
+  - **`H-sem` (`33p` preregistered primary isotropic similarity MLP on frozen
+    `220p` `B6b-B`):** **`8/8` `phase_c_valid_pass`**, matching `decoded-sym`
+    (`8/8`) and `gold-sym` (`8/8`) on **every single saved stop, realized-read
+    count, answer, and address across all `24,064` trials per mode** (the
+    `24,064` total across all `8` seeds includes `1,024` seen-goal diagnostic
+    rows from `diag-seen-goals`, both pair sides, and repeated budget-ladder
+    caps, alongside all held-out-goal gate panels; `100.0%` zero errors across
+    all `10` panels and all `8` seeds, trained only on `d <= 2` and
+    `TRAIN_GOALS = {1, 2, 4, 7}`, tested zero-shot on unseen `Q8`, `Z4xZ2`,
+    `52` non-associative loops, held-out `TEST_GOALS = {0, 3, 5, 6}`, and
+    varying-op depths up to `d32` / `K = 36`).
   - **Matched budget ladder (`320` rows = `5 x 64` strata at `T in {1, 2, 4, 8,
     16}`, hidden `T`):** Per seed across all `8` seeds, `H-sem` achieved
     `64 -> 128 -> 192 -> 256 -> 320 / 320` exact hits with all remaining rows
     exact timeouts, mean realized reads strictly increasing
-    `1.0 -> 1.8 -> 2.9 -> 4.2 -> 5.1` (`3.14x` fewer reads than fixed `T = 16`),
-    `64/64` newly solved on every transition (`T1->T2`, `T2->T4`, `T4->T8`,
-    `T8->T16`), `100%` exact prior-row retention, and exact full-row truncation
-    identity.
+    `1.0 -> 1.8 -> 2.9 -> 4.2 -> 5.1` (`5.1` vs `16` reads at `T = 16`,
+    `68.125%` saved relative to always using `16`), `64/64` newly solved on
+    every transition (`T1->T2`, `T2->T4`, `T4->T8`, `T8->T16`), `100%` exact
+    prior-row retention, and exact full-row truncation identity.
   - **Controls (`run_valid = true`):**
     - `gold-sym`: `100.0%` per trial across all `8` seeds.
     - `H-bit-zero`: `0` stops across all `7` registered reachable panels
@@ -62,7 +68,7 @@ Stage 2 `final.pt` checkpoints).
       **`0/8` FAIL**, scoring `0/128` on `pair-same-path-diff-goal` and `0/256`
       on `adv-unreachable` (`t16` + `t32`) on every seed.
     - `GRU-sem` (`1,053p`, `forced_start = True`): **`5/8` FAIL** (`891601`,
-      `891603`, `891604`, `891606`, `891608` passed at `128/128`; `891602`,
+      `891603`, `891604`, `891606`, `891608` passed all gates; `891602`,
       `891605`, `891607` failed); `GRU-sem-exec-ceiling` also **`5/8` FAIL**.
 - **Secondary check (`B6b-A`, strict answer-only-trained frozen cores) matched
   primary:** **`H-sem` `8/8` `phase_c_valid_pass`**, `H-sem == decoded-sym ==
@@ -88,8 +94,8 @@ Stage 2 `final.pt` checkpoints).
    `-0.142269` on `B6b-A`, regular 7-simplex `-1/7 = -0.142857`), with
    `sim_margin ≈ 1.142`. `H-sem` learns an exact diagonal `8x8` decision matrix
    on all `8/8` seeds (`min_match_logit >= 9.286` vs
-   `max_nonmatch_logit <= -8.973` on `B6b-B`; `>= 9.286` vs
-   `<= -8.972` on `B6b-A`). Because `H-sem == decoded-sym` identically,
+   `max_nonmatch_logit <= -8.972` [exact max `-8.9728775`, `≈ -8.973`] on
+   `B6b-B`; `>= 9.286` vs `<= -8.972` on `B6b-A`). Because `H-sem == decoded-sym` identically,
    this result establishes a `33p` learned similarity readout on an already
    exact near-simplex state representation—**not** global monotonicity of the
    MLP outside the 8 prototypes, and **not** new multi-step search, error
@@ -107,7 +113,7 @@ Stage 2 `final.pt` checkpoints).
    `d <= 2` and `4` goals; `"answer-only"` applies only to the upstream `I-032`
    training of the frozen `B6b-A` core.
 
-## Primary run (`B6b-B`) — 7-mode summary across 8 fresh seeds
+## Primary run (`B6b-B`, same eight `I-032` Stage 2 seeds) — 7-mode summary
 
 | Mode | Gate | Ladder | `l16` (`/128`) | `l32` (`/128`) | `pair-p` (`/128`) | `pair-g` (`/128`) | `g==s` (`/128`) | `mid` (`/128`) | `u16` (`/128`) | `u32` (`/128`) | `diag` (`/128`) | Verdict |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
