@@ -20,6 +20,7 @@
 - [R-021](ideas/r-021.md) Explicit tool organ and typed external action routing — P3 deferred
 - [R-024](ideas/r-024.md) LLG/Cayley vs conventional dynamical integrators — P2 conditional
 - [R-025](ideas/r-025.md) Directed higher-order topology as a causal routing signal — P3 deferred
+- [R-026](ideas/r-026.md) Calibrated retrieval, episodic–latent memory and data-dependent HALT (E-G) — P1 candidate
 
 **Internal evidence**
 
@@ -38,6 +39,7 @@
 - [I-027](DASHBOARD.md#i-027) E-A matched classical executors under factorized supervision —  closed-negative
 - [I-029](DASHBOARD.md#i-029) E-B step 2 answer-only selector controls —  scoped-pass
 - [I-028](DASHBOARD.md#i-028) Exp E-C Phase 1 Stage 1 swappable D4 operation memory and counterfactual execution —  scoped-pass
+- [I-030](DASHBOARD.md#i-030) Exp E-C Phase 1 Stage 2 unseen order-8 algebras via 64-record M8b Cayley cartridges —  closed-negative
 - [I-031](DASHBOARD.md#i-031) Exp E-C Phase 1 Stage 3 evaluation-only generator cartridges and data-dependent HALT on frozen I-028 cores —  mixed
 
 **External sources**
@@ -52,6 +54,8 @@
 - [S-016](sources/s-016.md) SLRN prior art — algebra, SSMs, binding and recurrent depth —  E2
 - [S-017](sources/s-017.md) CORTEX — modular cognition and explicit tool organs —  E2
 - [S-019](sources/s-019.md) CerebroCortex-RS — spinor-TRM, latent alignment and cognitive memory —  E2
+- [S-020](sources/s-020.md) S-BIC — spherical byte induction cache (unverified diagram) —  E0
+- [S-021](sources/s-021.md) Neural caches, induction, calibration and learned stopping — prior art —  E2
 
 ## Binding, retrieval and external memory
 
@@ -68,6 +72,7 @@
 - [R-018](ideas/r-018.md) Native LM memory bridge before remaining layers — P2 conditional
 - [R-020](ideas/r-020.md) Kernel and runtime engineering for compact state — P2 conditional
 - [R-025](ideas/r-025.md) Directed higher-order topology as a causal routing signal — P3 deferred
+- [R-026](ideas/r-026.md) Calibrated retrieval, episodic–latent memory and data-dependent HALT (E-G) — P1 candidate
 
 **Internal evidence**
 
@@ -87,6 +92,7 @@
 - [I-024](DASHBOARD.md#i-024) Exp 4 E1 record capacity and cost (PR #130) —  mixed
 - [I-026](DASHBOARD.md#i-026) Exp 6 noisy op lookup at K=40 vs explicit and slot controls —  closed-negative
 - [I-028](DASHBOARD.md#i-028) Exp E-C Phase 1 Stage 1 swappable D4 operation memory and counterfactual execution —  scoped-pass
+- [I-030](DASHBOARD.md#i-030) Exp E-C Phase 1 Stage 2 unseen order-8 algebras via 64-record M8b Cayley cartridges —  closed-negative
 - [I-031](DASHBOARD.md#i-031) Exp E-C Phase 1 Stage 3 evaluation-only generator cartridges and data-dependent HALT on frozen I-028 cores —  mixed
 
 **External sources**
@@ -102,6 +108,8 @@
 - [S-015](sources/s-015.md) Associative Householder-WY and spinor board comparisons —  E1
 - [S-016](sources/s-016.md) SLRN prior art — algebra, SSMs, binding and recurrent depth —  E2
 - [S-019](sources/s-019.md) CerebroCortex-RS — spinor-TRM, latent alignment and cognitive memory —  E2
+- [S-020](sources/s-020.md) S-BIC — spherical byte induction cache (unverified diagram) —  E0
+- [S-021](sources/s-021.md) Neural caches, induction, calibration and learned stopping — prior art —  E2
 
 ## Spectral, spinor and manifold dynamics
 
@@ -119,6 +127,7 @@
 - [R-015](ideas/r-015.md) Position, time-frequency basis and spectral resolution — P3 conditional
 - [R-022](ideas/r-022.md) Physics-inspired optimizer and adaptive growth — P3 candidate
 - [R-024](ideas/r-024.md) LLG/Cayley vs conventional dynamical integrators — P2 conditional
+- [R-026](ideas/r-026.md) Calibrated retrieval, episodic–latent memory and data-dependent HALT (E-G) — P1 candidate
 
 **Internal evidence**
 
@@ -137,6 +146,7 @@
 - [I-027](DASHBOARD.md#i-027) E-A matched classical executors under factorized supervision —  closed-negative
 - [I-029](DASHBOARD.md#i-029) E-B step 2 answer-only selector controls —  scoped-pass
 - [I-028](DASHBOARD.md#i-028) Exp E-C Phase 1 Stage 1 swappable D4 operation memory and counterfactual execution —  scoped-pass
+- [I-030](DASHBOARD.md#i-030) Exp E-C Phase 1 Stage 2 unseen order-8 algebras via 64-record M8b Cayley cartridges —  closed-negative
 - [I-031](DASHBOARD.md#i-031) Exp E-C Phase 1 Stage 3 evaluation-only generator cartridges and data-dependent HALT on frozen I-028 cores —  mixed
 
 **External sources**
@@ -152,6 +162,7 @@
 - [S-016](sources/s-016.md) SLRN prior art — algebra, SSMs, binding and recurrent depth —  E2
 - [S-018](sources/s-018.md) Cybernetics, LLG and physical analogies —  E0
 - [S-019](sources/s-019.md) CerebroCortex-RS — spinor-TRM, latent alignment and cognitive memory —  E2
+- [S-020](sources/s-020.md) S-BIC — spherical byte induction cache (unverified diagram) —  E0
 
 ## Latent representations and positional structure
 
@@ -163,6 +174,7 @@
 - [R-019](ideas/r-019.md) Head pruning, ridge repair and cross-model transport — P3 candidate
 - [R-023](ideas/r-023.md) Tokenization and byte/latent interfaces — P3 deferred
 - [R-025](ideas/r-025.md) Directed higher-order topology as a causal routing signal — P3 deferred
+- [R-026](ideas/r-026.md) Calibrated retrieval, episodic–latent memory and data-dependent HALT (E-G) — P1 candidate
 
 **Internal evidence**
 
@@ -183,6 +195,7 @@
 - [S-016](sources/s-016.md) SLRN prior art — algebra, SSMs, binding and recurrent depth —  E2
 - [S-018](sources/s-018.md) Cybernetics, LLG and physical analogies —  E0
 - [S-019](sources/s-019.md) CerebroCortex-RS — spinor-TRM, latent alignment and cognitive memory —  E2
+- [S-020](sources/s-020.md) S-BIC — spherical byte induction cache (unverified diagram) —  E0
 
 ## Learning, adaptation and optimization
 
@@ -195,6 +208,7 @@
 - [R-019](ideas/r-019.md) Head pruning, ridge repair and cross-model transport — P3 candidate
 - [R-022](ideas/r-022.md) Physics-inspired optimizer and adaptive growth — P3 candidate
 - [R-025](ideas/r-025.md) Directed higher-order topology as a causal routing signal — P3 deferred
+- [R-026](ideas/r-026.md) Calibrated retrieval, episodic–latent memory and data-dependent HALT (E-G) — P1 candidate
 
 **Internal evidence**
 
@@ -216,6 +230,8 @@
 - [S-016](sources/s-016.md) SLRN prior art — algebra, SSMs, binding and recurrent depth —  E2
 - [S-017](sources/s-017.md) CORTEX — modular cognition and explicit tool organs —  E2
 - [S-019](sources/s-019.md) CerebroCortex-RS — spinor-TRM, latent alignment and cognitive memory —  E2
+- [S-020](sources/s-020.md) S-BIC — spherical byte induction cache (unverified diagram) —  E0
+- [S-021](sources/s-021.md) Neural caches, induction, calibration and learned stopping — prior art —  E2
 
 ## Compression, quantization and execution
 
@@ -231,6 +247,7 @@
 - [R-020](ideas/r-020.md) Kernel and runtime engineering for compact state — P2 conditional
 - [R-022](ideas/r-022.md) Physics-inspired optimizer and adaptive growth — P3 candidate
 - [R-023](ideas/r-023.md) Tokenization and byte/latent interfaces — P3 deferred
+- [R-026](ideas/r-026.md) Calibrated retrieval, episodic–latent memory and data-dependent HALT (E-G) — P1 candidate
 
 **Internal evidence**
 
@@ -254,6 +271,8 @@
 - [S-015](sources/s-015.md) Associative Householder-WY and spinor board comparisons —  E1
 - [S-016](sources/s-016.md) SLRN prior art — algebra, SSMs, binding and recurrent depth —  E2
 - [S-019](sources/s-019.md) CerebroCortex-RS — spinor-TRM, latent alignment and cognitive memory —  E2
+- [S-020](sources/s-020.md) S-BIC — spherical byte induction cache (unverified diagram) —  E0
+- [S-021](sources/s-021.md) Neural caches, induction, calibration and learned stopping — prior art —  E2
 
 ## Language modeling and downstream capability
 
@@ -265,6 +284,7 @@
 - [R-018](ideas/r-018.md) Native LM memory bridge before remaining layers — P2 conditional
 - [R-021](ideas/r-021.md) Explicit tool organ and typed external action routing — P3 deferred
 - [R-023](ideas/r-023.md) Tokenization and byte/latent interfaces — P3 deferred
+- [R-026](ideas/r-026.md) Calibrated retrieval, episodic–latent memory and data-dependent HALT (E-G) — P1 candidate
 
 **Internal evidence**
 
@@ -281,4 +301,6 @@
 - [S-016](sources/s-016.md) SLRN prior art — algebra, SSMs, binding and recurrent depth —  E2
 - [S-017](sources/s-017.md) CORTEX — modular cognition and explicit tool organs —  E2
 - [S-019](sources/s-019.md) CerebroCortex-RS — spinor-TRM, latent alignment and cognitive memory —  E2
+- [S-020](sources/s-020.md) S-BIC — spherical byte induction cache (unverified diagram) —  E0
+- [S-021](sources/s-021.md) Neural caches, induction, calibration and learned stopping — prior art —  E2
 

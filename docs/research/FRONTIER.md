@@ -18,8 +18,8 @@ property; **[reported]** external claim (E1-E3, source ID); **[speculation]** un
    [I-026](../results/exp6-lookup-2026-12-28/README.md) measured static M8b + scalar-B
    at 1.084× scalar-hard and 1.756× explicit-hard CPU time. Mutable workloads remain open.
 
-3. **HALT is solved for these tasks.** [measured] Hard absorption at the first halt_logit>=0; drift without it
-   flips 98 % of answers (I-025).
+3. **Absorbing HALT is solved for the tested supplied-bit tasks.** [measured] Hard absorption at the first halt_logit>=0; drift without it
+   flips 98 % of answers (I-025). Native data-dependent completion without a HALT bit remains open (I-031, invalid registered gate; descriptive scores below).
 4. **Matched classical controls.** [measured] No classical arm passed either tier of
    [I-027](../results/ea-executors-2026-12-28/README.md). The comparison bounds four
    implementations under one training recipe. Architectural necessity remains open.
@@ -107,6 +107,25 @@ memory-carried programs on D4, not an M8b edge. Answer-only seed 891304 stalled 
 failure of the kind E-B diagnosed; E-B's combined controls were not used in I-028. Next: Stage 2
 (unseen tables), then other groups under the guards above.
 
+**E-C Stage 2 result (I-030).** [measured] Status `closed-negative`; the registered `>= 3/4`
+seed gate was NOT met (`cayley-B` `1/4` [`891501`], `group-only-B` `1/4` [`891501`], `cayley-A`
+`0/4`, `gru-cayley-B` `0/4`; all controls valid: `indexed`/`obs-indexed` `100%`, M8b certs
+`max_abs_err = 2.5033950805664062e-06`, `wrong-table` `15–34/768` on `Q8` and `6–20/1,152` on
+`cf-algebra-route`). The outcome was sharply bimodal: both passing `891501` fits achieved
+`100.0%` (`0` errors) across `d1–8` on all 8 gate panels (D4 bridge, unseen `Q8`, `Z4xZ2`,
+`100%` on the sampled `d1–8` panel covering `52` loops overall, `cf-algebra-answer`, and
+`cf-algebra-route`, including `group-only-B` with zero non-associative training loops) under
+frozen zero-gradient dual `m8b` swaps, whereas the 14 failing fits missed widely. Separately,
+a post-hoc frozen `d1/d2` replay diagnostic (`#6071`, kept separate from the failed gate)
+showed all 14 failing fits already scored only `241–952/1,536` on replayed training `d2`
+(`239–988/1,536` fresh; `12/14` also missed `95%` on `d1`), ruling out a transfer-only
+explanation while leaving an additional transfer deficit unexcluded and the cause of poor
+fitting unestablished. All five memory stores matched on joint and pair-joint counts and gate
+outcomes (one single-side answer-only difference on `891503-cayley-B` `d5` side A: `32/96` vs
+`31/96`, same `24/96` joint and `1/96` pair-joint; no M8b gate advantage; `slot-factored`
+`2,688 B` vs `m8b` `3,456 B`, with `172` sequential 64-record M8b builds/cell at `619.39 s`
+build-only / `625.27 s` incl. prep, cert, and forward dominating GB10 eval).
+
 **E-C Stage 3 evaluation-only result (I-031).** [measured] Status `mixed`; `run_valid = false`
 and no registered gate passes claimed because `weights-baked` novel-key `K_op = 2` branch-free
 scored `133–137/510` (`D4`) and `128–140/510` (`Z4xZ2`) above the locked `< 25%` limit (a
@@ -129,3 +148,7 @@ read-only `decoder_return` hit `48/48` triples on `D4` vs `0/48` on `Q8` and `8�
 ## External cross-project follow-up: CerebroCortex (2026-12-28)
 
 [Reported/inspectable, E2] [S-019](sources/s-019.md) records opt-in SP1–SP5, the published [CerebroCortex-RS #86](https://github.com/buckster123/CerebroCortex-RS/issues/86) HALT/termination hint from I-031, and nine **E0 candidate experiment designs** (CC-1–CC-9). For issue #134, semantic HALT, independent cartridge alignment and composable typed primitives are most directly relevant; think/commit, selective plasticity, precession, quantization, topology and byte-data-efficiency are deferred or conditional. No change to active protocols, experiment authorizations, or the pre-existing status/priority of related cards. These designs do not constitute registration or compute approval; #135–138 remain unapproved. The separate SpinorStack screenshot lacks verifiable benchmark receipts and is not evidence for CerebroCortex.
+
+## External lead: confidence-controlled recall and adaptive stopping (E-G, 2026-12-28)
+
+[Speculation, E0] [RFC #140](https://github.com/jschmied/slrn/issues/140), [R-026](ideas/r-026.md) is a six-part candidate design inspired by an unverified S-BIC diagram ([S-020](sources/s-020.md)); published cache, induction, calibration and adaptive-compute research is separately catalogued in [S-021](sources/s-021.md) (E2). The distinct opportunity is calibrated retrieval and execution reliability as possible inputs to semantic HALT, not another static lookup speed comparison. E-G6 shares the CC-1 frozen terminal-state diagnostic; after that, E-G1 asks whether confidence predicts read error under held-out stress. Explicit goal predicates, indexed/slot baselines and E-B selector controls remain mandatory. E-G2 checks online sequence induction separately from table lookup. E-G3–5 are conditional: hybrid episodic/latent memory, adaptive mode read and manifold-constrained optimization. No change in experiment status, active priority or compute authorization; all gates are proposals. I-030's fit failures and I-031's invalidated gate remain unchanged. No I-record registered.

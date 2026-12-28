@@ -431,6 +431,21 @@
       ]
     },
     {
+      "id": "I-030",
+      "title": "Exp E-C Phase 1 Stage 2 unseen order-8 algebras via 64-record M8b Cayley cartridges",
+      "tracks": [
+        "memory",
+        "routing",
+        "dynamics"
+      ],
+      "status": "closed-negative",
+      "summary": "RFC #134 Phase 1 Stage 2 (44f663a, manifest 22763ebc, run==audit byte-identical across 16 cells, 222 min GB10): registered >=3/4 seed gate NOT met (cayley-B 1/4 [891501], group-only-B 1/4 [891501], cayley-A 0/4, gru-cayley-B 0/4). Controls valid (indexed/obs 100%, M8b certs max_abs_err 2.5033950805664062e-06, wrong-table Q8 15-34/768 and cf-route 6-20/1,152). Bimodal outcome: both 891501 passers hit 100.0% d1-8 across all 8 gate panels (unseen Q8, Z4xZ2, and 100% on the sampled d1-8 panel covering 52 loops overall even for group-only-B), while all 14 failing fits missed widely. Post-hoc frozen d1/d2 replay (#6071, separate from gate) showed all 14 failing fits already got 241-952/1,536 on replayed d2 (239-988 fresh; 12/14 also missed 95% on d1), ruling out a transfer-only explanation without establishing fit cause or excluding further transfer deficit. All 5 stores matched on joint and pair-joint counts and gate outcomes (one 891503-cayley-B d5 side-A answer-only difference, 32/96 vs 31/96; no M8b gate advantage; slot-factored 2,688 B vs m8b 3,456 B / 619.39 s build-only, 625.27 s incl. prep/cert/forward on GB10).",
+      "paths": [
+        "docs/exp-ec2.md",
+        "docs/results/ec2-stage2-2026-12-28/README.md"
+      ]
+    },
+    {
       "id": "I-031",
       "title": "Exp E-C Phase 1 Stage 3 evaluation-only generator cartridges and data-dependent HALT on frozen I-028 cores",
       "tracks": [
@@ -506,13 +521,18 @@
         "I-018",
         "I-022",
         "I-024",
-        "I-026"
+        "I-026",
+        "I-028",
+        "I-030",
+        "I-031"
       ],
       "priority": "P0",
       "sources": [
         "S-003",
         "S-004",
-        "S-015"
+        "S-015",
+        "S-020",
+        "S-021"
       ],
       "status": "existing",
       "title": "M8b vs explicit slots: mutable record capacity and conditioning",
@@ -537,7 +557,9 @@
       "sources": [
         "S-003",
         "S-011",
-        "S-019"
+        "S-019",
+        "S-020",
+        "S-021"
       ],
       "status": "validated",
       "title": "HALT calibration and absorbing STOP",
@@ -684,6 +706,7 @@
         "I-008",
         "I-018",
         "I-028",
+        "I-030",
         "I-031",
         "I-020"
       ],
@@ -692,7 +715,9 @@
         "S-005",
         "S-007",
         "S-010",
-        "S-019"
+        "S-019",
+        "S-020",
+        "S-021"
       ],
       "status": "candidate",
       "title": "Portable semantic memory cartridges",
@@ -711,6 +736,7 @@
         "I-006",
         "I-018",
         "I-028",
+        "I-030",
         "I-031"
       ],
       "priority": "P2",
@@ -1030,6 +1056,45 @@
       ],
       "updated": "2026-12-28",
       "file": "ideas/r-025.md"
+    },
+    {
+      "id": "R-026",
+      "internal": [
+        "I-002",
+        "I-003",
+        "I-004",
+        "I-007",
+        "I-008",
+        "I-012",
+        "I-019",
+        "I-024",
+        "I-025",
+        "I-026",
+        "I-027",
+        "I-028",
+        "I-029",
+        "I-030",
+        "I-031"
+      ],
+      "priority": "P1",
+      "sources": [
+        "S-020",
+        "S-021",
+        "S-019"
+      ],
+      "status": "candidate",
+      "title": "Calibrated retrieval, episodic–latent memory and data-dependent HALT (E-G)",
+      "tracks": [
+        "routing",
+        "memory",
+        "dynamics",
+        "representation",
+        "learning",
+        "efficiency",
+        "language"
+      ],
+      "updated": "2026-12-28",
+      "file": "ideas/r-026.md"
     }
   ],
   "sources": [
@@ -1276,6 +1341,36 @@
         "language"
       ],
       "file": "sources/s-019.md"
+    },
+    {
+      "as_of": "2026-12-28",
+      "evidence": "E0",
+      "id": "S-020",
+      "title": "S-BIC — spherical byte induction cache (unverified diagram)",
+      "tracks": [
+        "memory",
+        "routing",
+        "dynamics",
+        "representation",
+        "learning",
+        "efficiency",
+        "language"
+      ],
+      "file": "sources/s-020.md"
+    },
+    {
+      "as_of": "2026-12-28",
+      "evidence": "E2",
+      "id": "S-021",
+      "title": "Neural caches, induction, calibration and learned stopping — prior art",
+      "tracks": [
+        "memory",
+        "routing",
+        "learning",
+        "efficiency",
+        "language"
+      ],
+      "file": "sources/s-021.md"
     }
   ],
   "history": [
@@ -2625,6 +2720,16 @@
     },
     {
       "source": "R-003",
+      "target": "S-020",
+      "relation": "sources"
+    },
+    {
+      "source": "R-003",
+      "target": "S-021",
+      "relation": "sources"
+    },
+    {
+      "source": "R-003",
       "target": "I-017",
       "relation": "internal"
     },
@@ -2649,6 +2754,21 @@
       "relation": "internal"
     },
     {
+      "source": "R-003",
+      "target": "I-028",
+      "relation": "internal"
+    },
+    {
+      "source": "R-003",
+      "target": "I-030",
+      "relation": "internal"
+    },
+    {
+      "source": "R-003",
+      "target": "I-031",
+      "relation": "internal"
+    },
+    {
       "source": "R-004",
       "target": "S-003",
       "relation": "sources"
@@ -2661,6 +2781,16 @@
     {
       "source": "R-004",
       "target": "S-019",
+      "relation": "sources"
+    },
+    {
+      "source": "R-004",
+      "target": "S-020",
+      "relation": "sources"
+    },
+    {
+      "source": "R-004",
+      "target": "S-021",
       "relation": "sources"
     },
     {
@@ -2855,6 +2985,16 @@
     },
     {
       "source": "R-011",
+      "target": "S-020",
+      "relation": "sources"
+    },
+    {
+      "source": "R-011",
+      "target": "S-021",
+      "relation": "sources"
+    },
+    {
+      "source": "R-011",
       "target": "I-006",
       "relation": "internal"
     },
@@ -2871,6 +3011,11 @@
     {
       "source": "R-011",
       "target": "I-028",
+      "relation": "internal"
+    },
+    {
+      "source": "R-011",
+      "target": "I-030",
       "relation": "internal"
     },
     {
@@ -2911,6 +3056,11 @@
     {
       "source": "R-012",
       "target": "I-028",
+      "relation": "internal"
+    },
+    {
+      "source": "R-012",
+      "target": "I-030",
       "relation": "internal"
     },
     {
@@ -3350,6 +3500,96 @@
     },
     {
       "source": "R-025",
+      "target": "I-031",
+      "relation": "internal"
+    },
+    {
+      "source": "R-026",
+      "target": "S-020",
+      "relation": "sources"
+    },
+    {
+      "source": "R-026",
+      "target": "S-021",
+      "relation": "sources"
+    },
+    {
+      "source": "R-026",
+      "target": "S-019",
+      "relation": "sources"
+    },
+    {
+      "source": "R-026",
+      "target": "I-002",
+      "relation": "internal"
+    },
+    {
+      "source": "R-026",
+      "target": "I-003",
+      "relation": "internal"
+    },
+    {
+      "source": "R-026",
+      "target": "I-004",
+      "relation": "internal"
+    },
+    {
+      "source": "R-026",
+      "target": "I-007",
+      "relation": "internal"
+    },
+    {
+      "source": "R-026",
+      "target": "I-008",
+      "relation": "internal"
+    },
+    {
+      "source": "R-026",
+      "target": "I-012",
+      "relation": "internal"
+    },
+    {
+      "source": "R-026",
+      "target": "I-019",
+      "relation": "internal"
+    },
+    {
+      "source": "R-026",
+      "target": "I-024",
+      "relation": "internal"
+    },
+    {
+      "source": "R-026",
+      "target": "I-025",
+      "relation": "internal"
+    },
+    {
+      "source": "R-026",
+      "target": "I-026",
+      "relation": "internal"
+    },
+    {
+      "source": "R-026",
+      "target": "I-027",
+      "relation": "internal"
+    },
+    {
+      "source": "R-026",
+      "target": "I-028",
+      "relation": "internal"
+    },
+    {
+      "source": "R-026",
+      "target": "I-029",
+      "relation": "internal"
+    },
+    {
+      "source": "R-026",
+      "target": "I-030",
+      "relation": "internal"
+    },
+    {
+      "source": "R-026",
       "target": "I-031",
       "relation": "internal"
     }
