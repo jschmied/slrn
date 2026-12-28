@@ -94,6 +94,8 @@ Review latest E-A/B/C evidence and identify the principal bottleneck. Recommend 
 
 ## Current capability review — 2026-12-28
 
+> **Status note (2026-12-28, post-review update):** The review snapshot below is preserved verbatim as written at `19bb50d`. Subsequent merged evidence: `I-032` Stage 2 (G1 forced-start confirmation on 8 fresh seeds, `slot-factored`) was independently recounted and merged `scoped-pass` at `64fc6da` (`docs/results/ec4-phaseB-2026-12-28/README.md`), and `I-033` (Phase C / X1 semantic HALT readout on frozen `I-032` cores) is recorded as `scoped-pass` (`docs/results/ec5-x1-2026-12-28/README.md`, preserving the caveat that `H-sem == decoded-sym` is a `33p` similarity readout on an already exact near-simplex state code, not new multi-step search/recovery).
+
 Snapshot of main `19bb50d` (I-001–I-031) and the [#134 I-032 development report](https://github.com/jschmied/slrn/issues/134#issuecomment-8154998249). I-032 is agent-reported in the issue, not a merged result in the reviewed tree; referenced runner `bbf20e9` was not accessible from the repository at review, so no independent verification or E4 promotion is made here. [PR #139](https://github.com/jschmied/slrn/pull/139) remains an open atlas-only proposal, not measured evidence. The following priority assessment is advisory, not a change to registered experiment status, gate, compute allocation or active executor plan.
 
 | Goal | Strongest evidence | Missing breakthrough | Priority |

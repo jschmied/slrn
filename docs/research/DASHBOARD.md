@@ -41,7 +41,7 @@ Autonomous routing is solved on synthetic D4/S3 graph tasks when op, branch and 
 
 ## Internal studies
 
-7 closed-negative, 3 completed, 3 inconclusive, 10 mixed, 1 protocol-merged, 9 scoped-pass.
+7 closed-negative, 3 completed, 3 inconclusive, 10 mixed, 10 scoped-pass.
 
 ### I-001
 
@@ -301,9 +301,9 @@ Primary records: [exp-ec4.md](../../docs/exp-ec4.md) · [ec4-phaseB-2026-12-28/R
 
 ### I-033
 
-**Exp E-C Phase C (X1) goal-conditioned first-hitting semantic HALT on frozen cores** — `protocol-merged`
+**Exp E-C Phase C (X1) goal-conditioned first-hitting semantic HALT on frozen cores** — `scoped-pass`
 
-Locked pre-registration for RFC #134 Phase C / X1 (#6166, #6170, #6176): conditional on an I-032 Stage 2 arm passing >=7/8 fresh seeds (else CPU frozen-analysis only, zero training). Evaluates goal-conditioned first-positive-hit (t>=1, zero stored halt bits) under real read caps with hidden T and realized-read accounting across unseen order-8 algebras (Q8, Z4xZ2, 52 loops) and held-out goals {0,3,5,6} vs train {1,2,4,7}: matched budget ladder T in {1,2,4,8,16}, path/goal counterfactual pairs both ways, varying-op d16/d32 words (K=36), goal==start first-return, mid-word hits, and 100% unreachable timeouts. Control ladder: gold-sym, decoded-sym, H-count (233p matched non-state cues), preselected H-sem (33p isotropic metric MLP with declared interaction prior on frozen encoder goal embeddings), and GRU-sem (same goal access + execution ceiling). All 8 seeds retained; cached frozen traces; itemized project cost lines (no cap). Not yet run.
+RFC #134 Phase C / X1 (f484b75, slot-factored memory, zero stored halt bits, conditional on I-032 Stage 2 >=7/8 pass): preselected primary on frozen 220p B6b-B cores (8 fresh seeds 891601-08, run==audit 9f01437f, manifest 74cb6bed, run_valid=true, 18.71 min run / 22.25 min run+verify projected on GB10) cleared the >=7/8 gate: H-sem (33p isotropic similarity MLP trained with supervised first-hit labels on d<=2 and 4 goals only) passed 8/8 phase_c_valid_pass and matched decoded-sym (8/8) and gold-sym (8/8) identically on every saved stop, read count, answer, and address across all 24,064 trials/mode (zero-shot unseen Q8, Z4xZ2, 52 loops, held-out goals {0,3,5,6}, d16/d32 K=36, counterfactual path/goal swaps, goal==start, mid-word hits, 100% unreachable timeouts; budget ladder T=1/2/4/8/16 gave 64/128/192/256/320 exact hits with mean realized reads 1.0/1.8/2.9/4.2/5.1). Controls valid: gold-sym 100% all trials, H-bit-zero 0/10,752 reachable stops, H-count (233p) and H-count-zero-goal 0/8 (0/128 same-path pairs, 0/256 unreachable each seed), GRU-sem (1,053p, forced_start=True) 5/8 FAIL (891601/03/04/06/08; exec-ceiling 5/8 with 224/239/216 of 256 wrong unreachable prefixes on 02/05/07; do not claim solely execution as readouts differ on failed seeds). Secondary check on answer-only-trained B6b-A cores (run==audit f2afb8a1, manifest 09af2e09, run_valid=true; answer-only scopes strictly to B6b-A core training) matched primary (H-sem 8/8, all 8 H-sem weight sets distinct; GRU-sem and H-count checkpoints/traces byte-identical across arms, so keep B6b-B primary and B6b-A secondary with no pooling or independent replication claim). Scope caveat: across all 512 prototype/goal pairs per run, frozen off-diagonal cosines lie near -1/7 (-0.1438 to -0.1423, margin ~1.142) and H-sem logits >=9.286 vs <=-8.972; H-sem == decoded-sym establishes a 33p learned similarity readout on an already exact near-simplex state code, not global MLP monotonicity or new multi-step search/recovery.
 
-Primary records: [exp-ec5.md](../../docs/exp-ec5.md).
+Primary records: [exp-ec5.md](../../docs/exp-ec5.md) · [ec5-x1-2026-12-28/README.md](../../docs/results/ec5-x1-2026-12-28/README.md).
 
