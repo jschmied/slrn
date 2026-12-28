@@ -52,9 +52,13 @@ exact matched budget-ladder gains under **real read caps with hidden `T`**?
   `--core-root` + `--core-arm`.
 - `[guarantee]` An additive linear head `w_h^T h_t + w_g^T g + c` on
   concatenated state and goal cannot express equality `h_t == g` across unseen
-  goals. Conversely, a symmetric metric interaction on `(h_t, g_lat)` with
-  `g_lat = normalize(E goal_oh)` is invariant across goal identities when the
-  frozen encoder `E` separates all 8 states.
+  goals. Conversely, for unit vectors `h_t, g_lat`, `||h_t - g_lat||_2^2 = 2 -
+  2 <h_t, g_lat>`, so `H-sem` is a learned scalar function/threshold of one
+  cosine similarity with equality built into the frozen state representation;
+  distinct frozen prototypes need not have identical off-diagonal similarities,
+  so we log the full `8x8` frozen prototype similarity matrix and `8x8` `H-sem`
+  decision matrix (`min_match` vs `max_nonmatch`) to separate readout from
+  execution.
 - `[speculation]` A `33`-parameter isotropic metric comparator on frozen
   `I-032` states will match `decoded-sym` across unseen algebras, held-out
   goals, varying-op `d16`/`d32` words, counterfactual path/goal pairs, and
@@ -121,19 +125,28 @@ are retained (no seed dropping or cherry-picking). Memory is `slot` graph +
    Input is ALL non-state cues at step `t`: `[t/32, 1/t, sin(t), cos(t),
    sin(t/2), cos(t/2), goal_oh (8), op_q (12), br_read (1)]` (`27` dims) into
    `Linear(27, 8) + SiLU + Linear(8, 1)` (`233` params). Strictly zero access
-   to `h_t` or `g_lat`.
+   to `h_t` or `g_lat`. **Disclosed limitations (`#6184`):** (a) `H-count`'s
+   four held-out `TEST_GOALS` one-hot columns receive exact zero training
+   gradient on `TRAIN_GOALS`, so held-out failure alone can reflect random goal
+   weights — we therefore also report **`H-count-zero-goal`** (`goal_oh`
+   zeroed at eval) alongside `diag-seen-goals`; (b) `br_read` is state-derived
+   (from `M_op[s, u]`), albeit not the latent state vector itself.
 4. **`H-sem` (PRESELECTED PRIMARY ARM, `33` trainable params):** Fitted on the
    exact same cached frozen traces (`24,576` examples, `d <= 2`, train algebras
    + `TRAIN_GOALS`, `2,000` updates).
    - **Declared interaction prior:** Encodes the goal record `goal_oh in R^8`
      through the frozen core's own state encoder `g_lat =
      normalize(core.state_embed(goal_oh))` (zero new goal parameters, symmetric
-     across unseen goals) and computes the isotropic metric pair
-     `phi(h_t, g_lat) = [<h_t, g_lat>, ||h_t - g_lat||_2^2]` (`2` dims) fed
-     into `Linear(2, 8) + SiLU + Linear(8, 1)` (`33` trainable params).
-   - Zero-cost sanity readout `H-bit-zero` (frozen core's original `halt_head`
-     with all graph halt bits `0`) is also logged to verify zero halt-bit
-     leakage.
+     across unseen goals) and computes `[<h_t, g_lat>, ||h_t - g_lat||_2^2]`
+     (`2` dims; note for unit vectors `||h_t - g_lat||_2^2 = 2 - 2 <h_t,
+     g_lat>`, so this is a learned function/threshold of a single similarity
+     with equality built into the representation) fed into `Linear(2, 8) + SiLU
+     + Linear(8, 1)` (`33` trainable params). Reports the full `8x8` frozen
+     prototype similarity and `H-sem` decision tables (`min_match` vs
+     `max_nonmatch`).
+   - Zero-cost sanity readout **`H-bit-zero`** (frozen core's original
+     `halt_head` with all graph halt bits `0`) is evaluated across **all 7
+     registered reachable panels** to verify zero halt-bit leakage.
 5. **`GRU-sem` (`1,053` trainable params, matched recurrent control):**
    `GRUCayleyCore` (`1,020` params, matching the frozen core's `forced_start`
    flag) + identical `33`-param `SemanticHaltHead` with identical goal access
@@ -197,17 +210,28 @@ Evaluated strictly separately per arm across all **8 retained seeds**
    `exact_joint` at `T_high`, and `100%` retention on `t* <= T_low` (identical
    `stop_step` and `realized_reads`), with mean realized reads strictly
    increasing with `T`.
-4. **Control sanity (`run_valid = true`):** `gold-sym` passes `8/8` (`100%`),
-   `H-count` fails the gate (`pair-same-path-diff-goal` and `adv-unreachable`),
-   `H-bit-zero` stops `0` times on reachable panels, and standalone `verify`
-   recomputes every metric from saved raw arrays matching `run.jsonl`
-   byte-for-byte.
+4. **Control sanity (`run_valid = true`) and valid claim separation:**
+   - `gold-sym` achieves **100.0% per trial** across all 8 seeds (every
+     reachable panel `exact_joint == n`, every budget-ladder cap and transition
+     perfect, every unreachable panel `timeout_ok == unreachable_joint == n`).
+   - `H-count` explicitly fails BOTH `pair-same-path-diff-goal` (`< 7/8` seeds)
+     AND `adv-unreachable` (`< 7/8` seeds).
+   - `H-bit-zero` stops `0` times (`n_stopped == 0`) across **all 7 registered
+     reachable panels**.
+   - Standalone `verify` recomputes every metric, validates post-stop `-1`
+     address padding, timeout `pred == -1`, full-row budget-ladder truncation
+     identity, `8x8` similarity/`H-sem` probes, and `gru_stream_digest`,
+     matching `run.jsonl` byte-for-byte.
+   - Raw `threshold_pass` (`>= 7/8` seeds) is reported separately from
+     `phase_c_valid_pass` (`run_valid and threshold_pass`); no Phase C claim is
+     valid when `run_valid == false`.
 
 ## Cost projection and runbook (unmeasured until `project`, no cap)
 
-Run `python -m slrn.ec5_run project --device cuda` on GB10 before queueing to
-measure separate cost lines (`trace_extraction_min`, `head_training_min`,
-`gru_training_min`, `long_eval_min`, `projected_total_min`).
+Run `python -m slrn.ec5_run project --device cuda --core-arm "$PASS_ARM"` on
+GB10 before queueing to measure separate cost lines (`trace_extraction_min`,
+`head_training_min`, `gru_training_min`, `long_eval_min` including expanded
+`H-bit-zero`, `verify_overhead_min`, and `projected_total_min`).
 
 ```sh
 set -eu

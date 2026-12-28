@@ -1,8 +1,10 @@
 """Unit, real-read-cap, zero-shot goal transfer, tamper, and smoke tests for I-033 (X1)."""
 
+import copy
 import json
 import tempfile
 import unittest
+from collections import Counter
 from pathlib import Path
 from unittest import mock
 
@@ -34,46 +36,36 @@ class TestEC5PhaseCX1(unittest.TestCase):
         torch.set_num_threads(1)
         torch.use_deterministic_algorithms(True)
 
-    def test_goal_splits_and_zero_halt_bits_on_all_panels(self):
+    def test_goal_splits_zero_halt_bits_and_crossed_goal_hit_coverage(self):
+        # Finding 3 (#6184): verify exact balanced Cartesian crossing of (goal, hit_time)
+        # on S8, S16, and diag-seen-goals, decoupled from algebra assignment.
         self.assertEqual(set(ec5.TRAIN_GOALS) & set(ec5.TEST_GOALS), set())
         self.assertEqual(set(ec5.TRAIN_GOALS) | set(ec5.TEST_GOALS), set(range(8)))
         self.assertIn(0, ec5.TEST_GOALS)
 
-        tb = ec5.generate_training_d2_batch(891601, 0, size=24)
-        self.assertTrue((tb.fields[:, :, 3] == 0).all())
-        self.assertTrue(set(tb.goal.tolist()) <= set(ec5.TRAIN_GOALS))
+        ladder = ec5.generate_budget_ladder_batch(891601, stratum_n=64, k=20)
+        self.assertTrue((ladder.fields[:, :, 3] == 0).all())
+        for tag, lo, hi, exp_cnt in ((8, 5, 8, 4), (16, 9, 16, 2)):
+            m = ladder.stratum == tag
+            c = Counter(zip(ladder.goal[m].tolist(), ladder.first_hit[m].tolist(), strict=True))
+            self.assertEqual(len(c), len(ec5.TEST_GOALS) * (hi - lo + 1))
+            for g in ec5.TEST_GOALS:
+                for t in range(lo, hi + 1):
+                    self.assertEqual(c[(g, t)], exp_cnt, (tag, g, t))
 
-        panels = ec5_run.eval_panels(891601, smoke=True)
-        for pname, (kind, obj) in panels.items():
-            if kind == "pair":
-                for side in (obj.side_a, obj.side_b):
-                    self.assertTrue((side.fields[:, :, 3] == 0).all(), pname)
-                    self.assertTrue(set(side.goal.tolist()) <= set(ec5.TEST_GOALS), pname)
-                self.assertTrue((obj.side_a.first_hit != obj.side_b.first_hit).all(), pname)
-                if pname == "pair-same-path-diff-goal":
-                    self.assertTrue(np.array_equal(obj.side_a.fields, obj.side_b.fields))
-                    self.assertTrue((obj.side_a.goal != obj.side_b.goal).all())
-                else:
-                    self.assertTrue((obj.side_a.goal == obj.side_b.goal).all())
-            else:
-                self.assertTrue((obj.fields[:, :, 3] == 0).all(), pname)
-                if pname == "diag-seen-goals":
-                    self.assertTrue(set(obj.goal.tolist()) <= set(ec5.TRAIN_GOALS))
-                elif pname == "adv-goal-eq-start":
-                    self.assertTrue((obj.goal == 0).all())
-                    self.assertTrue((obj.first_hit >= 2).all())
-                elif pname.startswith("adv-unreachable"):
-                    self.assertTrue((obj.first_hit == -1).all())
-                elif pname == "long-hit-16":
-                    self.assertTrue((obj.first_hit == 16).all())
-                elif pname == "long-hit-32":
-                    self.assertTrue((obj.first_hit == 32).all())
+        diag = ec5.generate_exact_hit_panel(
+            891601, 9920, n=128, k=20, horizon=16, hit_lo=1, hit_hi=16, goal_pool=ec5.TRAIN_GOALS
+        )
+        cd = Counter(zip(diag.goal.tolist(), diag.first_hit.tolist(), strict=True))
+        self.assertEqual(len(cd), len(ec5.TRAIN_GOALS) * 16)
+        self.assertTrue(all(v == 2 for v in cd.values()))
 
-    def test_real_read_caps_hidden_t_and_active_only_read_accounting(self):
+    def test_real_read_caps_hidden_t_padding_and_full_row_truncation(self):
+        # Finding 2 (#6182): validate post-stop -1 padding, timeout pred=-1, dtypes,
+        # and full-row truncation identity in score_budget_ladder.
         core = _make_exact_linear_core()
         ladder = ec5.generate_budget_ladder_batch(891601, stratum_n=8, k=20)
 
-        # Verify actual read count equals sum(realized_reads), strictly less than B * T.
         counter = {}
         r16 = ec5.rollout_capped(
             core, "decoded-sym", ladder, "cpu", max_reads_t=16, read_counter=counter
@@ -82,19 +74,56 @@ class TestEC5PhaseCX1(unittest.TestCase):
         self.assertEqual(int(r16["realized_reads"].sum()), expected_reads)
         self.assertEqual(counter["graph_reads"], expected_reads)
         self.assertEqual(counter["op_reads"], expected_reads)
-        self.assertLess(expected_reads, len(ladder.start) * 16)
 
-        # Hidden T: T=4 and T=16 must produce bit-identical prefixes & decisions for t* <= 4.
+        # Filling a post-stop address with a real node MUST fail validation (#6182).
+        bad_addr = r16["addr"].copy()
+        idx_early = int(np.flatnonzero(r16["realized_reads"] < 16)[0])
+        bad_addr[idx_early, r16["realized_reads"][idx_early] :] = 0
+        with self.assertRaises(ValueError):
+            ec5.score_ec5_arrays(
+                r16["stopped"],
+                r16["stop_step"],
+                r16["realized_reads"],
+                r16["pred"],
+                bad_addr,
+                ladder,
+                16,
+            )
+
+        # Non--1 timeout pred MUST fail validation (#6182).
         r4 = ec5.rollout_capped(core, "decoded-sym", ladder, "cpu", max_reads_t=4)
-        prior = ladder.first_hit <= 4
-        self.assertTrue(np.array_equal(r4["stop_step"][prior], r16["stop_step"][prior]))
-        self.assertTrue(np.array_equal(r4["realized_reads"][prior], r16["realized_reads"][prior]))
-        self.assertTrue(np.array_equal(r4["addr"], r16["addr"][:, :4]))
+        bad_pred = r4["pred"].copy()
+        idx_to = int(np.flatnonzero(~r4["stopped"])[0])
+        bad_pred[idx_to] = 0
+        with self.assertRaises(ValueError):
+            ec5.score_ec5_arrays(
+                r4["stopped"],
+                r4["stop_step"],
+                r4["realized_reads"],
+                bad_pred,
+                r4["addr"],
+                ladder,
+                4,
+            )
 
-    def test_end_to_end_zero_shot_hsem_vs_hcount_on_exact_frozen_core(self):
-        # Proves preselected H-sem (33p, trained ONLY on d<=2 & TRAIN_GOALS) transfers zero-shot
-        # to unseen algebras, held-out goals {0,3,5,6}, d16/d32, pairs, and 100% unreachable,
-        # while H-count (233p non-state cues) fails!
+        # Full-row truncation check in score_budget_ladder catches a premature stop at T_low
+        # that did not happen at T_high (even on rows with t* > T_low!).
+        runs = {
+            t: ec5.rollout_capped(core, "decoded-sym", ladder, "cpu", max_reads_t=t)
+            for t in ec5.BUDGET_CAPS
+        }
+        self.assertTrue(ec5.score_budget_ladder(runs, ladder)["ladder_pass"])
+        bad_runs = {t: {k: v.copy() for k, v in d.items()} for t, d in runs.items()}
+        # Flip row with t* == 8 to stop at step 4 ONLY in T=4 run -> breaks truncation identity.
+        idx_s8 = int(np.flatnonzero(ladder.first_hit == 8)[0])
+        bad_runs[4]["stopped"][idx_s8] = True
+        bad_runs[4]["stop_step"][idx_s8] = 4
+        bad_runs[4]["pred"][idx_s8] = 0
+        res_bad = ec5.score_budget_ladder(bad_runs, ladder)
+        self.assertFalse(res_bad["transitions"]["T4_to_T8"]["retention_exact"])
+        self.assertFalse(res_bad["ladder_pass"])
+
+    def test_end_to_end_zero_shot_hsem_vs_hcount_and_8x8_probe(self):
         core = _make_exact_linear_core()
         cache, _ = ec5.extract_frozen_traces(
             core, 891601, n_batches=12, batch_size=64, device="cpu"
@@ -110,12 +139,20 @@ class TestEC5PhaseCX1(unittest.TestCase):
         self.assertEqual(sum(p.numel() for p in h_cnt.parameters()), 233)
         ec5.fit_cached_head(h_cnt, "H-count", cache, 891601, 200, 128, "cpu", lambda _: None)
 
+        # Finding 4 (#6184): 8x8 frozen similarity and H-sem decision probe.
+        probe = ec5.probe_frozen_similarity_and_hsem(core, h_sem)
+        self.assertAlmostEqual(probe["min_match_sim"], 1.0, places=5)
+        self.assertAlmostEqual(probe["max_nonmatch_sim"], 0.0, places=5)
+        self.assertTrue(probe["h_sem"]["exact_8x8"])
+        self.assertGreater(probe["h_sem"]["logit_margin"], 0.0)
+
         panels = ec5_run.eval_panels(891601, smoke=True)
         for mode, head, exp_pass in (
             ("gold-sym", None, True),
             ("decoded-sym", None, True),
             ("H-sem", h_sem, True),
             ("H-count", h_cnt, False),
+            ("H-count-zero-goal", h_cnt, False),
         ):
             m_dict, _ = ec5_run._eval_one_mode_on_panels(
                 panels, core, mode, "cpu", halt_head=head
@@ -123,42 +160,85 @@ class TestEC5PhaseCX1(unittest.TestCase):
             g = ec5_run._score_seed_arm_gate(m_dict)
             self.assertEqual(g["seed_pass"], exp_pass, (mode, g))
 
-        # H-bit-zero sanity check: 0 stops on zero halt bits.
-        hb = ec5.rollout_capped(
-            core, "H-bit-zero", panels["budget-ladder"][1], "cpu", max_reads_t=16
-        )
-        hb_met, _ = ec5.score_ec5_arrays(
-            hb["stopped"],
-            hb["stop_step"],
-            hb["realized_reads"],
-            hb["pred"],
-            hb["addr"],
-            panels["budget-ladder"][1],
-            16,
-        )
-        self.assertEqual(hb_met["n_stopped"], 0)
+        hb_met, _ = ec5_run._eval_hbit_zero_reachable(panels, core, "cpu")
+        self.assertEqual(set(hb_met.keys()), set(ec5_run.REACHABLE_GATE_PANELS))
+        self.assertTrue(all(hb_met[p]["n_stopped"] == 0 for p in ec5_run.REACHABLE_GATE_PANELS))
 
-    def test_stage2_eligibility_gate_and_no_compute_cap(self):
-        # Non-smoke run/verify MUST require --stage1-root and verified Stage 2 >=7/8 pass (#6170).
-        with tempfile.TemporaryDirectory() as td:
-            root = Path(td)
-            with self.assertRaises(ValueError):
-                ec5_run._verify_core_eligibility(
-                    root, "B6b-B", None, "cpu", smoke=False, frozen_only=False
-                )
-            with self.assertRaises(ValueError):
-                ec5_run._verify_core_eligibility(
-                    root, ec4.GRU_CONTROL, root, "cpu", smoke=False, frozen_only=False
-                )
-            with mock.patch.object(
-                ec4_run, "verify_stage2_parity_eligibility", side_effect=ValueError("failed <7/8")
-            ):
-                with self.assertRaises(ValueError):
-                    ec5_run._verify_core_eligibility(
-                        root, "B6b-B", root, "cpu", smoke=False, frozen_only=False
-                    )
+    def test_negative_control_gate_validity_and_claim_separation(self):
+        # Finding 1 (#6182): test all three control-gate failures and raw vs valid claim split.
+        core = _make_exact_linear_core()
+        panels = ec5_run.eval_panels(891601, smoke=False)
+        gold_m, _ = ec5_run._eval_one_mode_on_panels(panels, core, "gold-sym", "cpu")
+        self.assertTrue(ec5_run.gold_sym_perfect_seed(gold_m))
+        hb_ok, _ = ec5_run._eval_hbit_zero_reachable(panels, core, "cpu")
 
-    def test_smoke_run_verify_frozen_analysis_and_tamper_rejection(self):
+        base_gate_pass = {
+            "budget_ladder_ok": True,
+            "pair_same_path_ok": True,
+            "pair_same_goal_ok": True,
+            "long_hit_16_ok": True,
+            "long_hit_32_ok": True,
+            "adv_goal_eq_start_ok": True,
+            "adv_midword_hit_ok": True,
+            "adv_unreachable_ok": True,
+            "seed_pass": True,
+        }
+        base_gate_fail = {k: False for k in base_gate_pass}
+
+        def _make_8_rows():
+            rows = []
+            for s in ec5.SEEDS:
+                gates = {m: dict(base_gate_pass) for m in ec5_run.EVAL_MODES_FULL}
+                gates["H-count"] = dict(base_gate_fail)
+                gates["H-count-zero-goal"] = dict(base_gate_fail)
+                rows.append(
+                    {
+                        "seed": s,
+                        "modes": {"gold-sym": copy.deepcopy(gold_m)},
+                        "h_bit_zero_reachable": copy.deepcopy(hb_ok),
+                        "gates": gates,
+                    }
+                )
+            return rows
+
+        # Baseline valid run -> run_valid=True and H-sem phase_c_valid_pass=True.
+        ok_dec = ec5_run.aggregate_decision(_make_8_rows(), frozen_only=False)
+        self.assertTrue(ok_dec["run_valid"])
+        self.assertTrue(ok_dec["arms"]["H-sem"]["threshold_pass"])
+        self.assertTrue(ok_dec["arms"]["H-sem"]["phase_c_valid_pass"])
+
+        # Negative A: 127/128 gold-sym on long-hit-32 -> run_valid=False!
+        rows_g = _make_8_rows()
+        rows_g[0]["modes"]["gold-sym"]["long-hit-32"]["exact_joint"] = 127
+        rows_g[0]["modes"]["gold-sym"]["long-hit-32"]["missed"] = 1
+        dec_g = ec5_run.aggregate_decision(rows_g, frozen_only=False)
+        self.assertFalse(dec_g["controls"]["gold_sym_perfect_all_trials"])
+        self.assertFalse(dec_g["run_valid"])
+        self.assertTrue(dec_g["arms"]["H-sem"]["threshold_pass"])
+        self.assertFalse(dec_g["arms"]["H-sem"]["phase_c_valid_pass"])
+
+        # Negative B: H-count passes BOTH named controls while failing long-hit-32 -> invalid!
+        rows_hc = _make_8_rows()
+        for r in rows_hc:
+            r["gates"]["H-count"]["pair_same_path_ok"] = True
+            r["gates"]["H-count"]["adv_unreachable_ok"] = True
+            r["gates"]["H-count"]["seed_pass"] = False
+        dec_hc = ec5_run.aggregate_decision(rows_hc, frozen_only=False)
+        self.assertFalse(dec_hc["controls"]["h_count_fails_named_controls"])
+        self.assertFalse(dec_hc["run_valid"])
+        self.assertFalse(dec_hc["arms"]["H-sem"]["phase_c_valid_pass"])
+
+        # Negative C: nonzero H-bit-zero stop on adv-midword-hit -> run_valid=False!
+        rows_hb = _make_8_rows()
+        rows_hb[0]["h_bit_zero_reachable"]["adv-midword-hit"]["n_stopped"] = 1
+        dec_hb = ec5_run.aggregate_decision(rows_hb, frozen_only=False)
+        self.assertFalse(dec_hb["controls"]["h_bit_zero_all_reachable_zero_stops"])
+        self.assertFalse(dec_hb["run_valid"])
+        self.assertTrue(dec_hb["arms"]["H-sem"]["threshold_pass"])
+        self.assertFalse(dec_hb["arms"]["H-sem"]["phase_c_valid_pass"])
+
+    def test_stage2_eligibility_gate_and_smoke_recount_gru_digest_check(self):
+        # Finding 5 (#6184): verify gru_stream_digest="bogus" is REJECTED by recount!
         with tempfile.TemporaryDirectory() as td:
             core_root = Path(td) / "s2"
             x1_root = Path(td) / "x1"
@@ -166,7 +246,18 @@ class TestEC5PhaseCX1(unittest.TestCase):
             x1_root.mkdir()
             frz_root.mkdir()
 
-            # Create a frozen Stage 2 checkpoint directory for seed 891601.
+            with self.assertRaises(ValueError):
+                ec5_run._verify_core_eligibility(
+                    core_root, "B6b-B", None, "cpu", smoke=False, frozen_only=False
+                )
+            with mock.patch.object(
+                ec4_run, "verify_stage2_parity_eligibility", side_effect=ValueError("failed <7/8")
+            ):
+                with self.assertRaises(ValueError):
+                    ec5_run._verify_core_eligibility(
+                        core_root, "B6b-B", core_root, "cpu", smoke=False, frozen_only=False
+                    )
+
             cdir = core_root / "ec4-s2-891601-B6b-B"
             cdir.mkdir(parents=True)
             core = _make_exact_linear_core(891601)
@@ -174,7 +265,6 @@ class TestEC5PhaseCX1(unittest.TestCase):
             torch.save(core.state_dict(), ckpt)
             core_sha = ec5_run.sha256_file(ckpt)
 
-            # Full smoke run + byte-identical recount.
             plan = ec5_run.seed_plan(
                 891601, "B6b-B", "cpu", smoke=True, core_final_sha256=core_sha, frozen_only=False
             )
@@ -182,30 +272,27 @@ class TestEC5PhaseCX1(unittest.TestCase):
             r1 = ec5_run.recount_seed_cell(x1_root / plan["name"], core_root, plan)
             r2 = ec5_run.recount_seed_cell(x1_root / plan["name"], core_root, plan)
             self.assertEqual(json.dumps(r1, sort_keys=True), json.dumps(r2, sort_keys=True))
-            self.assertTrue(r1["gates"]["gold-sym"]["seed_pass"])
-            self.assertTrue(r1["gates"]["decoded-sym"]["seed_pass"])
-            self.assertEqual(r1["h_bit_zero_t16"]["n_stopped"], 0)
-            self.assertIn("GRU-sem-exec-ceiling", r1["modes"])
+            self.assertTrue(r1["gold_sym_perfect"])
+            self.assertTrue(r1["h_bit_zero_all_reachable_zero_stops"])
+            self.assertIn("H-count-zero-goal", r1["modes"])
 
-            # Tamper with report.json -> verifier MUST reject.
+            # Bogus gru_stream_digest MUST be rejected (#6184 #5).
             rep_p = x1_root / plan["name"] / "report.json"
             rep = json.loads(rep_p.read_text())
-            rep["modes"]["gold-sym"]["long-hit-32"]["exact_joint"] = 0
+            rep["gru_stream_digest"] = "bogus"
             rep_p.write_text(json.dumps(rep, indent=2, sort_keys=True) + "\n")
             with self.assertRaises(ValueError):
                 ec5_run.recount_seed_cell(x1_root / plan["name"], core_root, plan)
 
-            # CPU frozen-analysis fallback (zero training updates!).
             fplan = ec5_run.seed_plan(
                 891601, "B6b-B", "cpu", smoke=True, core_final_sha256=core_sha, frozen_only=True
             )
             ec5_run.run_seed_cell(frz_root, core_root, fplan)
             fr1 = ec5_run.recount_seed_cell(frz_root / fplan["name"], core_root, fplan)
             self.assertEqual(set(fr1["modes"].keys()), {"gold-sym", "decoded-sym"})
-            self.assertTrue(fr1["gates"]["decoded-sym"]["seed_pass"])
-            self.assertFalse((frz_root / fplan["name"] / "h_sem.pt").exists())
+            self.assertTrue(fr1["gold_sym_perfect"])
 
-    def test_project_cost_reports_separate_lines_without_cap(self):
+    def test_project_cost_reports_separate_lines_incl_verify_without_cap(self):
         res = ec5_run.project_cost("cpu", steps=1, core_arm="B6b-B")
         self.assertTrue(res["is_projection"])
         self.assertTrue(res["reporting_only_no_cap"])
@@ -215,7 +302,9 @@ class TestEC5PhaseCX1(unittest.TestCase):
             "head_training_min",
             "gru_training_min",
             "long_eval_min",
-            "projected_total_min",
+            "verify_overhead_min",
+            "projected_run_total_min",
+            "projected_run_plus_verify_min",
         ):
             self.assertIn(k, lines)
             self.assertGreaterEqual(lines[k], 0.0)

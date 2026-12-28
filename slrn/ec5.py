@@ -296,8 +296,20 @@ def generate_training_d2_batch(seed, step, size=TRACE_BATCH_SIZE, k=12):
     return EC5Batch(node_ids, op_ids, fields, start, tables, branches, goals, 2, route, states, fh)
 
 
+def _crossed_shuffled_goal_hits(rng, goal_pool, hit_lo, hit_hi, n):
+    """Exact balanced Cartesian product of (goal, hit_time), independently shuffled."""
+    grid = [(int(g), int(t)) for g in goal_pool for t in range(hit_lo, hit_hi + 1)]
+    if n >= len(grid) and n % len(grid) == 0:
+        pairs = grid * (n // len(grid))
+    else:
+        perm_grid = [grid[i] for i in rng.permutation(len(grid))]
+        pairs = [perm_grid[i % len(perm_grid)] for i in range(n)]
+    order = rng.permutation(n)
+    return [pairs[int(i)] for i in order]
+
+
 def generate_budget_ladder_batch(seed, stratum_n=STRATUM_N, k=20):
-    """5 matched strata S1(1), S2(2), S4(3..4), S8(5..8), S16(9..16) on unseen algebras/goals."""
+    """5 matched strata S1..S16 with crossed & independently shuffled (goal, hit_time)."""
     rng = np.random.default_rng([seed, 9911])
     ranges = ((1, 1, 1), (2, 2, 2), (4, 3, 4), (8, 5, 8), (16, 9, 16))
     size = len(ranges) * stratum_n
@@ -312,9 +324,8 @@ def generate_budget_ladder_batch(seed, stratum_n=STRATUM_N, k=20):
 
     row = 0
     for tag, lo, hi in ranges:
-        for idx in range(stratum_n):
-            g = TEST_GOALS[idx % len(TEST_GOALS)]
-            t_star = int(lo + (idx % (hi - lo + 1)))
+        pairs = _crossed_shuffled_goal_hits(rng, TEST_GOALS, lo, hi, stratum_n)
+        for g, t_star in pairs:
             goals[row] = g
             strata[row] = tag
             expected_fh[row] = t_star
@@ -443,18 +454,16 @@ def generate_pair_same_goal_diff_path(seed, n_pairs=PANEL_N, k=20):
 
 
 def generate_exact_hit_panel(seed, salt, n=PANEL_N, *, k, horizon, hit_lo, hit_hi, goal_pool):
-    """Varying-op panel with exact first positive hit in [hit_lo, hit_hi] (or mid-word)."""
+    """Varying-op panel with crossed & independently shuffled (goal, hit_time) in [hit_lo, hi]."""
     rng = np.random.default_rng([seed, salt])
     node_ids = np.stack([rng.choice(512, k, replace=False) + 512 for _ in range(n)])
     op_ids = np.stack([rng.choice(512, 8, replace=False) + 512 for _ in range(n)])
     tables, branches = _draw_unseen_algebras(rng, n)
-    goals = np.array([goal_pool[r % len(goal_pool)] for r in range(n)], dtype=np.int64)
-    exp_fh = np.empty(n, dtype=np.int64)
+    pairs = _crossed_shuffled_goal_hits(rng, goal_pool, hit_lo, hit_hi, n)
+    goals = np.array([g for g, _ in pairs], dtype=np.int64)
+    exp_fh = np.array([t_star for _, t_star in pairs], dtype=np.int64)
     ts = np.empty((n, horizon), dtype=np.int64)
-    for r in range(n):
-        g = int(goals[r])
-        t_star = int(hit_lo + (r % (hit_hi - hit_lo + 1)))
-        exp_fh[r] = t_star
+    for r, (g, t_star) in enumerate(pairs):
         for t in range(1, horizon + 1):
             if t < t_star:
                 ts[r, t - 1] = _sample_avoid(rng, {g})
@@ -478,14 +487,12 @@ def generate_midword_hit_panel(seed, n=PANEL_N, k=20):
     node_ids = np.stack([rng.choice(512, k, replace=False) + 512 for _ in range(n)])
     op_ids = np.stack([rng.choice(512, 8, replace=False) + 512 for _ in range(n)])
     tables, branches = _draw_unseen_algebras(rng, n)
-    goals = np.array([TEST_GOALS[r % len(TEST_GOALS)] for r in range(n)], dtype=np.int64)
-    exp_fh = np.empty(n, dtype=np.int64)
+    pairs = _crossed_shuffled_goal_hits(rng, TEST_GOALS, 2, 10, n)
+    goals = np.array([g for g, _ in pairs], dtype=np.int64)
+    exp_fh = np.array([t_star for _, t_star in pairs], dtype=np.int64)
     ts = np.empty((n, horizon), dtype=np.int64)
-    for r in range(n):
-        g = int(goals[r])
-        t_star = int(2 + (r % 9))  # 2..10
+    for r, (g, t_star) in enumerate(pairs):
         t2 = int(rng.integers(t_star + 2, horizon + 1))  # guaranteed >= t* + 2
-        exp_fh[r] = t_star
         for t in range(1, horizon + 1):
             if t < t_star:
                 ts[r, t - 1] = _sample_avoid(rng, {g})
@@ -600,6 +607,64 @@ def encode_goal_for_core(core, goal_oh):
     return F.normalize(core.state_embed(goal_oh), dim=-1, eps=1e-6)
 
 
+@torch.no_grad()
+def probe_frozen_similarity_and_hsem(core, h_sem=None):
+    """Report 8x8 frozen prototype cosine similarity and H-sem decision table (#6184)."""
+    core.eval()
+    h_proto = F.normalize(core.state_embed.weight.T, dim=-1, eps=1e-6)  # (8, 12)
+    sim = (h_proto @ h_proto.T).cpu()
+    eye = torch.eye(8, dtype=torch.bool)
+    min_match_sim = float(sim.diag().min().item())
+    max_nonmatch_sim = float(sim[~eye].max().item())
+    out = {
+        "similarity_8x8": [[round(float(x), 6) for x in row] for row in sim.tolist()],
+        "min_match_sim": min_match_sim,
+        "max_nonmatch_sim": max_nonmatch_sim,
+        "sim_margin": min_match_sim - max_nonmatch_sim,
+        "h_sem": None,
+    }
+    if h_sem is not None:
+        h_sem.eval()
+        dev = h_proto.device
+        h_i = h_proto[:, None, :].expand(8, 8, 12).reshape(64, 12)
+        g_j = h_proto[None, :, :].expand(8, 8, 12).reshape(64, 12)
+        logits = h_sem(h_i.to(dev), g_j.to(dev)).reshape(8, 8).cpu()
+        dec = (logits >= 0).long()
+        min_match_l = float(logits.diag().min().item())
+        max_nonmatch_l = float(logits[~eye].max().item())
+        train_idx = torch.tensor(TRAIN_GOALS, dtype=torch.long)
+        test_idx = torch.tensor(TEST_GOALS, dtype=torch.long)
+        out["h_sem"] = {
+            "logits_8x8": [[round(float(x), 6) for x in row] for row in logits.tolist()],
+            "decisions_8x8": dec.tolist(),
+            "min_match_logit": min_match_l,
+            "max_nonmatch_logit": max_nonmatch_l,
+            "logit_margin": min_match_l - max_nonmatch_l,
+            "match_acc": int(dec.diag().sum().item()),
+            "nonmatch_reject": int((dec[~eye] == 0).sum().item()),
+            "train_goals_match_acc": int(dec[train_idx, train_idx].sum().item()),
+            "test_goals_match_acc": int(dec[test_idx, test_idx].sum().item()),
+            "exact_8x8": bool(
+                int(dec.diag().sum().item()) == 8 and int((dec[~eye] == 0).sum().item()) == 56
+            ),
+        }
+    return out
+
+
+_GRU_STREAM_DIGEST_CACHE = {}
+
+
+def expected_gru_stream_digest(seed, steps, batch_size):
+    """Deterministic SHA-256 digest of the exact GRU-sem training batches consumed (#6184)."""
+    key = (int(seed), int(steps), int(batch_size))
+    if key not in _GRU_STREAM_DIGEST_CACHE:
+        h = hashlib.sha256()
+        for i in range(steps):
+            h.update(digest_ec5_batch(generate_training_d2_batch(seed, i, size=batch_size, k=12)))
+        _GRU_STREAM_DIGEST_CACHE[key] = h.hexdigest()
+    return _GRU_STREAM_DIGEST_CACHE[key]
+
+
 # --- Real-read-cap rollout with hidden T and exact realized-read accounting ---
 
 
@@ -696,6 +761,8 @@ def rollout_capped(
             halt_now = core.halt_head(torch.cat((halt_bit, h_next), 1))[:, 0] >= 0
         elif mode == "H-count":
             halt_now = halt_head(t, goal_oh[active], op_q, br_read) >= 0
+        elif mode == "H-count-zero-goal":
+            halt_now = halt_head(t, torch.zeros_like(goal_oh[active]), op_q, br_read) >= 0
         elif mode == "H-sem":
             h_u = F.normalize(h_next, dim=-1, eps=1e-6)
             halt_now = halt_head(h_u, g_unit[active]) >= 0
@@ -972,8 +1039,19 @@ def fit_gru_sem(model, seed, steps, batch_size, device, progress):
 
 
 def score_ec5_arrays(stopped, stop_step, realized_reads, pred, addr, batch, max_reads_t):
-    """Score full-prefix + first-stop + answer + realized reads from raw arrays."""
+    """Score full-prefix + first-stop + answer + strict padding/dtype/bounds validation."""
     n = len(batch.start)
+    k_graph = int(batch.node_ids.shape[1])
+    if stopped.dtype != np.bool_:
+        raise ValueError(f"stopped must be bool dtype, got {stopped.dtype}")
+    for arr_name, arr in (
+        ("stop_step", stop_step),
+        ("realized_reads", realized_reads),
+        ("pred", pred),
+        ("addr", addr),
+    ):
+        if not np.issubdtype(arr.dtype, np.integer):
+            raise ValueError(f"{arr_name} must be integer dtype, got {arr.dtype}")
     if stopped.shape != (n,) or stop_step.shape != (n,) or realized_reads.shape != (n,):
         raise ValueError("invalid ec5 decision array shape")
     if pred.shape != (n,) or addr.shape != (n, max_reads_t):
@@ -986,12 +1064,20 @@ def score_ec5_arrays(stopped, stop_step, realized_reads, pred, addr, batch, max_
         raise ValueError("timeout examples require realized_reads == max_reads_t")
     if not (stop_step[~stopped] == 0).all():
         raise ValueError("timeout examples require stop_step == 0")
+    if not (pred[~stopped] == -1).all():
+        raise ValueError("timeout examples require pred == -1")
+    if not ((pred[stopped] >= -1).all() and (pred[stopped] <= 7).all()):
+        raise ValueError("stopped pred out of valid range -1..7")
 
     fh = batch.first_hit
     goals = batch.goal
     rgt = batch.route_gt[:, :max_reads_t]
     t_idx = np.arange(max_reads_t)[None, :]
     active_mask = t_idx < realized_reads[:, None]
+    if not ((addr[active_mask] >= -1).all() and (addr[active_mask] < k_graph).all()):
+        raise ValueError(f"active address out of valid range -1..{k_graph - 1}")
+    if not (addr[~active_mask] == -1).all():
+        raise ValueError("post-stop address padding must remain -1 (#6182)")
     prefix_exec_ok = ((addr == rgt) | ~active_mask).all(axis=1)
 
     reach_within_t = (fh > 0) & (fh <= max_reads_t)
@@ -1069,16 +1155,24 @@ def score_budget_ladder(runs_by_t, batch):
         hi_prem = int(flags_by_t[t_hi]["premature"][matched].sum())
         hi_miss = int(flags_by_t[t_hi]["missed"][matched].sum())
 
-        # Exact retention on t* <= T_low + strict hidden-T prefix identity across ALL examples.
+        # Full-row truncation identity across ALL rows (proving T is hidden everywhere, #6182).
         r_lo = runs_by_t[t_lo]
         r_hi = runs_by_t[t_hi]
-        hidden_t_addr_ok = bool(np.array_equal(r_lo["addr"], r_hi["addr"][:, :t_lo]))
-        same_stop = np.array_equal(r_lo["stop_step"][prior], r_hi["stop_step"][prior])
-        same_reads = np.array_equal(r_lo["realized_reads"][prior], r_hi["realized_reads"][prior])
+        exp_lo_stopped = r_hi["stopped"] & (r_hi["stop_step"] <= t_lo)
+        exp_lo_step = np.where(exp_lo_stopped, r_hi["stop_step"], 0)
+        exp_lo_reads = np.minimum(r_hi["realized_reads"], t_lo)
+        exp_lo_pred = np.where(exp_lo_stopped, r_hi["pred"], -1)
+        trunc_exact = bool(
+            np.array_equal(r_lo["addr"], r_hi["addr"][:, :t_lo])
+            and np.array_equal(r_lo["stopped"], exp_lo_stopped)
+            and np.array_equal(r_lo["stop_step"], exp_lo_step)
+            and np.array_equal(r_lo["realized_reads"], exp_lo_reads)
+            and np.array_equal(r_lo["pred"], exp_lo_pred)
+        )
         same_ej = np.array_equal(
             flags_by_t[t_lo]["exact_joint"][prior], flags_by_t[t_hi]["exact_joint"][prior]
         )
-        retained_ok = bool(hidden_t_addr_ok and same_stop and same_reads and same_ej)
+        retained_ok = bool(trunc_exact and same_ej)
 
         trans_pass = bool(
             n_m > 0
