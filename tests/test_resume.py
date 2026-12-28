@@ -199,4 +199,7 @@ def test_cpu_checkpoint_does_not_initialize_cuda(monkeypatch):
     objects = _objects()
     monkeypatch.setattr(torch.cuda, "is_initialized", lambda: False)
     monkeypatch.setattr(torch.cuda, "get_rng_state_all", lambda: pytest.fail("unexpected CUDA"))
-    save_checkpoint(BytesIO(), *objects, ResumeState("A-K", 11))
+    checkpoint = BytesIO()
+    save_checkpoint(checkpoint, *objects, ResumeState("A-K", 11))
+    checkpoint.seek(0)
+    assert torch.load(checkpoint, weights_only=True)["cuda_rng"] is None

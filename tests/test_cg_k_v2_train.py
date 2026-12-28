@@ -173,8 +173,8 @@ def test_resume_matches_uninterrupted(tmp_path, stream, monkeypatch, name):
         for p in (folder, ref)
     ]
     assert resumed["state"] == {"task": "A-K", "seed": 62, "updates": 6}
-    assert resumed["cuda_rng"] is None
-    for key in ("model", "optimizer", "torch_rng"):
+    # CPU fits also snapshot any CUDA generators already initialized in the process.
+    for key in ("model", "optimizer", "torch_rng", "cuda_rng"):
         torch.testing.assert_close(resumed.pop(key), expected.pop(key), rtol=0, atol=0)
     assert resumed == expected
 

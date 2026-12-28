@@ -128,7 +128,7 @@ def test_real_update_978_matches_uninterrupted(tmp_path):
     actual = _run(fresh, tmp_path, 978)
     assert len(forwards) == 1
     resumed = torch.load(final, weights_only=True)
-    for key in ("model", "torch_rng"):
+    for key in ("model", "torch_rng", "cuda_rng"):
         _equal(resumed.pop(key), saved.pop(key))
     _equal(resumed["optimizer"].pop("state"), saved["optimizer"].pop("state"))
     assert resumed == saved

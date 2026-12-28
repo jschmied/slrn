@@ -124,7 +124,7 @@ def test_resume_exact_even_after_intervening_rng_and_model_changes(tmp_path, str
     assert final["steps"] == direct["steps"]
     assert final["state_sha256"] == direct["state_sha256"]
     reference = _load(ref, 3)[0]
-    for key in ("model", "optimizer", "torch_rng"):
+    for key in ("model", "optimizer", "torch_rng", "cuda_rng"):
         torch.testing.assert_close(resumed.pop(key), reference.pop(key), rtol=0, atol=0)
     assert resumed == reference
 
