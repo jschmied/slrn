@@ -11,6 +11,7 @@ Do not interpret mixed or inconclusive results as proof of failure; consult the 
 - [I-013](DASHBOARD.md#i-013) **M5 symplectic freedom** — No reliable long-range extrapolation improvement in tested regime.
 - [I-020](DASHBOARD.md#i-020) **Priority A coherence capital** — Orthogonal Procrustes / indexed lookup won or tied clean tests; no reliable CC advantage; use as controls.
 - [I-026](DASHBOARD.md#i-026) **Exp 6 noisy op lookup at K=40 vs explicit and slot controls** — Static noisy K = 40 CPU speed gate failed. All 12 arms passed quality on 4/4 D4 seeds. Scalar-B + M8b took 1.084× scalar-hard and 1.756× explicit-hard time (paired upper bounds 1.087 and 1.759 against ≤0.80). Compiled scalar uses the same kernel.
+- [I-027](DASHBOARD.md#i-027) **E-A matched classical executors under factorized supervision** — No classical executor passed either D4 slot gate in the scalar-matched or width-12 tier. GRU-B and LSTM-B at width 12 each reached d2 on both draws in 4/4 seeds and failed d3. These controls bound the tested recipes only.
 
 ## inconclusive
 

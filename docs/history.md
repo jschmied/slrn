@@ -4407,3 +4407,9 @@ Report SHA256 `034287c5593bc09aac4affa6750a47c57785cbe72b71d2769fea5b6f4c04c9c8`
 Registration `5bde2e9` and runner `7d48868` compared 12 arms across 32 paired blocks. All passed quality. Static M8b + scalar-B took 8.4% longer than scalar-hard and 75.6% longer than explicit-hard. Retire this speed claim for the tested setting.
 
 [Measured results and scope](results/exp6-lookup-2026-12-28/README.md)
+
+## 2026-12-28 · I-027 · Classical controls fell short at depth
+
+Runner `87fbb7d` tested 80 fits after the `b8581d3` width amendment. Neither budget produced a D4 winner on the original or fresh graph draw. The result limits these four implementations under the matched recipe.
+
+[Measured results and scope](results/ea-executors-2026-12-28/README.md)

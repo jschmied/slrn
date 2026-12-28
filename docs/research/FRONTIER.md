@@ -18,10 +18,9 @@ property; **[reported]** external claim (E1-E3, source ID); **[speculation]** un
 
 3. **HALT is solved for these tasks.** [measured] Hard absorption at the first halt_logit>=0; drift without it
    flips 98 % of answers (I-025).
-4. **The missing control.** No result so far compares the SLRN core with a *classical* executor (GRU/LSTM, a small
-   Transformer, a Universal Transformer with ACT) under the *same* factorised supervision. Exp 1's GRU arms (I-022)
-   predate the supervision that made routing work. Until that exists, I-023 shows that the supervision works, not that
-   the architecture is needed.
+4. **Matched classical controls.** [measured] No classical arm passed either tier of
+   [I-027](../results/ea-executors-2026-12-28/README.md). The comparison bounds four
+   implementations under one training recipe. Architectural necessity remains open.
 
 ## Cross-research synthesis: combinations nobody has tested
 
@@ -50,9 +49,8 @@ Each line names the mechanism, where its pieces come from, and why the combinati
 - **Certified selection for large memories.** If memories grow past what M8b holds, HKV's certified INT8 screen
   (R-009, S-006, merged upstream) gives exact top-k over an external archive with a resident index. [reported +
   guarantee] Only relevant once a task needs K in the thousands.
-- **Beyond next-token Transformers.** The I-023 executor already is a non-attention recurrent machine with adaptive
-  depth. The decisive comparison is against the strongest classical alternatives at equal supervision, not against
-  next-token LMs. [speculation until the baseline in E-A exists]
+- **Classical alternatives.** [measured] I-027 tests recurrent execution with the
+  I-023 interface. General language modeling and other attention settings remain open.
 
 ## The three highest-value experiments
 
@@ -65,14 +63,11 @@ contradiction (Contra), cost (3 = cheapest) and falsifiability (Fals).
 | E-B | Answer-only lottery: forensics, then self-supervised factorisation | 3 | 3 | 2 | 2 | 3 |
 | E-C | Program-in-memory: swap operation semantics without gradients | 3 | 3 | 2 | 2 | 3 |
 
-**E-A. Is the architecture needed?** *Width caveat:* matching every classical executor to scalar-B's 283 parameters makes a
-multi-layer Transformer or LSTM degenerate; a width-adequate tier (mlp-B's 1,722 parameters) is requested before the run. Train GRU, LSTM, a 2-4 layer Transformer and a Universal Transformer with ACT,
-parameter- and update-matched, on the exact Exp 2+3 long-grid data with both B (op/branch/HALT) and A (answer-only)
-supervision, same gate (joint answer + route + exact STOP, d1-8, novel identities, >=3/4 D4 seeds), plus the
-fresh-topology replay. *Falsifies* "the SLRN core is needed for depth extrapolation" if a classical executor passes
-with B. If none passes, the SLRN result becomes an architectural one. Codex's estimate: 40 fits x 12k updates, ~2.2 GB10 hours before attention/ACT overhead. The pointer scaffold stays
-intact and parameters are matched to scalar-B within 5 %; four misses would only bound the tested widths, optimizer
-and budget, while one B pass refutes necessity in this setup.
+**E-A result (I-027).** [measured] All 80 fits failed the d1–8 gate. D4 GRU-B and LSTM-B
+at width 12 each passed through d2 on all four seeds on both slot draws, then failed d3.
+The scalar tier matched parameter counts within 5%. The second tier matched exposed width
+and used 931–2,539 D4 parameters. No classical arm passed primary or replication. I-023's
+scalar-B passed 12/12 on its primary gate. The fresh replay there covered selected checkpoints.
 
 **E-B step 1 result (antigravity-advisor #5943, all 15 I-023 grid checkpoints).** [measured] Every passing cell
 learns an exact op bijection (u = 8/8); all three failing D4 scalar-A cells collapse the op selector (u < 8/8). Mechanism

@@ -384,6 +384,21 @@
         "docs/exp6-run.md",
         "docs/results/exp6-lookup-2026-12-28/README.md"
       ]
+    },
+    {
+      "id": "I-027",
+      "title": "E-A matched classical executors under factorized supervision",
+      "tracks": [
+        "routing",
+        "dynamics",
+        "learning"
+      ],
+      "status": "closed-negative",
+      "summary": "No classical executor passed either D4 slot gate in the scalar-matched or width-12 tier. GRU-B and LSTM-B at width 12 each reached d2 on both draws in 4/4 seeds and failed d3. These controls bound the tested recipes only.",
+      "paths": [
+        "docs/exp-ea.md",
+        "docs/results/ea-executors-2026-12-28/README.md"
+      ]
     }
   ],
   "ideas": [
@@ -416,7 +431,8 @@
         "I-022",
         "I-023",
         "I-025",
-        "I-026"
+        "I-026",
+        "I-027"
       ],
       "priority": "P0",
       "sources": [
@@ -465,7 +481,8 @@
       "internal": [
         "I-010",
         "I-022",
-        "I-025"
+        "I-025",
+        "I-027"
       ],
       "priority": "P0",
       "sources": [
@@ -478,7 +495,7 @@
         "routing",
         "dynamics"
       ],
-      "updated": "2026-12-27",
+      "updated": "2026-12-28",
       "file": "ideas/r-004.md"
     },
     {
@@ -2367,7 +2384,14 @@
       "title": "2026-12-28 · I-026 · Static noisy lookup missed the CPU speed target",
       "level": 2,
       "first_line": 4405,
-      "last_line": 4409,
+      "last_line": 4410,
+      "date": "2026-12-28"
+    },
+    {
+      "title": "2026-12-28 · I-027 · Classical controls fell short at depth",
+      "level": 2,
+      "first_line": 4411,
+      "last_line": 4415,
       "date": "2026-12-28"
     }
   ],
@@ -2448,6 +2472,11 @@
       "relation": "internal"
     },
     {
+      "source": "R-002",
+      "target": "I-027",
+      "relation": "internal"
+    },
+    {
       "source": "R-003",
       "target": "S-003",
       "relation": "sources"
@@ -2510,6 +2539,11 @@
     {
       "source": "R-004",
       "target": "I-025",
+      "relation": "internal"
+    },
+    {
+      "source": "R-004",
+      "target": "I-027",
       "relation": "internal"
     },
     {

@@ -373,5 +373,20 @@
       "docs/exp6-run.md",
       "docs/results/exp6-lookup-2026-12-28/README.md"
     ]
+  },
+  {
+    "id": "I-027",
+    "title": "E-A matched classical executors under factorized supervision",
+    "tracks": [
+      "routing",
+      "dynamics",
+      "learning"
+    ],
+    "status": "closed-negative",
+    "summary": "No classical executor passed either D4 slot gate in the scalar-matched or width-12 tier. GRU-B and LSTM-B at width 12 each reached d2 on both draws in 4/4 seeds and failed d3. These controls bound the tested recipes only.",
+    "paths": [
+      "docs/exp-ea.md",
+      "docs/results/ea-executors-2026-12-28/README.md"
+    ]
   }
 ]
