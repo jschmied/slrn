@@ -27,3 +27,4 @@ Levels describe the evidence available, not universal endorsement. See [definiti
 | [S-019](sources/s-019.md) | CerebroCortex-RS — spinor-TRM, latent alignment and cognitive memory | E2 | 2026-12-28 |
 | [S-020](sources/s-020.md) | S-BIC — spherical byte induction cache (unverified diagram) | E0 | 2026-12-28 |
 | [S-021](sources/s-021.md) | Neural caches, induction, calibration and learned stopping — prior art | E2 | 2026-12-28 |
+| [S-022](sources/s-022.md) | BIRD — iterative reward design and objective search | E2 | 2026-12-28 |

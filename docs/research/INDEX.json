@@ -1095,6 +1095,35 @@
       ],
       "updated": "2026-12-28",
       "file": "ideas/r-026.md"
+    },
+    {
+      "id": "R-027",
+      "internal": [
+        "I-010",
+        "I-013",
+        "I-023",
+        "I-025",
+        "I-027",
+        "I-028",
+        "I-029",
+        "I-030",
+        "I-031"
+      ],
+      "priority": "P1",
+      "sources": [
+        "S-022",
+        "S-021"
+      ],
+      "status": "candidate",
+      "title": "BIRD-inspired objective discovery for semantic convergence and autonomous HALT (E-K)",
+      "tracks": [
+        "routing",
+        "dynamics",
+        "learning",
+        "efficiency"
+      ],
+      "updated": "2026-12-28",
+      "file": "ideas/r-027.md"
     }
   ],
   "sources": [
@@ -1371,6 +1400,18 @@
         "language"
       ],
       "file": "sources/s-021.md"
+    },
+    {
+      "as_of": "2026-12-28",
+      "evidence": "E2",
+      "id": "S-022",
+      "title": "BIRD — iterative reward design and objective search",
+      "tracks": [
+        "routing",
+        "learning",
+        "efficiency"
+      ],
+      "file": "sources/s-022.md"
     }
   ],
   "history": [
@@ -3590,6 +3631,61 @@
     },
     {
       "source": "R-026",
+      "target": "I-031",
+      "relation": "internal"
+    },
+    {
+      "source": "R-027",
+      "target": "S-022",
+      "relation": "sources"
+    },
+    {
+      "source": "R-027",
+      "target": "S-021",
+      "relation": "sources"
+    },
+    {
+      "source": "R-027",
+      "target": "I-010",
+      "relation": "internal"
+    },
+    {
+      "source": "R-027",
+      "target": "I-013",
+      "relation": "internal"
+    },
+    {
+      "source": "R-027",
+      "target": "I-023",
+      "relation": "internal"
+    },
+    {
+      "source": "R-027",
+      "target": "I-025",
+      "relation": "internal"
+    },
+    {
+      "source": "R-027",
+      "target": "I-027",
+      "relation": "internal"
+    },
+    {
+      "source": "R-027",
+      "target": "I-028",
+      "relation": "internal"
+    },
+    {
+      "source": "R-027",
+      "target": "I-029",
+      "relation": "internal"
+    },
+    {
+      "source": "R-027",
+      "target": "I-030",
+      "relation": "internal"
+    },
+    {
+      "source": "R-027",
       "target": "I-031",
       "relation": "internal"
     }

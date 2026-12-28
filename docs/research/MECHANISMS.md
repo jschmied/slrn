@@ -21,6 +21,7 @@
 - [R-024](ideas/r-024.md) LLG/Cayley vs conventional dynamical integrators — P2 conditional
 - [R-025](ideas/r-025.md) Directed higher-order topology as a causal routing signal — P3 deferred
 - [R-026](ideas/r-026.md) Calibrated retrieval, episodic–latent memory and data-dependent HALT (E-G) — P1 candidate
+- [R-027](ideas/r-027.md) BIRD-inspired objective discovery for semantic convergence and autonomous HALT (E-K) — P1 candidate
 
 **Internal evidence**
 
@@ -56,6 +57,7 @@
 - [S-019](sources/s-019.md) CerebroCortex-RS — spinor-TRM, latent alignment and cognitive memory —  E2
 - [S-020](sources/s-020.md) S-BIC — spherical byte induction cache (unverified diagram) —  E0
 - [S-021](sources/s-021.md) Neural caches, induction, calibration and learned stopping — prior art —  E2
+- [S-022](sources/s-022.md) BIRD — iterative reward design and objective search —  E2
 
 ## Binding, retrieval and external memory
 
@@ -128,6 +130,7 @@
 - [R-022](ideas/r-022.md) Physics-inspired optimizer and adaptive growth — P3 candidate
 - [R-024](ideas/r-024.md) LLG/Cayley vs conventional dynamical integrators — P2 conditional
 - [R-026](ideas/r-026.md) Calibrated retrieval, episodic–latent memory and data-dependent HALT (E-G) — P1 candidate
+- [R-027](ideas/r-027.md) BIRD-inspired objective discovery for semantic convergence and autonomous HALT (E-K) — P1 candidate
 
 **Internal evidence**
 
@@ -209,6 +212,7 @@
 - [R-022](ideas/r-022.md) Physics-inspired optimizer and adaptive growth — P3 candidate
 - [R-025](ideas/r-025.md) Directed higher-order topology as a causal routing signal — P3 deferred
 - [R-026](ideas/r-026.md) Calibrated retrieval, episodic–latent memory and data-dependent HALT (E-G) — P1 candidate
+- [R-027](ideas/r-027.md) BIRD-inspired objective discovery for semantic convergence and autonomous HALT (E-K) — P1 candidate
 
 **Internal evidence**
 
@@ -232,6 +236,7 @@
 - [S-019](sources/s-019.md) CerebroCortex-RS — spinor-TRM, latent alignment and cognitive memory —  E2
 - [S-020](sources/s-020.md) S-BIC — spherical byte induction cache (unverified diagram) —  E0
 - [S-021](sources/s-021.md) Neural caches, induction, calibration and learned stopping — prior art —  E2
+- [S-022](sources/s-022.md) BIRD — iterative reward design and objective search —  E2
 
 ## Compression, quantization and execution
 
@@ -248,6 +253,7 @@
 - [R-022](ideas/r-022.md) Physics-inspired optimizer and adaptive growth — P3 candidate
 - [R-023](ideas/r-023.md) Tokenization and byte/latent interfaces — P3 deferred
 - [R-026](ideas/r-026.md) Calibrated retrieval, episodic–latent memory and data-dependent HALT (E-G) — P1 candidate
+- [R-027](ideas/r-027.md) BIRD-inspired objective discovery for semantic convergence and autonomous HALT (E-K) — P1 candidate
 
 **Internal evidence**
 
@@ -273,6 +279,7 @@
 - [S-019](sources/s-019.md) CerebroCortex-RS — spinor-TRM, latent alignment and cognitive memory —  E2
 - [S-020](sources/s-020.md) S-BIC — spherical byte induction cache (unverified diagram) —  E0
 - [S-021](sources/s-021.md) Neural caches, induction, calibration and learned stopping — prior art —  E2
+- [S-022](sources/s-022.md) BIRD — iterative reward design and objective search —  E2
 
 ## Language modeling and downstream capability
 
