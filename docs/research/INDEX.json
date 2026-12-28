@@ -459,6 +459,21 @@
         "docs/exp-ec3.md",
         "docs/results/ec3-stage3-2026-12-28/README.md"
       ]
+    },
+    {
+      "id": "I-032",
+      "title": "Exp E-C Phase B convergence recipe transfer and architectural 2x2 on the I-030 core",
+      "tracks": [
+        "memory",
+        "routing",
+        "dynamics",
+        "learning"
+      ],
+      "status": "protocol-merged",
+      "summary": "Locked pre-registration for RFC #134 Phase B (#6112): 8-arm x 2-variant Stage 1 cheap d1/2 screen (dev seeds 891501-891504, 3k steps on 12k schedule, slot-factored only) covering the primary architectural 2x2 (B0, B0-start0, B6r 324p, B6b 220p), secondary 3-way init split (B1-Urand, B1-both, B1-start), and B4 E-B combo, followed by conditional Stage 2 confirmation on 8 fresh seeds (891601-891608, 12k updates, >=7/8 seeds at >=99% fresh d1/2 and >=95% d1-8 frozen transfer across all 8 panels + GRU/indexed/wrong-table controls) and post-pass Stage 2b certified dual-M8b parity check. Not yet run.",
+      "paths": [
+        "docs/exp-ec4.md"
+      ]
     }
   ],
   "ideas": [
@@ -493,7 +508,8 @@
         "I-025",
         "I-026",
         "I-027",
-        "I-029"
+        "I-029",
+        "I-032"
       ],
       "priority": "P0",
       "sources": [
@@ -694,7 +710,8 @@
         "I-018",
         "I-028",
         "I-030",
-        "I-031"
+        "I-031",
+        "I-032"
       ],
       "priority": "P2",
       "sources": [
@@ -761,7 +778,8 @@
       "internal": [
         "I-009",
         "I-020",
-        "I-029"
+        "I-029",
+        "I-032"
       ],
       "priority": "P2",
       "sources": [
@@ -2557,6 +2575,11 @@
       "relation": "internal"
     },
     {
+      "source": "R-002",
+      "target": "I-032",
+      "relation": "internal"
+    },
+    {
       "source": "R-003",
       "target": "S-003",
       "relation": "sources"
@@ -2807,6 +2830,11 @@
       "relation": "internal"
     },
     {
+      "source": "R-011",
+      "target": "I-032",
+      "relation": "internal"
+    },
+    {
       "source": "R-012",
       "target": "S-003",
       "relation": "sources"
@@ -2899,6 +2927,11 @@
     {
       "source": "R-014",
       "target": "I-029",
+      "relation": "internal"
+    },
+    {
+      "source": "R-014",
+      "target": "I-032",
       "relation": "internal"
     },
     {
