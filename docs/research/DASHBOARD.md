@@ -41,7 +41,7 @@ Autonomous routing is solved on synthetic D4/S3 graph tasks when op, branch and 
 
 ## Internal studies
 
-6 closed-negative, 3 completed, 3 inconclusive, 10 mixed, 1 open, 8 scoped-pass.
+7 closed-negative, 3 completed, 3 inconclusive, 10 mixed, 8 scoped-pass.
 
 ### I-001
 
@@ -277,11 +277,11 @@ Primary records: [exp-ec1.md](../../docs/exp-ec1.md) · [ec1-stage1-2026-12-28/R
 
 ### I-030
 
-**Exp E-C Phase 1 Stage 2 unseen order-8 algebras via 64-record M8b Cayley cartridges** — `open`
+**Exp E-C Phase 1 Stage 2 unseen order-8 algebras via 64-record M8b Cayley cartridges** — `closed-negative`
 
-Registered for RFC #134 Phase 1 Stage 2 (00aea9f, incorporating #6000/#6002/#6010/#6011): 324-param ProgrammableCayleyCore and width-12 GRUCayleyCore (1,020 params) reading certified 64-record M8b Cayley transition cartridges (K_op=64, r_max=64, branch rule inside cartridge). Trains d1-2 on {D4, Z8, Z2^3} + 130 non-isotopic non-associative loops (reserving I-028 D4 test tables and rejecting all group isotopes), plus a group-only-B control; frozen zero-gradient eval d1-8 on D4 bridge, unseen Q8, unseen Z4xZ2, 52 unseen non-isotopic loops, separated Q8<->Z4xZ2 cf-algebra-answer (d2) and delayed cf-algebra-route (d3-8), cf-branch-only, and wrong-table-same-branch (strict <50% two-side mean on route). Side-by-side m8b (3,456 B), isolated m8b+slot-factored/slot-dense, dual slot-factored (2,688 B), slot-dense (26,880 B), obs-indexed (456 B), and indexed controls; tamper-proof NPZ/decision recount; 16 fits x 12k updates.
+RFC #134 Phase 1 Stage 2 (44f663a, manifest 22763ebc, run==audit byte-identical across 16 cells, 222 min GB10): registered >=3/4 seed gate NOT met (cayley-B 1/4 [891501], group-only-B 1/4 [891501], cayley-A 0/4, gru-cayley-B 0/4). Controls valid (indexed/obs 100%, M8b certs max_abs_err 2.5033950805664062e-06, wrong-table Q8 15-34/768 and cf-route 6-20/1,152). Bimodal outcome: both 891501 passers hit 100.0% d1-8 across all 8 gate panels (including unseen Q8, Z4xZ2, and 52 non-isotopic loops even for group-only-B), while all 14 failing fits missed widely. Post-hoc frozen d1/d2 replay (#6071, separate from gate) showed all 14 failing fits already got 241-952/1,536 on replayed d2 (239-988 fresh; 12/14 also missed 95% on d1), ruling out a transfer-only explanation without establishing fit cause or excluding further transfer deficit. All 5 stores tied identically (no M8b edge; slot-factored 2,688 B vs m8b 3,456 B / 3.60 s build on GB10).
 
-Primary records: [exp-ec2.md](../../docs/exp-ec2.md).
+Primary records: [exp-ec2.md](../../docs/exp-ec2.md) · [ec2-stage2-2026-12-28/README.md](../../docs/results/ec2-stage2-2026-12-28/README.md).
 
 ### I-031
 

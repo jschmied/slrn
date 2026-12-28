@@ -107,6 +107,22 @@ memory-carried programs on D4, not an M8b edge. Answer-only seed 891304 stalled 
 failure of the kind E-B diagnosed; E-B's combined controls were not used in I-028. Next: Stage 2
 (unseen tables), then other groups under the guards above.
 
+**E-C Stage 2 result (I-030).** [measured] Status `closed-negative`; the registered `>= 3/4`
+seed gate was NOT met (`cayley-B` `1/4` [`891501`], `group-only-B` `1/4` [`891501`], `cayley-A`
+`0/4`, `gru-cayley-B` `0/4`; all controls valid: `indexed`/`obs-indexed` `100%`, M8b certs
+`max_abs_err = 2.5033950805664062e-06`, `wrong-table` `15–34/768` on `Q8` and `6–20/1,152` on
+`cf-algebra-route`). The outcome was sharply bimodal: both passing `891501` fits achieved
+`100.0%` (`0` errors) across `d1–8` on all 8 gate panels (D4 bridge, unseen `Q8`, `Z4xZ2`,
+52 unseen non-isotopic non-associative loops, `cf-algebra-answer`, and `cf-algebra-route`,
+including `group-only-B` with zero non-associative training loops) under frozen zero-gradient
+dual `m8b` swaps, whereas the 14 failing fits missed widely. Separately, a post-hoc frozen
+`d1/d2` replay diagnostic (`#6071`, kept separate from the failed gate) showed all 14 failing
+fits already scored only `241–952/1,536` on replayed training `d2` (`239–988/1,536` fresh;
+`12/14` also missed `95%` on `d1`), ruling out a transfer-only explanation while leaving an
+additional transfer deficit unexcluded and the cause of poor fitting unestablished. All five
+memory stores tied identically on quality (no M8b edge; `slot-factored` `2,688 B` vs `m8b`
+`3,456 B`, with `172` sequential 64-record M8b builds/cell dominating GB10 eval at `625 s/cell`).
+
 **E-C Stage 3 evaluation-only result (I-031).** [measured] Status `mixed`; `run_valid = false`
 and no registered gate passes claimed because `weights-baked` novel-key `K_op = 2` branch-free
 scored `133–137/510` (`D4`) and `128–140/510` (`Z4xZ2`) above the locked `< 25%` limit (a

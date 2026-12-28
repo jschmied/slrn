@@ -37,7 +37,7 @@
 - [I-027](DASHBOARD.md#i-027) E-A matched classical executors under factorized supervision —  closed-negative
 - [I-029](DASHBOARD.md#i-029) E-B step 2 answer-only selector controls —  scoped-pass
 - [I-028](DASHBOARD.md#i-028) Exp E-C Phase 1 Stage 1 swappable D4 operation memory and counterfactual execution —  scoped-pass
-- [I-030](DASHBOARD.md#i-030) Exp E-C Phase 1 Stage 2 unseen order-8 algebras via 64-record M8b Cayley cartridges —  open
+- [I-030](DASHBOARD.md#i-030) Exp E-C Phase 1 Stage 2 unseen order-8 algebras via 64-record M8b Cayley cartridges —  closed-negative
 - [I-031](DASHBOARD.md#i-031) Exp E-C Phase 1 Stage 3 evaluation-only generator cartridges and data-dependent HALT on frozen I-028 cores —  mixed
 
 **External sources**
@@ -85,7 +85,7 @@
 - [I-024](DASHBOARD.md#i-024) Exp 4 E1 record capacity and cost (PR #130) —  mixed
 - [I-026](DASHBOARD.md#i-026) Exp 6 noisy op lookup at K=40 vs explicit and slot controls —  closed-negative
 - [I-028](DASHBOARD.md#i-028) Exp E-C Phase 1 Stage 1 swappable D4 operation memory and counterfactual execution —  scoped-pass
-- [I-030](DASHBOARD.md#i-030) Exp E-C Phase 1 Stage 2 unseen order-8 algebras via 64-record M8b Cayley cartridges —  open
+- [I-030](DASHBOARD.md#i-030) Exp E-C Phase 1 Stage 2 unseen order-8 algebras via 64-record M8b Cayley cartridges —  closed-negative
 - [I-031](DASHBOARD.md#i-031) Exp E-C Phase 1 Stage 3 evaluation-only generator cartridges and data-dependent HALT on frozen I-028 cores —  mixed
 
 **External sources**
@@ -135,7 +135,7 @@
 - [I-027](DASHBOARD.md#i-027) E-A matched classical executors under factorized supervision —  closed-negative
 - [I-029](DASHBOARD.md#i-029) E-B step 2 answer-only selector controls —  scoped-pass
 - [I-028](DASHBOARD.md#i-028) Exp E-C Phase 1 Stage 1 swappable D4 operation memory and counterfactual execution —  scoped-pass
-- [I-030](DASHBOARD.md#i-030) Exp E-C Phase 1 Stage 2 unseen order-8 algebras via 64-record M8b Cayley cartridges —  open
+- [I-030](DASHBOARD.md#i-030) Exp E-C Phase 1 Stage 2 unseen order-8 algebras via 64-record M8b Cayley cartridges —  closed-negative
 - [I-031](DASHBOARD.md#i-031) Exp E-C Phase 1 Stage 3 evaluation-only generator cartridges and data-dependent HALT on frozen I-028 cores —  mixed
 
 **External sources**
