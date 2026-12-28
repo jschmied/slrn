@@ -1,0 +1,126 @@
+{
+  "scalar": {
+    "B_primary": [],
+    "B_replicated": [],
+    "arms": {
+      "gru-A": {
+        "fresh": [],
+        "novel": [],
+        "primary": false,
+        "replicated": false,
+        "same_seeds": []
+      },
+      "gru-B": {
+        "fresh": [],
+        "novel": [],
+        "primary": false,
+        "replicated": false,
+        "same_seeds": []
+      },
+      "lstm-A": {
+        "fresh": [],
+        "novel": [],
+        "primary": false,
+        "replicated": false,
+        "same_seeds": []
+      },
+      "lstm-B": {
+        "fresh": [],
+        "novel": [],
+        "primary": false,
+        "replicated": false,
+        "same_seeds": []
+      },
+      "transformer-A": {
+        "fresh": [],
+        "novel": [],
+        "primary": false,
+        "replicated": false,
+        "same_seeds": []
+      },
+      "transformer-B": {
+        "fresh": [],
+        "novel": [],
+        "primary": false,
+        "replicated": false,
+        "same_seeds": []
+      },
+      "ut-A": {
+        "fresh": [],
+        "novel": [],
+        "primary": false,
+        "replicated": false,
+        "same_seeds": []
+      },
+      "ut-B": {
+        "fresh": [],
+        "novel": [],
+        "primary": false,
+        "replicated": false,
+        "same_seeds": []
+      }
+    }
+  },
+  "width12": {
+    "B_primary": [],
+    "B_replicated": [],
+    "arms": {
+      "gru-A": {
+        "fresh": [],
+        "novel": [],
+        "primary": false,
+        "replicated": false,
+        "same_seeds": []
+      },
+      "gru-B": {
+        "fresh": [],
+        "novel": [],
+        "primary": false,
+        "replicated": false,
+        "same_seeds": []
+      },
+      "lstm-A": {
+        "fresh": [],
+        "novel": [],
+        "primary": false,
+        "replicated": false,
+        "same_seeds": []
+      },
+      "lstm-B": {
+        "fresh": [],
+        "novel": [],
+        "primary": false,
+        "replicated": false,
+        "same_seeds": []
+      },
+      "transformer-A": {
+        "fresh": [],
+        "novel": [],
+        "primary": false,
+        "replicated": false,
+        "same_seeds": []
+      },
+      "transformer-B": {
+        "fresh": [],
+        "novel": [],
+        "primary": false,
+        "replicated": false,
+        "same_seeds": []
+      },
+      "ut-A": {
+        "fresh": [],
+        "novel": [],
+        "primary": false,
+        "replicated": false,
+        "same_seeds": []
+      },
+      "ut-B": {
+        "fresh": [],
+        "novel": [],
+        "primary": false,
+        "replicated": false,
+        "same_seeds": []
+      }
+    }
+  }
+}

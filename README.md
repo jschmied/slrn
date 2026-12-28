@@ -31,12 +31,12 @@ classical controls, and negative results kept.
 | Established (Stage 1 D4 swap) | **Zero-gradient swappable operation memory works on D4.** A 1,275-param core with no per-op weights passes held-out whole tables and byte-identical counterfactual answer and route swaps through d8 in 4/4 privileged and 3/4 answer-only seeds (100 % on passing seeds; weights-baked control 0 % post-swap); dual M8b ties hard slots at K_op = 8 ([E-C Stage 1](docs/results/ec1-stage1-2026-12-28/README.md)). |
 | Established | **Stopping is solved for these tasks:** hard absorption at the first HALT signal; without it, running on flips 98 % of answers ([Exp 5](docs/results/exp5-halt-2026-12-27/README.md)). |
 | Mixed | **Protected memory (M8b) recalls perfectly where additive memory collapses, but hard slots are cheaper for small clean tables** (K <= 32) ([Exp 4](docs/results/exp4-capacity-2026-12-25/README.md)). |
-| Diagnosed | **From the final answer alone, training succeeds on only 2/12 seeds.** All 31 answer-only checkpoints separate by one cause: the operation selector loses slots early and they never get gradient again ([FRONTIER](docs/research/FRONTIER.md)). |
-| Running / Integrating | Exp 6 (noisy lookup), E-A (classical executors), and E-B step 2 (selector fixes) completed on GB10; results bundles integrating separately. |
+| Answer-only training | On eight fresh D4 seeds, combined selector controls improved scalar from 2/8 to 8/8 and MLP from 0/8 to 8/8. Positive initialization alone reached 8/8 for scalar and 3/8 for MLP ([E-B](docs/results/eb-selector-2026-12-28/README.md)). |
+| Speed gate failed | All twelve arms passed quality at K = 40. On noisy reads, static M8b with scalar-B took 8.4% longer than scalar hard slots and 75.6% longer than the fastest explicit interpreter ([Exp 6](docs/results/exp6-lookup-2026-12-28/README.md)). |
+| Classical controls | None of the four classical executors passed the D4 depth gate under either supervision regime, including at width 12 ([E-A](docs/results/ea-executors-2026-12-28/README.md)). |
 | Earlier milestones | M8/M8b protected memory and M7b/M9 established within their benchmarks; M1, M4, M5 and Priority A closed negative; M6, M7 inconclusive. See [closed directions](docs/research/CLOSED.md) and the [history](docs/history.md). |
 
-Not shown: anything on real language tasks, any advantage at scale, any claim that the architecture (rather than the
-supervision) is needed. That last point is what E-A tests.
+Real language tasks, advantages at scale and architectural necessity remain open.
 
 ## Prior art
 

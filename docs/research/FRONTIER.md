@@ -1,25 +1,28 @@
 # Research frontier and cross-research synthesis
 
-As of 2026-12-27, after Exp 2+3, 4 and 5 results and with Exp 6 running. This page is rewritten when evidence
-changes; the history stays in [HISTORY_INDEX.md](HISTORY_INDEX.md) and the records it links.
+As of 2026-12-28. The [history](HISTORY_INDEX.md) preserves earlier decisions.
 
 Evidence classes used below: **[measured]** controlled SLRN result (E4, with record ID); **[guarantee]** mathematical
 property; **[reported]** external claim (E1-E3, source ID); **[speculation]** untested idea.
 
 ## Where the evidence stands
 
-1. **Routing is learnable; reliably only with local supervision.** [measured] With op, branch and HALT supervised, the
-   SO4 core + M8b executes graph programs from d1-2 to d8 on novel identities in 12/12 D4 seeds (I-023); the independent
-   replay and the fresh-topology check covered four selected checkpoints, not all twelve. From the answer alone: 2/12 D4 seeds (I-023). *The core can represent the
-   algorithm; from the answer alone it finds the factorisation only occasionally.*
-2. **M8b has no efficiency edge on small clean tables.** [measured] Slots dominate at K<=32 (I-024). Its remaining
-   claims are capability claims: continuous reads, interference control, K>=33. Exp 6 (I-026) tests the first.
+1. **Answer-only D4 routing can transfer reliably under the tested selector prior.** [measured]
+   I-023 scalar-B passed 12/12 with local supervision. Independent replay and fresh topology
+   checks covered four selected checkpoints. Untreated scalar-A passed 2/12 there.
+   [I-029](../results/eb-selector-2026-12-28/README.md) passed 8/8 new seeds in both
+   answer-only families with combined selector controls on the identity-transfer gate.
+
+2. **Static lookup speed claim retired for these tests.** [measured] Slots dominate at K ≤ 32
+   on clean inputs (I-024). At K = 40 with noisy mixtures, all arms passed quality.
+   [I-026](../results/exp6-lookup-2026-12-28/README.md) measured static M8b + scalar-B
+   at 1.084× scalar-hard and 1.756× explicit-hard CPU time. Mutable workloads remain open.
+
 3. **HALT is solved for these tasks.** [measured] Hard absorption at the first halt_logit>=0; drift without it
    flips 98 % of answers (I-025).
-4. **The missing control.** No result so far compares the SLRN core with a *classical* executor (GRU/LSTM, a small
-   Transformer, a Universal Transformer with ACT) under the *same* factorised supervision. Exp 1's GRU arms (I-022)
-   predate the supervision that made routing work. Until that exists, I-023 shows that the supervision works, not that
-   the architecture is needed.
+4. **Matched classical controls.** [measured] No classical arm passed either tier of
+   [I-027](../results/ea-executors-2026-12-28/README.md). The comparison bounds four
+   implementations under one training recipe. Architectural necessity remains open.
 
 ## Cross-research synthesis: combinations nobody has tested
 
@@ -48,11 +51,10 @@ Each line names the mechanism, where its pieces come from, and why the combinati
 - **Certified selection for large memories.** If memories grow past what M8b holds, HKV's certified INT8 screen
   (R-009, S-006, merged upstream) gives exact top-k over an external archive with a resident index. [reported +
   guarantee] Only relevant once a task needs K in the thousands.
-- **Beyond next-token Transformers.** The I-023 executor already is a non-attention recurrent machine with adaptive
-  depth. The decisive comparison is against the strongest classical alternatives at equal supervision, not against
-  next-token LMs. [speculation until the baseline in E-A exists]
+- **Classical alternatives.** [measured] I-027 tests recurrent execution with the
+  I-023 interface. General language modeling and other attention settings remain open.
 
-## The three highest-value experiments
+## Original priorities and subsequent measurements
 
 Scored 1-3 (3 = best) on expected information gain (IG), architectural consequence (Arch), how directly it settles a
 contradiction (Contra), cost (3 = cheapest) and falsifiability (Fals).
@@ -60,37 +62,28 @@ contradiction (Contra), cost (3 = cheapest) and falsifiability (Fals).
 | | Experiment | IG | Arch | Contra | Cost | Fals |
 |---|---|---|---|---|---|---|
 | E-A | Classical executors under identical factorised supervision | 3 | 3 | 3 | 3 | 3 |
-| E-B | Answer-only lottery: forensics, then self-supervised factorisation | 3 | 3 | 2 | 2 | 3 |
+| E-B | Answer-only learning and operation selector controls | 3 | 3 | 2 | 2 | 3 |
 | E-C | Program-in-memory: swap operation semantics without gradients | 3 | 3 | 2 | 2 | 3 |
 
-**E-A. Is the architecture needed?** *Width caveat:* matching every classical executor to scalar-B's 283 parameters makes a
-multi-layer Transformer or LSTM degenerate; a width-adequate tier (mlp-B's 1,722 parameters) is requested before the run. Train GRU, LSTM, a 2-4 layer Transformer and a Universal Transformer with ACT,
-parameter- and update-matched, on the exact Exp 2+3 long-grid data with both B (op/branch/HALT) and A (answer-only)
-supervision, same gate (joint answer + route + exact STOP, d1-8, novel identities, >=3/4 D4 seeds), plus the
-fresh-topology replay. *Falsifies* "the SLRN core is needed for depth extrapolation" if a classical executor passes
-with B. If none passes, the SLRN result becomes an architectural one. Codex's estimate: 40 fits x 12k updates, ~2.2 GB10 hours before attention/ACT overhead. The pointer scaffold stays
-intact and parameters are matched to scalar-B within 5 %; four misses would only bound the tested widths, optimizer
-and budget, while one B pass refutes necessity in this setup.
+**E-A result (I-027).** [measured] All 80 fits failed the d1–8 gate. D4 GRU-B and LSTM-B
+at width 12 each passed through d2 on all four seeds on both slot draws, then failed d3.
+The scalar tier matched parameter counts within 5%. The second tier matched exposed width
+and used 931–2,539 D4 parameters. No classical arm passed primary or replication. I-023's
+scalar-B passed 12/12 on its primary gate. The fresh replay there covered selected checkpoints.
 
-**E-B step 1 result (antigravity-advisor #5943, all 15 I-023 grid checkpoints).** [measured] Every passing cell
-learns an exact op bijection (u = 8/8); all three failing D4 scalar-A cells collapse the op selector (u < 8/8). Mechanism
-[guarantee of the code path]: `TokenScale` starts with negative scales on 4-5/8 slots; a slot that loses the
-straight-through `hard_select` argmax gets exactly zero forward weight, so its op receives zero gradient (measured
-dRaw_max = 0.0), while its bias is pushed to -10: an absorbing dead-slot saddle. One failing seed (891105) already routes
-and stops perfectly at d8 from the answer alone; its only fault is one collapsed op. *The lottery is an optimisation
-artifact of the selector, not a missing mechanism.* Step 2 therefore starts with a zero-label anti-collapse control
-(positive-scale init, batch-marginal entropy / load balance on the selector, temperature anneal); JEPA, fast/slow
-state or reflections are tested only on failures that keep u = 8/8. Fresh seeds (#5953, 16 more checkpoints): scalar-A separates
-12/12 by u (both winners u = 8/8, all 10 failures u < 8/8, 7 with exactly zero op gradient on the dead slot; three
-failures already route and stop perfectly at d8). mlp-A: 7/8 collapse the same way; one seed (891108) keeps u = 8/8
-but fails branch parity (br = 0.50) and composition: a second failure mode, so mlp-A needs both checks.
+**E-B step 1 (I-023 checkpoints).** [measured] Scalar-A winners 891104 and 891113 had
+eight distinct operation winners. All ten D4 scalar-A failures lost coverage, including
+three that routed and stopped perfectly at d8. Seven of eight MLP-A failures lost coverage.
+Seed 891108 kept it but missed parity (br = 0.50) and composition. [guarantee] An unused
+hard action contributes zero direct mixture weight on that example. The straight-through
+selector can still receive gradients. The endpoints cannot establish when a slot was lost.
 
-**E-B. Why does answer-only training fail on 10/12 seeds?** Step 1 (free): R-014 reduction and representation
-probes on the final checkpoints (A winners 891104 and 891113, not 891101, which passed only familiar K12 to d3) vs the
-failed seeds: from which state component op, branch and HALT are decodable. Dating when they emerge needs retained
-snapshots or a labelled replay; initial/final weights and loss traces cannot date it. Step 2: on 8 fresh D4 seeds, answer-only plus one of:
-latent predictive loss under record interventions (with a collapse control); fast/slow state split; hard-reflection actions. *Gate:* >=6/8
-seeds pass the full long-grid gate (baseline 2/12). An arm that does not beat 2/12 is closed.
+**E-B step 2 (I-029).** [measured] Untreated scalar and MLP passed 2/8 and 0/8, respectively.
+Positive initialization alone passed 8/8 and 3/8. Balance passed 5/8 and 1/8, annealing 1/8
+and 2/8. The combination passed 8/8 for each, clearing the 6/8 gate and scalar 7/8 forecast.
+Of 42 failed fits, 20 retained full coverage but missed parity. The identity prior is explicit.
+The single and combined treatments cannot identify the contribution of every interaction.
+Predictive losses, separate time scales and reflections remain untested alternatives.
 
 **E-C. Can memory carry the program?** Train the core with the op table supplied as M8b records (keys = op IDs,
 values = group action), on D4 only. Keep one state/action interface and a matched readout. Test in stages: (1) op-ID permutation within D4, (2) unseen
@@ -104,8 +97,4 @@ executable by slots too, and K = 8 is deep in I-024's slot-dominant zone, so an 
 table (>= 33 records); per I-015 do not use S5 on an SO(4) core (use Q8, D6, A4, Z8 or an O(4)/Householder core,
 R-005); keep readout prototypes and the branch parity rule inside the cartridge for groups without reflections.
 
-**Running now:** Exp 6 (I-026). If M8b shows no edge over the fastest distinct slot and explicit controls, R-003's
-efficiency claim retires and M8b's case rests on E-C.
-
-Order: E-A first (cheapest, and it decides how to read everything else), E-B step 1 in parallel (CPU, free),
-then E-B step 2 and E-C.
+[Measured, I-026] A future M8b advantage needs separate evidence on capability or updates.

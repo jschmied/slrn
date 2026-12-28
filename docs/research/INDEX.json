@@ -377,10 +377,42 @@
         "memory",
         "efficiency"
       ],
-      "status": "open",
-      "summary": "Registered before implementation (5bde2e9): frozen D4 scalar-B checkpoints, ops observed as noisy two-key mixtures from a 40-key dictionary; gate = joint quality on clean and mixed at every depth plus >=20% less CPU time than the fastest passing explicit AND slot controls (paired upper bound <=0.80). Compiled scalar control aliases M8b exactly, so a unique speed claim needs the distinct controls. Run queued 2026-12-27.",
+      "status": "closed-negative",
+      "summary": "Static noisy K = 40 CPU speed gate failed. All 12 arms passed quality on 4/4 D4 seeds. Scalar-B + M8b took 1.084× scalar-hard and 1.756× explicit-hard time (paired upper bounds 1.087 and 1.759 against ≤0.80). Compiled scalar uses the same kernel.",
       "paths": [
-        "docs/exp6.md"
+        "docs/exp6.md",
+        "docs/exp6-run.md",
+        "docs/results/exp6-lookup-2026-12-28/README.md"
+      ]
+    },
+    {
+      "id": "I-027",
+      "title": "E-A matched classical executors under factorized supervision",
+      "tracks": [
+        "routing",
+        "dynamics",
+        "learning"
+      ],
+      "status": "closed-negative",
+      "summary": "No classical executor passed either D4 slot gate in the scalar-matched or width-12 tier. GRU-B and LSTM-B at width 12 each reached d2 on both draws in 4/4 seeds and failed d3. These controls bound the tested recipes only.",
+      "paths": [
+        "docs/exp-ea.md",
+        "docs/results/ea-executors-2026-12-28/README.md"
+      ]
+    },
+    {
+      "id": "I-029",
+      "title": "E-B step 2 answer-only selector controls",
+      "tracks": [
+        "routing",
+        "dynamics",
+        "learning"
+      ],
+      "status": "scoped-pass",
+      "summary": "Combined answer-only selector controls passed 8/8 fresh D4 seeds in each family, versus 2/8 scalar and 0/8 MLP untreated. Positive initialization alone passed 8/8 scalar and 3/8 MLP. Full coverage persisted in 20/42 failures, all with imperfect parity. The initialization encodes an identity prior.",
+      "paths": [
+        "docs/exp-eb.md",
+        "docs/results/eb-selector-2026-12-28/README.md"
       ]
     },
     {
@@ -429,7 +461,9 @@
         "I-022",
         "I-023",
         "I-025",
-        "I-026"
+        "I-026",
+        "I-027",
+        "I-029"
       ],
       "priority": "P0",
       "sources": [
@@ -445,7 +479,7 @@
         "memory",
         "dynamics"
       ],
-      "updated": "2026-12-27",
+      "updated": "2026-12-28",
       "file": "ideas/r-002.md"
     },
     {
@@ -470,7 +504,7 @@
         "routing",
         "efficiency"
       ],
-      "updated": "2026-12-27",
+      "updated": "2026-12-28",
       "file": "ideas/r-003.md"
     },
     {
@@ -478,7 +512,8 @@
       "internal": [
         "I-010",
         "I-022",
-        "I-025"
+        "I-025",
+        "I-027"
       ],
       "priority": "P0",
       "sources": [
@@ -491,7 +526,7 @@
         "routing",
         "dynamics"
       ],
-      "updated": "2026-12-27",
+      "updated": "2026-12-28",
       "file": "ideas/r-004.md"
     },
     {
@@ -691,7 +726,8 @@
       "id": "R-014",
       "internal": [
         "I-009",
-        "I-020"
+        "I-020",
+        "I-029"
       ],
       "priority": "P2",
       "sources": [
@@ -707,7 +743,7 @@
         "dynamics",
         "efficiency"
       ],
-      "updated": "2026-12-27",
+      "updated": "2026-12-28",
       "file": "ideas/r-014.md"
     },
     {
@@ -2375,8 +2411,29 @@
       "title": "2026-12-25 · Priority A · No reliable Coherence Capital advantage",
       "level": 2,
       "first_line": 4381,
-      "last_line": 4403,
+      "last_line": 4404,
       "date": "2026-12-25"
+    },
+    {
+      "title": "2026-12-28 · I-026 · Static noisy lookup missed the CPU speed target",
+      "level": 2,
+      "first_line": 4405,
+      "last_line": 4410,
+      "date": "2026-12-28"
+    },
+    {
+      "title": "2026-12-28 · I-027 · Classical controls fell short at depth",
+      "level": 2,
+      "first_line": 4411,
+      "last_line": 4416,
+      "date": "2026-12-28"
+    },
+    {
+      "title": "2026-12-28 · I-029 · Answer-only controls recovered D4 transfer",
+      "level": 2,
+      "first_line": 4417,
+      "last_line": 4421,
+      "date": "2026-12-28"
     }
   ],
   "edges": [
@@ -2456,6 +2513,16 @@
       "relation": "internal"
     },
     {
+      "source": "R-002",
+      "target": "I-027",
+      "relation": "internal"
+    },
+    {
+      "source": "R-002",
+      "target": "I-029",
+      "relation": "internal"
+    },
+    {
       "source": "R-003",
       "target": "S-003",
       "relation": "sources"
@@ -2518,6 +2585,11 @@
     {
       "source": "R-004",
       "target": "I-025",
+      "relation": "internal"
+    },
+    {
+      "source": "R-004",
+      "target": "I-027",
       "relation": "internal"
     },
     {
@@ -2768,6 +2840,11 @@
     {
       "source": "R-014",
       "target": "I-020",
+      "relation": "internal"
+    },
+    {
+      "source": "R-014",
+      "target": "I-029",
       "relation": "internal"
     },
     {
