@@ -429,6 +429,20 @@
         "docs/exp-ec1.md",
         "docs/results/ec1-stage1-2026-12-28/README.md"
       ]
+    },
+    {
+      "id": "I-031",
+      "title": "Exp E-C Phase 1 Stage 3 evaluation-only generator cartridges and data-dependent HALT on frozen I-028 cores",
+      "tracks": [
+        "memory",
+        "routing",
+        "dynamics"
+      ],
+      "status": "open",
+      "summary": "Pre-registered evaluation-only test (zero training) on the 12 frozen I-028 checkpoints (manifest ed21b7fe): compressed K_op=2/4 generator cartridges for unseen Q8 ({i,j}, {i,-i,j,-j}), Z4xZ2 ({2,1}), and in-span D4 positive bridge ({r,s}), exhaustive branch-free d1-8 plus routed branched panels with unstored-element scoring, familiar-key weights-baked isolation, zero-halt-bit matched-triple data-dependent HALT (orders 1,2,4), exact-matrix/wrong-generator/random-perm controls, and full M8b vs slot live-byte accounting.",
+      "paths": [
+        "docs/exp-ec3.md"
+      ]
     }
   ],
   "ideas": [
@@ -662,7 +676,8 @@
         "I-006",
         "I-008",
         "I-018",
-        "I-028"
+        "I-028",
+        "I-031"
       ],
       "priority": "P2",
       "sources": [
@@ -686,7 +701,8 @@
         "I-003",
         "I-006",
         "I-018",
-        "I-028"
+        "I-028",
+        "I-031"
       ],
       "priority": "P2",
       "sources": [
@@ -2763,6 +2779,11 @@
       "relation": "internal"
     },
     {
+      "source": "R-011",
+      "target": "I-031",
+      "relation": "internal"
+    },
+    {
       "source": "R-012",
       "target": "S-003",
       "relation": "sources"
@@ -2790,6 +2811,11 @@
     {
       "source": "R-012",
       "target": "I-028",
+      "relation": "internal"
+    },
+    {
+      "source": "R-012",
+      "target": "I-031",
       "relation": "internal"
     },
     {
