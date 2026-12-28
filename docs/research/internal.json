@@ -464,5 +464,20 @@
       "docs/exp-ec4.md",
       "docs/results/ec4-phaseB-2026-12-28/README.md"
     ]
+  },
+  {
+    "id": "I-033",
+    "title": "Exp E-C Phase C (X1) goal-conditioned first-hitting semantic HALT on frozen cores",
+    "tracks": [
+      "memory",
+      "routing",
+      "dynamics",
+      "learning"
+    ],
+    "status": "protocol-merged",
+    "summary": "Locked pre-registration for RFC #134 Phase C / X1 (#6166, #6170, #6176): conditional on an I-032 Stage 2 arm passing >=7/8 fresh seeds (else CPU frozen-analysis only, zero training). Evaluates goal-conditioned first-positive-hit (t>=1, zero stored halt bits) under real read caps with hidden T and realized-read accounting across unseen order-8 algebras (Q8, Z4xZ2, 52 loops) and held-out goals {0,3,5,6} vs train {1,2,4,7}: matched budget ladder T in {1,2,4,8,16}, path/goal counterfactual pairs both ways, varying-op d16/d32 words (K=36), goal==start first-return, mid-word hits, and 100% unreachable timeouts. Control ladder: gold-sym, decoded-sym, H-count (233p matched non-state cues), preselected H-sem (33p isotropic metric MLP with declared interaction prior on frozen encoder goal embeddings), and GRU-sem (same goal access + execution ceiling). All 8 seeds retained; cached frozen traces; itemized project cost lines (no cap). Not yet run.",
+    "paths": [
+      "docs/exp-ec5.md"
+    ]
   }
 ]
