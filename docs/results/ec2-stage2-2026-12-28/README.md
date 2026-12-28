@@ -23,7 +23,8 @@ GB10 GPU from runner commit `44f663a050d7290f823f256f0a7554270587d274`
 - **GB10 throughput projection (`project --device cuda`):** `230.05 min`
   projected (`60.06 min` train + `169.99 min` eval, `192,000` total updates;
   actual wall time `222 min`). Evaluation time was dominated by `172`
-  64-record M8b `M_op` builds per cell (`3.6011 s`/build -> `625.27 s/cell`).
+  64-record M8b `M_op` operations per cell (`172 x 3.6011 s = 619.39 s` build
+  only; `625.27 s/cell` including op prep, certification, and forward).
 
 ## Verdict (`[measured]`, `I-030`, Atlas status: `closed-negative`)
 
@@ -52,22 +53,26 @@ GB10 GPU from runner commit `44f663a050d7290f823f256f0a7554270587d274`
   `cf-algebra-route` `576/576`) plus both diagnostics (`d4-bridge-midfork`
   `96/96`, `cf-branch-only` `672/672`) under frozen zero-gradient dual `m8b`
   swaps. Notably, `891501-group-only-B` saw zero non-associative loops during
-  training yet solved all `52` held-out non-isotopic non-associative loops at
-  `1,728/1,728`. The remaining `14` fits missed the `95%` gate widely (with
-  two partial single-family exceptions: `891504-group-only-B` cleared
-  `d4-bridge` at `100%` while missing `Q8`/`Z4xZ2`/`latin`, and
-  `891502-group-only-B` cleared `unseen-Z4xZ2` at `1,728/1,728` while missing
-  `D4`/`Q8`/`latin`).
+  training yet achieved `100%` on the sampled `d1–8` panel covering `52`
+  loops overall (`1,728/1,728`; `43` distinct loops sampled at `d8`). The
+  remaining `14` fits missed the `95%` gate widely (with two partial
+  single-family exceptions: `891504-group-only-B` cleared `d4-bridge` at
+  `100%` while missing `Q8`/`Z4xZ2`/`latin`, and `891502-group-only-B`
+  cleared `unseen-Z4xZ2` at `1,728/1,728` while missing `D4`/`Q8`/`latin`).
 - **Store comparison (`M8b` candidate only):** All five neural memory
   configurations (`m8b`, `m8b_slot_factored`, `m8b_slot_dense`,
-  `slot_factored`, `slot_dense`) produced **identical summary counts across
-  all `16/16` cells**, giving **no evidence of an M8b quality edge**. At
+  `slot_factored`, `slot_dense`) **matched on joint and pair-joint counts and
+  gate outcomes** across all `16/16` cells (across `1,792` panel records there
+  was one single-side answer-only difference: in `ec2-O8-891503-cayley-B`
+  `d4-bridge-cf-route-k16-d5` side A, `m8b` scored `32/96` answers vs `31/96`
+  for each other store, with all five tied at `24/96` A joint and `1/96`
+  pair-joint), giving **no evidence of an M8b gate advantage**. At
   `K_op = 64`, `slot-factored` (`2,688 B`, `0.0 ms` op build) is smaller and
   far faster to build on GB10 than `m8b` (`3,456 B`, `3.6011 s`/build via
   64-step sequential dual writes), while `m8b` is `7.8x` smaller than
   materialized `slot-dense` (`26,880 B`).
 
-## Full 16-cell results (all 5 neural stores identical on every cell)
+## Full 16-cell results (all 5 neural stores matched on joint/pair-joint counts)
 
 | Cell | `d4-h` (`/1728`) | `d4-a` (`/1728`) | `d4-r` (`/672`) | `Q8` (`/1728`) | `Z4xZ2` (`/1728`) | `latin` (`/1728`) | `cf-a` (`/96`) | `cf-r` (`/576`) | `cf-br` (`/672`) | `wt` (`Q8 /768`, `cfr /1152`) | Gate |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |
@@ -183,12 +188,16 @@ stop (`1,536/1,536`), got only `952` replay and `988` fresh `d2` answers.
 - **Existence vs reliability:** The two converging fits (`891501-cayley-B`
   and `891501-group-only-B`) demonstrate that a frozen `324`-parameter core
   reading a certified 64-record M8b Cayley cartridge can execute unseen `Q8`,
-  `Z4xZ2`, and 52 non-isotopic non-associative loops through `d8` at `100.0%`
-  with zero test-time gradients, even when trained only on `{D4, Z8, Z2^3}`.
-  However, the tested training recipe succeeded in only `1/4` seeds per
-  privileged arm (`0/4` answer-only and GRU); post-hoc replay (`#6071`) rules
-  out a transfer-only explanation while leaving the cause of poor fitting
-  unestablished without a targeted follow-up.
-- **No M8b edge:** All five stores tied identically on quality; `slot-factored`
-  (`2,688 B`, `0.0 ms` op build) remained smaller and much faster to construct
-  than `m8b` (`3,456 B`, `3.60 s` per 64-record build on GB10).
+  `Z4xZ2`, and achieve `100%` on the sampled `d1–8` panel covering `52` loops
+  overall with zero test-time gradients, even when trained only on `{D4, Z8,
+  Z2^3}`. However, the tested training recipe succeeded in only `1/4` seeds
+  per privileged arm (`0/4` answer-only and GRU); post-hoc replay (`#6071`)
+  rules out a transfer-only explanation while leaving the cause of poor
+  fitting unestablished without a targeted follow-up.
+- **No M8b gate advantage:** All five stores matched on joint and pair-joint
+  counts and gate outcomes (one single-side answer-only difference on
+  `891503-cayley-B` `d5` side A: `32/96` vs `31/96`, same `24/96` joint and
+  `1/96` pair-joint); `slot-factored` (`2,688 B`, `0.0 ms` op build) remained
+  smaller and much faster to construct than `m8b` (`3,456 B`, `619.39 s`
+  build-only / `625.27 s` incl. prep, cert, and forward across `172` ops/cell
+  on GB10).

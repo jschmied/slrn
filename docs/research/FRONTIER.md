@@ -113,15 +113,18 @@ seed gate was NOT met (`cayley-B` `1/4` [`891501`], `group-only-B` `1/4` [`89150
 `max_abs_err = 2.5033950805664062e-06`, `wrong-table` `15–34/768` on `Q8` and `6–20/1,152` on
 `cf-algebra-route`). The outcome was sharply bimodal: both passing `891501` fits achieved
 `100.0%` (`0` errors) across `d1–8` on all 8 gate panels (D4 bridge, unseen `Q8`, `Z4xZ2`,
-52 unseen non-isotopic non-associative loops, `cf-algebra-answer`, and `cf-algebra-route`,
-including `group-only-B` with zero non-associative training loops) under frozen zero-gradient
-dual `m8b` swaps, whereas the 14 failing fits missed widely. Separately, a post-hoc frozen
-`d1/d2` replay diagnostic (`#6071`, kept separate from the failed gate) showed all 14 failing
-fits already scored only `241–952/1,536` on replayed training `d2` (`239–988/1,536` fresh;
-`12/14` also missed `95%` on `d1`), ruling out a transfer-only explanation while leaving an
-additional transfer deficit unexcluded and the cause of poor fitting unestablished. All five
-memory stores tied identically on quality (no M8b edge; `slot-factored` `2,688 B` vs `m8b`
-`3,456 B`, with `172` sequential 64-record M8b builds/cell dominating GB10 eval at `625 s/cell`).
+`100%` on the sampled `d1–8` panel covering `52` loops overall, `cf-algebra-answer`, and
+`cf-algebra-route`, including `group-only-B` with zero non-associative training loops) under
+frozen zero-gradient dual `m8b` swaps, whereas the 14 failing fits missed widely. Separately,
+a post-hoc frozen `d1/d2` replay diagnostic (`#6071`, kept separate from the failed gate)
+showed all 14 failing fits already scored only `241–952/1,536` on replayed training `d2`
+(`239–988/1,536` fresh; `12/14` also missed `95%` on `d1`), ruling out a transfer-only
+explanation while leaving an additional transfer deficit unexcluded and the cause of poor
+fitting unestablished. All five memory stores matched on joint and pair-joint counts and gate
+outcomes (one single-side answer-only difference on `891503-cayley-B` `d5` side A: `32/96` vs
+`31/96`, same `24/96` joint and `1/96` pair-joint; no M8b gate advantage; `slot-factored`
+`2,688 B` vs `m8b` `3,456 B`, with `172` sequential 64-record M8b builds/cell at `619.39 s`
+build-only / `625.27 s` incl. prep, cert, and forward dominating GB10 eval).
 
 **E-C Stage 3 evaluation-only result (I-031).** [measured] Status `mixed`; `run_valid = false`
 and no registered gate passes claimed because `weights-baked` novel-key `K_op = 2` branch-free
