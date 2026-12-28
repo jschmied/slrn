@@ -399,6 +399,21 @@
         "docs/exp-ea.md",
         "docs/results/ea-executors-2026-12-28/README.md"
       ]
+    },
+    {
+      "id": "I-029",
+      "title": "E-B step 2 answer-only selector controls",
+      "tracks": [
+        "routing",
+        "dynamics",
+        "learning"
+      ],
+      "status": "scoped-pass",
+      "summary": "Combined answer-only selector controls passed 8/8 fresh D4 seeds in each family, versus 2/8 scalar and 0/8 MLP untreated. Positive initialization alone passed 8/8 scalar and 3/8 MLP. Full coverage persisted in 20/42 failures, all with imperfect parity. The initialization encodes an identity prior.",
+      "paths": [
+        "docs/exp-eb.md",
+        "docs/results/eb-selector-2026-12-28/README.md"
+      ]
     }
   ],
   "ideas": [
@@ -432,7 +447,8 @@
         "I-023",
         "I-025",
         "I-026",
-        "I-027"
+        "I-027",
+        "I-029"
       ],
       "priority": "P0",
       "sources": [
@@ -693,7 +709,8 @@
       "id": "R-014",
       "internal": [
         "I-009",
-        "I-020"
+        "I-020",
+        "I-029"
       ],
       "priority": "P2",
       "sources": [
@@ -709,7 +726,7 @@
         "dynamics",
         "efficiency"
       ],
-      "updated": "2026-12-27",
+      "updated": "2026-12-28",
       "file": "ideas/r-014.md"
     },
     {
@@ -2391,7 +2408,14 @@
       "title": "2026-12-28 · I-027 · Classical controls fell short at depth",
       "level": 2,
       "first_line": 4411,
-      "last_line": 4415,
+      "last_line": 4416,
+      "date": "2026-12-28"
+    },
+    {
+      "title": "2026-12-28 · I-029 · Answer-only controls recovered D4 transfer",
+      "level": 2,
+      "first_line": 4417,
+      "last_line": 4421,
       "date": "2026-12-28"
     }
   ],
@@ -2474,6 +2498,11 @@
     {
       "source": "R-002",
       "target": "I-027",
+      "relation": "internal"
+    },
+    {
+      "source": "R-002",
+      "target": "I-029",
       "relation": "internal"
     },
     {
@@ -2784,6 +2813,11 @@
     {
       "source": "R-014",
       "target": "I-020",
+      "relation": "internal"
+    },
+    {
+      "source": "R-014",
+      "target": "I-029",
       "relation": "internal"
     },
     {

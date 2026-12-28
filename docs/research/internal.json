@@ -388,5 +388,20 @@
       "docs/exp-ea.md",
       "docs/results/ea-executors-2026-12-28/README.md"
     ]
+  },
+  {
+    "id": "I-029",
+    "title": "E-B step 2 answer-only selector controls",
+    "tracks": [
+      "routing",
+      "dynamics",
+      "learning"
+    ],
+    "status": "scoped-pass",
+    "summary": "Combined answer-only selector controls passed 8/8 fresh D4 seeds in each family, versus 2/8 scalar and 0/8 MLP untreated. Positive initialization alone passed 8/8 scalar and 3/8 MLP. Full coverage persisted in 20/42 failures, all with imperfect parity. The initialization encodes an identity prior.",
+    "paths": [
+      "docs/exp-eb.md",
+      "docs/results/eb-selector-2026-12-28/README.md"
+    ]
   }
 ]

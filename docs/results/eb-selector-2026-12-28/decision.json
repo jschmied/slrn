@@ -1,0 +1,201 @@
+{
+  "arms": {
+    "mlp-anneal": {
+      "count": 2,
+      "full_coverage_failures": [
+        891401,
+        891402,
+        891404
+      ],
+      "gains": [
+        891406,
+        891408
+      ],
+      "losses": [],
+      "pass": false,
+      "pass_seeds": [
+        891406,
+        891408
+      ]
+    },
+    "mlp-balance": {
+      "count": 1,
+      "full_coverage_failures": [
+        891401,
+        891402,
+        891403,
+        891404,
+        891406,
+        891407,
+        891408
+      ],
+      "gains": [
+        891405
+      ],
+      "losses": [],
+      "pass": false,
+      "pass_seeds": [
+        891405
+      ]
+    },
+    "mlp-base": {
+      "count": 0,
+      "full_coverage_failures": [
+        891401,
+        891404,
+        891408
+      ],
+      "gains": [],
+      "losses": [],
+      "pass": false,
+      "pass_seeds": []
+    },
+    "mlp-combo": {
+      "count": 8,
+      "full_coverage_failures": [],
+      "gains": [
+        891401,
+        891402,
+        891403,
+        891404,
+        891405,
+        891406,
+        891407,
+        891408
+      ],
+      "losses": [],
+      "pass": true,
+      "pass_seeds": [
+        891401,
+        891402,
+        891403,
+        891404,
+        891405,
+        891406,
+        891407,
+        891408
+      ]
+    },
+    "mlp-positive": {
+      "count": 3,
+      "full_coverage_failures": [
+        891401,
+        891402,
+        891404,
+        891406,
+        891407
+      ],
+      "gains": [
+        891403,
+        891405,
+        891408
+      ],
+      "losses": [],
+      "pass": false,
+      "pass_seeds": [
+        891403,
+        891405,
+        891408
+      ]
+    },
+    "scalar-anneal": {
+      "count": 1,
+      "full_coverage_failures": [],
+      "gains": [
+        891407
+      ],
+      "losses": [
+        891401,
+        891402
+      ],
+      "pass": false,
+      "pass_seeds": [
+        891407
+      ]
+    },
+    "scalar-balance": {
+      "count": 5,
+      "full_coverage_failures": [
+        891402,
+        891405
+      ],
+      "gains": [
+        891403,
+        891406,
+        891407,
+        891408
+      ],
+      "losses": [
+        891402
+      ],
+      "pass": false,
+      "pass_seeds": [
+        891401,
+        891403,
+        891406,
+        891407,
+        891408
+      ]
+    },
+    "scalar-base": {
+      "count": 2,
+      "full_coverage_failures": [],
+      "gains": [],
+      "losses": [],
+      "pass": false,
+      "pass_seeds": [
+        891401,
+        891402
+      ]
+    },
+    "scalar-combo": {
+      "count": 8,
+      "full_coverage_failures": [],
+      "gains": [
+        891403,
+        891404,
+        891405,
+        891406,
+        891407,
+        891408
+      ],
+      "losses": [],
+      "pass": true,
+      "pass_seeds": [
+        891401,
+        891402,
+        891403,
+        891404,
+        891405,
+        891406,
+        891407,
+        891408
+      ]
+    },
+    "scalar-positive": {
+      "count": 8,
+      "full_coverage_failures": [],
+      "gains": [
+        891403,
+        891404,
+        891405,
+        891406,
+        891407,
+        891408
+      ],
+      "losses": [],
+      "pass": true,
+      "pass_seeds": [
+        891401,
+        891402,
+        891403,
+        891404,
+        891405,
+        891406,
+        891407,
+        891408
+      ]
+    }
+  },
+  "scalar_combo_forecast_met": true
+}

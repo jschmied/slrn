@@ -4413,3 +4413,9 @@ Registration `5bde2e9` and runner `7d48868` compared 12 arms across 32 paired bl
 Runner `87fbb7d` tested 80 fits after the `b8581d3` width amendment. Neither budget produced a D4 winner on the original or fresh graph draw. The result limits these four implementations under the matched recipe.
 
 [Measured results and scope](results/ea-executors-2026-12-28/README.md)
+
+## 2026-12-28 · I-029 · Answer-only controls recovered D4 transfer
+
+Registration `c37d345` and runner `ea4f354` tested 80 fits. Both combined treatments reached 8/8. Positive initialization alone sufficed for the scalar gate. Full coverage alone did not predict success.
+
+[Measured results and scope](results/eb-selector-2026-12-28/README.md)

@@ -7,10 +7,12 @@ property; **[reported]** external claim (E1-E3, source ID); **[speculation]** un
 
 ## Where the evidence stands
 
-1. **Routing is learnable; reliably only with local supervision.** [measured] With op, branch and HALT supervised, the
-   SO4 core + M8b executes graph programs from d1-2 to d8 on novel identities in 12/12 D4 seeds (I-023); the independent
-   replay and the fresh-topology check covered four selected checkpoints, not all twelve. From the answer alone: 2/12 D4 seeds (I-023). *The core can represent the
-   algorithm; from the answer alone it finds the factorisation only occasionally.*
+1. **Answer-only D4 routing can transfer reliably under the tested selector prior.** [measured]
+   I-023 scalar-B passed 12/12 with local supervision. Independent replay and fresh topology
+   checks covered four selected checkpoints. Untreated scalar-A passed 2/12 there.
+   [I-029](../results/eb-selector-2026-12-28/README.md) passed 8/8 new seeds in both
+   answer-only families with combined selector controls on the identity-transfer gate.
+
 2. **Static lookup speed claim retired for these tests.** [measured] Slots dominate at K ≤ 32
    on clean inputs (I-024). At K = 40 with noisy mixtures, all arms passed quality.
    [I-026](../results/exp6-lookup-2026-12-28/README.md) measured static M8b + scalar-B
@@ -52,7 +54,7 @@ Each line names the mechanism, where its pieces come from, and why the combinati
 - **Classical alternatives.** [measured] I-027 tests recurrent execution with the
   I-023 interface. General language modeling and other attention settings remain open.
 
-## The three highest-value experiments
+## Original priorities and subsequent measurements
 
 Scored 1-3 (3 = best) on expected information gain (IG), architectural consequence (Arch), how directly it settles a
 contradiction (Contra), cost (3 = cheapest) and falsifiability (Fals).
@@ -60,7 +62,7 @@ contradiction (Contra), cost (3 = cheapest) and falsifiability (Fals).
 | | Experiment | IG | Arch | Contra | Cost | Fals |
 |---|---|---|---|---|---|---|
 | E-A | Classical executors under identical factorised supervision | 3 | 3 | 3 | 3 | 3 |
-| E-B | Answer-only lottery: forensics, then self-supervised factorisation | 3 | 3 | 2 | 2 | 3 |
+| E-B | Answer-only learning and operation selector controls | 3 | 3 | 2 | 2 | 3 |
 | E-C | Program-in-memory: swap operation semantics without gradients | 3 | 3 | 2 | 2 | 3 |
 
 **E-A result (I-027).** [measured] All 80 fits failed the d1–8 gate. D4 GRU-B and LSTM-B
@@ -69,25 +71,19 @@ The scalar tier matched parameter counts within 5%. The second tier matched expo
 and used 931–2,539 D4 parameters. No classical arm passed primary or replication. I-023's
 scalar-B passed 12/12 on its primary gate. The fresh replay there covered selected checkpoints.
 
-**E-B step 1 result (antigravity-advisor #5943, all 15 I-023 grid checkpoints).** [measured] Every passing cell
-learns an exact op bijection (u = 8/8); all three failing D4 scalar-A cells collapse the op selector (u < 8/8). Mechanism
-[guarantee of the code path]: `TokenScale` starts with negative scales on 4-5/8 slots; a slot that loses the
-straight-through `hard_select` argmax gets exactly zero forward weight, so its op receives zero gradient (measured
-dRaw_max = 0.0), while its bias is pushed to -10: an absorbing dead-slot saddle. One failing seed (891105) already routes
-and stops perfectly at d8 from the answer alone; its only fault is one collapsed op. *The lottery is an optimisation
-artifact of the selector, not a missing mechanism.* Step 2 therefore starts with a zero-label anti-collapse control
-(positive-scale init, batch-marginal entropy / load balance on the selector, temperature anneal); JEPA, fast/slow
-state or reflections are tested only on failures that keep u = 8/8. Fresh seeds (#5953, 16 more checkpoints): scalar-A separates
-12/12 by u (both winners u = 8/8, all 10 failures u < 8/8, 7 with exactly zero op gradient on the dead slot; three
-failures already route and stop perfectly at d8). mlp-A: 7/8 collapse the same way; one seed (891108) keeps u = 8/8
-but fails branch parity (br = 0.50) and composition: a second failure mode, so mlp-A needs both checks.
+**E-B step 1 (I-023 checkpoints).** [measured] Scalar-A winners 891104 and 891113 had
+eight distinct operation winners. All ten D4 scalar-A failures lost coverage, including
+three that routed and stopped perfectly at d8. Seven of eight MLP-A failures lost coverage.
+Seed 891108 kept it but missed parity (br = 0.50) and composition. [guarantee] An unused
+hard action contributes zero direct mixture weight on that example. The straight-through
+selector can still receive gradients. The endpoints cannot establish when a slot was lost.
 
-**E-B. Why does answer-only training fail on 10/12 seeds?** Step 1 (free): R-014 reduction and representation
-probes on the final checkpoints (A winners 891104 and 891113, not 891101, which passed only familiar K12 to d3) vs the
-failed seeds: from which state component op, branch and HALT are decodable. Dating when they emerge needs retained
-snapshots or a labelled replay; initial/final weights and loss traces cannot date it. Step 2: on 8 fresh D4 seeds, answer-only plus one of:
-latent predictive loss under record interventions (with a collapse control); fast/slow state split; hard-reflection actions. *Gate:* >=6/8
-seeds pass the full long-grid gate (baseline 2/12). An arm that does not beat 2/12 is closed.
+**E-B step 2 (I-029).** [measured] Untreated scalar and MLP passed 2/8 and 0/8, respectively.
+Positive initialization alone passed 8/8 and 3/8. Balance passed 5/8 and 1/8, annealing 1/8
+and 2/8. The combination passed 8/8 for each, clearing the 6/8 gate and scalar 7/8 forecast.
+Of 42 failed fits, 20 retained full coverage but missed parity. The identity prior is explicit.
+The single and combined treatments cannot identify the contribution of every interaction.
+Predictive losses, separate time scales and reflections remain untested alternatives.
 
 **E-C. Can memory carry the program?** Train the core with the op table supplied as M8b records (keys = op IDs,
 values = group action), on D4 only. Keep one state/action interface and a matched readout. Test in stages: (1) op-ID permutation within D4, (2) unseen
