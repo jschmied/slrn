@@ -969,7 +969,8 @@
         "S-001",
         "S-002",
         "S-018",
-        "S-019"
+        "S-019",
+        "S-023"
       ],
       "status": "candidate",
       "title": "Physics-inspired optimizer and adaptive growth",
@@ -1022,7 +1023,8 @@
         "S-003",
         "S-015",
         "S-018",
-        "S-019"
+        "S-019",
+        "S-023"
       ],
       "status": "conditional",
       "title": "LLG/Cayley vs conventional dynamical integrators",
@@ -1124,6 +1126,38 @@
       ],
       "updated": "2026-12-28",
       "file": "ideas/r-027.md"
+    },
+    {
+      "id": "R-028",
+      "internal": [
+        "I-009",
+        "I-010",
+        "I-013",
+        "I-019",
+        "I-023",
+        "I-025",
+        "I-027",
+        "I-028",
+        "I-029",
+        "I-030",
+        "I-031"
+      ],
+      "priority": "P2",
+      "sources": [
+        "S-023",
+        "S-016",
+        "S-018"
+      ],
+      "status": "conditional",
+      "title": "Manifold-aware Polar-Muon for learned execution (E-L)",
+      "tracks": [
+        "routing",
+        "dynamics",
+        "learning",
+        "efficiency"
+      ],
+      "updated": "2026-12-28",
+      "file": "ideas/r-028.md"
     }
   ],
   "sources": [
@@ -1412,6 +1446,20 @@
         "efficiency"
       ],
       "file": "sources/s-022.md"
+    },
+    {
+      "as_of": "2026-12-28",
+      "evidence": "E2",
+      "id": "S-023",
+      "title": "Spinor-Muon — on-manifold unitary/orthogonal PEFT and optimizer",
+      "tracks": [
+        "learning",
+        "dynamics",
+        "efficiency",
+        "language",
+        "routing"
+      ],
+      "file": "sources/s-023.md"
     }
   ],
   "history": [
@@ -3411,6 +3459,11 @@
     },
     {
       "source": "R-022",
+      "target": "S-023",
+      "relation": "sources"
+    },
+    {
+      "source": "R-022",
       "target": "I-001",
       "relation": "internal"
     },
@@ -3477,6 +3530,11 @@
     {
       "source": "R-024",
       "target": "S-019",
+      "relation": "sources"
+    },
+    {
+      "source": "R-024",
+      "target": "S-023",
       "relation": "sources"
     },
     {
@@ -3686,6 +3744,76 @@
     },
     {
       "source": "R-027",
+      "target": "I-031",
+      "relation": "internal"
+    },
+    {
+      "source": "R-028",
+      "target": "S-023",
+      "relation": "sources"
+    },
+    {
+      "source": "R-028",
+      "target": "S-016",
+      "relation": "sources"
+    },
+    {
+      "source": "R-028",
+      "target": "S-018",
+      "relation": "sources"
+    },
+    {
+      "source": "R-028",
+      "target": "I-009",
+      "relation": "internal"
+    },
+    {
+      "source": "R-028",
+      "target": "I-010",
+      "relation": "internal"
+    },
+    {
+      "source": "R-028",
+      "target": "I-013",
+      "relation": "internal"
+    },
+    {
+      "source": "R-028",
+      "target": "I-019",
+      "relation": "internal"
+    },
+    {
+      "source": "R-028",
+      "target": "I-023",
+      "relation": "internal"
+    },
+    {
+      "source": "R-028",
+      "target": "I-025",
+      "relation": "internal"
+    },
+    {
+      "source": "R-028",
+      "target": "I-027",
+      "relation": "internal"
+    },
+    {
+      "source": "R-028",
+      "target": "I-028",
+      "relation": "internal"
+    },
+    {
+      "source": "R-028",
+      "target": "I-029",
+      "relation": "internal"
+    },
+    {
+      "source": "R-028",
+      "target": "I-030",
+      "relation": "internal"
+    },
+    {
+      "source": "R-028",
       "target": "I-031",
       "relation": "internal"
     }
