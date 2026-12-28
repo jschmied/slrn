@@ -101,7 +101,9 @@ def stage2_cell_plan(seed, arm, device, smoke, *, stage1_manifest_sha256=None):
     }
 
 
-def parity_cell_plan(seed, arm, device, smoke, stage2_final_sha256):
+def parity_cell_plan(
+    seed, arm, device, smoke, stage2_final_sha256, *, stage1_manifest_sha256=None
+):
     return {
         "stage": "stage2b_m8b_parity",
         "name": f"ec4-s2b-{seed}-{arm}",
@@ -110,6 +112,7 @@ def parity_cell_plan(seed, arm, device, smoke, stage2_final_sha256):
         "arm_meta": ec4.arm_metadata(arm),
         "device": device,
         "smoke": smoke,
+        "stage1_manifest_sha256": stage1_manifest_sha256,
         "stage2_final_sha256": stage2_final_sha256,
         "memory_mode": "dual_m8b",
         **_code_hashes(),
@@ -555,11 +558,8 @@ def recount_stage1_cell(out, plan, *, probe_device=None):
     }
 
 
-def verify_stage1_root_for_advancement(stage1_root, arms, probe_device):
-    """Recount all 64 Stage 1 cells and enforce mandatory controls + exact advancement (#6130)."""
-    for req in MANDATORY_STAGE2_ARMS:
-        if req not in arms:
-            raise ValueError(f"non-smoke Stage 2 requires mandatory control {req!r}")
+def verify_stage1_manifest(stage1_root, probe_device):
+    """Recount all 64 Stage 1 cells and return (ranking, manifest_sha256)."""
     rows = []
     manifest_lines = []
     for seed, arm in STAGE1_CELLS:
@@ -574,9 +574,24 @@ def verify_stage1_root_for_advancement(stage1_root, arms, probe_device):
         rows.append(row)
         manifest_lines.append(f"{row['name']} {row['report_sha256']}\n")
     ranking = ec4.rank_stage1_variants(rows)
+    manifest_sha = hashlib.sha256("".join(sorted(manifest_lines)).encode("ascii")).hexdigest()
+    return ranking, manifest_sha
+
+
+def verify_stage1_root_for_advancement(stage1_root, arms, probe_device):
+    """Recount all 64 Stage 1 cells; require mandatory controls, both tiers active, exact match."""
+    for req in MANDATORY_STAGE2_ARMS:
+        if req not in arms:
+            raise ValueError(f"non-smoke Stage 2 requires mandatory control {req!r}")
+    ranking, manifest_sha = verify_stage1_manifest(stage1_root, probe_device)
     tiers = ranking["tiers"]
-    if tiers["B"]["zero_qualifiers_halt"] and tiers["A"]["zero_qualifiers_halt"]:
-        raise ValueError("Stage 1 produced zero qualifiers in both B and A tiers; Stage 2 halted")
+    if tiers["B"]["zero_qualifiers_halt"] or tiers["A"]["zero_qualifiers_halt"]:
+        raise ValueError(
+            "Stage 1 produced zero qualifiers in at least one tier "
+            f"(B_halt={tiers['B']['zero_qualifiers_halt']}, "
+            f"A_halt={tiers['A']['zero_qualifiers_halt']}); "
+            "halt for explicit review before confirmation (#6135)"
+        )
 
     expected_non_ctrl = set(tiers["B"]["advanced_non_b0"]) | set(tiers["A"]["advanced_non_b0"])
     actual_non_ctrl = set(arms) - set(MANDATORY_STAGE2_ARMS)
@@ -585,7 +600,6 @@ def verify_stage1_root_for_advancement(stage1_root, arms, probe_device):
             f"Stage 2 non-control arms {sorted(actual_non_ctrl)} do not match "
             f"verified Stage 1 advancement {sorted(expected_non_ctrl)}"
         )
-    manifest_sha = hashlib.sha256("".join(sorted(manifest_lines)).encode("ascii")).hexdigest()
     return ranking, manifest_sha
 
 
@@ -1073,10 +1087,34 @@ def aggregate_stage2_decision(rows, arms):
     return out
 
 
-def verify_stage2_parity_eligibility(stage2_root, arms, probe_device, *, smoke=False):
-    """Enforce full 8-seed Stage 2 recount and stage2_pass prerequisite before M8b parity."""
+def verify_stage2_parity_eligibility(
+    stage2_root, arms, probe_device, *, smoke=False, stage1_root=None
+):
+    """Enforce single verified Stage 1 manifest + full 8-seed stage2_pass before M8b parity."""
     if smoke:
         return None
+    if stage1_root is None:
+        raise ValueError(
+            "non-smoke parity-m8b/verify-parity requires --stage1-root to bind all seeds "
+            "and arms to a single verified Stage 1 manifest (#6135)"
+        )
+    ranking, expected_s1_sha = verify_stage1_manifest(stage1_root, probe_device)
+    tiers = ranking["tiers"]
+    if tiers["B"]["zero_qualifiers_halt"] or tiers["A"]["zero_qualifiers_halt"]:
+        raise ValueError(
+            "Stage 1 halted with zero qualifiers in at least one tier; parity ineligible"
+        )
+    eligible_arms = (
+        set(MANDATORY_STAGE2_ARMS)
+        | set(tiers["B"]["advanced_non_b0"])
+        | set(tiers["A"]["advanced_non_b0"])
+    )
+    unexpected = set(arms) - eligible_arms
+    if unexpected:
+        raise ValueError(
+            f"parity requested arm(s) {sorted(unexpected)} not in verified Stage 1 advancement"
+        )
+
     all_rows = []
     final_shas = {}
     for arm in arms:
@@ -1089,14 +1127,17 @@ def verify_stage2_parity_eligibility(stage2_root, arms, probe_device, *, smoke=F
             if saved_plan.get("smoke") is not False:
                 raise ValueError(f"Stage 2 cell {s2_dir} is smoke, not full confirmation")
             s1_sha = saved_plan.get("stage1_manifest_sha256")
-            if not isinstance(s1_sha, str) or len(s1_sha) != 64:
-                raise ValueError(f"Stage 2 cell {s2_dir} missing valid stage1_manifest_sha256")
+            if s1_sha != expected_s1_sha:
+                raise ValueError(
+                    f"Stage 2 cell {s2_dir} stage1_manifest_sha256 {s1_sha!r} != "
+                    f"verified Stage 1 manifest {expected_s1_sha!r}"
+                )
             exp_plan = stage2_cell_plan(
                 seed,
                 arm,
                 saved_plan["device"],
                 smoke=False,
-                stage1_manifest_sha256=s1_sha,
+                stage1_manifest_sha256=expected_s1_sha,
             )
             row = recount_stage2_cell(s2_dir, exp_plan, probe_device=probe_device)
             arm_rows.append(row)
@@ -1109,7 +1150,11 @@ def verify_stage2_parity_eligibility(stage2_root, arms, probe_device, *, smoke=F
                 f"pass_seeds={dec['pass_seeds']} (<7) or wrong_table_sanity_ok="
                 f"{dec['wrong_table_sanity_ok']}"
             )
-    return {"rows": all_rows, "final_shas": final_shas}
+    return {
+        "rows": all_rows,
+        "final_shas": final_shas,
+        "stage1_manifest_sha256": expected_s1_sha,
+    }
 
 
 def run_parity_cell(stage2_root, parity_root, plan):
@@ -1535,6 +1580,7 @@ def main():
         sp.add_argument("stage2_root", type=Path)
         sp.add_argument("parity_root", type=Path)
         sp.add_argument("--arms", type=str, required=True)
+        sp.add_argument("--stage1-root", type=Path, default=None)
         sp.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
         sp.add_argument("--smoke", action="store_true")
         sp.add_argument("--index", type=int)
@@ -1633,11 +1679,23 @@ def main():
             )
         return
 
-    # parity-m8b / verify-parity: enforce full 8-seed Stage 2 eligibility before any compute!
-    elig = verify_stage2_parity_eligibility(args.stage2_root, arms, args.device, smoke=args.smoke)
+    # parity-m8b / verify-parity: enforce single Stage 1 manifest + 8-seed stage2_pass (#6135)!
+    if not args.smoke and args.stage1_root is None:
+        parser.error(
+            "non-smoke parity-m8b/verify-parity requires --stage1-root to bind all seeds "
+            "and arms to a single verified Stage 1 manifest (#6135)"
+        )
+    elig = verify_stage2_parity_eligibility(
+        args.stage2_root,
+        arms,
+        args.device,
+        smoke=args.smoke,
+        stage1_root=args.stage1_root,
+    )
     s2_row_by_key = (
         {(r["seed"], r["arm"]): r for r in elig["rows"]} if elig is not None else {}
     )
+    s1_sha_parity = None if elig is None else elig["stage1_manifest_sha256"]
     selected_indices = [args.index] if args.index is not None else list(range(len(cells)))
     plans_by_idx = {}
     for i in selected_indices:
@@ -1648,7 +1706,14 @@ def main():
             s2_dir = args.stage2_root / f"ec4-s2-{seed}-{arm}"
             s2_rep = json.loads((s2_dir / "report.json").read_text())
             final_sha = s2_rep["files"]["final.pt"]
-        plans_by_idx[i] = parity_cell_plan(seed, arm, args.device, args.smoke, final_sha)
+        plans_by_idx[i] = parity_cell_plan(
+            seed,
+            arm,
+            args.device,
+            args.smoke,
+            final_sha,
+            stage1_manifest_sha256=s1_sha_parity,
+        )
     if args.cmd == "parity-m8b":
         allowed = {f"ec4-s2b-{s}-{a}" for s, a in cells}
         _check_root_entries(

@@ -4,6 +4,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 import torch
@@ -381,6 +382,136 @@ class TestEC4PhaseB(unittest.TestCase):
             ]
             pdec = ec4_run.aggregate_parity_decision(fake_rows, ("B6b-B",))["B6b-B"]
             self.assertFalse(pdec["parity_pass"])
+
+    def test_stage1_zero_qualifier_halt_either_tier_and_parity_single_manifest(self):
+        # Finding 1 (#6135): stop for review if EITHER B or A tier has zero qualifiers.
+        def _make_64_rows(qual_arms):
+            rows = []
+            for seed, arm in ec4_run.STAGE1_CELLS:
+                q = arm in qual_arms
+                rows.append(
+                    {
+                        "name": f"ec4-s1-{seed}-{arm}",
+                        "seed": seed,
+                        "arm": arm,
+                        "report_sha256": "a" * 64,
+                        "qualifies": q,
+                        "early_stopped": False,
+                        "fresh_d12": {
+                            "d1": {"n": 1536, "joint": 1536 if q else 500},
+                            "d2": {"n": 1536, "joint": 1500 if q else 500},
+                        },
+                        "final_probe": {"min_top2_gap": 2.0 if q else 0.001},
+                    }
+                )
+            return rows
+
+        def _fake_manifest(qual_arms):
+            rows = _make_64_rows(qual_arms)
+            return ec4.rank_stage1_variants(rows), "b" * 64
+
+        with tempfile.TemporaryDirectory() as td:
+            s1_root = Path(td) / "s1"
+            s2_root = Path(td) / "s2"
+            s1_root.mkdir()
+            s2_root.mkdir()
+            ctrl = list(ec4_run.MANDATORY_STAGE2_ARMS)
+
+            # Case 1: neither tier qualifies -> halt.
+            with mock.patch.object(
+                ec4_run, "verify_stage1_manifest", return_value=_fake_manifest(set())
+            ):
+                with self.assertRaises(ValueError):
+                    ec4_run.verify_stage1_root_for_advancement(s1_root, tuple(ctrl), "cpu")
+
+            # Case 2: B halted, A populated (B6r-A alone) -> halt (#6135).
+            with mock.patch.object(
+                ec4_run, "verify_stage1_manifest", return_value=_fake_manifest({"B6r-A"})
+            ):
+                with self.assertRaises(ValueError):
+                    ec4_run.verify_stage1_root_for_advancement(
+                        s1_root, tuple([*ctrl, "B6r-A"]), "cpu"
+                    )
+
+            # Case 3: B populated (B6b-B alone), A halted -> halt (#6135).
+            with mock.patch.object(
+                ec4_run, "verify_stage1_manifest", return_value=_fake_manifest({"B6b-B"})
+            ):
+                with self.assertRaises(ValueError):
+                    ec4_run.verify_stage1_root_for_advancement(
+                        s1_root, tuple([*ctrl, "B6b-B"]), "cpu"
+                    )
+
+            # Case 4: BOTH B and A populated -> passes with exact matched arms.
+            both = {"B6b-B", "B6r-A"}
+            with mock.patch.object(
+                ec4_run, "verify_stage1_manifest", return_value=_fake_manifest(both)
+            ):
+                ranking, sha = ec4_run.verify_stage1_root_for_advancement(
+                    s1_root, tuple([*ctrl, "B6b-B", "B6r-A"]), "cpu"
+                )
+                self.assertEqual(sha, "b" * 64)
+                self.assertEqual(ranking["tiers"]["B"]["advanced_non_b0"], ["B6b-B"])
+                self.assertEqual(ranking["tiers"]["A"]["advanced_non_b0"], ["B6r-A"])
+
+            # Finding 2 (#6135): parity eligibility MUST reject 8 distinct 64-hex manifests and
+            # accept 8 seeds bound to the single verified Stage 1 manifest (requested passing arm).
+            def _write_fake_s2_cells(manifests_by_seed):
+                for s, m_sha in manifests_by_seed.items():
+                    d = s2_root / f"ec4-s2-{s}-B6b-B"
+                    d.mkdir(parents=True, exist_ok=True)
+                    p = ec4_run.stage2_cell_plan(
+                        s, "B6b-B", "cpu", smoke=False, stage1_manifest_sha256=m_sha
+                    )
+                    (d / "plan.json").write_text(json.dumps(p) + "\n")
+                    (d / "report.json").write_text("{}\n")
+
+            def _fake_recount_s2(out, plan, *, probe_device=None):
+                return {
+                    "name": plan["name"],
+                    "seed": plan["seed"],
+                    "arm": plan["arm"],
+                    "final_pt_sha256": "c" * 64,
+                    "seed_pass": True,
+                    "fresh_d12_pass": True,
+                    "transfer": {"transfer_pass": True},
+                    "wrong_table_ctrl": {"sanity_ok": True},
+                    "panel_counts": {},
+                }
+
+            # Eight distinct 64-hex manifests -> MUST reject!
+            diff_manifests = {s: f"{i:064x}" for i, s in enumerate(ec4.STAGE2_SEEDS, 1)}
+            _write_fake_s2_cells(diff_manifests)
+            with (
+                mock.patch.object(
+                    ec4_run, "verify_stage1_manifest", return_value=_fake_manifest(both)
+                ),
+                mock.patch.object(ec4_run, "recount_stage2_cell", side_effect=_fake_recount_s2),
+            ):
+                with self.assertRaises(ValueError):
+                    ec4_run.verify_stage2_parity_eligibility(
+                        s2_root, ("B6b-B",), "cpu", smoke=False, stage1_root=s1_root
+                    )
+
+            # All 8 seeds bound to the ONE verified Stage 1 manifest -> accepted for B6b-B alone!
+            same_manifests = {s: "b" * 64 for s in ec4.STAGE2_SEEDS}
+            _write_fake_s2_cells(same_manifests)
+            with (
+                mock.patch.object(
+                    ec4_run, "verify_stage1_manifest", return_value=_fake_manifest(both)
+                ),
+                mock.patch.object(ec4_run, "recount_stage2_cell", side_effect=_fake_recount_s2),
+            ):
+                elig = ec4_run.verify_stage2_parity_eligibility(
+                    s2_root, ("B6b-B",), "cpu", smoke=False, stage1_root=s1_root
+                )
+                self.assertEqual(elig["stage1_manifest_sha256"], "b" * 64)
+                self.assertEqual(len(elig["rows"]), 8)
+                # Non-advancing arm rejected even with matching manifest!
+                with self.assertRaises(ValueError):
+                    ec4_run.verify_stage2_parity_eligibility(
+                        s2_root, ("B4-B",), "cpu", smoke=False, stage1_root=s1_root
+                    )
 
     def test_stage2_and_stage2b_m8b_parity_smoke_and_slot_factored_wt(self):
         with tempfile.TemporaryDirectory() as td:
