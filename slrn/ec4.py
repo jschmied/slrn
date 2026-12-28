@@ -631,6 +631,117 @@ def _train_step_decomposed(model, b, arm_variant, step_idx, schedule_steps, devi
     return total_loss, stats
 
 
+def expected_trace_steps(steps_completed, run_steps, early_stop_step, schedule_steps):
+    """Exact 1-based step indices logged in trace.jsonl."""
+    ans_onset = schedule_steps // 5
+    return [
+        s
+        for s in range(1, steps_completed + 1)
+        if s <= 20
+        or (s - 1) % 50 == 0
+        or s in (early_stop_step, ans_onset, run_steps, steps_completed)
+    ]
+
+
+def expected_checkpoint_keys(steps_completed, early_stop_step, schedule_steps):
+    """Exact ordered checkpoint probe keys expected for a fit reaching steps_completed."""
+    keys = ["step_0"]
+    for s in sorted({early_stop_step, schedule_steps // 5}):
+        if s > 0 and steps_completed >= s:
+            keys.append(f"step_{s}")
+    keys.append("final")
+    return keys
+
+
+def reconstruct_start_trajectory(
+    pass_slots, sustained_run, *, forced_start=False, ever_soft=False
+):
+    """Deterministically reconstruct start-slot trajectory summary from per-pass slots."""
+    slots = np.asarray(pass_slots, dtype=np.int64)
+    if slots.ndim != 1 or len(slots) == 0:
+        raise ValueError(f"invalid pass_slots shape: {slots.shape}")
+    if not ((slots >= 0).all() and (slots < 8).all()):
+        raise ValueError("pass_slots out of range 0..7")
+    if forced_start and not (slots == 0).all():
+        raise ValueError("forced_start arm must execute slot 0 on every pass")
+
+    first_select_0 = None
+    first_sustained_0 = None
+    consec_0 = 0
+    prev_slot = None
+    nonzero_switches = 0
+    for idx, val in enumerate(slots.tolist()):
+        step_1b = idx + 1
+        if val == 0:
+            if first_select_0 is None:
+                first_select_0 = step_1b
+            consec_0 += 1
+            if first_sustained_0 is None and consec_0 >= sustained_run:
+                first_sustained_0 = step_1b - sustained_run + 1
+        else:
+            consec_0 = 0
+            if prev_slot is not None and prev_slot != 0 and val != prev_slot:
+                nonzero_switches += 1
+        prev_slot = val
+
+    if forced_start:
+        basis = "forced_discrete"
+    elif ever_soft:
+        basis = "soft_argmax_diagnostic_during_anneal"
+    else:
+        basis = "hard_executed"
+    return {
+        "first_select_0_step": first_select_0,
+        "first_sustained_0_step": first_sustained_0,
+        "sustained_0_at_end": consec_0 >= sustained_run,
+        "nonzero_slot_switches": nonzero_switches,
+        "last_start_slot": int(prev_slot),
+        "trajectory_slot_basis": basis,
+    }
+
+
+@torch.no_grad()
+def evaluate_hop1_occupancy(model, batches, device):
+    """Fast hard post-hop-0 selector occupancy on locked batches (separate from start)."""
+    was_training = model.training
+    model.eval()
+    hop1_hist = np.zeros(8, dtype=np.int64)
+    hop1_list = []
+    for b in batches:
+        g_keys, g_pay, start_q = ec2.build_graph_tensors(b, device)
+        op_keys, op_vals = ec2.build_op_payload(b, b.table_a, b.branch_a, device)
+        bsz = len(start_q)
+        rows = torch.arange(bsz, device=device)
+        addr = (start_q[:, None] @ g_keys.transpose(1, 2)).squeeze(1)
+        payload = g_pay[rows, addr.argmax(-1)]
+        _, _, op_q, _ = payload.split([WIDTH, WIDTH, ec2.OP_WIDTH, 1], -1)
+        h0 = model.start.expand(bsz, -1)
+        if isinstance(model, EC4CayleyCore) and model.forced_start:
+            s_q = F.one_hot(torch.zeros(bsz, dtype=torch.long, device=device), 8).to(h0.dtype)
+        else:
+            s_q = hard_select(model.query_proj(h0), False)
+        val = ec2.read_op_cartridge(("slot-factored", op_keys, op_vals, {}), s_q, op_q, False)
+        next_s, _ = val.split([8, 1], -1)
+        if isinstance(model, EC4CayleyCore):
+            h1 = F.normalize(model.state_embed(next_s), dim=-1, eps=1e-6)
+            z1 = model._recurrent_logits(h1)
+        else:
+            h1 = model.gru(next_s, h0)
+            z1 = model.query_proj(h1)
+        slots = z1.argmax(-1).cpu().numpy().astype(np.int8)
+        hop1_list.append(slots)
+        for s in range(8):
+            hop1_hist[s] += int((slots == s).sum())
+    if was_training:
+        model.train()
+    occ = {
+        "distinct_slots": int((hop1_hist > 0).sum()),
+        "counts": [int(x) for x in hop1_hist.tolist()],
+        "n_total": int(hop1_hist.sum()),
+    }
+    return occ, np.concatenate(hop1_list, axis=0)
+
+
 def fit_model(
     model,
     arm_variant,
@@ -646,43 +757,39 @@ def fit_model(
     early_stop_window=EARLY_STOP_WINDOW,
     sustained_run=SUSTAINED_ZERO_RUN,
 ):
-    """Train for run_steps anchored to schedule_steps, with step-1 probes and 1k cutoff."""
+    """Train for run_steps anchored to schedule_steps, with pre-update probes and 1k cutoff."""
     if run_steps <= 0 or schedule_steps < run_steps:
         raise ValueError(
             f"require 0 < run_steps ({run_steps}) <= schedule_steps ({schedule_steps})"
         )
     base_arm, variant = parse_arm(arm_variant)
+    forced_start = isinstance(model, EC4CayleyCore) and model.forced_start
     can_early_stop = enable_early_stop and variant == "B" and base_arm != "B4"
+    ans_onset = schedule_steps // 5
+    ckpt_steps = {s for s in (early_stop_step, ans_onset) if s > 0}
 
     opt = optimizer(model)
     model.train()
     seals = []
     init_probe = probe_model(model)
     checkpoint_probes = {"step_0": init_probe}
+    intermediate_states = {}
 
-    first_select_0 = None
-    first_sustained_0 = None
-    consec_0 = 0
-    prev_slot = None
-    nonzero_switches = 0
+    pass_start_slots = []
     branch_bce_hist = []
+    cutoff_window_bce = None
+    ever_soft = False
     stop_reason = "completed"
     steps_completed = 0
 
     for i in range(run_steps):
         step_1b = i + 1
-        exec_slot_pre, margin_pre = _start_status(model)
-        if exec_slot_pre == 0:
-            if first_select_0 is None:
-                first_select_0 = step_1b
-            consec_0 += 1
-            if first_sustained_0 is None and consec_0 >= sustained_run:
-                first_sustained_0 = step_1b - sustained_run + 1
-        else:
-            consec_0 = 0
-            if prev_slot is not None and prev_slot != 0 and exec_slot_pre != prev_slot:
-                nonzero_switches += 1
-        prev_slot = exec_slot_pre
+        slot_pre, margin_pre = _start_status(model)
+        br_coeff_pre = float(model.branch_head.weight[0, 0].item())
+        temp_pre = selector_temperature(arm_variant, i, schedule_steps)
+        if temp_pre is not None:
+            ever_soft = True
+        pass_start_slots.append(slot_pre)
 
         b = ec2.generate_training_batch(seed, i, size=size, k=12, group_only=False)
         seals.append(ec2.digest_batch(b))
@@ -701,30 +808,60 @@ def fit_model(
             branch_bce_hist.append(stats["branch_bce"])
 
         should_stop = False
-        if can_early_stop and step_1b == early_stop_step:
-            w = branch_bce_hist[-early_stop_window:]
-            mean_br = sum(w) / len(w) if w else 0.0
-            if mean_br >= EARLY_STOP_BRANCH_BCE and first_sustained_0 is None:
-                stop_reason = "early_stopped_plateau_1k"
-                should_stop = True
+        if step_1b == early_stop_step and variant == "B":
+            cutoff_window_bce = np.asarray(
+                branch_bce_hist[-early_stop_window:], dtype=np.float32
+            )
+            if can_early_stop:
+                traj_cut = reconstruct_start_trajectory(
+                    pass_start_slots,
+                    sustained_run,
+                    forced_start=forced_start,
+                    ever_soft=ever_soft,
+                )
+                mean_br = float(cutoff_window_bce.mean()) if len(cutoff_window_bce) else 0.0
+                if (
+                    mean_br >= EARLY_STOP_BRANCH_BCE
+                    and traj_cut["first_sustained_0_step"] is None
+                ):
+                    stop_reason = "early_stopped_plateau_1k"
+                    should_stop = True
 
-        if step_1b in (early_stop_step, schedule_steps // 5) and not should_stop:
+        if step_1b in ckpt_steps:
             checkpoint_probes[f"step_{step_1b}"] = probe_model(model)
+            if not should_stop and step_1b < run_steps:
+                intermediate_states[f"step_{step_1b}"] = {
+                    k: v.detach().cpu().clone() for k, v in model.state_dict().items()
+                }
 
         log_this = (
             step_1b <= 20
             or i % 50 == 0
-            or step_1b in (early_stop_step, schedule_steps // 5, run_steps)
+            or step_1b in (early_stop_step, ans_onset, run_steps)
             or should_stop
         )
         if log_this:
+            if forced_start:
+                slot_mode = "forced_discrete"
+                exec_slot_log = 0
+                diag_slot_log = None
+            elif temp_pre is not None:
+                slot_mode = "soft_argmax_diagnostic"
+                exec_slot_log = None
+                diag_slot_log = slot_pre
+            else:
+                slot_mode = "hard_executed"
+                exec_slot_log = slot_pre
+                diag_slot_log = slot_pre
             row = {
                 "step": step_1b,
                 "lr": float(lr),
                 "grad": float(norm.item()),
-                "executed_start_slot": exec_slot_pre,
+                "start_slot_mode": slot_mode,
+                "executed_start_slot": exec_slot_log,
+                "start_slot_argmax_diagnostic": diag_slot_log,
                 "signed_slot0_margin": margin_pre,
-                "branch_read_coeff": float(model.branch_head.weight[0, 0].item()),
+                "branch_read_coeff": br_coeff_pre,
                 **stats,
             }
             progress(row)
@@ -733,7 +870,10 @@ def fit_model(
 
     final_probe = probe_model(model)
     checkpoint_probes["final"] = final_probe
-    sustained_end = consec_0 >= sustained_run
+    pass_arr = np.asarray(pass_start_slots, dtype=np.int8)
+    traj = reconstruct_start_trajectory(
+        pass_arr, sustained_run, forced_start=forced_start, ever_soft=ever_soft
+    )
     return {
         "stream": {
             "order": hashlib.sha256(b"".join(seals)).hexdigest(),
@@ -742,14 +882,11 @@ def fit_model(
         "steps_completed": steps_completed,
         "stop_reason": stop_reason,
         "early_stopped": stop_reason != "completed",
-        "start_trajectory": {
-            "first_select_0_step": first_select_0,
-            "first_sustained_0_step": first_sustained_0,
-            "sustained_0_at_end": sustained_end,
-            "nonzero_slot_switches": nonzero_switches,
-            "last_executed_start_slot": prev_slot,
-        },
+        "start_trajectory": traj,
+        "pass_start_slots": pass_arr,
+        "cutoff_window_branch_bce": cutoff_window_bce,
         "probes": checkpoint_probes,
+        "intermediate_states": intermediate_states,
     }
 
 

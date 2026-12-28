@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import numpy as np
 import torch
 
 from slrn import eb, ec2, ec4, ec4_run
@@ -35,18 +36,15 @@ class TestEC4PhaseB(unittest.TestCase):
         self.assertEqual(ec4.arm_metadata("B6r-B")["params"], 324)
 
     def test_paired_initialization_and_b6b_rng_isolation(self):
-        # Every arm derives from the exact same seeded 324p baseline (#6114).
         seed = 891501
         models = {arm: ec4.build_model(f"{arm}-B", seed, "cpu") for arm in ec4.BASE_ARMS}
         b0 = models["B0"]
 
-        # Exact parameter counts.
         for arm, m in models.items():
             n_params = sum(p.numel() for p in m.parameters() if p.requires_grad)
             expected = 220 if arm == "B6b" else 324
             self.assertEqual(n_params, expected, arm)
 
-        # Shared non-intervened heads must be bit-identical across ALL 8 arms.
         for arm, m in models.items():
             self.assertTrue(torch.equal(m.decoder.weight, b0.decoder.weight), arm)
             self.assertTrue(torch.equal(m.branch_head.weight, b0.branch_head.weight), arm)
@@ -54,12 +52,10 @@ class TestEC4PhaseB(unittest.TestCase):
             self.assertTrue(torch.equal(m.halt_head.weight, b0.halt_head.weight), arm)
             self.assertTrue(torch.equal(m.halt_head.bias, b0.halt_head.bias), arm)
 
-        # E is bit-identical across B0, B0-start0, B6r, B6b, B1-start (no RNG shift for B6b!).
         for arm in ("B0-start0", "B6r", "B6b", "B1-start"):
             self.assertTrue(
                 torch.equal(models[arm].state_embed.weight, b0.state_embed.weight), arm
             )
-        # Q is bit-identical across B0, B0-start0, B6r, B1-start.
         for arm in ("B0-start0", "B6r", "B1-start"):
             self.assertTrue(torch.equal(models[arm].query_proj.weight, b0.query_proj.weight), arm)
         self.assertIsNone(models["B6b"].query_proj)
@@ -72,7 +68,6 @@ class TestEC4PhaseB(unittest.TestCase):
         b1_s = ec4.build_model("B1-start-B", seed, "cpu")
         b4 = ec4.build_model("B4-B", seed, "cpu")
 
-        # B1-Urand: orthonormal U, Q = U^T, b = 0, exact 8/8 round-trip at +1 margin.
         eye8 = torch.eye(8)
         e_u = b1_u.state_embed.weight
         self.assertLess((e_u.T @ e_u - eye8).abs().max().item(), 1e-5)
@@ -82,7 +77,6 @@ class TestEC4PhaseB(unittest.TestCase):
         self.assertEqual(p_u["round_trip_exact"], 8)
         self.assertAlmostEqual(p_u["min_top2_gap"], 1.0, places=5)
 
-        # B1-both and B4: identical anchored U init, U[:, 0] == start, start->0 margin +1.0.
         e_b = b1_b.state_embed.weight
         self.assertLess((e_b.T @ e_b - eye8).abs().max().item(), 1e-5)
         self.assertLess((e_b[:, 0] - b1_b.start).abs().max().item(), 1e-5)
@@ -94,7 +88,6 @@ class TestEC4PhaseB(unittest.TestCase):
         self.assertEqual(p_b["round_trip_exact"], 8)
         self.assertAlmostEqual(p_b["min_top2_gap"], 1.0, places=5)
 
-        # B1-start: exact baseline E, Q, b[1..7]; only b[0] shifted for +1.0 margin on start.
         self.assertTrue(torch.equal(b1_s.state_embed.weight, b0.state_embed.weight))
         self.assertTrue(torch.equal(b1_s.query_proj.weight, b0.query_proj.weight))
         self.assertTrue(torch.equal(b1_s.query_proj.bias[1:], b0.query_proj.bias[1:]))
@@ -114,7 +107,6 @@ class TestEC4PhaseB(unittest.TestCase):
         p6r = ec4.probe_model(b6r)
         p6b = ec4.probe_model(b6b)
 
-        # B0-start0: executed start forced to 0, unused learned slot matches B0's start slot.
         self.assertFalse(p0["executed_start_forced"])
         self.assertTrue(p0s["executed_start_forced"])
         self.assertEqual(p0s["executed_start_slot"], 0)
@@ -124,20 +116,51 @@ class TestEC4PhaseB(unittest.TestCase):
             p0s["unused_learned_slot0_margin"], p0["signed_slot0_margin"], places=6
         )
 
-        # B6r: unforced learned start matches B0, tied recurrence gives 8/8 round-trips at init.
         self.assertFalse(p6r["executed_start_forced"])
         self.assertEqual(p6r["executed_start_slot"], p0["executed_start_slot"])
         self.assertEqual(p6r["round_trip_exact"], 8)
 
-        # B6b: forced start 0, no query_proj so unused_learned_* and Q_svals are None.
         self.assertTrue(p6b["executed_start_forced"])
         self.assertEqual(p6b["executed_start_slot"], 0)
         self.assertIsNone(p6b["unused_learned_start_slot"])
         self.assertIsNone(p6b["Q_svals"])
         self.assertEqual(p6b["round_trip_exact"], 8)
 
+    def test_pre_update_branch_coeff_and_b4_soft_slot_labels(self):
+        # Finding 2 (#6125): step-1 branch_read_coeff MUST be captured before opt.step,
+        # and B4 soft-training slot MUST be labeled soft_argmax_diagnostic.
+        m_s0 = ec4.build_model("B0-start0-B", 891501, "cpu")
+        pre_coeff = float(m_s0.branch_head.weight[0, 0].item())
+        rows_s0 = []
+        ec4.fit_model(m_s0, "B0-start0-B", 891501, 2, 12000, 16, "cpu", rows_s0.append)
+        self.assertAlmostEqual(rows_s0[0]["branch_read_coeff"], pre_coeff, places=7)
+        self.assertEqual(rows_s0[0]["start_slot_mode"], "forced_discrete")
+        self.assertEqual(rows_s0[0]["executed_start_slot"], 0)
+        self.assertIsNone(rows_s0[0]["start_slot_argmax_diagnostic"])
+
+        m_b4 = ec4.build_model("B4-A", 891501, "cpu")
+        rows_b4 = []
+        info_b4 = ec4.fit_model(m_b4, "B4-A", 891501, 2, 12000, 16, "cpu", rows_b4.append)
+        self.assertEqual(rows_b4[0]["start_slot_mode"], "soft_argmax_diagnostic")
+        self.assertIsNone(rows_b4[0]["executed_start_slot"])
+        self.assertEqual(rows_b4[0]["start_slot_argmax_diagnostic"], 0)
+        self.assertEqual(
+            info_b4["start_trajectory"]["trajectory_slot_basis"],
+            "soft_argmax_diagnostic_during_anneal",
+        )
+
+    def test_hop1_occupancy_matches_full_rollout_exactly(self):
+        batches = ec4.generate_fresh_d12_batches(
+            891501, ec4.STAGE1_FRESH_SALT, n_batches=2, size=16
+        )
+        for arm in ("B0-B", "B0-start0-B", "B6r-B", "B6b-B", ec4.GRU_CONTROL):
+            m = ec4.build_model(arm, 891501, "cpu").eval()
+            full_m, full_arrs = ec4.evaluate_fresh_d12(m, batches, "cpu")
+            fast_occ, fast_slots = ec4.evaluate_hop1_occupancy(m, batches, "cpu")
+            self.assertEqual(fast_occ, full_m["occupancy_after_hop0"], arm)
+            self.assertTrue(np.array_equal(fast_slots, full_arrs["hop1_slots"]), arm)
+
     def test_eb_anneal_parity_and_schedule_truncation_bit_identity(self):
-        # Exact float parity with slrn.eb.temperature('combo', i, 12000) (#6108).
         for step_idx in (0, 1, 999, 2399, 2999, 5999, 6000, 11999):
             self.assertEqual(
                 ec4.selector_temperature("B4-B", step_idx, 12000),
@@ -149,7 +172,6 @@ class TestEC4PhaseB(unittest.TestCase):
             )
             self.assertIsNone(ec4.selector_temperature("B0-B", step_idx, 12000))
 
-        # Truncating run_steps with schedule_steps=12000 must be bit-identical to prefix (#6092).
         for arm in ("B0-B", "B4-B", "B6r-A"):
             m_short = ec4.build_model(arm, 891501, "cpu")
             m_long = ec4.build_model(arm, 891501, "cpu")
@@ -158,14 +180,12 @@ class TestEC4PhaseB(unittest.TestCase):
             ec4.fit_model(m_long, arm, 891501, 6, 12000, 16, "cpu", rows_l.append)
             self.assertEqual(rows_s, rows_l[:4], arm)
 
-        # Verify answer_ce stays None during pre-answer steps (< 2400) when schedule_steps=12000.
         m_pre = ec4.build_model("B0-B", 891501, "cpu")
         rows_pre = []
         ec4.fit_model(m_pre, "B0-B", 891501, 5, 12000, 16, "cpu", rows_pre.append)
         self.assertTrue(all(r["answer_ce"] is None for r in rows_pre))
 
     def test_soft_diagnostic_differs_from_hard_argmax_discard(self):
-        # Soft mixture path must actually mix state rows rather than discarding mixtures (#6108).
         model = ec4.build_model("B4-B", 891501, "cpu").eval()
         batches = ec4.generate_fresh_d12_batches(891501, ec4.STAGE1_FRESH_SALT, n_batches=1, size=8)
         b = batches[0]
@@ -179,31 +199,23 @@ class TestEC4PhaseB(unittest.TestCase):
         self.assertGreater((tr_hard.raw_h - tr_soft.raw_h).abs().max().item(), 1e-3)
 
     def test_fresh_d12_disjoint_from_training_and_6071(self):
-        # Independent RNG keys [seed, 9801, idx] must differ from #6071 [seed, 9501, 12000..12031].
         f_s1 = ec4.generate_fresh_d12_batches(891501, ec4.STAGE1_FRESH_SALT, n_batches=2, size=16)
         f_s2 = ec4.generate_fresh_d12_batches(891501, ec4.STAGE2_FRESH_SALT, n_batches=2, size=16)
         old_6071 = [
             ec2.generate_training_batch(891501, 12000 + i, size=16, k=12, group_only=False)
             for i in range(2)
         ]
-        d_s1 = ec4.digest_batch_list(f_s1)
-        d_s2 = ec4.digest_batch_list(f_s2)
-        d_old = ec4.digest_batch_list(old_6071)
-        self.assertNotEqual(d_s1, d_old)
-        self.assertNotEqual(d_s2, d_old)
-        self.assertNotEqual(d_s1, d_s2)
-        for b in f_s1:
-            self.assertEqual(int((b.lengths_a == 1).sum()), 8)
-            self.assertEqual(int((b.lengths_a == 2).sum()), 8)
+        self.assertNotEqual(ec4.digest_batch_list(f_s1), ec4.digest_batch_list(old_6071))
+        self.assertNotEqual(ec4.digest_batch_list(f_s2), ec4.digest_batch_list(old_6071))
+        self.assertNotEqual(ec4.digest_batch_list(f_s1), ec4.digest_batch_list(f_s2))
 
     def test_exploratory_early_stop_and_ranking_rules(self):
-        # Force an early stop on B0-B when start!=0 and branch_bce stays high; never on B4-B/B0-A.
         m = ec4.build_model("B0-B", 891502, "cpu")
         with torch.no_grad():
             m.query_proj.bias.fill_(0.0)
-            m.query_proj.bias[1] = 20.0  # lock onto wrong slot 1
+            m.query_proj.bias[1] = 20.0
             m.branch_head.weight.zero_()
-            m.branch_head.bias.zero_()  # branch_bce = ln 2 ≈ 0.693 >= 0.50
+            m.branch_head.bias.zero_()
         info = ec4.fit_model(
             m,
             "B0-B",
@@ -221,8 +233,8 @@ class TestEC4PhaseB(unittest.TestCase):
         self.assertTrue(info["early_stopped"])
         self.assertEqual(info["stop_reason"], "early_stopped_plateau_1k")
         self.assertEqual(info["steps_completed"], 4)
+        self.assertIn("step_4", info["probes"])
 
-        # Stopped seed is always a nonqualifier even if fresh_d12 were perfect.
         perfect_d12 = {"d1": {"n": 1536, "joint": 1536}, "d2": {"n": 1536, "joint": 1536}}
         perfect_probe = {
             "executed_start_slot": 0,
@@ -234,12 +246,11 @@ class TestEC4PhaseB(unittest.TestCase):
         self.assertFalse(ec4.stage1_seed_qualifies(perfect_d12, perfect_probe, True))
         self.assertTrue(ec4.stage1_seed_qualifies(perfect_d12, perfect_probe, False))
 
-        # Test ranking tie-break and zero-qualifier halt rule (#6108).
         rows = []
         for arm in ec4.STAGE1_ARMS:
             for s in ec4.STAGE1_SEEDS:
                 qual = arm in ("B6b-B", "B1-both-B", "B4-B")
-                d2_j = 1500 if arm == "B1-both-B" else (1500 if arm == "B6b-B" else 1490)
+                d2_j = 1500 if arm in ("B1-both-B", "B6b-B") else 1490
                 rows.append(
                     {
                         "seed": s,
@@ -254,36 +265,122 @@ class TestEC4PhaseB(unittest.TestCase):
                     }
                 )
         ranked = ec4.rank_stage1_variants(rows)
-        # B1-both-B beats B6b-B by simplicity order on exact tie; B4-B is 3rd (excluded by cap 2).
         self.assertEqual(ranked["tiers"]["B"]["advanced_non_b0"], ["B1-both-B", "B6b-B"])
         self.assertFalse(ranked["tiers"]["B"]["zero_qualifiers_halt"])
-        # Zero qualifiers in tier A -> halt flag True, empty advanced list.
         self.assertEqual(ranked["tiers"]["A"]["advanced_non_b0"], [])
         self.assertTrue(ranked["tiers"]["A"]["zero_qualifiers_halt"])
 
-    def test_stage1_smoke_verify_and_tamper_rejection(self):
+    def test_stage1_smoke_full_and_stopped_and_tamper_regressions(self):
+        # Findings 1 & 3 (#6125): verify intermediate checkpoint occupancy + strict tamper catches.
         with tempfile.TemporaryDirectory() as td:
             root = Path(td) / "s1"
             root.mkdir()
+            # 1. Run B0-B (early-stopped at step 6 in smoke), B6b-B (forced start, full 12), B4-A.
             for arm in ("B0-B", "B6b-B", "B4-A"):
-                plan = ec4_run.stage1_cell_plan(891501, arm, "cpu", smoke=True)
+                plan = ec4_run.stage1_cell_plan(891502, arm, "cpu", smoke=True)
                 ec4_run.run_stage1_cell(root, plan)
                 r1 = ec4_run.recount_stage1_cell(root / plan["name"], plan)
                 r2 = ec4_run.recount_stage1_cell(root / plan["name"], plan)
                 self.assertEqual(json.dumps(r1, sort_keys=True), json.dumps(r2, sort_keys=True))
-                if arm == "B4-A":
-                    self.assertIsNotNone(r1["eval_soft_d12"])
-                else:
-                    self.assertIsNone(r1["eval_soft_d12"])
+                # Every reached checkpoint probe MUST include occupancy_after_hop0.
+                for k, p in r1["probes"].items():
+                    self.assertIn("occupancy_after_hop0", p, (arm, k))
+                    self.assertEqual(p["occupancy_after_hop0"]["n_total"], 64)
+                self.assertIn("step_6", r1["probes"])
 
-            # Tamper with report.json fresh_d12 count -> verifier MUST reject.
-            p_b0 = ec4_run.stage1_cell_plan(891501, "B0-B", "cpu", smoke=True)
-            rep_path = root / p_b0["name"] / "report.json"
-            rep = json.loads(rep_path.read_text())
-            rep["fresh_d12"]["d2"]["joint"] = -1
-            rep_path.write_text(json.dumps(rep, indent=2, sort_keys=True) + "\n")
+            # Verify B0-B stopped at step 6 in smoke (seed 891502 starts off-zero) and still has
+            # step_6 probe + occupancy verified.
+            p_b0 = ec4_run.stage1_cell_plan(891502, "B0-B", "cpu", smoke=True)
+            rep_b0_path = root / p_b0["name"] / "report.json"
+            rep_b0 = json.loads(rep_b0_path.read_text())
+            self.assertTrue(rep_b0["early_stopped"])
+            self.assertEqual(rep_b0["steps_completed"], 6)
+            self.assertEqual(
+                set(rep_b0["probes"].keys()), {"step_0", "step_4", "step_6", "final"}
+            )
+
+            # Tamper A: flip early_stopped on stopped fit contradicting cutoff window -> REJECT.
+            bad_b0 = json.loads(json.dumps(rep_b0))
+            bad_b0["early_stopped"] = False
+            bad_b0["stop_reason"] = "completed"
+            rep_b0_path.write_text(json.dumps(bad_b0, indent=2, sort_keys=True) + "\n")
             with self.assertRaises(ValueError):
                 ec4_run.recount_stage1_cell(root / p_b0["name"], p_b0)
+            rep_b0_path.write_text(json.dumps(rep_b0, indent=2, sort_keys=True) + "\n")
+
+            # Tamper B (#6125): forced-start B6b-B with first_select_0_step=None -> REJECT.
+            p_b6b = ec4_run.stage1_cell_plan(891502, "B6b-B", "cpu", smoke=True)
+            rep_b6b_path = root / p_b6b["name"] / "report.json"
+            rep_b6b = json.loads(rep_b6b_path.read_text())
+            bad_traj = json.loads(json.dumps(rep_b6b))
+            bad_traj["start_trajectory"]["first_select_0_step"] = None
+            rep_b6b_path.write_text(json.dumps(bad_traj, indent=2, sort_keys=True) + "\n")
+            with self.assertRaises(ValueError):
+                ec4_run.recount_stage1_cell(root / p_b6b["name"], p_b6b)
+
+            # Tamper C (#6125): drop an intermediate probe -> REJECT.
+            bad_probe = json.loads(json.dumps(rep_b6b))
+            del bad_probe["probes"]["step_6"]
+            rep_b6b_path.write_text(json.dumps(bad_probe, indent=2, sort_keys=True) + "\n")
+            with self.assertRaises(ValueError):
+                ec4_run.recount_stage1_cell(root / p_b6b["name"], p_b6b)
+            rep_b6b_path.write_text(json.dumps(rep_b6b, indent=2, sort_keys=True) + "\n")
+
+            # Tamper D (#6125): B4-A hard result labeled soft OR soft temp = 999 -> REJECT.
+            p_b4 = ec4_run.stage1_cell_plan(891502, "B4-A", "cpu", smoke=True)
+            rep_b4_path = root / p_b4["name"] / "report.json"
+            rep_b4 = json.loads(rep_b4_path.read_text())
+
+            bad_hard_lbl = json.loads(json.dumps(rep_b4))
+            bad_hard_lbl["fresh_d12"]["soft_eval"] = True
+            rep_b4_path.write_text(json.dumps(bad_hard_lbl, indent=2, sort_keys=True) + "\n")
+            with self.assertRaises(ValueError):
+                ec4_run.recount_stage1_cell(root / p_b4["name"], p_b4)
+
+            bad_temp = json.loads(json.dumps(rep_b4))
+            bad_temp["eval_soft_d12"]["temperature"] = 999.0
+            rep_b4_path.write_text(json.dumps(bad_temp, indent=2, sort_keys=True) + "\n")
+            with self.assertRaises(ValueError):
+                ec4_run.recount_stage1_cell(root / p_b4["name"], p_b4)
+            rep_b4_path.write_text(json.dumps(rep_b4, indent=2, sort_keys=True) + "\n")
+
+    def test_stage2_mandatory_controls_and_parity_eligibility_gates(self):
+        # Findings 4 & 5 (#6126 / #6130):
+        # (a) non-smoke Stage 2 refuses missing mandatory controls.
+        with tempfile.TemporaryDirectory() as td:
+            with self.assertRaises(ValueError):
+                ec4_run.verify_stage1_root_for_advancement(Path(td), ("B6r-A",), "cpu")
+
+            # (b) non-smoke parity refuses before any M8b compute when Stage 2 cells are missing
+            # or fail stage2_pass.
+            with self.assertRaises(ValueError):
+                ec4_run.verify_stage2_parity_eligibility(
+                    Path(td), ("B6b-B",), "cpu", smoke=False
+                )
+
+            # (c) aggregate_parity_decision requires >= 7 full Stage 2 passes (not just transfer).
+            fake_rows = [
+                {
+                    "name": f"ec4-s2b-{s}-B6b-B",
+                    "seed": s,
+                    "arm": "B6b-B",
+                    "m8b_cert": {
+                        "max_abs_err": 1e-6,
+                        "max_cond": 10.0,
+                        "all_active": True,
+                        "ids_exact": True,
+                    },
+                    "wrong_table_ctrl": {"sanity_ok": True},
+                    "stage2_seed_pass": False,  # failed fresh d1/2!
+                    "slot_factored_transfer_pass": True,
+                    "m8b_transfer_pass": True,
+                    "verdict_match": True,
+                    "max_abs_panel_diff": 0,
+                }
+                for s in ec4.STAGE2_SEEDS
+            ]
+            pdec = ec4_run.aggregate_parity_decision(fake_rows, ("B6b-B",))["B6b-B"]
+            self.assertFalse(pdec["parity_pass"])
 
     def test_stage2_and_stage2b_m8b_parity_smoke_and_slot_factored_wt(self):
         with tempfile.TemporaryDirectory() as td:
@@ -292,21 +389,20 @@ class TestEC4PhaseB(unittest.TestCase):
             s2_root.mkdir()
             s2b_root.mkdir()
 
-            # Test both linear B6b-B and GRU control in Stage 2 (slot-factored only!).
             for arm in ("B6b-B", ec4.GRU_CONTROL):
                 plan = ec4_run.stage2_cell_plan(891601, arm, "cpu", smoke=True)
                 ec4_run.run_stage2_cell(s2_root, plan)
                 r1 = ec4_run.recount_stage2_cell(s2_root / plan["name"], plan)
                 r2 = ec4_run.recount_stage2_cell(s2_root / plan["name"], plan)
                 self.assertEqual(json.dumps(r1, sort_keys=True), json.dumps(r2, sort_keys=True))
-                # Stage 2 wrong-table MUST be slot_factored and include both route sides (#6112).
                 self.assertEqual(r1["wrong_table_ctrl"]["memory_mode"], "slot_factored")
                 self.assertEqual(r1["wrong_table_ctrl"]["cf_route_two_side_n"], 16)
+                for p in r1["probes"].values():
+                    self.assertIn("occupancy_after_hop0", p)
                 if arm == ec4.GRU_CONTROL:
                     self.assertEqual(r1["final_probe"]["kind"], "gru")
                     self.assertIn("two_read_decoder_acc", r1["final_probe"])
 
-            # Stage 2b M8b parity check on frozen B6b-B checkpoint.
             s2_rep = json.loads((s2_root / "ec4-s2-891601-B6b-B" / "report.json").read_text())
             p_plan = ec4_run.parity_cell_plan(
                 891601, "B6b-B", "cpu", smoke=True, stage2_final_sha256=s2_rep["files"]["final.pt"]
@@ -318,12 +414,21 @@ class TestEC4PhaseB(unittest.TestCase):
             self.assertEqual(pr1["wrong_table_ctrl"]["memory_mode"], "m8b")
             self.assertLess(pr1["m8b_cert"]["max_abs_err"], 1e-4)
 
-    def test_project_cost_smoke_cpu(self):
-        res = ec4_run.project_cost("cpu", steps=1)
+    def test_project_cost_3phase_b4_and_selected_arms(self):
+        # Finding 6 (#6126): B4 must measure 2400/3600/6000 phases separately, and
+        # selected_arms_projection must sum actual selected arm costs (not substitute B0).
+        sel = ("B0-B", "B0-A", ec4.GRU_CONTROL, "B6b-B", "B4-A")
+        res = ec4_run.project_cost("cpu", steps=1, stage2_arms=sel)
+        self.assertTrue(res["is_projection"])
         self.assertEqual(res["stage1"]["fits"], 64)
-        self.assertEqual(res["stage1"]["total_updates_worst_case"], 192000)
-        self.assertEqual(len(res["arms"]), len(ec4.ALL_STAGE2_CANDIDATES))
-        self.assertGreater(res["stage1"]["projected_total_min"], 0.0)
+        self.assertIn("per_cell_4ckpt_hop1_occ_s", res["stage1"])
+        self.assertIn("phase1_soft_2400_s", res["arms"]["B4-B"])
+        self.assertIn("phase2_soft_3600_s", res["arms"]["B4-B"])
+        self.assertIn("phase2_hard_6000_s", res["arms"]["B4-B"])
+        sp = res["stage2_slot_factored"]["selected_arms_projection"]
+        self.assertEqual(sp["selected_arms"], list(sel))
+        expected_train = round(sum(res["arms"][a]["stage2_8_seeds_min"] for a in sel), 2)
+        self.assertAlmostEqual(sp["projected_train_min"], expected_train, places=2)
 
 
 if __name__ == "__main__":

@@ -13,7 +13,8 @@ import torch
 from . import ec2, ec2_run, ec4
 
 STAGE1_CELLS = tuple((seed, arm) for seed in ec4.STAGE1_SEEDS for arm in ec4.STAGE1_ARMS)
-DEFAULT_STAGE2_ARMS = ("B0-B", "B0-A", ec4.GRU_CONTROL)
+MANDATORY_STAGE2_ARMS = ("B0-B", "B0-A", ec4.GRU_CONTROL)
+DEFAULT_STAGE2_ARMS = MANDATORY_STAGE2_ARMS
 
 
 def sha256_file(path):
@@ -45,6 +46,15 @@ def _parse_stage2_arms(raw):
     return arms
 
 
+def _intermediate_ckpt_steps(steps_completed, early_stop_step, schedule_steps):
+    """Steps with saved intermediate .pt files strictly before steps_completed."""
+    return [
+        s
+        for s in sorted({early_stop_step, schedule_steps // 5})
+        if 0 < s < steps_completed
+    ]
+
+
 def stage1_cell_plan(seed, arm, device, smoke):
     return {
         "stage": "stage1",
@@ -67,7 +77,7 @@ def stage1_cell_plan(seed, arm, device, smoke):
     }
 
 
-def stage2_cell_plan(seed, arm, device, smoke):
+def stage2_cell_plan(seed, arm, device, smoke, *, stage1_manifest_sha256=None):
     return {
         "stage": "stage2",
         "name": f"ec4-s2-{seed}-{arm}",
@@ -82,6 +92,10 @@ def stage2_cell_plan(seed, arm, device, smoke):
         "fresh_salt": ec4.STAGE2_FRESH_SALT,
         "fresh_batches": ec4.SMOKE_FRESH_D12_BATCHES if smoke else ec4.FRESH_D12_BATCHES,
         "early_stop_enabled": False,
+        "early_stop_step": 6 if smoke else ec4.EARLY_STOP_STEP,
+        "early_stop_window": 4 if smoke else ec4.EARLY_STOP_WINDOW,
+        "sustained_run": 3 if smoke else ec4.SUSTAINED_ZERO_RUN,
+        "stage1_manifest_sha256": stage1_manifest_sha256,
         "memory_mode": "slot_factored_only",
         **_code_hashes(),
     }
@@ -111,16 +125,17 @@ def _check_fresh_gt_npz(z, batches, label):
     ec2_run._check_gt_array(z["answer_a"], answer_gt, f"{label} answer_a")
 
 
-def _probe_checkpoint(arm, seed, ckpt_path, device):
+def _load_model_ckpt(arm, seed, ckpt_path, device):
     model = ec4.build_model(arm, seed, device)
     state = torch.load(ckpt_path, map_location=device, weights_only=True)
     model.load_state_dict(state, strict=True)
-    return ec4.probe_model(model)
+    model.eval()
+    return model
 
 
 def _assert_probes_close(actual, expected, label, tol=1e-5):
     if set(actual.keys()) != set(expected.keys()):
-        raise ValueError(f"probe key mismatch on {label}")
+        raise ValueError(f"probe key mismatch on {label}: {set(actual)} vs {set(expected)}")
     for k, exp in expected.items():
         act = actual[k]
         if isinstance(exp, float):
@@ -135,7 +150,36 @@ def _assert_probes_close(actual, expected, label, tol=1e-5):
             raise ValueError(f"probe mismatch on {label}.{k}: {act!r} vs {exp!r}")
 
 
-def _save_fresh_npz(path, batches, hard_arrs, soft_arrs=None):
+def _attach_checkpoint_occupancies(
+    arm, seed, out, probes, steps_completed, early_stop_step, schedule_steps, batches, device
+):
+    """Evaluate hard post-hop-0 occupancy at every reached checkpoint (0, 1k, 2.4k, final)."""
+    ckpt_keys = ec4.expected_checkpoint_keys(steps_completed, early_stop_step, schedule_steps)
+    ckpt_slots = {}
+    for key in ckpt_keys:
+        if key == "step_0":
+            ckpt_path = out / "init.pt"
+        elif key == "final" or key == f"step_{steps_completed}":
+            ckpt_path = out / "final.pt"
+        else:
+            ckpt_path = out / f"ckpt_{key}.pt"
+        m = _load_model_ckpt(arm, seed, ckpt_path, device)
+        occ, slots = ec4.evaluate_hop1_occupancy(m, batches, device)
+        probes[key]["occupancy_after_hop0"] = occ
+        ckpt_slots[key] = slots
+    return ckpt_slots
+
+
+def _save_fresh_npz(
+    path,
+    batches,
+    hard_arrs,
+    *,
+    pass_start_slots,
+    cutoff_window_bce,
+    ckpt_hop1_slots,
+    soft_arrs=None,
+):
     payload = {
         "answer_a": np.concatenate([b.answer_a for b in batches], axis=0),
         "lengths_a": np.concatenate([b.lengths_a for b in batches], axis=0),
@@ -143,7 +187,12 @@ def _save_fresh_npz(path, batches, hard_arrs, soft_arrs=None):
         "dec": hard_arrs["dec"],
         "addr": hard_arrs["addr"],
         "hop1_slots": hard_arrs["hop1_slots"],
+        "pass_start_slots": pass_start_slots.astype(np.int8),
     }
+    if cutoff_window_bce is not None:
+        payload["cutoff_window_branch_bce"] = cutoff_window_bce.astype(np.float32)
+    for key, slots in ckpt_hop1_slots.items():
+        payload[f"ckpt_{key}_hop1_slots"] = slots.astype(np.int8)
     if soft_arrs is not None:
         payload["soft_dec"] = soft_arrs["dec"]
         payload["soft_addr"] = soft_arrs["addr"]
@@ -151,25 +200,151 @@ def _save_fresh_npz(path, batches, hard_arrs, soft_arrs=None):
     np.savez_compressed(path, **payload)
 
 
-def _check_trace_steps(trace_path, report, plan):
-    lines = [ln for ln in trace_path.read_text().splitlines() if ln.strip()]
+def _verify_trace_trajectory_and_cutoff(out, report, plan, z):
+    """Verify trace cadence, pre-update coeff, slot labels, trajectory, and 1k cutoff."""
+    lines = [ln for ln in (out / "trace.jsonl").read_text().splitlines() if ln.strip()]
     if not lines:
-        raise ValueError(f"empty trace.jsonl in {trace_path}")
-    last_step = json.loads(lines[-1])["step"]
+        raise ValueError(f"empty trace.jsonl in {out}")
+    trace_rows = [json.loads(ln) for ln in lines]
+
     steps_done = report["steps_completed"]
-    if last_step != steps_done:
-        raise ValueError(f"trace last step {last_step} != steps_completed {steps_done}")
     early = report.get("early_stopped", False)
     if early != (report["stop_reason"] != "completed"):
         raise ValueError("early_stopped disagrees with stop_reason")
+
+    base_arm, variant = ec4.parse_arm(plan["arm"])
+    forced_start = plan["arm_meta"]["forced_start"]
+    can_early_stop = plan.get("early_stop_enabled", False) and variant == "B" and base_arm != "B4"
     if early:
-        base_arm, variant = ec4.parse_arm(plan["arm"])
-        if not plan.get("early_stop_enabled") or variant != "B" or base_arm == "B4":
+        if not can_early_stop:
             raise ValueError(f"illegal early_stopped on {plan['arm']}")
         if steps_done != plan["early_stop_step"]:
             raise ValueError(f"early stop at step {steps_done} != {plan['early_stop_step']}")
     elif steps_done != plan["run_steps"]:
         raise ValueError(f"completed step {steps_done} != run_steps {plan['run_steps']}")
+
+    exp_steps = ec4.expected_trace_steps(
+        steps_done, plan["run_steps"], plan["early_stop_step"], plan["schedule_steps"]
+    )
+    act_steps = [r["step"] for r in trace_rows]
+    if act_steps != exp_steps:
+        raise ValueError(f"trace cadence mismatch in {out}: {act_steps[:10]} != {exp_steps[:10]}")
+
+    pass_slots = z["pass_start_slots"]
+    if len(pass_slots) != steps_done:
+        raise ValueError(f"pass_start_slots length {len(pass_slots)} != {steps_done}")
+
+    ever_soft = any(
+        ec4.selector_temperature(plan["arm"], i, plan["schedule_steps"]) is not None
+        for i in range(steps_done)
+    )
+    re_traj = ec4.reconstruct_start_trajectory(
+        pass_slots, plan["sustained_run"], forced_start=forced_start, ever_soft=ever_soft
+    )
+    if report["start_trajectory"] != re_traj:
+        raise ValueError(f"start_trajectory mismatch in {out}: {report['start_trajectory']}")
+
+    # Step-1 pre-update branch_read_coeff must match step_0 probe before opt.step (#6125).
+    s1_br = trace_rows[0]["branch_read_coeff"]
+    s0_br = report["probes"]["step_0"]["branch_read_coeff"]
+    if abs(float(s1_br) - float(s0_br)) > 1e-6:
+        raise ValueError(f"step-1 branch_read_coeff {s1_br} != pre-update step_0 {s0_br}")
+
+    for row in trace_rows:
+        step_1b = row["step"]
+        exp_temp = ec4.selector_temperature(plan["arm"], step_1b - 1, plan["schedule_steps"])
+        if exp_temp is None:
+            if row["temperature"] is not None:
+                raise ValueError(f"unexpected temperature at step {step_1b} in {out}")
+        elif row["temperature"] is None or abs(float(row["temperature"]) - exp_temp) > 1e-12:
+            raise ValueError(f"temperature mismatch at step {step_1b} in {out}")
+
+        slot_i = int(pass_slots[step_1b - 1])
+        if forced_start:
+            if row["start_slot_mode"] != "forced_discrete" or row["executed_start_slot"] != 0:
+                raise ValueError(f"forced_start trace mode mismatch at step {step_1b}")
+            if row["start_slot_argmax_diagnostic"] is not None:
+                raise ValueError(f"forced_start should have None diagnostic at step {step_1b}")
+        elif exp_temp is not None:
+            if (
+                row["start_slot_mode"] != "soft_argmax_diagnostic"
+                or row["executed_start_slot"] is not None
+                or row["start_slot_argmax_diagnostic"] != slot_i
+            ):
+                raise ValueError(f"soft-mode trace slot mismatch at step {step_1b}")
+        else:
+            if (
+                row["start_slot_mode"] != "hard_executed"
+                or row["executed_start_slot"] != slot_i
+                or row["start_slot_argmax_diagnostic"] != slot_i
+            ):
+                raise ValueError(f"hard-mode trace slot mismatch at step {step_1b}")
+
+        if base_arm == "B4":
+            if row["aux_loss"] is None:
+                raise ValueError(f"missing aux_loss on B4 at step {step_1b}")
+        elif row["aux_loss"] is not None:
+            raise ValueError(f"unexpected aux_loss on {plan['arm']} at step {step_1b}")
+
+    # Reconstruct and verify exploratory 1k cutoff decision from saved window BCE + pass slots.
+    if variant == "B" and steps_done >= plan["early_stop_step"]:
+        if "cutoff_window_branch_bce" not in z:
+            raise ValueError(f"missing cutoff_window_branch_bce in {out}")
+        w_bce = z["cutoff_window_branch_bce"]
+        exp_wlen = min(plan["early_stop_step"], plan["early_stop_window"])
+        if w_bce.ndim != 1 or len(w_bce) != exp_wlen or not np.isfinite(w_bce).all():
+            raise ValueError(f"invalid cutoff_window_branch_bce in {out}")
+        # Cross-check last window entry against logged branch_bce at early_stop_step.
+        cut_row = next(r for r in trace_rows if r["step"] == plan["early_stop_step"])
+        if abs(float(w_bce[-1]) - float(cut_row["branch_bce"])) > 1e-5:
+            raise ValueError(f"cutoff window tail disagrees with trace at cutoff in {out}")
+        if can_early_stop:
+            cut_traj = ec4.reconstruct_start_trajectory(
+                pass_slots[: plan["early_stop_step"]],
+                plan["sustained_run"],
+                forced_start=forced_start,
+                ever_soft=False,
+            )
+            mean_br = float(w_bce.mean())
+            exp_stop = (
+                mean_br >= ec4.EARLY_STOP_BRANCH_BCE
+                and cut_traj["first_sustained_0_step"] is None
+            )
+            if early != exp_stop:
+                raise ValueError(
+                    f"early_stopped={early} disagrees with reconstructed cutoff={exp_stop} in {out}"
+                )
+    elif "cutoff_window_branch_bce" in z:
+        raise ValueError(f"unexpected cutoff_window_branch_bce in {out}")
+
+
+def _verify_all_checkpoint_probes(out, report, plan, fresh_batches, z, probe_device):
+    """Validate exact checkpoint key set, probes, and hard post-hop-0 occupancy at each ckpt."""
+    steps_done = report["steps_completed"]
+    exp_keys = ec4.expected_checkpoint_keys(
+        steps_done, plan["early_stop_step"], plan["schedule_steps"]
+    )
+    if set(report["probes"].keys()) != set(exp_keys):
+        raise ValueError(
+            f"checkpoint probe keys mismatch in {out}: "
+            f"{sorted(report['probes'])} != {sorted(exp_keys)}"
+        )
+
+    for key in exp_keys:
+        if key == "step_0":
+            ckpt_path = out / "init.pt"
+        elif key == "final" or key == f"step_{steps_done}":
+            ckpt_path = out / "final.pt"
+        else:
+            ckpt_path = out / f"ckpt_{key}.pt"
+        m = _load_model_ckpt(plan["arm"], plan["seed"], ckpt_path, probe_device)
+        re_probe = ec4.probe_model(m)
+        occ, slots = ec4.evaluate_hop1_occupancy(m, fresh_batches, probe_device)
+        re_probe["occupancy_after_hop0"] = occ
+        _assert_probes_close(re_probe, report["probes"][key], f"{out} {key}")
+        npz_key = f"ckpt_{key}_hop1_slots"
+        if npz_key not in z or not np.array_equal(z[npz_key], slots):
+            raise ValueError(f"{npz_key} mismatch in {out}")
 
 
 def run_stage1_cell(root, plan):
@@ -208,12 +383,33 @@ def run_stage1_cell(root, plan):
     peak_bytes = int(torch.cuda.max_memory_allocated()) if device == "cuda" else 0
     torch.save(model.state_dict(), out / "final.pt")
 
+    file_hashes = {
+        "init.pt": sha256_file(out / "init.pt"),
+        "final.pt": sha256_file(out / "final.pt"),
+        "trace.jsonl": sha256_file(trace_path),
+    }
+    for key, state_dict in sorted(fit_info["intermediate_states"].items()):
+        fname = f"ckpt_{key}.pt"
+        torch.save(state_dict, out / fname)
+        file_hashes[fname] = sha256_file(out / fname)
+
     t_eval0 = perf_counter()
     fresh_batches = ec4.generate_fresh_d12_batches(
         seed, plan["fresh_salt"], n_batches=plan["fresh_batches"], size=plan["batch"], k=12
     )
     fresh_digest = ec4.digest_batch_list(fresh_batches)
     fresh_hard, hard_arrs = ec4.evaluate_fresh_d12(model, fresh_batches, device)
+    ckpt_hop1_slots = _attach_checkpoint_occupancies(
+        arm,
+        seed,
+        out,
+        fit_info["probes"],
+        fit_info["steps_completed"],
+        plan["early_stop_step"],
+        plan["schedule_steps"],
+        fresh_batches,
+        device,
+    )
 
     last_temp = ec4.selector_temperature(
         arm, fit_info["steps_completed"] - 1, plan["schedule_steps"]
@@ -223,17 +419,20 @@ def run_stage1_cell(root, plan):
         fresh_soft, soft_arrs = ec4.evaluate_fresh_d12(
             model, fresh_batches, device, temp=last_temp, soft_eval=True
         )
-    _save_fresh_npz(out / "fresh_d12.npz", fresh_batches, hard_arrs, soft_arrs)
+    _save_fresh_npz(
+        out / "fresh_d12.npz",
+        fresh_batches,
+        hard_arrs,
+        pass_start_slots=fit_info["pass_start_slots"],
+        cutoff_window_bce=fit_info["cutoff_window_branch_bce"],
+        ckpt_hop1_slots=ckpt_hop1_slots,
+        soft_arrs=soft_arrs,
+    )
+    file_hashes["fresh_d12.npz"] = sha256_file(out / "fresh_d12.npz")
     if device == "cuda":
         torch.cuda.synchronize()
     eval_s = perf_counter() - t_eval0
 
-    file_hashes = {
-        "init.pt": sha256_file(out / "init.pt"),
-        "final.pt": sha256_file(out / "final.pt"),
-        "trace.jsonl": sha256_file(trace_path),
-        "fresh_d12.npz": sha256_file(out / "fresh_d12.npz"),
-    }
     report = {
         "plan": plan,
         "stream": fit_info["stream"],
@@ -256,7 +455,7 @@ def run_stage1_cell(root, plan):
     )
 
 
-def recount_stage1_cell(out, plan):
+def recount_stage1_cell(out, plan, *, probe_device=None):
     saved_plan = json.loads((out / "plan.json").read_text())
     if saved_plan != plan:
         raise ValueError(f"plan mismatch in {out}")
@@ -264,7 +463,14 @@ def recount_stage1_cell(out, plan):
     if report.get("plan") != plan:
         raise ValueError(f"report plan mismatch in {out}")
 
-    expected_hashed = {"init.pt", "final.pt", "trace.jsonl", "fresh_d12.npz"}
+    steps_done = report["steps_completed"]
+    inter_files = {
+        f"ckpt_step_{s}.pt"
+        for s in _intermediate_ckpt_steps(
+            steps_done, plan["early_stop_step"], plan["schedule_steps"]
+        )
+    }
+    expected_hashed = {"init.pt", "final.pt", "trace.jsonl", "fresh_d12.npz"} | inter_files
     if set(report["files"].keys()) != expected_hashed:
         raise ValueError(f"unexpected file hash set in {out}")
     actual_files = {p.name for p in out.iterdir()}
@@ -274,41 +480,57 @@ def recount_stage1_cell(out, plan):
         if sha256_file(out / fname) != exp_sha:
             raise ValueError(f"file hash mismatch {out / fname}")
 
-    _check_trace_steps(out / "trace.jsonl", report, plan)
     fresh_batches = ec4.generate_fresh_d12_batches(
         plan["seed"], plan["fresh_salt"], n_batches=plan["fresh_batches"], size=plan["batch"], k=12
     )
     if report["fresh_d12_digest"] != ec4.digest_batch_list(fresh_batches):
         raise ValueError(f"fresh_d12_digest mismatch in {out}")
 
+    p_dev = plan["device"] if probe_device is None else probe_device
     with np.load(out / "fresh_d12.npz") as z:
+        _verify_trace_trajectory_and_cutoff(out, report, plan, z)
         _check_fresh_gt_npz(z, fresh_batches, f"{out} fresh_d12")
+        if report["fresh_d12"].get("soft_eval") is not False:
+            raise ValueError(f"fresh_d12 soft_eval must be False in {out}")
+        if report["fresh_d12"].get("temperature") is not None:
+            raise ValueError(f"fresh_d12 temperature must be None in {out}")
         re_hard = ec4.recompute_fresh_d12_from_arrays(
             z["dec"], z["addr"], fresh_batches, z["hop1_slots"]
         )
         for dk in ("d1", "d2", "occupancy_after_hop0"):
             if report["fresh_d12"][dk] != re_hard[dk]:
                 raise ValueError(f"recomputed fresh_d12 {dk} mismatch in {out}")
+
         last_temp = ec4.selector_temperature(
-            plan["arm"], report["steps_completed"] - 1, plan["schedule_steps"]
+            plan["arm"], steps_done - 1, plan["schedule_steps"]
         )
         if last_temp is not None:
-            if report["eval_soft_d12"] is None:
+            soft_rec = report["eval_soft_d12"]
+            if soft_rec is None:
                 raise ValueError(f"missing eval_soft_d12 for annealed arm in {out}")
+            if soft_rec.get("soft_eval") is not True:
+                raise ValueError(f"eval_soft_d12 soft_eval must be True in {out}")
+            if (
+                soft_rec.get("temperature") is None
+                or abs(float(soft_rec["temperature"]) - last_temp) > 1e-12
+            ):
+                raise ValueError(
+                    f"eval_soft_d12 temperature mismatch in {out}: "
+                    f"{soft_rec.get('temperature')} != {last_temp}"
+                )
             re_soft = ec4.recompute_fresh_d12_from_arrays(
                 z["soft_dec"], z["soft_addr"], fresh_batches, z["soft_hop1_slots"]
             )
             for dk in ("d1", "d2", "occupancy_after_hop0"):
-                if report["eval_soft_d12"][dk] != re_soft[dk]:
+                if soft_rec[dk] != re_soft[dk]:
                     raise ValueError(f"recomputed eval_soft_d12 {dk} mismatch in {out}")
-        elif report["eval_soft_d12"] is not None:
-            raise ValueError(f"unexpected eval_soft_d12 in {out}")
+        else:
+            if report["eval_soft_d12"] is not None:
+                raise ValueError(f"unexpected eval_soft_d12 in {out}")
+            if "soft_dec" in z or "soft_addr" in z:
+                raise ValueError(f"unexpected soft arrays in {out}")
 
-    # Re-verify init and final structural probes directly from saved checkpoints.
-    init_probe = _probe_checkpoint(plan["arm"], plan["seed"], out / "init.pt", plan["device"])
-    final_probe = _probe_checkpoint(plan["arm"], plan["seed"], out / "final.pt", plan["device"])
-    _assert_probes_close(init_probe, report["probes"]["step_0"], f"{out} step_0")
-    _assert_probes_close(final_probe, report["probes"]["final"], f"{out} final")
+        _verify_all_checkpoint_probes(out, report, plan, fresh_batches, z, p_dev)
 
     qualifies = ec4.stage1_seed_qualifies(
         report["fresh_d12"], report["probes"]["final"], report["early_stopped"], smoke=plan["smoke"]
@@ -320,16 +542,51 @@ def recount_stage1_cell(out, plan):
         "arm_meta": plan["arm_meta"],
         "report_sha256": sha256_file(out / "report.json"),
         "stream": report["stream"],
-        "steps_completed": report["steps_completed"],
+        "steps_completed": steps_done,
         "stop_reason": report["stop_reason"],
         "early_stopped": report["early_stopped"],
         "start_trajectory": report["start_trajectory"],
+        "probes": report["probes"],
         "init_probe": report["probes"]["step_0"],
         "final_probe": report["probes"]["final"],
         "fresh_d12": report["fresh_d12"],
         "eval_soft_d12": report["eval_soft_d12"],
         "qualifies": qualifies,
     }
+
+
+def verify_stage1_root_for_advancement(stage1_root, arms, probe_device):
+    """Recount all 64 Stage 1 cells and enforce mandatory controls + exact advancement (#6130)."""
+    for req in MANDATORY_STAGE2_ARMS:
+        if req not in arms:
+            raise ValueError(f"non-smoke Stage 2 requires mandatory control {req!r}")
+    rows = []
+    manifest_lines = []
+    for seed, arm in STAGE1_CELLS:
+        cell_dir = stage1_root / f"ec4-s1-{seed}-{arm}"
+        if not (cell_dir / "plan.json").is_file():
+            raise ValueError(f"missing Stage 1 cell {cell_dir}")
+        saved_plan = json.loads((cell_dir / "plan.json").read_text())
+        if saved_plan.get("smoke") is not False:
+            raise ValueError(f"Stage 1 cell {cell_dir} is smoke, not full Stage 1")
+        exp_plan = stage1_cell_plan(seed, arm, saved_plan["device"], smoke=False)
+        row = recount_stage1_cell(cell_dir, exp_plan, probe_device=probe_device)
+        rows.append(row)
+        manifest_lines.append(f"{row['name']} {row['report_sha256']}\n")
+    ranking = ec4.rank_stage1_variants(rows)
+    tiers = ranking["tiers"]
+    if tiers["B"]["zero_qualifiers_halt"] and tiers["A"]["zero_qualifiers_halt"]:
+        raise ValueError("Stage 1 produced zero qualifiers in both B and A tiers; Stage 2 halted")
+
+    expected_non_ctrl = set(tiers["B"]["advanced_non_b0"]) | set(tiers["A"]["advanced_non_b0"])
+    actual_non_ctrl = set(arms) - set(MANDATORY_STAGE2_ARMS)
+    if actual_non_ctrl != expected_non_ctrl:
+        raise ValueError(
+            f"Stage 2 non-control arms {sorted(actual_non_ctrl)} do not match "
+            f"verified Stage 1 advancement {sorted(expected_non_ctrl)}"
+        )
+    manifest_sha = hashlib.sha256("".join(sorted(manifest_lines)).encode("ascii")).hexdigest()
+    return ranking, manifest_sha
 
 
 def _evaluate_transfer_panels(model, seed, smoke, device, out, *, graph_mode, op_mode, store_tag):
@@ -624,6 +881,9 @@ def run_stage2_cell(root, plan):
             device,
             lambda row: tf.write(json.dumps(row, sort_keys=True) + "\n"),
             enable_early_stop=False,
+            early_stop_step=plan["early_stop_step"],
+            early_stop_window=plan["early_stop_window"],
+            sustained_run=plan["sustained_run"],
         )
     if device == "cuda":
         torch.cuda.synchronize()
@@ -631,13 +891,43 @@ def run_stage2_cell(root, plan):
     peak_bytes = int(torch.cuda.max_memory_allocated()) if device == "cuda" else 0
     torch.save(model.state_dict(), out / "final.pt")
 
+    file_hashes = {
+        "init.pt": sha256_file(out / "init.pt"),
+        "final.pt": sha256_file(out / "final.pt"),
+        "trace.jsonl": sha256_file(trace_path),
+    }
+    for key, state_dict in sorted(fit_info["intermediate_states"].items()):
+        fname = f"ckpt_{key}.pt"
+        torch.save(state_dict, out / fname)
+        file_hashes[fname] = sha256_file(out / fname)
+
     t_eval0 = perf_counter()
     fresh_batches = ec4.generate_fresh_d12_batches(
         seed, plan["fresh_salt"], n_batches=plan["fresh_batches"], size=plan["batch"], k=12
     )
     fresh_digest = ec4.digest_batch_list(fresh_batches)
     fresh_hard, hard_arrs = ec4.evaluate_fresh_d12(model, fresh_batches, device)
-    _save_fresh_npz(out / "fresh_d12.npz", fresh_batches, hard_arrs, None)
+    ckpt_hop1_slots = _attach_checkpoint_occupancies(
+        arm,
+        seed,
+        out,
+        fit_info["probes"],
+        fit_info["steps_completed"],
+        plan["early_stop_step"],
+        plan["schedule_steps"],
+        fresh_batches,
+        device,
+    )
+    _save_fresh_npz(
+        out / "fresh_d12.npz",
+        fresh_batches,
+        hard_arrs,
+        pass_start_slots=fit_info["pass_start_slots"],
+        cutoff_window_bce=fit_info["cutoff_window_branch_bce"],
+        ckpt_hop1_slots=ckpt_hop1_slots,
+        soft_arrs=None,
+    )
+    file_hashes["fresh_d12.npz"] = sha256_file(out / "fresh_d12.npz")
 
     panels, panel_hashes, _ = _evaluate_transfer_panels(
         model,
@@ -649,22 +939,17 @@ def run_stage2_cell(root, plan):
         op_mode="slot-factored",
         store_tag="slot_factored",
     )
+    file_hashes.update(panel_hashes)
     if device == "cuda":
         torch.cuda.synchronize()
     eval_s = perf_counter() - t_eval0
 
-    file_hashes = {
-        "init.pt": sha256_file(out / "init.pt"),
-        "final.pt": sha256_file(out / "final.pt"),
-        "trace.jsonl": sha256_file(trace_path),
-        "fresh_d12.npz": sha256_file(out / "fresh_d12.npz"),
-        **panel_hashes,
-    }
     report = {
         "plan": plan,
         "stream": fit_info["stream"],
         "steps_completed": fit_info["steps_completed"],
         "stop_reason": fit_info["stop_reason"],
+        "early_stopped": fit_info["early_stopped"],
         "start_trajectory": fit_info["start_trajectory"],
         "probes": fit_info["probes"],
         "fresh_d12_digest": fresh_digest,
@@ -690,12 +975,21 @@ def recount_stage2_cell(out, plan, *, probe_device=None):
     if report.get("plan") != plan:
         raise ValueError(f"report plan mismatch in {out}")
 
+    steps_done = report["steps_completed"]
+    inter_files = {
+        f"ckpt_step_{s}.pt"
+        for s in _intermediate_ckpt_steps(
+            steps_done, plan["early_stop_step"], plan["schedule_steps"]
+        )
+    }
     expected_panel_names = [
         pname for pname, _, _ in ec2_run.eval_panels(plan["seed"], plan["smoke"])
     ]
-    expected_hashed = {"init.pt", "final.pt", "trace.jsonl", "fresh_d12.npz"} | {
-        f"{p}.npz" for p in expected_panel_names
-    }
+    expected_hashed = (
+        {"init.pt", "final.pt", "trace.jsonl", "fresh_d12.npz"}
+        | inter_files
+        | {f"{p}.npz" for p in expected_panel_names}
+    )
     if set(report["files"].keys()) != expected_hashed:
         raise ValueError(f"unexpected file hash set in {out}")
     if {p.name for p in out.iterdir()} != (expected_hashed | {"plan.json", "report.json"}):
@@ -704,26 +998,26 @@ def recount_stage2_cell(out, plan, *, probe_device=None):
         if sha256_file(out / fname) != exp_sha:
             raise ValueError(f"file hash mismatch {out / fname}")
 
-    _check_trace_steps(out / "trace.jsonl", report, plan)
     fresh_batches = ec4.generate_fresh_d12_batches(
         plan["seed"], plan["fresh_salt"], n_batches=plan["fresh_batches"], size=plan["batch"], k=12
     )
     if report["fresh_d12_digest"] != ec4.digest_batch_list(fresh_batches):
         raise ValueError(f"fresh_d12_digest mismatch in {out}")
+    p_dev = plan["device"] if probe_device is None else probe_device
     with np.load(out / "fresh_d12.npz") as z:
+        _verify_trace_trajectory_and_cutoff(out, report, plan, z)
         _check_fresh_gt_npz(z, fresh_batches, f"{out} fresh_d12")
+        if report["fresh_d12"].get("soft_eval") is not False:
+            raise ValueError(f"fresh_d12 soft_eval must be False in {out}")
+        if report["fresh_d12"].get("temperature") is not None:
+            raise ValueError(f"fresh_d12 temperature must be None in {out}")
         re_hard = ec4.recompute_fresh_d12_from_arrays(
             z["dec"], z["addr"], fresh_batches, z["hop1_slots"]
         )
         for dk in ("d1", "d2", "occupancy_after_hop0"):
             if report["fresh_d12"][dk] != re_hard[dk]:
                 raise ValueError(f"recomputed fresh_d12 {dk} mismatch in {out}")
-
-    p_dev = plan["device"] if probe_device is None else probe_device
-    init_probe = _probe_checkpoint(plan["arm"], plan["seed"], out / "init.pt", p_dev)
-    final_probe = _probe_checkpoint(plan["arm"], plan["seed"], out / "final.pt", p_dev)
-    _assert_probes_close(init_probe, report["probes"]["step_0"], f"{out} step_0")
-    _assert_probes_close(final_probe, report["probes"]["final"], f"{out} final")
+        _verify_all_checkpoint_probes(out, report, plan, fresh_batches, z, p_dev)
 
     transfer, wt_ctrl, panel_counts = _recount_transfer_panels(
         out, report, plan["seed"], plan["smoke"], store_tag="slot_factored", require_m8b_cert=False
@@ -747,6 +1041,7 @@ def recount_stage2_cell(out, plan, *, probe_device=None):
         "report_sha256": sha256_file(out / "report.json"),
         "final_pt_sha256": report["files"]["final.pt"],
         "stream": report["stream"],
+        "probes": report["probes"],
         "init_probe": report["probes"]["step_0"],
         "final_probe": report["probes"]["final"],
         "fresh_d12": report["fresh_d12"],
@@ -778,6 +1073,45 @@ def aggregate_stage2_decision(rows, arms):
     return out
 
 
+def verify_stage2_parity_eligibility(stage2_root, arms, probe_device, *, smoke=False):
+    """Enforce full 8-seed Stage 2 recount and stage2_pass prerequisite before M8b parity."""
+    if smoke:
+        return None
+    all_rows = []
+    final_shas = {}
+    for arm in arms:
+        arm_rows = []
+        for seed in ec4.STAGE2_SEEDS:
+            s2_dir = stage2_root / f"ec4-s2-{seed}-{arm}"
+            if not (s2_dir / "plan.json").is_file() or not (s2_dir / "report.json").is_file():
+                raise ValueError(f"missing Stage 2 cell {s2_dir} required for parity eligibility")
+            saved_plan = json.loads((s2_dir / "plan.json").read_text())
+            if saved_plan.get("smoke") is not False:
+                raise ValueError(f"Stage 2 cell {s2_dir} is smoke, not full confirmation")
+            s1_sha = saved_plan.get("stage1_manifest_sha256")
+            if not isinstance(s1_sha, str) or len(s1_sha) != 64:
+                raise ValueError(f"Stage 2 cell {s2_dir} missing valid stage1_manifest_sha256")
+            exp_plan = stage2_cell_plan(
+                seed,
+                arm,
+                saved_plan["device"],
+                smoke=False,
+                stage1_manifest_sha256=s1_sha,
+            )
+            row = recount_stage2_cell(s2_dir, exp_plan, probe_device=probe_device)
+            arm_rows.append(row)
+            all_rows.append(row)
+            final_shas[(seed, arm)] = row["final_pt_sha256"]
+        dec = aggregate_stage2_decision(arm_rows, (arm,))[arm]
+        if not dec["stage2_pass"]:
+            raise ValueError(
+                f"arm {arm!r} is NOT eligible for Stage 2b M8b parity: "
+                f"pass_seeds={dec['pass_seeds']} (<7) or wrong_table_sanity_ok="
+                f"{dec['wrong_table_sanity_ok']}"
+            )
+    return {"rows": all_rows, "final_shas": final_shas}
+
+
 def run_parity_cell(stage2_root, parity_root, plan):
     out = parity_root / plan["name"]
     out.mkdir(parents=True, exist_ok=False)
@@ -789,10 +1123,7 @@ def run_parity_cell(stage2_root, parity_root, plan):
         raise ValueError(f"stage2 final.pt hash mismatch for {ckpt_path}")
 
     device = plan["device"]
-    model = ec4.build_model(plan["arm"], plan["seed"], device)
-    state = torch.load(ckpt_path, map_location=device, weights_only=True)
-    model.load_state_dict(state, strict=True)
-    model.eval()
+    model = _load_model_ckpt(plan["arm"], plan["seed"], ckpt_path, device)
 
     t0 = perf_counter()
     panels, panel_hashes, cert = _evaluate_transfer_panels(
@@ -822,7 +1153,7 @@ def run_parity_cell(stage2_root, parity_root, plan):
     )
 
 
-def recount_parity_cell(stage2_root, parity_root, plan):
+def recount_parity_cell(stage2_root, parity_root, plan, *, s2_row=None):
     out = parity_root / plan["name"]
     saved_plan = json.loads((out / "plan.json").read_text())
     if saved_plan != plan:
@@ -843,12 +1174,17 @@ def recount_parity_cell(stage2_root, parity_root, plan):
         if sha256_file(out / fname) != exp_sha:
             raise ValueError(f"file hash mismatch {out / fname}")
 
-    s2_dir = stage2_root / f"ec4-s2-{plan['seed']}-{plan['arm']}"
-    s2_saved_plan = json.loads((s2_dir / "plan.json").read_text())
-    expected_s2_plan = stage2_cell_plan(
-        plan["seed"], plan["arm"], s2_saved_plan["device"], plan["smoke"]
-    )
-    s2_row = recount_stage2_cell(s2_dir, expected_s2_plan, probe_device=plan["device"])
+    if s2_row is None:
+        s2_dir = stage2_root / f"ec4-s2-{plan['seed']}-{plan['arm']}"
+        s2_saved_plan = json.loads((s2_dir / "plan.json").read_text())
+        expected_s2_plan = stage2_cell_plan(
+            plan["seed"],
+            plan["arm"],
+            s2_saved_plan["device"],
+            plan["smoke"],
+            stage1_manifest_sha256=s2_saved_plan.get("stage1_manifest_sha256"),
+        )
+        s2_row = recount_stage2_cell(s2_dir, expected_s2_plan, probe_device=plan["device"])
     if s2_row["final_pt_sha256"] != plan["stage2_final_sha256"]:
         raise ValueError(f"stage2 final_pt_sha256 mismatch for {out}")
 
@@ -871,6 +1207,7 @@ def recount_parity_cell(stage2_root, parity_root, plan):
         "m8b_cert": report["m8b_cert"],
         "transfer": transfer,
         "wrong_table_ctrl": wt_ctrl,
+        "stage2_seed_pass": s2_row["seed_pass"],
         "slot_factored_transfer_pass": s2_row["transfer"]["transfer_pass"],
         "m8b_transfer_pass": transfer["transfer_pass"],
         "verdict_match": verdict_match,
@@ -885,6 +1222,7 @@ def aggregate_parity_decision(rows, arms):
         sub = [r for r in rows if r["arm"] == arm]
         m8b_pass = [r["seed"] for r in sub if r["m8b_transfer_pass"]]
         sf_pass = [r["seed"] for r in sub if r["slot_factored_transfer_pass"]]
+        s2_pass = [r["seed"] for r in sub if r["stage2_seed_pass"]]
         all_match = all(r["verdict_match"] for r in sub)
         wt_ok = all(r["wrong_table_ctrl"]["sanity_ok"] for r in sub)
         cert_ok = True
@@ -894,13 +1232,16 @@ def aggregate_parity_decision(rows, arms):
             except ValueError:
                 cert_ok = False
         out[arm] = {
+            "stage2_full_pass_seeds": s2_pass,
             "m8b_transfer_pass_seeds": m8b_pass,
             "slot_factored_transfer_pass_seeds": sf_pass,
             "exact_seed_verdict_agreement": all_match,
             "max_abs_panel_diff": max((r["max_abs_panel_diff"] for r in sub), default=0),
             "wrong_table_sanity_ok": wt_ok,
             "m8b_cert_ok": cert_ok,
-            "parity_pass": bool(len(m8b_pass) >= 7 and all_match and wt_ok and cert_ok),
+            "parity_pass": bool(
+                len(s2_pass) >= 7 and len(m8b_pass) >= 7 and all_match and wt_ok and cert_ok
+            ),
         }
     return out
 
@@ -912,6 +1253,7 @@ def _time_ec4_train_steps(model, opt, arm, device, start_step, n_steps):
     for j in range(n_steps):
         s = start_step + j
         ec4._start_status(model)
+        float(model.branch_head.weight[0, 0].item())
         b = ec2.generate_training_batch(891500, s, size=ec4.BATCH, k=12, group_only=False)
         ec2.digest_batch(b)
         opt.zero_grad(set_to_none=True)
@@ -927,8 +1269,8 @@ def _time_ec4_train_steps(model, opt, arm, device, start_step, n_steps):
     return perf_counter() - t0
 
 
-def project_cost(device, steps=20):
-    """Measure exact on-device Stage 1, Stage 2, and Stage 2b M8b parity projections."""
+def project_cost(device, steps=20, stage2_arms=None):
+    """Measure exact on-device Stage 1/2/2b projections (3-phase B4 + intermediate occ + arms)."""
     torch.set_num_threads(1)
     torch.use_deterministic_algorithms(True)
     if device == "cuda":
@@ -937,6 +1279,7 @@ def project_cost(device, steps=20):
     arm_proj = {}
     s1_train_total_s = 0.0
     for arm in ec4.ALL_STAGE2_CANDIDATES:
+        base_arm, _ = ec4.parse_arm(arm)
         model = ec4.build_model(arm, 891500, device)
         opt = ec2.optimizer(model)
         model.train()
@@ -944,21 +1287,35 @@ def project_cost(device, steps=20):
         _time_ec4_train_steps(model, opt, arm, device, ec4.SCHEDULE_STEPS // 5, 2)
         dt_p1 = _time_ec4_train_steps(model, opt, arm, device, 10, steps)
         dt_p2 = _time_ec4_train_steps(model, opt, arm, device, ec4.SCHEDULE_STEPS // 5 + 10, steps)
-        # Stage 1: 2400 phase-1 + 600 phase-2 steps. Stage 2: 2400 phase-1 + 9600 phase-2 steps.
+
         s1_fit_s = (2400 * dt_p1 + 600 * dt_p2) / steps
-        s2_fit_s = (2400 * dt_p1 + 9600 * dt_p2) / steps
+        if base_arm == "B4":
+            # Measure hard-ST post-anneal B4 from step 6000 separately (#6126): 2400/3600/6000.
+            _time_ec4_train_steps(model, opt, arm, device, ec4.SCHEDULE_STEPS // 2, 2)
+            dt_p2_hard = _time_ec4_train_steps(
+                model, opt, arm, device, ec4.SCHEDULE_STEPS // 2 + 10, steps
+            )
+            s2_fit_s = (2400 * dt_p1 + 3600 * dt_p2 + 6000 * dt_p2_hard) / steps
+            entry = {
+                "phase1_soft_2400_s": round(dt_p1, 3),
+                "phase2_soft_3600_s": round(dt_p2, 3),
+                "phase2_hard_6000_s": round(dt_p2_hard, 3),
+            }
+        else:
+            s2_fit_s = (2400 * dt_p1 + 9600 * dt_p2) / steps
+            entry = {"phase1_2400_s": round(dt_p1, 3), "phase2_9600_s": round(dt_p2, 3)}
+
         if arm in ec4.STAGE1_ARMS:
             s1_train_total_s += 4 * s1_fit_s
         arm_proj[arm] = {
-            "phase1_s": round(dt_p1, 3),
-            "phase2_s": round(dt_p2, 3),
+            **entry,
             "stage1_3k_fit_s": round(s1_fit_s, 1),
             "stage1_4_seeds_min": round(4 * s1_fit_s / 60.0, 2),
             "stage2_12k_fit_s": round(s2_fit_s, 1),
             "stage2_8_seeds_min": round(8 * s2_fit_s / 60.0, 2),
         }
 
-    # Measure probe + fresh d1/2 eval (hard + soft for B4) + NPZ I/O.
+    # Measure probe + fresh d1/2 eval + intermediate checkpoint hop-1 occupancy (4 ckpts) + I/O.
     m_b0 = ec4.build_model("B0-B", 891500, device).eval()
     t0 = perf_counter()
     for _ in range(4):
@@ -969,14 +1326,20 @@ def project_cost(device, steps=20):
 
     t0 = perf_counter()
     f_batches = ec4.generate_fresh_d12_batches(891500, ec4.STAGE1_FRESH_SALT, n_batches=4)
-    gen_4_s = perf_counter() - t0
-    fresh_gen_32_s = gen_4_s * (ec4.FRESH_D12_BATCHES / 4.0)
+    fresh_gen_32_s = (perf_counter() - t0) * (ec4.FRESH_D12_BATCHES / 4.0)
 
     t0 = perf_counter()
     _, hard_arrs = ec4.evaluate_fresh_d12(m_b0, f_batches, device)
     if device == "cuda":
         torch.cuda.synchronize()
     hard_eval_32_s = (perf_counter() - t0) * (ec4.FRESH_D12_BATCHES / 4.0)
+
+    t0 = perf_counter()
+    _, hop1_s = ec4.evaluate_hop1_occupancy(m_b0, f_batches, device)
+    if device == "cuda":
+        torch.cuda.synchronize()
+    hop1_occ_one_ckpt_32_s = (perf_counter() - t0) * (ec4.FRESH_D12_BATCHES / 4.0)
+    hop1_occ_4_ckpts_32_s = 4.0 * hop1_occ_one_ckpt_32_s
 
     t0 = perf_counter()
     ec4.evaluate_fresh_d12(m_b0, f_batches, device, temp=0.31628, soft_eval=True)
@@ -987,11 +1350,21 @@ def project_cost(device, steps=20):
     with tempfile.TemporaryDirectory() as td:
         t0 = perf_counter()
         p = Path(td) / "fresh.npz"
-        _save_fresh_npz(p, f_batches, hard_arrs, None)
+        _save_fresh_npz(
+            p,
+            f_batches,
+            hard_arrs,
+            pass_start_slots=np.zeros(100, dtype=np.int8),
+            cutoff_window_bce=np.zeros(20, dtype=np.float32),
+            ckpt_hop1_slots={"step_0": hop1_s, "step_1000": hop1_s, "final": hop1_s},
+            soft_arrs=None,
+        )
         sha256_file(p)
         fresh_io_s = (perf_counter() - t0) * (ec4.FRESH_D12_BATCHES / 4.0)
 
-    s1_eval_per_cell_s = probes_4_s + fresh_gen_32_s + hard_eval_32_s + fresh_io_s
+    s1_eval_per_cell_s = (
+        probes_4_s + fresh_gen_32_s + hard_eval_32_s + hop1_occ_4_ckpts_32_s + fresh_io_s
+    )
     s1_eval_total_s = len(STAGE1_CELLS) * s1_eval_per_cell_s + 8 * soft_eval_32_s
 
     # Measure Stage 2 slot-factored transfer eval and Stage 2b M8b parity eval per cell.
@@ -1035,14 +1408,39 @@ def project_cost(device, steps=20):
         + n_sides * ctrl_side_s
     )
 
-    b0b_8 = arm_proj["B0-B"]["stage2_8_seeds_min"]
-    b0a_8 = arm_proj["B0-A"]["stage2_8_seeds_min"]
-    gru_8 = arm_proj[ec4.GRU_CONTROL]["stage2_8_seeds_min"]
-    s2_5arms_min = 2 * b0b_8 + 2 * b0a_8 + gru_8 + (40 * s2_eval_cell_s / 60.0)
-    s2_7arms_min = 3 * b0b_8 + 3 * b0a_8 + gru_8 + (56 * s2_eval_cell_s / 60.0)
+    # Exact Stage 2 projection summing ACTUAL selected arms (never substituting B0, #6126).
+    selected = tuple(stage2_arms) if stage2_arms else None
+    s2_selected_proj = None
+    if selected is not None:
+        sel_train_min = sum(arm_proj[a]["stage2_8_seeds_min"] for a in selected)
+        sel_eval_min = len(selected) * 8 * s2_eval_cell_s / 60.0
+        s2_selected_proj = {
+            "selected_arms": list(selected),
+            "fits": len(selected) * 8,
+            "total_updates": len(selected) * 8 * ec4.SCHEDULE_STEPS,
+            "projected_train_min": round(sel_train_min, 2),
+            "projected_eval_min": round(sel_eval_min, 2),
+            "projected_total_min": round(sel_train_min + sel_eval_min, 2),
+        }
+
+    # Exact min/max envelope across actual measured non-B0 arm costs for user planning.
+    ctrl_min = sum(arm_proj[a]["stage2_8_seeds_min"] for a in MANDATORY_STAGE2_ARMS)
+    non_b0_b = sorted(
+        arm_proj[a]["stage2_8_seeds_min"]
+        for a in ec4.STAGE1_ARMS
+        if a.endswith("-B") and a != "B0-B"
+    )
+    non_b0_a = sorted(
+        arm_proj[a]["stage2_8_seeds_min"]
+        for a in ec4.STAGE1_ARMS
+        if a.endswith("-A") and a != "B0-A"
+    )
+    eval_5_min = 40 * s2_eval_cell_s / 60.0
+    eval_7_min = 56 * s2_eval_cell_s / 60.0
 
     return {
         "device": device,
+        "is_projection": True,
         "measured_steps_per_phase": steps,
         "arms": arm_proj,
         "stage1": {
@@ -1052,12 +1450,20 @@ def project_cost(device, steps=20):
             "projected_eval_and_probes_min": round(s1_eval_total_s / 60.0, 2),
             "projected_total_min": round((s1_train_total_s + s1_eval_total_s) / 60.0, 2),
             "per_cell_eval_s": round(s1_eval_per_cell_s, 2),
+            "per_cell_4ckpt_hop1_occ_s": round(hop1_occ_4_ckpts_32_s, 2),
             "soft_diag_32_s": round(soft_eval_32_s, 2),
         },
         "stage2_slot_factored": {
             "eval_per_cell_s": round(s2_eval_cell_s, 2),
-            "projected_5_arm_variants_40_fits_min": round(s2_5arms_min, 2),
-            "projected_7_arm_variants_56_fits_min": round(s2_7arms_min, 2),
+            "selected_arms_projection": s2_selected_proj,
+            "projected_5_arm_range_min": [
+                round(ctrl_min + non_b0_b[0] + non_b0_a[0] + eval_5_min, 2),
+                round(ctrl_min + non_b0_b[-1] + non_b0_a[-1] + eval_5_min, 2),
+            ],
+            "projected_7_arm_range_min": [
+                round(ctrl_min + sum(non_b0_b[:2]) + sum(non_b0_a[:2]) + eval_7_min, 2),
+                round(ctrl_min + sum(non_b0_b[-2:]) + sum(non_b0_a[-2:]) + eval_7_min, 2),
+            ],
         },
         "stage2b_m8b_parity": {
             "eval_per_cell_s": round(s2b_cell_s, 2),
@@ -1100,6 +1506,7 @@ def main():
     p_proj = sub.add_parser("project", help="Measure Stage 1/2/2b throughput on device.")
     p_proj.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
     p_proj.add_argument("--steps", type=int, default=20)
+    p_proj.add_argument("--stage2-arms", type=str, default=None)
 
     for name in ("stage1", "verify-stage1"):
         sp = sub.add_parser(name)
@@ -1115,6 +1522,7 @@ def main():
         sp = sub.add_parser(name)
         sp.add_argument("root", type=Path)
         sp.add_argument("--arms", type=str, default=",".join(DEFAULT_STAGE2_ARMS))
+        sp.add_argument("--stage1-root", type=Path, default=None)
         sp.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
         sp.add_argument("--smoke", action="store_true")
         sp.add_argument("--index", type=int)
@@ -1135,7 +1543,8 @@ def main():
 
     args = parser.parse_args()
     if args.cmd == "project":
-        emit(project_cost(args.device, args.steps))
+        s2_arms = _parse_stage2_arms(args.stage2_arms) if args.stage2_arms else None
+        emit(project_cost(args.device, args.steps, stage2_arms=s2_arms))
         return
 
     if args.smoke and args.device != "cpu":
@@ -1175,7 +1584,28 @@ def main():
         parser.error(f"--index must be in 0..{len(cells) - 1}")
 
     if args.cmd in ("stage2", "verify-stage2"):
-        plans = [stage2_cell_plan(seed, arm, args.device, args.smoke) for seed, arm in cells]
+        s1_manifest_sha = None
+        if not args.smoke:
+            for req in MANDATORY_STAGE2_ARMS:
+                if req not in arms:
+                    parser.error(
+                        f"non-smoke stage2/verify-stage2 requires mandatory control {req!r}"
+                    )
+        if not args.smoke and not args.list:
+            if args.stage1_root is None:
+                parser.error(
+                    "non-smoke stage2/verify-stage2 requires --stage1-root to validate "
+                    "mandatory controls and reviewed Stage 1 advancement (#6126/#6130)"
+                )
+            _, s1_manifest_sha = verify_stage1_root_for_advancement(
+                args.stage1_root, arms, args.device
+            )
+        plans = [
+            stage2_cell_plan(
+                seed, arm, args.device, args.smoke, stage1_manifest_sha256=s1_manifest_sha
+            )
+            for seed, arm in cells
+        ]
         if args.list:
             for i, p in enumerate(plans):
                 emit({"index": i, "name": p["name"], "arm_meta": p["arm_meta"]})
@@ -1203,18 +1633,22 @@ def main():
             )
         return
 
-    # parity-m8b / verify-parity
-    selected_indices = (
-        [args.index] if args.index is not None else list(range(len(cells)))
+    # parity-m8b / verify-parity: enforce full 8-seed Stage 2 eligibility before any compute!
+    elig = verify_stage2_parity_eligibility(args.stage2_root, arms, args.device, smoke=args.smoke)
+    s2_row_by_key = (
+        {(r["seed"], r["arm"]): r for r in elig["rows"]} if elig is not None else {}
     )
+    selected_indices = [args.index] if args.index is not None else list(range(len(cells)))
     plans_by_idx = {}
     for i in selected_indices:
         seed, arm = cells[i]
-        s2_dir = args.stage2_root / f"ec4-s2-{seed}-{arm}"
-        s2_rep = json.loads((s2_dir / "report.json").read_text())
-        plans_by_idx[i] = parity_cell_plan(
-            seed, arm, args.device, args.smoke, s2_rep["files"]["final.pt"]
-        )
+        if (seed, arm) in s2_row_by_key:
+            final_sha = s2_row_by_key[(seed, arm)]["final_pt_sha256"]
+        else:
+            s2_dir = args.stage2_root / f"ec4-s2-{seed}-{arm}"
+            s2_rep = json.loads((s2_dir / "report.json").read_text())
+            final_sha = s2_rep["files"]["final.pt"]
+        plans_by_idx[i] = parity_cell_plan(seed, arm, args.device, args.smoke, final_sha)
     if args.cmd == "parity-m8b":
         allowed = {f"ec4-s2b-{s}-{a}" for s, a in cells}
         _check_root_entries(
@@ -1228,7 +1662,12 @@ def main():
             if args.resume:
                 ec2_run.check_resume_cell(out)
             run_parity_cell(args.stage2_root, args.parity_root, plan)
-        row = recount_parity_cell(args.stage2_root, args.parity_root, plan)
+        row = recount_parity_cell(
+            args.stage2_root,
+            args.parity_root,
+            plan,
+            s2_row=s2_row_by_key.get((plan["seed"], plan["arm"])),
+        )
         rows.append(row)
         emit({"index": i, **row})
     if args.index is None:
