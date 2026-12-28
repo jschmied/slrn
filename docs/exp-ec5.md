@@ -231,13 +231,18 @@ Evaluated strictly separately per arm across all **8 retained seeds**
 Run `python -m slrn.ec5_run project --device cuda --core-arm "$PASS_ARM"` on
 GB10 before queueing to measure separate cost lines (`trace_extraction_min`,
 `head_training_min`, `gru_training_min`, `long_eval_min` including expanded
-`H-bit-zero`, `verify_overhead_min`, and `projected_total_min`).
+`H-bit-zero`, `run_internal_recount_min` included in `projected_run_total_min`,
+and `standalone_verify_recount_min` added in `projected_run_plus_verify_min`).
+Each recount includes a labeled `0.5 s/seed` fixed IO/probe/NPZ-rescore
+allowance; one-time `_verify_core_eligibility` Stage 2 / Stage 1 manifest
+verification per CLI invocation is explicitly excluded. Cost lines are
+reporting-only (no compute cap).
 
 ```sh
 set -eu
 export CUBLAS_WORKSPACE_CONFIG=:4096:8 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 python -m pytest -q -p no:cacheprovider tests/test_research_atlas.py tests/test_ec5.py
-python -m slrn.ec5_run project --device cuda
+python -m slrn.ec5_run project --device cuda --core-arm "$PASS_ARM"
 ROOT=$(mktemp -d "${RECEIPTS:?}/ec5-x1.XXXXXXXX")
 python -m slrn.ec5_run run "$ROOT" --core-root "$S2_ROOT" --core-arm "$PASS_ARM" --stage1-root "$S1_ROOT" --device cuda --resume > "$ROOT.run.jsonl"
 python -m slrn.ec5_run verify "$ROOT" --core-root "$S2_ROOT" --core-arm "$PASS_ARM" --stage1-root "$S1_ROOT" --device cuda > "$ROOT.audit.jsonl"

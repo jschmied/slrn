@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import math
 import tempfile
 from pathlib import Path
 from time import perf_counter
@@ -384,17 +385,57 @@ def gold_sym_perfect_seed(gold_metrics):
     return True
 
 
-def _assert_sim_probe_close(actual, expected, label, tol=1e-5):
+def _check_finite_scalar_close(reported, recomputed, label, tol=1e-5):
+    if isinstance(reported, bool) or not isinstance(reported, (int, float)):
+        raise ValueError(f"non-numeric scalar in {label}")
+    val = float(reported)
+    ref = float(recomputed)
+    if not (math.isfinite(val) and math.isfinite(ref)) or abs(val - ref) > tol:
+        raise ValueError(f"scalar mismatch in {label}: {val} vs {ref}")
+
+
+def _check_8x8_matrix_close(reported, recomputed, label, tol=1e-5):
+    if not isinstance(reported, list) or len(reported) != 8:
+        raise ValueError(f"bad 8x8 row count in {label}")
+    for i in range(8):
+        row = reported[i]
+        if not isinstance(row, list) or len(row) != 8:
+            raise ValueError(f"bad 8x8 col count in {label}[{i}]")
+        for j in range(8):
+            v = row[j]
+            if isinstance(v, bool) or not isinstance(v, (int, float)):
+                raise ValueError(f"non-numeric entry in {label}[{i}][{j}]")
+            fv = float(v)
+            ref = float(recomputed[i][j])
+            if not (math.isfinite(fv) and math.isfinite(ref)) or abs(fv - ref) > tol:
+                raise ValueError(f"entry mismatch in {label}[{i}][{j}]: {fv} vs {ref}")
+
+
+def _assert_sim_probe_close(recomputed, reported, label, tol=1e-5):
+    if not isinstance(reported, dict):
+        raise ValueError(f"sim probe is not a dict on {label}")
+    _check_8x8_matrix_close(
+        reported.get("similarity_8x8"),
+        recomputed["similarity_8x8"],
+        f"{label}.similarity_8x8",
+        tol=tol,
+    )
     for k in ("min_match_sim", "max_nonmatch_sim", "sim_margin"):
-        if abs(float(actual[k]) - float(expected[k])) > tol:
-            raise ValueError(f"sim probe mismatch {label}.{k}")
-    if (actual["h_sem"] is None) != (expected["h_sem"] is None):
+        _check_finite_scalar_close(reported.get(k), recomputed[k], f"{label}.{k}", tol=tol)
+    if (recomputed["h_sem"] is None) != (reported.get("h_sem") is None):
         raise ValueError(f"sim probe h_sem presence mismatch on {label}")
-    if actual["h_sem"] is not None:
-        ah, eh = actual["h_sem"], expected["h_sem"]
+    if recomputed["h_sem"] is not None:
+        ah, eh = recomputed["h_sem"], reported["h_sem"]
+        if not isinstance(eh, dict):
+            raise ValueError(f"h_sem probe is not a dict on {label}")
+        _check_8x8_matrix_close(
+            eh.get("logits_8x8"),
+            ah["logits_8x8"],
+            f"{label}.h_sem.logits_8x8",
+            tol=tol,
+        )
         for k in ("min_match_logit", "max_nonmatch_logit", "logit_margin"):
-            if abs(float(ah[k]) - float(eh[k])) > tol:
-                raise ValueError(f"h_sem probe mismatch {label}.{k}")
+            _check_finite_scalar_close(eh.get(k), ah[k], f"{label}.h_sem.{k}", tol=tol)
         for k in (
             "decisions_8x8",
             "match_acc",
@@ -403,7 +444,7 @@ def _assert_sim_probe_close(actual, expected, label, tol=1e-5):
             "test_goals_match_acc",
             "exact_8x8",
         ):
-            if ah[k] != eh[k]:
+            if eh.get(k) != ah[k]:
                 raise ValueError(f"h_sem probe decision mismatch {label}.{k}")
 
 
@@ -781,7 +822,7 @@ def recount_seed_cell(out, core_root, plan):
         "core_arm": plan["core_arm"],
         "report_sha256": sha256_file(out / "report.json"),
         "param_counts": report["param_counts"],
-        "sim_probe_8x8": report["sim_probe_8x8"],
+        "sim_probe_8x8": re_sim_probe,
         "gold_sym_perfect": gold_perf,
         "h_bit_zero_all_reachable_zero_stops": hbit_zero_all_ok,
         "h_bit_zero_reachable": recomputed_hbit,
@@ -943,15 +984,27 @@ def project_cost(device, steps=20, core_arm="B6b-B"):
     eval_1seed_s = perf_counter() - t0
     eval_8_min = 8.0 * eval_1seed_s / 60.0
 
-    # 5. Standalone verify overhead (GRU stream digest + trace digest + NPZ recomputation).
+    # 5. Per-seed recount overhead (run performs 1 recount/seed; standalone verify performs a 2nd).
+    t0 = perf_counter()
+    for idx in range(steps):
+        ec5.digest_ec5_batch(
+            ec5.generate_training_d2_batch(891601, idx, size=ec5.TRACE_BATCH_SIZE, k=12)
+        )
+    trace_hash_1seed_s = (perf_counter() - t0) * (ec5.TRACE_BATCHES / steps)
     t0 = perf_counter()
     for idx in range(steps):
         ec5.digest_ec5_batch(ec5.generate_training_d2_batch(891601, idx, size=ec5.GRU_BATCH, k=12))
-    stream_hash_1seed_s = (perf_counter() - t0) * ((ec5.GRU_STEPS + ec5.TRACE_BATCHES) / steps)
-    verify_1seed_s = stream_hash_1seed_s + 0.5
-    verify_8_min = 8.0 * verify_1seed_s / 60.0
+    gru_hash_1seed_s = (perf_counter() - t0) * (ec5.GRU_STEPS / steps)
+    recount_stream_hash_1seed_s = trace_hash_1seed_s + gru_hash_1seed_s
+    recount_io_score_allowance_s = 0.5
+    recount_1seed_s = recount_stream_hash_1seed_s + recount_io_score_allowance_s
+    recount_8_min = 8.0 * recount_1seed_s / 60.0
 
-    total_run_min = ext_8_min + heads_8_min + gru_8_min + eval_8_min
+    # `run` does 1st recount/seed; standalone `verify` adds 2nd recount/seed.
+    run_internal_recount_min = recount_8_min
+    standalone_verify_recount_min = recount_8_min
+    total_run_min = ext_8_min + heads_8_min + gru_8_min + eval_8_min + run_internal_recount_min
+    total_run_plus_verify_min = total_run_min + standalone_verify_recount_min
     return {
         "device": device,
         "core_arm": core_arm,
@@ -963,9 +1016,10 @@ def project_cost(device, steps=20, core_arm="B6b-B"):
             "head_training_min": round(heads_8_min, 2),
             "gru_training_min": round(gru_8_min, 2),
             "long_eval_min": round(eval_8_min, 2),
-            "verify_overhead_min": round(verify_8_min, 2),
+            "run_internal_recount_min": round(run_internal_recount_min, 2),
+            "standalone_verify_recount_min": round(standalone_verify_recount_min, 2),
             "projected_run_total_min": round(total_run_min, 2),
-            "projected_run_plus_verify_min": round(total_run_min + verify_8_min, 2),
+            "projected_run_plus_verify_min": round(total_run_plus_verify_min, 2),
         },
         "per_seed_s": {
             "trace_extraction_s": round(ext_1seed_s, 2),
@@ -973,7 +1027,22 @@ def project_cost(device, steps=20, core_arm="B6b-B"):
             "h_count_train_s": round(hcnt_1seed_s, 2),
             "gru_train_s": round(gru_1seed_s, 2),
             "long_eval_s": round(eval_1seed_s, 2),
-            "verify_overhead_s": round(verify_1seed_s, 2),
+            "recount_stream_hash_s": round(recount_stream_hash_1seed_s, 2),
+            "recount_io_score_allowance_s": recount_io_score_allowance_s,
+            "recount_total_s": round(recount_1seed_s, 2),
+        },
+        "projection_notes": {
+            "recount_io_score_allowance_s": (
+                "fixed 0.5 s/seed allowance for checkpoint load, 8x8 probe, and NPZ rescoring"
+            ),
+            "recount_accounting": (
+                "run includes 1st recount/seed (run_internal_recount_min); "
+                "standalone verify adds 2nd recount/seed (standalone_verify_recount_min)"
+            ),
+            "excluded_overhead": (
+                "one-time _verify_core_eligibility Stage 2/Stage 1 manifest verification "
+                "per CLI invocation is excluded"
+            ),
         },
     }
 

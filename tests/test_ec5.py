@@ -276,13 +276,53 @@ class TestEC5PhaseCX1(unittest.TestCase):
             self.assertTrue(r1["h_bit_zero_all_reachable_zero_stops"])
             self.assertIn("H-count-zero-goal", r1["modes"])
 
-            # Bogus gru_stream_digest MUST be rejected (#6184 #5).
+            # Mutated / non-finite / bad-shape 8x8 probes MUST be rejected (#6190 #1).
             rep_p = x1_root / plan["name"] / "report.json"
-            rep = json.loads(rep_p.read_text())
-            rep["gru_stream_digest"] = "bogus"
-            rep_p.write_text(json.dumps(rep, indent=2, sort_keys=True) + "\n")
+            clean_rep_txt = rep_p.read_text()
+
+            def _assert_mutated_rejected(mut_fn, target_p=rep_p, target_root=x1_root, p_obj=plan):
+                base_txt = target_p.read_text()
+                try:
+                    data = json.loads(base_txt)
+                    mut_fn(data)
+                    target_p.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
+                    with self.assertRaises(ValueError):
+                        ec5_run.recount_seed_cell(target_root / p_obj["name"], core_root, p_obj)
+                finally:
+                    target_p.write_text(base_txt)
+
+            # Mutated similarity_8x8[2][3] = 0.99
+            _assert_mutated_rejected(
+                lambda d: d["sim_probe_8x8"]["similarity_8x8"][2].__setitem__(3, 0.99)
+            )
+            # Bad shape similarity_8x8
+            _assert_mutated_rejected(
+                lambda d: d["sim_probe_8x8"].__setitem__(
+                    "similarity_8x8", d["sim_probe_8x8"]["similarity_8x8"][:7]
+                )
+            )
+            # Mutated h_sem.logits_8x8[2][3] = 123.0
+            _assert_mutated_rejected(
+                lambda d: d["sim_probe_8x8"]["h_sem"]["logits_8x8"][2].__setitem__(3, 123.0)
+            )
+            # Bad shape h_sem.logits_8x8 row
+            _assert_mutated_rejected(
+                lambda d: d["sim_probe_8x8"]["h_sem"]["logits_8x8"][0].pop()
+            )
+            # Direct non-finite NaN/Inf matrix checks
+            re_probe = ec5.probe_frozen_similarity_and_hsem(core, None)
+            bad_nan = json.loads(json.dumps(re_probe))
+            bad_nan["similarity_8x8"][2][3] = float("nan")
             with self.assertRaises(ValueError):
-                ec5_run.recount_seed_cell(x1_root / plan["name"], core_root, plan)
+                ec5_run._assert_sim_probe_close(re_probe, bad_nan, "nan-test")
+            bad_inf = json.loads(json.dumps(r1["sim_probe_8x8"]))
+            bad_inf["h_sem"]["logits_8x8"][2][3] = float("inf")
+            with self.assertRaises(ValueError):
+                ec5_run._assert_sim_probe_close(r1["sim_probe_8x8"], bad_inf, "inf-test")
+
+            # Bogus gru_stream_digest MUST be rejected (#6184 #5).
+            _assert_mutated_rejected(lambda d: d.__setitem__("gru_stream_digest", "bogus"))
+            self.assertEqual(rep_p.read_text(), clean_rep_txt)
 
             fplan = ec5_run.seed_plan(
                 891601, "B6b-B", "cpu", smoke=True, core_final_sha256=core_sha, frozen_only=True
@@ -291,6 +331,15 @@ class TestEC5PhaseCX1(unittest.TestCase):
             fr1 = ec5_run.recount_seed_cell(frz_root / fplan["name"], core_root, fplan)
             self.assertEqual(set(fr1["modes"].keys()), {"gold-sym", "decoded-sym"})
             self.assertTrue(fr1["gold_sym_perfect"])
+            self.assertIsNone(fr1["sim_probe_8x8"]["h_sem"])
+            # Frozen-only mutated similarity_8x8 MUST also be rejected (#6190 #1).
+            frep_p = frz_root / fplan["name"] / "report.json"
+            _assert_mutated_rejected(
+                lambda d: d["sim_probe_8x8"]["similarity_8x8"][2].__setitem__(3, 0.99),
+                target_p=frep_p,
+                target_root=frz_root,
+                p_obj=fplan,
+            )
 
     def test_project_cost_reports_separate_lines_incl_verify_without_cap(self):
         res = ec5_run.project_cost("cpu", steps=1, core_arm="B6b-B")
@@ -302,12 +351,21 @@ class TestEC5PhaseCX1(unittest.TestCase):
             "head_training_min",
             "gru_training_min",
             "long_eval_min",
-            "verify_overhead_min",
+            "run_internal_recount_min",
+            "standalone_verify_recount_min",
             "projected_run_total_min",
             "projected_run_plus_verify_min",
         ):
             self.assertIn(k, lines)
             self.assertGreaterEqual(lines[k], 0.0)
+        self.assertEqual(lines["run_internal_recount_min"], lines["standalone_verify_recount_min"])
+        self.assertGreater(lines["run_internal_recount_min"], 0.0)
+        self.assertGreater(
+            lines["projected_run_plus_verify_min"], lines["projected_run_total_min"]
+        )
+        self.assertEqual(res["per_seed_s"]["recount_io_score_allowance_s"], 0.5)
+        self.assertIn("excluded_overhead", res["projection_notes"])
+        self.assertIn("recount_io_score_allowance_s", res["projection_notes"])
 
 
 if __name__ == "__main__":
