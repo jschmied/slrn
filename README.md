@@ -23,7 +23,7 @@ so that loading a different memory changes what the frozen core computes ([RFC #
 Everything is small and controlled: synthetic data, one GPU, pass/fail rules registered before each run, strong
 classical controls, and negative results kept.
 
-## Current status (2026-12-27)
+## Current status (2026-12-28)
 
 | Status | Finding |
 | --- | --- |
@@ -31,7 +31,8 @@ classical controls, and negative results kept.
 | Established | **Stopping is solved for these tasks:** hard absorption at the first HALT signal; without it, running on flips 98 % of answers ([Exp 5](docs/results/exp5-halt-2026-12-27/README.md)). |
 | Mixed | **Protected memory (M8b) recalls perfectly where additive memory collapses, but hard slots are cheaper for small clean tables** (K <= 32) ([Exp 4](docs/results/exp4-capacity-2026-12-25/README.md)). |
 | Diagnosed | **From the final answer alone, training succeeds on only 2/12 seeds.** All 31 answer-only checkpoints separate by one cause: the operation selector loses slots early and they never get gradient again ([FRONTIER](docs/research/FRONTIER.md)). |
-| Running | Exp 6: memory vs explicit/slot controls on noisy keys. E-A: classical executors (GRU, LSTM, Transformer, Universal Transformer) under identical supervision. E-B: selector fixes for answer-only training. E-C: operation semantics in swappable memory. |
+| Speed gate failed | All twelve arms passed quality at K = 40. On noisy reads, static M8b with scalar-B took 8.4% longer than scalar hard slots and 75.6% longer than the fastest explicit interpreter ([Exp 6](docs/results/exp6-lookup-2026-12-28/README.md)). |
+| Running | E-A: classical executors (GRU, LSTM, Transformer, Universal Transformer) under identical supervision. E-B: selector fixes for answer-only training. E-C: operation semantics in swappable memory. |
 | Earlier milestones | M8/M8b protected memory and M7b/M9 established within their benchmarks; M1, M4, M5 and Priority A closed negative; M6, M7 inconclusive. See [closed directions](docs/research/CLOSED.md) and the [history](docs/history.md). |
 
 Not shown: anything on real language tasks, any advantage at scale, any claim that the architecture (rather than the

@@ -1,7 +1,6 @@
 # Research frontier and cross-research synthesis
 
-As of 2026-12-27, after Exp 2+3, 4 and 5 results and with Exp 6 running. This page is rewritten when evidence
-changes; the history stays in [HISTORY_INDEX.md](HISTORY_INDEX.md) and the records it links.
+As of 2026-12-28. The [history](HISTORY_INDEX.md) preserves earlier decisions.
 
 Evidence classes used below: **[measured]** controlled SLRN result (E4, with record ID); **[guarantee]** mathematical
 property; **[reported]** external claim (E1-E3, source ID); **[speculation]** untested idea.
@@ -12,8 +11,11 @@ property; **[reported]** external claim (E1-E3, source ID); **[speculation]** un
    SO4 core + M8b executes graph programs from d1-2 to d8 on novel identities in 12/12 D4 seeds (I-023); the independent
    replay and the fresh-topology check covered four selected checkpoints, not all twelve. From the answer alone: 2/12 D4 seeds (I-023). *The core can represent the
    algorithm; from the answer alone it finds the factorisation only occasionally.*
-2. **M8b has no efficiency edge on small clean tables.** [measured] Slots dominate at K<=32 (I-024). Its remaining
-   claims are capability claims: continuous reads, interference control, K>=33. Exp 6 (I-026) tests the first.
+2. **Static lookup speed claim retired for these tests.** [measured] Slots dominate at K ≤ 32
+   on clean inputs (I-024). At K = 40 with noisy mixtures, all arms passed quality.
+   [I-026](../results/exp6-lookup-2026-12-28/README.md) measured static M8b + scalar-B
+   at 1.084× scalar-hard and 1.756× explicit-hard CPU time. Mutable workloads remain open.
+
 3. **HALT is solved for these tasks.** [measured] Hard absorption at the first halt_logit>=0; drift without it
    flips 98 % of answers (I-025).
 4. **The missing control.** No result so far compares the SLRN core with a *classical* executor (GRU/LSTM, a small
@@ -104,8 +106,4 @@ executable by slots too, and K = 8 is deep in I-024's slot-dominant zone, so an 
 table (>= 33 records); per I-015 do not use S5 on an SO(4) core (use Q8, D6, A4, Z8 or an O(4)/Householder core,
 R-005); keep readout prototypes and the branch parity rule inside the cartridge for groups without reflections.
 
-**Running now:** Exp 6 (I-026). If M8b shows no edge over the fastest distinct slot and explicit controls, R-003's
-efficiency claim retires and M8b's case rests on E-C.
-
-Order: E-A first (cheapest, and it decides how to read everything else), E-B step 1 in parallel (CPU, free),
-then E-B step 2 and E-C.
+[Measured, I-026] A future M8b advantage needs separate evidence on capability or updates.

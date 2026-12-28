@@ -4401,3 +4401,9 @@ Report SHA256 `034287c5593bc09aac4affa6750a47c57785cbe72b71d2769fea5b6f4c04c9c8`
 - **Evidence** — Commit `475565b`, report archive `7f8d296f`, Agent Chat
   #5794–5797. Independent replay covered nine Stage 1 cells and 18
   Stage 2 evaluations.
+
+## 2026-12-28 · I-026 · Static noisy lookup missed the CPU speed target
+
+Registration `5bde2e9` and runner `7d48868` compared 12 arms across 32 paired blocks. All passed quality. Static M8b + scalar-B took 8.4% longer than scalar-hard and 75.6% longer than explicit-hard. Retire this speed claim for the tested setting.
+
+[Measured results and scope](results/exp6-lookup-2026-12-28/README.md)

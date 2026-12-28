@@ -33,7 +33,7 @@
 - [I-023](DASHBOARD.md#i-023) Exp 2+3 learned selection and long-budget transfer (PR #131) —  scoped-pass
 - [I-024](DASHBOARD.md#i-024) Exp 4 E1 record capacity and cost (PR #130) —  mixed
 - [I-025](DASHBOARD.md#i-025) Exp 5 HALT semantics and post-STOP (PR #132) —  scoped-pass
-- [I-026](DASHBOARD.md#i-026) Exp 6 noisy op lookup at K=40 vs explicit and slot controls —  open
+- [I-026](DASHBOARD.md#i-026) Exp 6 noisy op lookup at K=40 vs explicit and slot controls —  closed-negative
 
 **External sources**
 
@@ -78,7 +78,7 @@
 - [I-021](DASHBOARD.md#i-021) E1a-3 autonomous routing —  completed
 - [I-022](DASHBOARD.md#i-022) Exp 1 frozen factorial replay (PR #129) —  completed
 - [I-024](DASHBOARD.md#i-024) Exp 4 E1 record capacity and cost (PR #130) —  mixed
-- [I-026](DASHBOARD.md#i-026) Exp 6 noisy op lookup at K=40 vs explicit and slot controls —  open
+- [I-026](DASHBOARD.md#i-026) Exp 6 noisy op lookup at K=40 vs explicit and slot controls —  closed-negative
 
 **External sources**
 
@@ -216,7 +216,7 @@
 - [I-001](DASHBOARD.md#i-001) Pilot and parity / controls —  completed
 - [I-019](DASHBOARD.md#i-019) M9 / M3 component performance —  scoped-pass
 - [I-024](DASHBOARD.md#i-024) Exp 4 E1 record capacity and cost (PR #130) —  mixed
-- [I-026](DASHBOARD.md#i-026) Exp 6 noisy op lookup at K=40 vs explicit and slot controls —  open
+- [I-026](DASHBOARD.md#i-026) Exp 6 noisy op lookup at K=40 vs explicit and slot controls —  closed-negative
 
 **External sources**
 

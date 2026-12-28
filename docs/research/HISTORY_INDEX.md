@@ -176,4 +176,5 @@ All level-2 and level-3 headings in [the canonical project history](../history.m
 - [2026-12-25 · M8 · Projection protects stored keys in CPU stress tests](../history.md?plain=1#L4287-L4306)
 - [2026-12-25 · M8b · Protected selective writes pass under interference](../history.md?plain=1#L4307-L4354)
 - [2026-12-25 · M9 · Component speedups on GB10](../history.md?plain=1#L4355-L4380)
-- [2026-12-25 · Priority A · No reliable Coherence Capital advantage](../history.md?plain=1#L4381-L4403)
+- [2026-12-25 · Priority A · No reliable Coherence Capital advantage](../history.md?plain=1#L4381-L4404)
+- [2026-12-28 · I-026 · Static noisy lookup missed the CPU speed target](../history.md?plain=1#L4405-L4409)
