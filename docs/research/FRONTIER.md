@@ -97,4 +97,14 @@ executable by slots too, and K = 8 is deep in I-024's slot-dominant zone, so an 
 table (>= 33 records); per I-015 do not use S5 on an SO(4) core (use Q8, D6, A4, Z8 or an O(4)/Householder core,
 R-005); keep readout prototypes and the branch parity rule inside the cartridge for groups without reflections.
 
+**E-C Stage 1 result (I-028).** [measured] Stage 1 passed. The 1,275-parameter programmable
+core with no per-operation weights executed held-out D4 tables and byte-identical counterfactual
+answer and route swaps through d8 with zero test-time gradients: privileged 4/4 seeds, answer-only
+3/4, 100 % on every passing seed. The semantics-in-weights control fell to 0/768 after the swap;
+a frozen random table stayed at 4-6 %. Dual M8b tied hard slots on clean keys at K_op = 8, and
+hard slots also held 768/768 under key noise where linear M8b reads drifted. This establishes
+memory-carried programs on D4, not an M8b edge. Answer-only seed 891304 stalled at d1, a selector
+failure of the kind E-B diagnosed; E-B's combined controls were not used in I-028. Next: Stage 2
+(unseen tables), then other groups under the guards above.
+
 [Measured, I-026] A future M8b advantage needs separate evidence on capability or updates.
