@@ -429,6 +429,20 @@
         "docs/exp-ec1.md",
         "docs/results/ec1-stage1-2026-12-28/README.md"
       ]
+    },
+    {
+      "id": "I-030",
+      "title": "Exp E-C Phase 1 Stage 2 unseen order-8 algebras via 64-record M8b Cayley cartridges",
+      "tracks": [
+        "memory",
+        "routing",
+        "dynamics"
+      ],
+      "status": "open",
+      "summary": "Registered for RFC #134 Phase 1 Stage 2 (00aea9f, incorporating #6000/#6002/#6010/#6011): 324-param ProgrammableCayleyCore and width-12 GRUCayleyCore (1,020 params) reading certified 64-record M8b Cayley transition cartridges (K_op=64, r_max=64, branch rule inside cartridge). Trains d1-2 on {D4, Z8, Z2^3} + 130 non-isotopic non-associative loops (reserving I-028 D4 test tables and rejecting all group isotopes), plus a group-only-B control; frozen zero-gradient eval d1-8 on D4 bridge, unseen Q8, unseen Z4xZ2, 52 unseen non-isotopic loops, separated Q8<->Z4xZ2 cf-algebra-answer (d2) and delayed cf-algebra-route (d3-8), cf-branch-only, and wrong-table-same-branch (strict <50% two-side mean on route). Side-by-side m8b (3,456 B), isolated m8b+slot-factored/slot-dense, dual slot-factored (2,688 B), slot-dense (26,880 B), obs-indexed (456 B), and indexed controls; tamper-proof NPZ/decision recount; 16 fits x 12k updates.",
+      "paths": [
+        "docs/exp-ec2.md"
+      ]
     }
   ],
   "ideas": [
@@ -662,7 +676,8 @@
         "I-006",
         "I-008",
         "I-018",
-        "I-028"
+        "I-028",
+        "I-030"
       ],
       "priority": "P2",
       "sources": [
@@ -686,7 +701,8 @@
         "I-003",
         "I-006",
         "I-018",
-        "I-028"
+        "I-028",
+        "I-030"
       ],
       "priority": "P2",
       "sources": [
@@ -2763,6 +2779,11 @@
       "relation": "internal"
     },
     {
+      "source": "R-011",
+      "target": "I-030",
+      "relation": "internal"
+    },
+    {
       "source": "R-012",
       "target": "S-003",
       "relation": "sources"
@@ -2790,6 +2811,11 @@
     {
       "source": "R-012",
       "target": "I-028",
+      "relation": "internal"
+    },
+    {
+      "source": "R-012",
+      "target": "I-030",
       "relation": "internal"
     },
     {
