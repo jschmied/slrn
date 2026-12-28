@@ -110,11 +110,14 @@ selection from recurrence tying:
   (`891502–891504`), and two `B1-Urand-B` seeds (`891502`, `891504`) stopped at
   `1,000` steps under the pre-registered early-stop rule, so Stage 1 does not
   claim full-12k failure for those cells.
-- Trainable start initialization without hardwiring hop `0` (`B1-start`,
-  `B1-both`) also qualified `3/4` (`B`) and `4/4` (`A`), confirming that a
-  learned `b[0] +1` margin suffices to break start-slot collapse at `3k` steps;
-  `B4-B` (`4/4`) and `B4-A` (`3/4`, carrying the occupancy loss) qualified with
-  smaller margins (`0.654–0.778` and `0.142–0.164`).
+- Two unforced `+1` start-margin initializations without hardwiring hop `0`
+  also qualified `3/4` (`B`) and `4/4` (`A`) on the `3k`-step dev screen:
+  `B1-start` (adjusts the shared bias to give a `+1` initial slot-`0` logit
+  margin) and `B1-both` (anchors the first QR column to `start`, sets `E = U`,
+  `Q = U^T`, and zeros the entire bias; `slrn/ec4.py:352–363`). Neither was
+  confirmed at `12k` updates. `B4-B` (`4/4`) and `B4-A` (`3/4`, carrying the
+  occupancy loss) qualified with smaller margins (`0.654–0.778` and
+  `0.142–0.164`).
 - Fresh `d1`/`d2` floors alone yield the exact same `40` qualifiers, so the
   start-slot criterion did not drive the Stage 1 ranking.
 - Locked Stage 1 ranking advanced top-2 per tier by qualifying count, min `d2`,
@@ -208,10 +211,12 @@ linear cells that cleared `d1`/`d2` transferred at `100.0%` through `d8`.
    `slot-factored` cartridges, not an M8b advantage.
 2. **Explicit hop-0 prior:** All four Stage 2 passing arms (`B6b-B`,
    `B0-start0-B`, `B0-start0-A`, `B6b-A`) enforce hop-0 slot `0`
-   architecturally. Stage 1 showed that a trainable `b[0] +1` initialization
-   margin (`B1-start`, `B1-both`) also reaches `3/4 B` and `4/4 A` at `3k`
-   steps without hardwiring hop `0`, but those arms were not advanced past the
-   locked top-2 Stage 1 screen and remain unconfirmed at Stage 2.
+   architecturally. On the `3k`-step dev screen, both unforced `+1`
+   start-margin initializations—`B1-start` (shared-bias `+1` slot-`0` logit
+   margin) and `B1-both` (QR column-`0` anchored to `start`, `E = U`,
+   `Q = U^T`, zero bias)—also reached `3/4 B` and `4/4 A` without hardwiring
+   hop `0`, but neither was advanced past the locked top-2 Stage 1 screen and
+   neither was confirmed at `12k` updates in Stage 2.
 
 ## Verified 56-cell Stage 2 receipt hashes (`manifest 1fae126b...`)
 

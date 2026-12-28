@@ -150,9 +150,11 @@ schedule, `176,000` updates, `8` early stops, `53 min` GB10, `run == audit` `161
 `I-030` core: unforced `B0` (`0/4 B`, `0/4 A`) and tied-recurrence-only `B6r` (`1/4 B`, `0/4 A`;
 three `B6r-B` seeds stopped at `1k`) missed the `3/4` screen, whereas forcing hop-0 slot `0`
 (`B0-start0` `324p`, `B6b` `220p`) qualified `4/4` on both privileged `-B` and strict
-answer-only `-A` (`16/16` scoring `1,536/1,536` at both `d1` and `d2`); trainable `b[0] +1`
-start initialization (`B1-start`, `B1-both`) also reached `3/4 B` and `4/4 A` without hardwiring
-hop `0` (`B1-Urand` `1/4 B`, `1/4 A`; `B4` `4/4 B`, `3/4 A`). Stage 2 confirmation (`56` cells on
+answer-only `-A` (`16/16` scoring `1,536/1,536` at both `d1` and `d2`); the two unforced `+1`
+start-margin initializations (`B1-start`, shared-bias `+1` slot-`0` logit margin; `B1-both`, QR
+column-`0` anchored to `start` with `E = U`, `Q = U^T`, zero bias) also reached `3/4 B` and
+`4/4 A` on the `3k` dev screen without hardwiring hop `0`, though neither was confirmed at `12k`
+(`B1-Urand` `1/4 B`, `1/4 A`; `B4` `4/4 B`, `3/4 A`). Stage 2 confirmation (`56` cells on
 `8` fresh seeds `891601–891608`, `12k` updates, `207 min` GB10 vs `214.91 min` projected,
 `s2run == s2audit` `75a80005`, manifest `1fae126b`) cleared the `>= 7/8` gate on all four
 forced-start arms at **`8/8` (`100.0%` zero errors across fresh `d1/2`, all 8 transfer panels,
