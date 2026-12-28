@@ -757,7 +757,8 @@
         "S-019",
         "S-020",
         "S-021",
-        "S-022"
+        "S-022",
+        "S-025"
       ],
       "status": "candidate",
       "title": "Portable semantic memory cartridges",
@@ -777,13 +778,16 @@
         "I-018",
         "I-028",
         "I-030",
-        "I-031"
+        "I-031",
+        "I-032",
+        "I-033"
       ],
       "priority": "P2",
       "sources": [
         "S-003",
         "S-004",
-        "S-019"
+        "S-019",
+        "S-025"
       ],
       "status": "candidate",
       "title": "Nullspace-protected online edits and key lifting",
@@ -821,6 +825,7 @@
         "I-009",
         "I-020",
         "I-029",
+        "I-031",
         "I-032",
         "I-033"
       ],
@@ -830,7 +835,8 @@
         "S-002",
         "S-011",
         "S-014",
-        "S-020"
+        "S-020",
+        "S-025"
       ],
       "status": "candidate",
       "title": "Analytical reduction / SVD after learning",
@@ -891,14 +897,18 @@
       "id": "R-017",
       "internal": [
         "I-006",
-        "I-020"
+        "I-020",
+        "I-031",
+        "I-032",
+        "I-033"
       ],
       "priority": "P2",
       "sources": [
         "S-009",
         "S-016",
         "S-018",
-        "S-020"
+        "S-020",
+        "S-025"
       ],
       "status": "candidate",
       "title": "Latent representation learning with intervention sufficiency",
@@ -986,14 +996,17 @@
         "I-022",
         "I-023",
         "I-028",
-        "I-031"
+        "I-031",
+        "I-032",
+        "I-033"
       ],
       "priority": "P3",
       "sources": [
-        "S-017",
-        "S-008",
         "S-007",
-        "S-020"
+        "S-008",
+        "S-017",
+        "S-020",
+        "S-025"
       ],
       "status": "deferred",
       "title": "Explicit tool organ and typed external action routing",
@@ -1241,6 +1254,44 @@
       ],
       "updated": "2026-12-28",
       "file": "ideas/r-029.md"
+    },
+    {
+      "id": "R-030",
+      "internal": [
+        "I-009",
+        "I-015",
+        "I-018",
+        "I-020",
+        "I-023",
+        "I-024",
+        "I-026",
+        "I-027",
+        "I-028",
+        "I-029",
+        "I-030",
+        "I-031",
+        "I-032",
+        "I-033"
+      ],
+      "priority": "P1",
+      "sources": [
+        "S-007",
+        "S-016",
+        "S-019",
+        "S-020",
+        "S-025"
+      ],
+      "status": "conditional",
+      "title": "Discover problem representations that make reasoning cheaper (BSD / ATG-inspired X2 follow-up)",
+      "tracks": [
+        "representation",
+        "learning",
+        "memory",
+        "routing",
+        "efficiency"
+      ],
+      "updated": "2026-12-28",
+      "file": "ideas/r-030.md"
     }
   ],
   "sources": [
@@ -1555,6 +1606,20 @@
         "routing"
       ],
       "file": "sources/s-024.md"
+    },
+    {
+      "as_of": "2026-12-28",
+      "evidence": "E2",
+      "id": "S-025",
+      "title": "BSD, arithmetic tensor geometry and learned representation discovery",
+      "tracks": [
+        "representation",
+        "learning",
+        "routing",
+        "memory",
+        "efficiency"
+      ],
+      "file": "sources/s-025.md"
     }
   ],
   "history": [
@@ -3209,6 +3274,11 @@
     },
     {
       "source": "R-011",
+      "target": "S-025",
+      "relation": "sources"
+    },
+    {
+      "source": "R-011",
       "target": "I-006",
       "relation": "internal"
     },
@@ -3269,6 +3339,11 @@
     },
     {
       "source": "R-012",
+      "target": "S-025",
+      "relation": "sources"
+    },
+    {
+      "source": "R-012",
       "target": "I-003",
       "relation": "internal"
     },
@@ -3295,6 +3370,16 @@
     {
       "source": "R-012",
       "target": "I-031",
+      "relation": "internal"
+    },
+    {
+      "source": "R-012",
+      "target": "I-032",
+      "relation": "internal"
+    },
+    {
+      "source": "R-012",
+      "target": "I-033",
       "relation": "internal"
     },
     {
@@ -3349,6 +3434,11 @@
     },
     {
       "source": "R-014",
+      "target": "S-025",
+      "relation": "sources"
+    },
+    {
+      "source": "R-014",
       "target": "I-009",
       "relation": "internal"
     },
@@ -3360,6 +3450,11 @@
     {
       "source": "R-014",
       "target": "I-029",
+      "relation": "internal"
+    },
+    {
+      "source": "R-014",
+      "target": "I-031",
       "relation": "internal"
     },
     {
@@ -3454,12 +3549,32 @@
     },
     {
       "source": "R-017",
+      "target": "S-025",
+      "relation": "sources"
+    },
+    {
+      "source": "R-017",
       "target": "I-006",
       "relation": "internal"
     },
     {
       "source": "R-017",
       "target": "I-020",
+      "relation": "internal"
+    },
+    {
+      "source": "R-017",
+      "target": "I-031",
+      "relation": "internal"
+    },
+    {
+      "source": "R-017",
+      "target": "I-032",
+      "relation": "internal"
+    },
+    {
+      "source": "R-017",
+      "target": "I-033",
       "relation": "internal"
     },
     {
@@ -3564,7 +3679,7 @@
     },
     {
       "source": "R-021",
-      "target": "S-017",
+      "target": "S-007",
       "relation": "sources"
     },
     {
@@ -3574,12 +3689,17 @@
     },
     {
       "source": "R-021",
-      "target": "S-007",
+      "target": "S-017",
       "relation": "sources"
     },
     {
       "source": "R-021",
       "target": "S-020",
+      "relation": "sources"
+    },
+    {
+      "source": "R-021",
+      "target": "S-025",
       "relation": "sources"
     },
     {
@@ -3600,6 +3720,16 @@
     {
       "source": "R-021",
       "target": "I-031",
+      "relation": "internal"
+    },
+    {
+      "source": "R-021",
+      "target": "I-032",
+      "relation": "internal"
+    },
+    {
+      "source": "R-021",
+      "target": "I-033",
       "relation": "internal"
     },
     {
@@ -4074,6 +4204,101 @@
     },
     {
       "source": "R-029",
+      "target": "I-033",
+      "relation": "internal"
+    },
+    {
+      "source": "R-030",
+      "target": "S-007",
+      "relation": "sources"
+    },
+    {
+      "source": "R-030",
+      "target": "S-016",
+      "relation": "sources"
+    },
+    {
+      "source": "R-030",
+      "target": "S-019",
+      "relation": "sources"
+    },
+    {
+      "source": "R-030",
+      "target": "S-020",
+      "relation": "sources"
+    },
+    {
+      "source": "R-030",
+      "target": "S-025",
+      "relation": "sources"
+    },
+    {
+      "source": "R-030",
+      "target": "I-009",
+      "relation": "internal"
+    },
+    {
+      "source": "R-030",
+      "target": "I-015",
+      "relation": "internal"
+    },
+    {
+      "source": "R-030",
+      "target": "I-018",
+      "relation": "internal"
+    },
+    {
+      "source": "R-030",
+      "target": "I-020",
+      "relation": "internal"
+    },
+    {
+      "source": "R-030",
+      "target": "I-023",
+      "relation": "internal"
+    },
+    {
+      "source": "R-030",
+      "target": "I-024",
+      "relation": "internal"
+    },
+    {
+      "source": "R-030",
+      "target": "I-026",
+      "relation": "internal"
+    },
+    {
+      "source": "R-030",
+      "target": "I-027",
+      "relation": "internal"
+    },
+    {
+      "source": "R-030",
+      "target": "I-028",
+      "relation": "internal"
+    },
+    {
+      "source": "R-030",
+      "target": "I-029",
+      "relation": "internal"
+    },
+    {
+      "source": "R-030",
+      "target": "I-030",
+      "relation": "internal"
+    },
+    {
+      "source": "R-030",
+      "target": "I-031",
+      "relation": "internal"
+    },
+    {
+      "source": "R-030",
+      "target": "I-032",
+      "relation": "internal"
+    },
+    {
+      "source": "R-030",
       "target": "I-033",
       "relation": "internal"
     }

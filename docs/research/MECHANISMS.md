@@ -24,6 +24,7 @@
 - [R-027](ideas/r-027.md) BIRD-inspired objective discovery for semantic convergence and autonomous HALT (E-K) — P1 candidate
 - [R-028](ideas/r-028.md) Manifold-aware Polar-Muon for learned execution (E-L) — P2 conditional
 - [R-029](ideas/r-029.md) D21-inspired uncertainty and bounded-state follow-up to X1 — P2 conditional
+- [R-030](ideas/r-030.md) Discover problem representations that make reasoning cheaper (BSD / ATG-inspired X2 follow-up) — P1 conditional
 
 **Internal evidence**
 
@@ -63,6 +64,7 @@
 - [S-022](sources/s-022.md) Neural caches, induction, calibration and learned stopping — prior art —  E2
 - [S-023](sources/s-023.md) BIRD — iterative reward design and objective search —  E2
 - [S-024](sources/s-024.md) Spinor-Muon — on-manifold unitary/orthogonal PEFT and optimizer —  E2
+- [S-025](sources/s-025.md) BSD, arithmetic tensor geometry and learned representation discovery —  E2
 
 ## Binding, retrieval and external memory
 
@@ -80,6 +82,7 @@
 - [R-020](ideas/r-020.md) Kernel and runtime engineering for compact state — P2 conditional
 - [R-025](ideas/r-025.md) Directed higher-order topology as a causal routing signal — P3 deferred
 - [R-026](ideas/r-026.md) Calibrated retrieval, episodic–latent memory and data-dependent HALT (E-G) — P1 candidate
+- [R-030](ideas/r-030.md) Discover problem representations that make reasoning cheaper (BSD / ATG-inspired X2 follow-up) — P1 conditional
 
 **Internal evidence**
 
@@ -120,6 +123,7 @@
 - [S-020](sources/s-020.md) CerebroCortex-RS — spinor-TRM, latent alignment and cognitive memory —  E2
 - [S-021](sources/s-021.md) S-BIC — spherical byte induction cache (unverified diagram) —  E0
 - [S-022](sources/s-022.md) Neural caches, induction, calibration and learned stopping — prior art —  E2
+- [S-025](sources/s-025.md) BSD, arithmetic tensor geometry and learned representation discovery —  E2
 
 ## Spectral, spinor and manifold dynamics
 
@@ -192,6 +196,7 @@
 - [R-025](ideas/r-025.md) Directed higher-order topology as a causal routing signal — P3 deferred
 - [R-026](ideas/r-026.md) Calibrated retrieval, episodic–latent memory and data-dependent HALT (E-G) — P1 candidate
 - [R-029](ideas/r-029.md) D21-inspired uncertainty and bounded-state follow-up to X1 — P2 conditional
+- [R-030](ideas/r-030.md) Discover problem representations that make reasoning cheaper (BSD / ATG-inspired X2 follow-up) — P1 conditional
 
 **Internal evidence**
 
@@ -214,6 +219,7 @@
 - [S-019](sources/s-019.md) Moissanite-Labs/weft-loom programmable cartridges and subspace interference —  E2
 - [S-020](sources/s-020.md) CerebroCortex-RS — spinor-TRM, latent alignment and cognitive memory —  E2
 - [S-021](sources/s-021.md) S-BIC — spherical byte induction cache (unverified diagram) —  E0
+- [S-025](sources/s-025.md) BSD, arithmetic tensor geometry and learned representation discovery —  E2
 
 ## Learning, adaptation and optimization
 
@@ -229,6 +235,7 @@
 - [R-026](ideas/r-026.md) Calibrated retrieval, episodic–latent memory and data-dependent HALT (E-G) — P1 candidate
 - [R-027](ideas/r-027.md) BIRD-inspired objective discovery for semantic convergence and autonomous HALT (E-K) — P1 candidate
 - [R-028](ideas/r-028.md) Manifold-aware Polar-Muon for learned execution (E-L) — P2 conditional
+- [R-030](ideas/r-030.md) Discover problem representations that make reasoning cheaper (BSD / ATG-inspired X2 follow-up) — P1 conditional
 
 **Internal evidence**
 
@@ -257,6 +264,7 @@
 - [S-022](sources/s-022.md) Neural caches, induction, calibration and learned stopping — prior art —  E2
 - [S-023](sources/s-023.md) BIRD — iterative reward design and objective search —  E2
 - [S-024](sources/s-024.md) Spinor-Muon — on-manifold unitary/orthogonal PEFT and optimizer —  E2
+- [S-025](sources/s-025.md) BSD, arithmetic tensor geometry and learned representation discovery —  E2
 
 ## Compression, quantization and execution
 
@@ -276,6 +284,7 @@
 - [R-027](ideas/r-027.md) BIRD-inspired objective discovery for semantic convergence and autonomous HALT (E-K) — P1 candidate
 - [R-028](ideas/r-028.md) Manifold-aware Polar-Muon for learned execution (E-L) — P2 conditional
 - [R-029](ideas/r-029.md) D21-inspired uncertainty and bounded-state follow-up to X1 — P2 conditional
+- [R-030](ideas/r-030.md) Discover problem representations that make reasoning cheaper (BSD / ATG-inspired X2 follow-up) — P1 conditional
 
 **Internal evidence**
 
@@ -303,6 +312,7 @@
 - [S-022](sources/s-022.md) Neural caches, induction, calibration and learned stopping — prior art —  E2
 - [S-023](sources/s-023.md) BIRD — iterative reward design and objective search —  E2
 - [S-024](sources/s-024.md) Spinor-Muon — on-manifold unitary/orthogonal PEFT and optimizer —  E2
+- [S-025](sources/s-025.md) BSD, arithmetic tensor geometry and learned representation discovery —  E2
 
 ## Language modeling and downstream capability
 

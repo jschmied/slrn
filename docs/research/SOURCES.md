@@ -30,3 +30,4 @@ Levels describe the evidence available, not universal endorsement. See [definiti
 | [S-022](sources/s-022.md) | Neural caches, induction, calibration and learned stopping — prior art | E2 | 2026-12-28 |
 | [S-023](sources/s-023.md) | BIRD — iterative reward design and objective search | E2 | 2026-12-28 |
 | [S-024](sources/s-024.md) | Spinor-Muon — on-manifold unitary/orthogonal PEFT and optimizer | E2 | 2026-12-28 |
+| [S-025](sources/s-025.md) | BSD, arithmetic tensor geometry and learned representation discovery | E2 | 2026-12-28 |
