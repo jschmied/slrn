@@ -143,4 +143,32 @@ read-only `decoder_return` hit `48/48` triples on `D4` vs `0/48` on `Q8` and `8�
 `m8b_slot_op`, and `slot` scored identically on all 12 cells (no M8b edge; `K_op = 2` `slot`
 `896 B` vs live `m8b` `12,672 B`).
 
+**E-C Phase B result (I-032).** [measured] Status `scoped-pass` (`slot-factored` memory,
+runner `bbf20e9`). Stage 1 (`64` cells on dev seeds `891501–891504`, `3k` steps on the `12k`
+schedule, `176,000` updates, `8` early stops, `53 min` GB10, `run == audit` `16117906`, manifest
+`c3e837e5`) isolated hop-0 start-slot selection as the primary convergence bottleneck on the
+`I-030` core: unforced `B0` (`0/4 B`, `0/4 A`) and tied-recurrence-only `B6r` (`1/4 B`, `0/4 A`;
+three `B6r-B` seeds stopped at `1k`) missed the `3/4` screen, whereas forcing hop-0 slot `0`
+(`B0-start0` `324p`, `B6b` `220p`) qualified `4/4` on both privileged `-B` and strict
+answer-only `-A` (`16/16` scoring `1,536/1,536` at both `d1` and `d2`); the two unforced `+1`
+start-margin initializations (`B1-start`, shared-bias `+1` slot-`0` logit margin; `B1-both`, QR
+column-`0` anchored to `start` with `E = U`, `Q = U^T`, zero bias) also reached `3/4 B` and
+`4/4 A` on the `3k` dev screen without hardwiring hop `0`, though neither was confirmed at `12k`
+(`B1-Urand` `1/4 B`, `1/4 A`; `B4` `4/4 B`, `3/4 A`). Stage 2 confirmation (`56` cells on
+`8` fresh seeds `891601–891608`, `12k` updates, `207 min` GB10 vs `214.91 min` projected,
+`s2run == s2audit` `75a80005`, manifest `1fae126b`) cleared the `>= 7/8` gate on all four
+forced-start arms at **`8/8` (`100.0%` zero errors across fresh `d1/2`, all 8 transfer panels,
+and both diagnostic panels through `d8` on unseen `Q8`, `Z4xZ2`, `52` loops, and counterfactual
+swaps)**: `B6b-B` (`220p`), `B0-start0-B` (`324p`), `B0-start0-A` (`324p`, strict answer-only),
+and `B6b-A` (`220p`, strict answer-only), while all three controls failed (`B0-B` `4/8`, `B0-A`
+`2/8`, `gru-cayley-B` `0/8` with `2/8` fresh `d1/2` pass [`891602`, `891608`] and `0/8` transfer).
+Across all `48` linear Stage 2 cells, `executed_start_slot == 0` separated passers from failers
+`48/48` (`38/38` `start == 0` passed at `100.0%`; `10/10` `start != 0` failed with `0/8`
+canonical decoder; saved `B0` trajectories in `#6219` showed `11,983–12,000/12,000` slot-0
+executions on all `6` passers vs `<= 1` on all `10` failures). Wrong-table controls were valid on
+all `56/56` cells (`14–33/768` `Q8`, `4–16/1,152` `cf-route`). Scope caveats: Stage 2 used
+`slot-factored` memory (Stage 2b certified dual-`m8b` parity deferred/unrun; no M8b edge claimed)
+and forced-start arms use an explicit hop-0 slot-0 prior. Meets `I-033` (Phase C / X1)
+eligibility (`B6b-B` selected).
+
 [Measured, I-026] A future M8b advantage needs separate evidence on capability or updates.
