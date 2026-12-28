@@ -438,10 +438,11 @@
         "routing",
         "dynamics"
       ],
-      "status": "open",
-      "summary": "Pre-registered evaluation-only test (zero training) on the 12 frozen I-028 checkpoints (manifest ed21b7fe): compressed K_op=2/4 generator cartridges for unseen Q8 ({i,j}, {i,-i,j,-j}), Z4xZ2 ({2,1}), and in-span D4 positive bridge ({r,s}), exhaustive branch-free d1-8 plus routed branched panels with unstored-element scoring, familiar-key weights-baked isolation, zero-halt-bit matched-triple data-dependent HALT (orders 1,2,4), exact-matrix/wrong-generator/random-perm controls, and full M8b vs slot live-byte accounting.",
+      "status": "mixed",
+      "summary": "RFC #134 Phase 1 Stage 3 evaluation-only on the 12 frozen I-028 checkpoints (62a0bc7, manifest 4c41f436, run==audit byte-identical, 0 training updates): run_valid=false and no registered gate passes claimed because weights-baked novel-key K_op=2 branch-free scored 133-137/510 (D4) and 128-140/510 (Z4xZ2) above the locked <25% limit (post-hoc exploratory key-only D4 collision model matches all 4 seeds to the integer; baked passed 510/510 preswap and failed 0/340, 0/380, 0/225 on familiar counterfactual swaps). Descriptive positive: all 7 eligible I-028 cells (4 prog-B, 3 prog-A) scored 510/510 branch-free (424/424 unstored, 6/6 omitted elements) and 1,728/1,728 routed on K_op=2 D4 generators {r,s} (0/340 wrong-gen changed; known-bad 891304-prog-A 79/510). Closed negative: unseen Q8 (44-101/510 bf, 0-234/1,728 br) and Z4xZ2 changed-action words (81-232/502 bf vs 8/8 familiar-only pure-r) failed on all 7 cells, and native zero-halt-bit dd-halt scored 0/144 (cap-miss every trial) on all 12 cells while, among the seven eligible cells, read-only decoder_return hit 48/48 triples on D4 vs 0/48 Q8 and 8-16/48 Z4xZ2 (891304-prog-A 10/0/8, baked 0/0/0). m8b == m8b_slot_op == slot on all 12 cells (no M8b edge; K_op=2 slot 896 B vs m8b 12,672 B live).",
       "paths": [
-        "docs/exp-ec3.md"
+        "docs/exp-ec3.md",
+        "docs/results/ec3-stage3-2026-12-28/README.md"
       ]
     }
   ],

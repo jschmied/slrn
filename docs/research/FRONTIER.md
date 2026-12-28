@@ -107,4 +107,21 @@ memory-carried programs on D4, not an M8b edge. Answer-only seed 891304 stalled 
 failure of the kind E-B diagnosed; E-B's combined controls were not used in I-028. Next: Stage 2
 (unseen tables), then other groups under the guards above.
 
+**E-C Stage 3 evaluation-only result (I-031).** [measured] Status `mixed`; `run_valid = false`
+and no registered gate passes claimed because `weights-baked` novel-key `K_op = 2` branch-free
+scored `133–137/510` (`D4`) and `128–140/510` (`Z4xZ2`) above the locked `< 25%` limit (a
+post-hoc exploratory key-only `D4` collision model matches all four baked seeds to the integer;
+baked passed `510/510` familiar pre-swap and failed `0/340`, `0/380`, `0/225` on familiar
+counterfactual swaps). Descriptively, all 7 eligible `I-028` passing cells (`4` `prog-B`, `3`
+`prog-A`) composed `K_op = 2` in-span `D4` generators `{r, s}` perfectly (`510/510` branch-free,
+`424/424` unstored reaching all `6/6` omitted elements, `1,728/1,728` routed, `0/340` on changed
+wrong generators; known-bad `891304-prog-A` `79/510`). Closed negative: unseen out-of-span `Q8`
+(`44–101/510` `bf`, `0–234/1,728` `br`) and `Z4xZ2` changed-action words (`81–232/502` vs `8/8`
+familiar-only pure-`r`) failed on all 7 cells, and native zero-halt-bit data-dependent HALT
+scored `0/144` (cap-miss every trial) on all 12 cells while, among the seven eligible cells,
+read-only `decoder_return` hit `48/48` triples on `D4` vs `0/48` on `Q8` and `8–16/48` on
+`Z4xZ2` (known-bad `891304-prog-A` `10/0/8`, `weights-baked` `0/0/0`). Dual `m8b`,
+`m8b_slot_op`, and `slot` scored identically on all 12 cells (no M8b edge; `K_op = 2` `slot`
+`896 B` vs live `m8b` `12,672 B`).
+
 [Measured, I-026] A future M8b advantage needs separate evidence on capability or updates.
