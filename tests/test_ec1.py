@@ -168,6 +168,16 @@ class TestEC1(unittest.TestCase):
                 r2 = ec1_run.recount_cell(root / plan["name"], plan)
                 self.assertEqual(r1, r2)
 
+    def test_check_resume_cell_refuses_incomplete_dir_by_name(self):
+        with tempfile.TemporaryDirectory() as td:
+            cell = Path(td) / "ec1-D4-891304-prog-A"
+            cell.mkdir()
+            (cell / "init.pt").write_bytes(b"partial")
+            with self.assertRaises(FileExistsError) as ctx:
+                ec1_run.check_resume_cell(cell)
+            self.assertIn("ec1-D4-891304-prog-A", str(ctx.exception))
+            self.assertIn("report.json", str(ctx.exception))
+
     def test_no_forbidden_imports(self):
         forbidden = {"subprocess", "urllib", "requests", "socket", "http"}
         for mod in (ec1, ec1_run):

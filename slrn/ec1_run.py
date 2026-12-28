@@ -426,6 +426,15 @@ def emit(obj):
     print(json.dumps(obj, sort_keys=True, allow_nan=False), flush=True)
 
 
+def check_resume_cell(out):
+    """Refuse an incomplete cell directory explicitly by path before restarting under --resume."""
+    if out.exists() and not (out / "report.json").is_file():
+        raise FileExistsError(
+            f"incomplete cell directory (missing report.json): {out}; "
+            "move it outside ROOT before re-running with --resume"
+        )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -473,6 +482,8 @@ def main():
             continue
         out = args.root / plan["name"]
         if args.cmd == "full" and not (args.resume and (out / "report.json").is_file()):
+            if args.resume:
+                check_resume_cell(out)
             run_cell(args.root, plan)
         row = recount_cell(out, plan)
         rows.append(row)

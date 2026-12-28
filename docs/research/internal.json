@@ -380,10 +380,11 @@
       "routing",
       "dynamics"
     ],
-    "status": "open",
-    "summary": "Registered for RFC #134 Phase 1 Stage 1 (I-027 reserved for E-A): ProgrammableSO4 core (1,275 params, zero per-op weights) reading 8x8 D4 Cayley action matrices from a swappable 8-record M8b cartridge M_op via 48-dim unit op keys. Disjoint whole-table split, novel node/op keys, fresh topologies, trained d1-2 (12k updates, 4 D4 seeds), frozen zero-gradient eval d1-8 on heldout-swap, byte-identical cf-answer and cf-route counterfactuals. Privileged B and answer-only A reported separately alongside indexed, hard-slot, frozen-random-table and semantics-in-weights controls. Gate >=95% joint/pair_joint at every depth in >=3/4 seeds.",
+    "status": "scoped-pass",
+    "summary": "RFC #134 Phase 1 Stage 1 (e6bc413, manifest ed21b7fe, run==audit byte-identical across 12 cells): ProgrammableSO4 (1,275 params, zero per-op weights) passes Stage 1 under frozen zero-gradient dual-M8b swaps through d8 in 4/4 prog-B and 3/4 answer-only prog-A seeds (100% on heldout-swap 1,728/1,728, byte-identical cf-answer 1,728/1,728, cf-route 672/672, cf-midfork 96/96 on every passing seed; 891304-prog-A fails beyond d1). Controls: indexed 100%, weights-baked 768/768 pre-swap vs 0/768 cf-answer and 0/672 cf-route, rand-op 0.9-6.2%. M8b ties hard slots on clean keys (and loses to hard-slot snapping under zero-noise-trained Gaussian op-key noise): establishes programmable D4 counterfactual execution, not an M8b edge or unseen non-D4 algebras (Stage 2).",
     "paths": [
-      "docs/exp-ec1.md"
+      "docs/exp-ec1.md",
+      "docs/results/ec1-stage1-2026-12-28/README.md"
     ]
   }
 ]
