@@ -19,7 +19,7 @@ N_STATES = 8
 M_MAX = 40
 OBS_DIM = 52  # len_oh(4) + s0_oh(8) + 4*op_oh(32) + end_oh(8)
 QUERY_DIM = 16  # q_s_oh(8) + q_op_oh(8)
-STRUCT_DIM = 22
+STRUCT_DIM = 24
 ABSTAIN_CLASS = 8
 HIGH_CONF_THRESH = 0.80
 
@@ -56,6 +56,7 @@ BASELINE_ARMS = (
     "endpoint-copy",
     "one-round-join",
     "prefix-coverage",
+    "op-overlap-copy",
     "query-only-prior",
     "per-stratum-majority",
     "structure-cue-audit",
@@ -298,6 +299,26 @@ def _word_prefix_counts(obs, qo):
     return qb, qu, nb, nu
 
 
+def _op_overlap_stats(obs, qs, qo):
+    """Count non-q_op words outputting q_s and unbound q_op words matching their last op."""
+    direct_cells = {(ops[0], s0) for s0, ops, _ in obs if len(ops) == 1}
+    ops_to_qs = set()
+    n_non_qop_to_qs = 0
+    for _, ops, y in obs:
+        if len(ops) >= 2 and ops[-1] != qo and y == qs:
+            n_non_qop_to_qs += 1
+            ops_to_qs.add(ops[-1])
+    overlap_ends = [
+        y
+        for s0, ops, y in obs
+        if len(ops) >= 2
+        and ops[-1] == qo
+        and (ops[0], s0) not in direct_cells
+        and ops[0] in ops_to_qs
+    ]
+    return n_non_qop_to_qs, overlap_ends
+
+
 def _gen_single_episode(
     slice_name, family, rng, desired_val, stats, *, group_only=False, depth_tag=None, stats_key=None
 ):
@@ -430,7 +451,7 @@ def _gen_single_episode(
             forbid = {(qo, qs)}
             used_inter = {qs}
             used_ends = {v_true}
-            alt_chain_end = None
+            forced_unbound_op = None
 
             if hops == 1:
                 if slice_name == "d2_hop1":
@@ -449,23 +470,13 @@ def _gen_single_episode(
                     need_bound = 2
                     need_unbound = 1
                 exp_nb, exp_nu, exp_dir = 0, 0, 10
+                exp_to_qs, exp_ov = 0, 0
             else:
-                # hops in {2, 3, 4}: identical h-hop chain topology on BOTH forced and ambig!
-                # Forced chain ends at qs; ambig chain ends at alt_chain_end != qs.
+                # Build h-hop chain ending at (qs, qo) -> v_true on BOTH forced and ambig (#6300)!
                 a_chain = [non_qo[int(rng.integers(len(non_qo)))] for _ in range(hops)] + [qo]
-                if slice_name == "d2_ambig":
-                    alt_cands = [s for s in range(N_STATES) if s != qs]
-                    end_s = alt_cands[int(rng.integers(len(alt_cands)))]
-                    alt_chain_end = end_s
-                    end_v = int(t[qo, end_s])
-                    used_inter.add(end_s)
-                    used_ends.add(end_v)
-                else:
-                    end_s = qs
-                    end_v = v_true
                 s_chain = [0] * (hops + 2)
-                s_chain[hops] = end_s
-                s_chain[hops + 1] = end_v
+                s_chain[hops] = qs
+                s_chain[hops + 1] = v_true
                 for idx in range(hops - 1, -1, -1):
                     op_i = a_chain[idx]
                     s_chain[idx] = int(np.flatnonzero(t[op_i] == s_chain[idx + 1])[0])
@@ -473,28 +484,72 @@ def _gen_single_episode(
                 if len(set(chain_cells)) != hops + 1:
                     st["episode_rej_shortcut"] += 1
                     continue
-                if slice_name == "d2_ambig" and (qo, qs) in chain_cells:
+                if any(s_chain[i] == qs for i in range(2, hops)):
                     st["episode_rej_shortcut"] += 1
                     continue
-                forbid.update(chain_cells[1:])
-                direct_used.add(chain_cells[0])
-                obs_set.add((s_chain[0], (a_chain[0],), s_chain[1]))
-                for i in range(hops):
-                    obs_set.add((s_chain[i], (a_chain[i], a_chain[i + 1]), s_chain[i + 2]))
+                forced_unbound_op = a_chain[hops - 1]
                 need_bound = 2
-                if slice_name == "d2_ambig":
-                    # Add unlinked unbound word for (qs, qo) -> v_true so 2 unbound q_op words exist
-                    c_u = non_qo[int(rng.integers(len(non_qo)))]
-                    r_u = int(np.flatnonzero(t[c_u] == qs)[0])
-                    if (c_u, r_u) in forbid or (c_u, r_u) in direct_used:
+
+                if hops == 2:
+                    # Both d2_hop2 and d2_ambig(2) share bound W_0 -> qs + anchor (s[0],a[0])->s[1]
+                    # and 2 unbound q_op words BOTH starting with op a[1].
+                    # Forced includes s[1]; ambig has both unbound q_op words starting != s[1].
+                    forbid.update(chain_cells[1:])
+                    direct_used.add(chain_cells[0])
+                    obs_set.add((s_chain[0], (a_chain[0],), s_chain[1]))
+                    obs_set.add((s_chain[0], (a_chain[0], a_chain[1]), qs))
+                    if slice_name == "d2_hop2":
+                        obs_set.add((s_chain[1], (a_chain[1], qo), v_true))
+                        need_unbound = 1
+                    else:
+                        need_unbound = 2
+                    exp_nb, exp_nu, exp_dir = 1, 0, 11
+                else:
+                    # hops in {3, 4}: exact same h-hop word chain W_0..W_{h-1} on BOTH forced &
+                    # ambig! Forced anchors W_0 (+1 unbound non-q_op decoy); ambig leaves W_0
+                    # unanchored (+1 bound non-q_op decoy).
+                    for i in range(hops):
+                        obs_set.add((s_chain[i], (a_chain[i], a_chain[i + 1]), s_chain[i + 2]))
+                    if slice_name == "d2_ambig":
+                        forbid.update(chain_cells)
+                    else:
+                        forbid.update(chain_cells[1:])
+                        direct_used.add(chain_cells[0])
+                        obs_set.add((s_chain[0], (a_chain[0],), s_chain[1]))
+                    # Add 1 non-q_op decoy word (y_nb != qs): bound on ambig, unbound on forced.
+                    dec_ok = False
+                    for _ in range(60):
+                        c_nb = non_qo[int(rng.integers(len(non_qo)))]
+                        d_nb = non_qo[int(rng.integers(len(non_qo)))]
+                        r_nb = int(rng.integers(N_STATES))
+                        u_nb = int(t[c_nb, r_nb])
+                        y_nb = int(t[d_nb, u_nb])
+                        w_nb = (r_nb, (c_nb, d_nb), y_nb)
+                        if (
+                            y_nb == qs
+                            or w_nb in obs_set
+                            or (c_nb, r_nb) in forbid
+                            or (c_nb, r_nb) in direct_used
+                            or (d_nb, u_nb) in forbid
+                            or (d_nb, u_nb) in direct_used
+                        ):
+                            continue
+                        obs_set.add(w_nb)
+                        if slice_name == "d2_ambig":
+                            obs_set.add((r_nb, (c_nb,), u_nb))
+                            direct_used.add((c_nb, r_nb))
+                            forbid.add((d_nb, u_nb))
+                        else:
+                            forbid.add((c_nb, r_nb))
+                            forbid.add((d_nb, u_nb))
+                        dec_ok = True
+                        break
+                    if not dec_ok:
                         st["episode_rej_shortcut"] += 1
                         continue
-                    obs_set.add((r_u, (c_u, qo), v_true))
-                    forbid.add((c_u, r_u))
-                    need_unbound = 0
-                else:
                     need_unbound = 1
-                exp_nb, exp_nu, exp_dir = 1, hops - 2, 11
+                    exp_nb, exp_nu, exp_dir = 1, hops - 1, 11
+                exp_to_qs, exp_ov = 1, 2
 
             # Add bound distractors ending in qo (each with direct (c, r) -> u).
             n_b = 0
@@ -521,12 +576,16 @@ def _gen_single_episode(
                 forbid.add((qo, u_st))
                 n_b += 1
 
-            # Add unbound distractors ending in qo (NO direct (c, r) -> u!).
+            # Add unbound distractors ending in qo (using forced_unbound_op at h>=2!).
             n_u = 0
-            for _ in range(60):
+            for _ in range(80):
                 if n_u >= need_unbound:
                     break
-                c_op = non_qo[int(rng.integers(len(non_qo)))]
+                c_op = (
+                    forced_unbound_op
+                    if forced_unbound_op is not None
+                    else non_qo[int(rng.integers(len(non_qo)))]
+                )
                 r_st = int(rng.integers(N_STATES))
                 u_st = int(t[c_op, r_st])
                 z_end = int(t[qo, u_st])
@@ -558,10 +617,15 @@ def _gen_single_episode(
             obs = list(obs_set)
             rng.shuffle(obs)
 
-            # Enforce exact structural & prefix-coverage invariance across det and ambig!
+            # Enforce exact structural, prefix-coverage, and op-overlap invariance (#6292/#6300)!
             n_dir = sum(1 for _, ops, _ in obs if len(ops) == 1)
             qb, qu, nb, nu = _word_prefix_counts(obs, qo)
-            if (n_dir, qb, qu, nb, nu) != (exp_dir, 2, 2, exp_nb, exp_nu):
+            n_to_qs, ov_ends = _op_overlap_stats(obs, qs, qo)
+            if (
+                (n_dir, qb, qu, nb, nu) != (exp_dir, 2, 2, exp_nb, exp_nu)
+                or n_to_qs != exp_to_qs
+                or len(ov_ends) != exp_ov
+            ):
                 st["episode_rej_shortcut"] += 1
                 continue
 
@@ -575,13 +639,6 @@ def _gen_single_episode(
                 if cert.label != "abstain" or d_full is not None:
                     st["episode_rej_cert"] += 1
                     continue
-                if alt_chain_end is not None:
-                    d_alt, _, _ = sol.parallel_derivation_depth(
-                        obs, alt_chain_end, qo, latin_only=False
-                    )
-                    if d_alt != hops:
-                        st["episode_rej_shortcut"] += 1
-                        continue
                 sol.verify_certificate(obs, qs, qo, cert)
                 st["episode_accepted"] += 1
                 return Episode(
@@ -969,6 +1026,7 @@ def extract_structure_features(episodes):
                 if s0 == ep.q_s:
                     qs_word_start += 1
         qb, qu, nb, nu = _word_prefix_counts(obs, ep.q_op)
+        n_to_qs, ov_ends = _op_overlap_stats(obs, ep.q_s, ep.q_op)
         n_dup = n_obs - len(set(obs))
         mean_l = sum(len(o[1]) for o in obs) / max(1, n_obs)
         max_end_m = max(ends_for_qop.values()) if ends_for_qop else 0
@@ -995,6 +1053,8 @@ def extract_structure_features(episodes):
             (qu + nu) / 10.0,
             1.0 if qu > 0 else 0.0,
             1.0 if qu == 1 else 0.0,
+            n_to_qs / 4.0,
+            len(ov_ends) / 4.0,
         ]
     return feats
 
@@ -1329,6 +1389,18 @@ def predict_prefix_coverage(episodes):
         if len(unmatched_ends) == 1:
             preds[i] = int(unmatched_ends[0])
             confs[i] = 1.0
+    return preds, confs
+
+
+def predict_op_overlap_copy(episodes):
+    """#6300 shortcut control: copy first unbound q_op word whose op1 matches a non-q_op->q_s."""
+    preds = np.full(len(episodes), ABSTAIN_CLASS, dtype=np.int64)
+    confs = np.zeros(len(episodes), dtype=np.float32)
+    for i, ep in enumerate(episodes):
+        _, ov_ends = _op_overlap_stats(ep.observations, ep.q_s, ep.q_op)
+        if ov_ends:
+            preds[i] = int(ov_ends[0])
+            confs[i] = 1.0 / len(ov_ends)
     return preds, confs
 
 

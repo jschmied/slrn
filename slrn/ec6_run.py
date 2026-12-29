@@ -21,12 +21,35 @@ DETERMINISTIC_ARMS = (
     "endpoint-copy",
     "one-round-join",
     "prefix-coverage",
+    "op-overlap-copy",
     "per-stratum-majority",
 )
 DOWNSTREAM_ARMS = ec6.NEURAL_ARMS + ("exact-solver", "observed-only")
 DS_ROLLOUT_TAGS = ("out_ind_tgt", "out_ind_ret", "out_rem_tgt", "out_swap_tgt", "out_sol_tgt")
 DS_ROLLOUT_FIELDS = ("pred", "stopped", "missing_hit", "stop_step", "addr", "first_use_state")
+EXPECTED_STRUCT_AUDIT_KEYS = (
+    "d1_partial_matched",
+    "d2_hop1_matched",
+    "d2_hop2_matched",
+    "d2_hop3_matched",
+    "d2_hop4_matched",
+    "d2_all_matched",
+)
+EXPECTED_OP_OVERLAP_KEYS = ("d2_hop2", "d2_hop3", "d2_hop4")
 STRUCT_AUDIT_MAX_BAL_ACC = 0.60
+OP_OVERLAP_MAX_BAL_ACC = 0.55
+OP_OVERLAP_MAX_EXACT_ACC = 0.65
+POS_LEAK_MIN_BAL_ACC = 0.99
+
+
+def _assert_exact_array(actual, expected, label):
+    """Enforce exact dtype, shape, and bit-level array equality (#6302)."""
+    if actual.dtype != expected.dtype:
+        raise ValueError(f"{label} dtype mismatch: {actual.dtype} != {expected.dtype}")
+    if actual.shape != expected.shape:
+        raise ValueError(f"{label} shape mismatch: {actual.shape} != {expected.shape}")
+    if actual.tobytes() != expected.tobytes():
+        raise ValueError(f"{label} exact bit mismatch")
 
 
 def sha256_file(path):
@@ -144,6 +167,8 @@ def _predict_arm(
             p, c = ec6.predict_one_round_join(episodes)
         elif arm == "prefix-coverage":
             p, c = ec6.predict_prefix_coverage(episodes)
+        elif arm == "op-overlap-copy":
+            p, c = ec6.predict_op_overlap_copy(episodes)
         elif arm == "per-stratum-majority":
             p, c = ec6.predict_per_stratum_majority(episodes, train_pool, slice_name=slice_name)
         else:
@@ -162,8 +187,38 @@ def _predict_arm(
     return ec6.predict_neural_probs(models[arm], arm, episodes, device)
 
 
+def _cv_balanced_linear_probe(f_det, f_amb):
+    """Deterministic 2-fold balanced weighted-ridge probe on structural features (#6302)."""
+    x_d = np.asarray(f_det, dtype=np.float64)
+    x_a = np.asarray(f_amb, dtype=np.float64)
+    det_ok = det_tot = amb_ok = amb_tot = 0
+    for fold in (0, 1):
+        tr_d, va_d = x_d[1 - fold :: 2], x_d[fold::2]
+        tr_a, va_a = x_a[1 - fold :: 2], x_a[fold::2]
+        x_tr = np.vstack([tr_d, tr_a])
+        mu = x_tr.mean(axis=0)
+        sd = x_tr.std(axis=0)
+        sd = np.where(sd > 1e-8, sd, 1.0)
+        x_tr_s = np.hstack([(x_tr - mu) / sd, np.ones((len(x_tr), 1), dtype=np.float64)])
+        y_tr = np.concatenate([np.ones(len(tr_d)), -np.ones(len(tr_a))])
+        w_tr = np.concatenate(
+            [np.full(len(tr_d), 0.5 / len(tr_d)), np.full(len(tr_a), 0.5 / len(tr_a))]
+        )
+        xw = x_tr_s * w_tr[:, None]
+        reg = np.eye(x_tr_s.shape[1], dtype=np.float64) * 1e-2
+        reg[-1, -1] = 0.0
+        beta = np.linalg.solve(xw.T @ x_tr_s + reg, xw.T @ y_tr)
+        va_d_s = np.hstack([(va_d - mu) / sd, np.ones((len(va_d), 1), dtype=np.float64)])
+        va_a_s = np.hstack([(va_a - mu) / sd, np.ones((len(va_a), 1), dtype=np.float64)])
+        det_ok += int(((va_d_s @ beta) >= 0.0).sum())
+        det_tot += len(va_d)
+        amb_ok += int(((va_a_s @ beta) < 0.0).sum())
+        amb_tot += len(va_a)
+    return float(0.5 * (det_ok / max(1, det_tot) + amb_ok / max(1, amb_tot)))
+
+
 def _score_structure_cue_det_audit(singles_arrays, suite):
-    """Audit balanced binary structure-cue head + max_mean_diff across all matched depth pairs."""
+    """Audit trained binary head, per-depth 2-fold CV probe, and positive leak control."""
     specs = (
         ("d1_partial_matched", ("d1_partial_line",), "d1_partial_ambig", None),
         ("d2_hop1_matched", ("d2_hop1",), "d2_ambig", 1),
@@ -201,15 +256,53 @@ def _score_structure_cue_det_audit(singles_arrays, suite):
         f_det = ec6.extract_structure_features(det_eps)
         f_amb = ec6.extract_structure_features(amb_eps)
         max_mean_diff = float(np.max(np.abs(f_det.mean(axis=0) - f_amb.mean(axis=0))))
+        cv_bal = _cv_balanced_linear_probe(f_det, f_amb)
+        # Positive leak control (#6302): inject 1-bit synthetic cue and verify CV probe catches it!
+        f_det_pos = np.hstack([f_det, np.ones((len(f_det), 1), dtype=np.float32)])
+        f_amb_pos = np.hstack([f_amb, -np.ones((len(f_amb), 1), dtype=np.float32)])
+        pos_leak_bal = _cv_balanced_linear_probe(f_det_pos, f_amb_pos)
         tpr = det_correct / max(1, det_total)
         tnr = amb_correct / max(1, amb_total)
         out[label] = {
             "det_recall": float(tpr),
             "amb_specificity": float(tnr),
             "balanced_det_acc": float(0.5 * (tpr + tnr)),
+            "cv_balanced_det_acc": round(cv_bal, 6),
+            "positive_leak_control_bal_acc": round(pos_leak_bal, 6),
             "max_mean_diff": round(max_mean_diff, 6),
             "n_det": det_total,
             "n_amb": amb_total,
+        }
+    return out
+
+
+def _score_op_overlap_audit(singles_arrays, suite):
+    """Per-depth audit of #6300 op-overlap-copy shortcut across d2_hop2..4 vs d2_ambig(2..4)."""
+    out = {}
+    for h in (2, 3, 4):
+        dsn = f"d2_hop{h}"
+        det_comm = det_exact = det_tot = amb_comm = amb_tot = 0
+        for fam in ec6.FAMILIES_TEST:
+            eps_d = suite["singles"][(fam, dsn)]
+            tgts_d = np.array([e.target for e in eps_d], dtype=np.int64)
+            p_d = singles_arrays[f"op-overlap-copy__{fam}__{dsn}__preds"]
+            det_comm += int((p_d < ec6.ABSTAIN_CLASS).sum())
+            det_exact += int((p_d == tgts_d).sum())
+            det_tot += len(p_d)
+            eps_a = suite["singles"][(fam, "d2_ambig")]
+            keep = np.array([e.depth_tag == h for e in eps_a], dtype=np.bool_)
+            p_a = singles_arrays[f"op-overlap-copy__{fam}__d2_ambig__preds"][keep]
+            amb_comm += int((p_a < ec6.ABSTAIN_CLASS).sum())
+            amb_tot += len(p_a)
+        fc = det_comm / max(1, det_tot)
+        ac = amb_comm / max(1, amb_tot)
+        out[dsn] = {
+            "n_det": det_tot,
+            "n_amb": amb_tot,
+            "forced_commit_rate": float(fc),
+            "ambig_commit_rate": float(ac),
+            "balanced_det_acc": float(0.5 * (fc + (1.0 - ac))),
+            "forced_exact_acc": float(det_exact / max(1, det_tot)),
         }
     return out
 
@@ -498,6 +591,7 @@ def run_seed_cell(root, core_root, plan):
         files[fname] = sha256_file(npz_p)
 
     struct_audit = _score_structure_cue_det_audit(singles_arrs, suite)
+    op_overlap_audit = _score_op_overlap_audit(singles_arrs, suite)
     by_support = _compute_by_support_size(singles_arrs, suite)
     gates = {
         arm: _score_arm_seed_gates(
@@ -519,6 +613,7 @@ def run_seed_cell(root, core_root, plan):
         },
         "files": files,
         "structure_cue_det_audit": struct_audit,
+        "op_overlap_audit": op_overlap_audit,
         "by_support_size": by_support,
         "singles": singles_metrics,
         "pairs": pairs_metrics,
@@ -626,12 +721,9 @@ def recount_seed_cell(out, core_root, plan):
                         ep_p, ep_c, ep_ab = _predict_arm(
                             arm, eps, {}, pool_full, "cpu", slice_name=sn
                         )
-                        if not (
-                            np.array_equal(p_arr, ep_p)
-                            and np.allclose(c_arr, ep_c, atol=0.0)
-                            and np.allclose(ab_arr, ep_ab, atol=0.0)
-                        ):
-                            raise ValueError(f"deterministic control mismatch {arm}:{fam}:{sn}")
+                        _assert_exact_array(p_arr, ep_p, f"{arm}:{fam}:{sn}:preds")
+                        _assert_exact_array(c_arr, ep_c, f"{arm}:{fam}:{sn}:confs")
+                        _assert_exact_array(ab_arr, ep_ab, f"{arm}:{fam}:{sn}:abstain_probs")
                     re_singles[arm][fam][sn] = ec6.score_single_predictions(
                         p_arr, c_arr, exp_tgts, is_ambiguous=is_amb
                     )
@@ -655,12 +747,15 @@ def recount_seed_cell(out, core_root, plan):
                             (fv == exp_tgts).mean()
                         )
         re_struct_audit = _score_structure_cue_det_audit(singles_mem, suite)
+        re_op_overlap = _score_op_overlap_audit(singles_mem, suite)
         re_by_support = _compute_by_support_size(singles_mem, suite)
 
     if report["singles"] != re_singles:
         raise ValueError(f"recomputed singles mismatch in {out}")
     if report["structure_cue_det_audit"] != re_struct_audit:
         raise ValueError(f"recomputed structure_cue_det_audit mismatch in {out}")
+    if report.get("op_overlap_audit") != re_op_overlap:
+        raise ValueError(f"recomputed op_overlap_audit mismatch in {out}")
     if report.get("by_support_size") != re_by_support:
         raise ValueError(f"recomputed by_support_size mismatch in {out}")
 
@@ -692,8 +787,8 @@ def recount_seed_cell(out, core_root, plan):
                         if pn == "pair_d2_binding_swap":
                             ep_pa = ep_pa.reshape(len(peps), 3)
                             ep_pb = ep_pb.reshape(len(peps), 3)
-                        if not (np.array_equal(pa, ep_pa) and np.array_equal(pb, ep_pb)):
-                            raise ValueError(f"deterministic pair mismatch {arm}:{fam}:{pn}")
+                        _assert_exact_array(pa, ep_pa, f"{arm}:{fam}:{pn}:pa")
+                        _assert_exact_array(pb, ep_pb, f"{arm}:{fam}:{pn}:pb")
                     re_pairs[arm][fam][pn] = ec6.score_pair_predictions(
                         pa, exp_ta, pb, exp_tb, pn
                     )
@@ -741,10 +836,9 @@ def recount_seed_cell(out, core_root, plan):
                 ds_b = raw_ds["ds_ret"] if rtag == "out_ind_ret" else raw_ds["ds_tgt"]
                 ec6.validate_downstream_arrays(saved_out, ds_b, k=12)
                 for k in DS_ROLLOUT_FIELDS:
-                    if not np.array_equal(saved_out[k], raw_ds[rtag][k]):
-                        raise ValueError(
-                            f"downstream replay mismatch {arm}:{rtag}:{k} in {out}"
-                        )
+                    _assert_exact_array(
+                        saved_out[k], raw_ds[rtag][k], f"downstream:{arm}:{rtag}:{k}"
+                    )
             re_ds[arm] = m_ds
     if report["downstream"] != re_ds:
         raise ValueError(f"recomputed downstream mismatch in {out}")
@@ -763,6 +857,7 @@ def recount_seed_cell(out, core_root, plan):
         "report_sha256": sha256_file(out / "report.json"),
         "param_counts": exp_params,
         "structure_cue_det_audit": re_struct_audit,
+        "op_overlap_audit": re_op_overlap,
         "by_support_size": re_by_support,
         "singles": re_singles,
         "pairs": re_pairs,
@@ -771,121 +866,207 @@ def recount_seed_cell(out, core_root, plan):
     }
 
 
-def aggregate_decision(rows):
-    """Enforce all control validity rules and separate raw threshold_pass from x4_valid_pass."""
-    if not rows:
-        raise ValueError("empty rows in aggregate_decision")
+def _cv_max_allowed(n_det, n_amb):
+    """Sample-size-aware per-seed CV bound (catches leaks >=0.75 while avoiding small-n noise)."""
+    se = 0.5 * float(np.sqrt(1.0 / max(1, n_det) + 1.0 / max(1, n_amb)))
+    return min(0.75, 0.50 + max(0.10, 2.5 * se))
 
-    def _mean_det_acc(arm):
-        vals = [
-            r["singles"][arm][fam][sn]["exact_acc"]
-            for r in rows
-            for fam in ec6.FAMILIES_TEST
-            for sn in ec6.SLICES_DET
-        ]
-        return float(np.mean(vals))
 
-    exact_solver_perfect = all(
-        r["gates"]["exact-solver"]["stage_b_pass"]
-        and all(
-            r["singles"]["exact-solver"][fam][sn]["exact_acc"] == 1.0
+def _evaluate_seed_controls(singles, pairs, ds_exact, struct_audit, op_overlap_audit):
+    """Single source of truth for per-seed control validity (shared by calibrate & aggregate)."""
+    exact_solver_perfect = (
+        all(
+            singles["exact-solver"][fam][sn]["exact_acc"] == 1.0
             for fam in ec6.FAMILIES_TEST
             for sn in ec6.SLICES_DET
         )
         and all(
-            r["singles"]["exact-solver"][fam][sn]["abstain_rate"] == 1.0
+            singles["exact-solver"][fam][sn]["abstain_rate"] == 1.0
             for fam in ec6.FAMILIES_TEST
             for sn in ec6.SLICES_AMBIG
         )
         and all(
-            r["pairs"]["exact-solver"][fam][pn]["pair_exact_rate"] == 1.0
+            pairs["exact-solver"][fam][pn]["pair_exact_rate"] == 1.0
             for fam in ec6.FAMILIES_TEST
             for pn in ec6.SLICES_PAIR
         )
-        and r["downstream"]["exact-solver"]["with_induced_target"]["joint_rate"] == 1.0
-        and r["downstream"]["exact-solver"]["with_induced_retained"]["n_regressions"] == 0
-        and r["downstream"]["exact-solver"]["removed_target"]["explicit_missing_rate"] == 1.0
-        and r["downstream"]["exact-solver"]["swapped_target"]["joint_rate"] == 0.0
-        and r["downstream"]["exact-solver"]["swapped_target"]["first_use_diverged_rate"] == 1.0
-        for r in rows
+        and ds_exact["with_induced_target"]["joint_rate"] == 1.0
+        and ds_exact["with_induced_retained"]["n_regressions"] == 0
+        and ds_exact["removed_target"]["explicit_missing_rate"] == 1.0
+        and ds_exact["removed_target"]["joint_rate"] == 0.0
+        and ds_exact["swapped_target"]["joint_rate"] == 0.0
+        and ds_exact["swapped_target"]["first_use_diverged_rate"] == 1.0
     )
 
     observed_only_zero = all(
-        all(
-            r["singles"]["observed-only"][fam][sn]["exact_acc"] == 0.0
-            and r["singles"]["observed-only"][fam][sn]["n_committed"] == 0
-            for fam in ec6.FAMILIES_TEST
-            for sn in ec6.SLICES_DET
-        )
-        for r in rows
+        singles["observed-only"][fam][sn]["exact_acc"] == 0.0
+        and singles["observed-only"][fam][sn]["n_committed"] == 0
+        for fam in ec6.FAMILIES_TEST
+        for sn in ec6.SLICES_DET
     )
 
-    q_prior_mean = _mean_det_acc("query-only-prior")
-    q_prior_forced = float(
+    q_prior_mean = float(
         np.mean(
             [
-                r["singles"]["query-only-prior"][fam][sn].get(
-                    "forced_commit_value_acc",
-                    r["singles"]["query-only-prior"][fam][sn]["exact_acc"],
-                )
-                for r in rows
+                singles["query-only-prior"][fam][sn]["exact_acc"]
                 for fam in ec6.FAMILIES_TEST
                 for sn in ec6.SLICES_DET
             ]
         )
     )
-    maj_mean = _mean_det_acc("per-stratum-majority")
+    q_prior_forced = float(
+        np.mean(
+            [
+                singles["query-only-prior"][fam][sn].get(
+                    "forced_commit_value_acc",
+                    singles["query-only-prior"][fam][sn]["exact_acc"],
+                )
+                for fam in ec6.FAMILIES_TEST
+                for sn in ec6.SLICES_DET
+            ]
+        )
+    )
+    maj_mean = float(
+        np.mean(
+            [
+                singles["per-stratum-majority"][fam][sn]["exact_acc"]
+                for fam in ec6.FAMILIES_TEST
+                for sn in ec6.SLICES_DET
+            ]
+        )
+    )
+    s_val_mean = float(
+        np.mean(
+            [
+                singles["structure-cue-audit"][fam][sn]["exact_acc"]
+                for fam in ec6.FAMILIES_TEST
+                for sn in ec6.SLICES_DET
+            ]
+        )
+    )
+
     query_prior_ok = (q_prior_mean < 0.25) and (q_prior_forced < 0.25)
     maj_ok = maj_mean < 0.25
+    struct_val_ok = s_val_mean < 0.25
 
     missing_sym_ok = all(
-        all(r["singles"]["missing-symbol"][fam]["d1_7of8"]["exact_acc"] == 1.0
-            for fam in ec6.FAMILIES_TEST)
-        and all(
-            r["singles"]["missing-symbol"][fam][sn]["exact_acc"] == 0.0
-            for fam in ec6.FAMILIES_TEST
-            for sn in ("d1_partial_line", "d2_hop1", "d2_hop2", "d2_hop3", "d2_hop4")
-        )
-        for r in rows
+        singles["missing-symbol"][fam]["d1_7of8"]["exact_acc"] == 1.0
+        for fam in ec6.FAMILIES_TEST
+    ) and all(
+        singles["missing-symbol"][fam][sn]["exact_acc"] == 0.0
+        for fam in ec6.FAMILIES_TEST
+        for sn in ("d1_partial_line", "d2_hop1", "d2_hop2", "d2_hop3", "d2_hop4")
     )
 
     endpoint_copy_ok = all(
-        all(
-            r["singles"]["endpoint-copy"][fam][sn]["exact_acc"] < 0.50
-            for fam in ec6.FAMILIES_TEST
-            for sn in ("d2_hop1", "d2_hop2", "d2_hop3", "d2_hop4")
-        )
-        and all(
-            r["pairs"]["endpoint-copy"][fam]["pair_d2_binding_swap"]["pair_exact_rate"] == 0.0
-            for fam in ec6.FAMILIES_TEST
-        )
-        for r in rows
+        singles["endpoint-copy"][fam][sn]["exact_acc"] < 0.50
+        for fam in ec6.FAMILIES_TEST
+        for sn in ("d2_hop1", "d2_hop2", "d2_hop3", "d2_hop4")
+    ) and all(
+        pairs["endpoint-copy"][fam]["pair_d2_binding_swap"]["pair_exact_rate"] == 0.0
+        for fam in ec6.FAMILIES_TEST
     )
 
     one_round_join_ok = all(
-        all(
-            r["singles"]["one-round-join"][fam][sn]["exact_acc"] == 0.0
-            for fam in ec6.FAMILIES_TEST
-            for sn in ("d1_7of8", "d1_partial_line", "d2_hop2", "d2_hop3", "d2_hop4")
-        )
-        for r in rows
+        singles["one-round-join"][fam]["d2_hop1"]["exact_acc"] == 1.0
+        for fam in ec6.FAMILIES_TEST
+    ) and all(
+        singles["one-round-join"][fam][sn]["exact_acc"] == 0.0
+        for fam in ec6.FAMILIES_TEST
+        for sn in ("d1_7of8", "d1_partial_line", "d2_hop2", "d2_hop3", "d2_hop4")
     )
 
     prefix_coverage_ok = all(
-        all(
-            r["singles"]["prefix-coverage"][fam][sn]["exact_acc"] == 0.0
-            for fam in ec6.FAMILIES_TEST
-            for sn in ("d2_hop1", "d2_hop2", "d2_hop3", "d2_hop4")
-        )
-        for r in rows
+        singles["prefix-coverage"][fam][sn]["exact_acc"] == 0.0
+        for fam in ec6.FAMILIES_TEST
+        for sn in ("d2_hop1", "d2_hop2", "d2_hop3", "d2_hop4")
     )
 
-    struct_audit_ok = all(
-        all(
-            v["balanced_det_acc"] <= STRUCT_AUDIT_MAX_BAL_ACC
-            for v in r["structure_cue_det_audit"].values()
+    op_overlap_ok = (
+        set(op_overlap_audit.keys()) == set(EXPECTED_OP_OVERLAP_KEYS)
+        and all(
+            op_overlap_audit[k]["balanced_det_acc"] <= OP_OVERLAP_MAX_BAL_ACC
+            and op_overlap_audit[k]["forced_exact_acc"] < OP_OVERLAP_MAX_EXACT_ACC
+            for k in EXPECTED_OP_OVERLAP_KEYS
+        )
+    )
+
+    struct_audit_ok = (
+        set(struct_audit.keys()) == set(EXPECTED_STRUCT_AUDIT_KEYS)
+        and all(
+            struct_audit[k]["balanced_det_acc"] <= STRUCT_AUDIT_MAX_BAL_ACC
+            and struct_audit[k]["cv_balanced_det_acc"]
+            <= _cv_max_allowed(struct_audit[k]["n_det"], struct_audit[k]["n_amb"])
+            and struct_audit[k]["positive_leak_control_bal_acc"] >= POS_LEAK_MIN_BAL_ACC
+            for k in EXPECTED_STRUCT_AUDIT_KEYS
+        )
+    )
+
+    seed_valid = bool(
+        exact_solver_perfect
+        and observed_only_zero
+        and query_prior_ok
+        and maj_ok
+        and struct_val_ok
+        and missing_sym_ok
+        and endpoint_copy_ok
+        and one_round_join_ok
+        and prefix_coverage_ok
+        and op_overlap_ok
+        and struct_audit_ok
+    )
+    return {
+        "seed_valid": seed_valid,
+        "exact_solver_perfect_all_trials": exact_solver_perfect,
+        "observed_only_zero_unobserved": observed_only_zero,
+        "query_only_prior_mean_det_acc": q_prior_mean,
+        "query_only_prior_forced_val_acc": q_prior_forced,
+        "query_only_prior_below_25pct": query_prior_ok,
+        "per_stratum_majority_mean_det_acc": maj_mean,
+        "per_stratum_majority_below_25pct": maj_ok,
+        "structure_cue_value_mean_det_acc": s_val_mean,
+        "structure_cue_value_below_25pct": struct_val_ok,
+        "missing_symbol_isolated": missing_sym_ok,
+        "endpoint_copy_defeated": endpoint_copy_ok,
+        "one_round_join_isolated": one_round_join_ok,
+        "prefix_coverage_defeated": prefix_coverage_ok,
+        "op_overlap_defeated": op_overlap_ok,
+        "structure_cue_audit_balanced": struct_audit_ok,
+    }
+
+
+def aggregate_decision(rows):
+    """Enforce exact per-seed control validity (aligned with calibrate-cpu) and score gates."""
+    if not rows:
+        raise ValueError("empty rows in aggregate_decision")
+
+    per_seed = [
+        _evaluate_seed_controls(
+            r["singles"],
+            r["pairs"],
+            r["downstream"]["exact-solver"],
+            r["structure_cue_det_audit"],
+            r["op_overlap_audit"],
         )
         for r in rows
+    ]
+    exact_solver_perfect = all(
+        ps["exact_solver_perfect_all_trials"] and r["gates"]["exact-solver"]["stage_b_pass"]
+        for ps, r in zip(per_seed, rows)
+    )
+    observed_only_zero = all(ps["observed_only_zero_unobserved"] for ps in per_seed)
+    query_prior_ok = all(ps["query_only_prior_below_25pct"] for ps in per_seed)
+    maj_ok = all(ps["per_stratum_majority_below_25pct"] for ps in per_seed)
+    struct_val_ok = all(ps["structure_cue_value_below_25pct"] for ps in per_seed)
+    missing_sym_ok = all(ps["missing_symbol_isolated"] for ps in per_seed)
+    endpoint_copy_ok = all(ps["endpoint_copy_defeated"] for ps in per_seed)
+    one_round_join_ok = all(ps["one_round_join_isolated"] for ps in per_seed)
+    prefix_coverage_ok = all(ps["prefix_coverage_defeated"] for ps in per_seed)
+    op_overlap_ok = all(ps["op_overlap_defeated"] for ps in per_seed)
+    struct_audit_ok = all(ps["structure_cue_audit_balanced"] for ps in per_seed) and all(
+        float(np.mean([r["structure_cue_det_audit"][k]["cv_balanced_det_acc"] for r in rows]))
+        <= STRUCT_AUDIT_MAX_BAL_ACC
+        for k in EXPECTED_STRUCT_AUDIT_KEYS
     )
 
     run_valid = bool(
@@ -893,10 +1074,12 @@ def aggregate_decision(rows):
         and observed_only_zero
         and query_prior_ok
         and maj_ok
+        and struct_val_ok
         and missing_sym_ok
         and endpoint_copy_ok
         and one_round_join_ok
         and prefix_coverage_ok
+        and op_overlap_ok
         and struct_audit_ok
     )
 
@@ -922,15 +1105,26 @@ def aggregate_decision(rows):
         "controls": {
             "exact_solver_perfect_all_trials": exact_solver_perfect,
             "observed_only_zero_unobserved": observed_only_zero,
-            "query_only_prior_mean_det_acc": round(q_prior_mean, 4),
-            "query_only_prior_forced_val_acc": round(q_prior_forced, 4),
+            "query_only_prior_max_seed_det_acc": round(
+                max(ps["query_only_prior_mean_det_acc"] for ps in per_seed), 4
+            ),
+            "query_only_prior_max_seed_forced_val_acc": round(
+                max(ps["query_only_prior_forced_val_acc"] for ps in per_seed), 4
+            ),
             "query_only_prior_below_25pct": query_prior_ok,
-            "per_stratum_majority_mean_det_acc": round(maj_mean, 4),
+            "per_stratum_majority_max_seed_det_acc": round(
+                max(ps["per_stratum_majority_mean_det_acc"] for ps in per_seed), 4
+            ),
             "per_stratum_majority_below_25pct": maj_ok,
+            "structure_cue_value_max_seed_det_acc": round(
+                max(ps["structure_cue_value_mean_det_acc"] for ps in per_seed), 4
+            ),
+            "structure_cue_value_below_25pct": struct_val_ok,
             "missing_symbol_isolated": missing_sym_ok,
             "endpoint_copy_defeated": endpoint_copy_ok,
             "one_round_join_isolated": one_round_join_ok,
             "prefix_coverage_defeated": prefix_coverage_ok,
+            "op_overlap_defeated": op_overlap_ok,
             "structure_cue_audit_balanced": struct_audit_ok,
         },
         "arms": arms_out,
@@ -973,9 +1167,9 @@ def calibrate_cpu(seed=891601, *, smoke=False, core_root=None):
 
     cal_arms = DETERMINISTIC_ARMS + ("query-only-prior", "structure-cue-audit")
     singles_arrs = {}
+    singles_full = {a: {f: {} for f in ec6.FAMILIES_TEST} for a in cal_arms}
     singles_summary = {a: {} for a in cal_arms}
     support_counts = {}
-    q_forced_vals = []
     for sn in ec6.SLICES_DET + ec6.SLICES_AMBIG:
         is_amb = sn in ec6.SLICES_AMBIG
         sn_supp = []
@@ -1000,13 +1194,15 @@ def calibrate_cpu(seed=891601, *, smoke=False, core_root=None):
                     singles_arrs[f"{arm}__{fam}__{sn}__bin_det"] = (
                         ec6.predict_structure_cue_binary_det(models[arm], eps, "cpu")
                     )
+                sc = ec6.score_single_predictions(p, c, tgts, is_ambiguous=is_amb)
                 if arm == "query-only-prior" and not is_amb:
                     fv = ec6.predict_query_prior_forced_val(models[arm], eps, "cpu")
-                    q_forced_vals.append(float((fv == tgts).mean()))
-                sc = ec6.score_single_predictions(p, c, tgts, is_ambiguous=is_amb)
+                    sc["forced_commit_value_acc"] = float((fv == tgts).mean())
+                singles_full[arm][fam][sn] = sc
                 fam_vals.append(sc["abstain_rate"] if is_amb else sc["exact_acc"])
             singles_summary[arm][sn] = round(float(np.mean(fam_vals)), 4)
 
+    pairs_full = {a: {f: {} for f in ec6.FAMILIES_TEST} for a in cal_arms}
     pairs_summary = {a: {} for a in cal_arms}
     for pn in ec6.SLICES_PAIR:
         for arm in cal_arms:
@@ -1032,10 +1228,10 @@ def calibrate_cpu(seed=891601, *, smoke=False, core_root=None):
                     ta = np.array([e.target for e in ea], dtype=np.int64)
                     tb = np.array([e.target for e in eb], dtype=np.int64)
                 sc = ec6.score_pair_predictions(pa, ta, pb, tb, pn)
+                pairs_full[arm][fam][pn] = sc
                 fam_vals.append(sc["pair_exact_rate"])
             pairs_summary[arm][pn] = round(float(np.mean(fam_vals)), 4)
 
-    # Downstream calibration on real frozen B6b-B (when --core-root provided) or analytical B6b-B.
     if core_root is not None:
         core = _load_frozen_core(core_root, PRIMARY_CORE_ARM, seed, None, "cpu")
         ds_core_kind = f"real-frozen-{PRIMARY_CORE_ARM}"
@@ -1053,53 +1249,13 @@ def calibrate_cpu(seed=891601, *, smoke=False, core_root=None):
     ds_cal, _ = ec6.evaluate_downstream_masked(core, ds_eps, sol_preds, seed, "cpu")
 
     struct_det = _score_structure_cue_det_audit(singles_arrs, suite)
-    q_mean = float(np.mean([singles_summary["query-only-prior"][sn] for sn in ec6.SLICES_DET]))
-    q_forced_mean = float(np.mean(q_forced_vals))
-    s_val_mean = float(
-        np.mean([singles_summary["structure-cue-audit"][sn] for sn in ec6.SLICES_DET])
-    )
-    struct_det_ok = all(
-        v["balanced_det_acc"] <= STRUCT_AUDIT_MAX_BAL_ACC for v in struct_det.values()
-    )
-    prefix_cov_ok = all(
-        singles_summary["prefix-coverage"][sn] == 0.0
-        for sn in ("d2_hop1", "d2_hop2", "d2_hop3", "d2_hop4")
-    )
-    ds_cal_ok = (
-        ds_cal["with_induced_target"]["joint_rate"] == 1.0
-        and ds_cal["with_induced_retained"]["n_regressions"] == 0
-        and ds_cal["removed_target"]["explicit_missing_rate"] == 1.0
-        and ds_cal["removed_target"]["joint_rate"] == 0.0
-        and ds_cal["swapped_target"]["joint_rate"] == 0.0
-        and ds_cal["swapped_target"]["first_use_diverged_rate"] == 1.0
-    )
+    op_ov = _score_op_overlap_audit(singles_arrs, suite)
+    ctrl = _evaluate_seed_controls(singles_full, pairs_full, ds_cal, struct_det, op_ov)
     cal_ok = bool(
         isotopy_checks["groups_disjoint"]
         and isotopy_checks["rand_latin_disjoint_from_val_test"]
         and c_inc.label == "inconsistent"
-        and all(
-            singles_summary["exact-solver"][sn] == 1.0
-            for sn in ec6.SLICES_DET + ec6.SLICES_AMBIG
-        )
-        and all(pairs_summary["exact-solver"][pn] == 1.0 for pn in ec6.SLICES_PAIR)
-        and all(singles_summary["observed-only"][sn] == 0.0 for sn in ec6.SLICES_DET)
-        and singles_summary["missing-symbol"]["d1_7of8"] == 1.0
-        and all(
-            singles_summary["missing-symbol"][sn] == 0.0
-            for sn in ("d1_partial_line", "d2_hop1", "d2_hop2", "d2_hop3", "d2_hop4")
-        )
-        and singles_summary["one-round-join"]["d2_hop1"] == 1.0
-        and all(
-            singles_summary["one-round-join"][sn] == 0.0
-            for sn in ("d1_7of8", "d1_partial_line", "d2_hop2", "d2_hop3", "d2_hop4")
-        )
-        and pairs_summary["endpoint-copy"]["pair_d2_binding_swap"] == 0.0
-        and prefix_cov_ok
-        and struct_det_ok
-        and ds_cal_ok
-        and q_mean < 0.25
-        and q_forced_mean < 0.25
-        and s_val_mean < 0.25
+        and ctrl["seed_valid"]
     )
     return {
         "seed": seed,
@@ -1108,10 +1264,14 @@ def calibrate_cpu(seed=891601, *, smoke=False, core_root=None):
         "calibration_ok": cal_ok,
         "inconsistent_probe_label": c_inc.label,
         "isotopy_checks": isotopy_checks,
-        "query_only_prior_mean_det_acc": round(q_mean, 4),
-        "query_only_prior_forced_val_acc": round(q_forced_mean, 4),
-        "structure_cue_value_mean_det_acc": round(s_val_mean, 4),
+        "controls": {
+            k: (round(v, 4) if isinstance(v, float) else v) for k, v in ctrl.items()
+        },
+        "query_only_prior_mean_det_acc": round(ctrl["query_only_prior_mean_det_acc"], 4),
+        "query_only_prior_forced_val_acc": round(ctrl["query_only_prior_forced_val_acc"], 4),
+        "structure_cue_value_mean_det_acc": round(ctrl["structure_cue_value_mean_det_acc"], 4),
         "structure_cue_det_audit": struct_det,
+        "op_overlap_audit": op_ov,
         "support_size_counts": support_counts,
         "downstream_core_kind": ds_core_kind,
         "downstream_calibration": ds_cal,

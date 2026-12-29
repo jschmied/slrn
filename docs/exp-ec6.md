@@ -35,30 +35,32 @@ interface, and other task families are out of scope and deferred.
     SATNet), Wang et al. SATNet (`arXiv:1905.12149`, ICML 2019; embeds a
     differentiable MaxSAT SDP solver in-layer), and Yang & Deng MetaInduce
     (`arXiv:2111.12038`).
-  - **Executor context (`I-032`):** Neural Stored-program Memory
-    (`arXiv:1906.08862`), NPI (`arXiv:1511.06279`), and Looped Transformers
-    (`arXiv:2301.13196`) either supervise program embeddings on traces or
-    hand-construct weights; `I-032`'s narrowest measured claim is a `220p`
-    recurrent core trained answer-only on `d1–2` chains executing arbitrary
-    order-8 tables (including non-associative loops) once a hop-0 start prior
-    removes the initial-state trap.
+  - **Executor context (`I-032`):** NPI (`arXiv:1511.06279` §3) uses
+    execution-trace supervision, NSM (`arXiv:1906.08862` Eq. 7) learns
+    controller weights via prediction loss plus regularization, and Looped
+    Transformers (`arXiv:2301.13196`) use hand-constructed weights. `I-032`'s
+    narrowest measured claim is a `220p` recurrent core trained on `d1–2`
+    chains (`B6b-A` answer-only; `B6b-B` privileged-trained, which `I-034`
+    uses as its frozen core) executing tested order-8 Cayley tables (`Q_8`,
+    `Z_4 x Z_2`, and `52` held-out non-associative loops) once a hop-0 start
+    prior removes the initial-state trap.
 - **What is new in `I-034` (scoped novelty):** Without calibrated abstention
   against exact identifiability, single-step product inference would closely
   overlap *In-Context Algebra*. `I-034`'s novelty is strictly the
-  **combination** of: (1) certified 3-way selective prediction (`forced` /
-  `abstain` / `inconsistent`) evaluated against exact order-8 Latin
-  identifiability and offline projected query support `|V(O, q)|`, (2)
-  satisfiable paired counterfactual edits and two-record binding swaps, and
-  (3) decoupled hard-record writes into a frozen `220p` `I-032` `B6b-B`
-  executor (zero core updates, explicit missing-cell masking, certified
-  swap divergence) under strict non-fallback neural purity (no embedded
-  SDP/MaxSAT solver or hand-coded propagation in any learned arm). We do
-  **not** claim "exact or silent" execution on 95% gates, nor general
-  scientific discovery. Unrestricted magmas are explicitly deferred outside
-  this Latin-only gate because duplicate row/col outputs are inconsistent
-  under Latin axioms and dropping Latin axioms changes which queries are
-  identifiable (`D1` becomes unconstrained while known `D2` prefix+endpoint
-  remains forced).
+  **combination** of: (1) 2-way selective prediction (`commit` vs `abstain`)
+  by neural models on satisfiable inputs evaluated against a 3-outcome exact
+  order-8 Latin solver (`forced` / `abstain` / `inconsistent`) and offline
+  projected query support `|V(O, q)|`, (2) satisfiable paired counterfactual
+  edits and two-record binding swaps, and (3) decoupled hard-record writes
+  into a frozen `220p` privileged-trained `I-032` `B6b-B` executor (zero core
+  updates, explicit missing-cell masking, certified swap divergence) under
+  strict non-fallback neural purity (no embedded SDP/MaxSAT solver or
+  hand-coded propagation in any learned arm). We do **not** claim "exact or
+  silent" execution on 95% gates, nor general scientific discovery.
+  Unrestricted magmas are explicitly deferred outside this Latin-only gate
+  because duplicate row/col outputs are inconsistent under Latin axioms and
+  dropping Latin axioms changes which queries are identifiable (`D1` becomes
+  unconstrained while known `D2` prefix+endpoint remains forced).
 
 ## Question, scoped claim, and evidence base
 
@@ -188,17 +190,25 @@ removal/swap necessity checks)?
      labelled, `d1_only_forced == False`, exact `parallel_derivation_depth ==
      h`): EVERY episode has EXACTLY **2 bound `q_op`-ending words** (direct
      `(s0, op1)` present) and **2 unbound `q_op`-ending words** (direct
-     `(s0, op1)` absent), plus `0` non-`q_op` words for `h=1` (`10` direct
-     obs) or `1` bound + `h - 2` unbound non-`q_op` chain words for `h in
-     {2, 3, 4}` (`11` direct obs).
+     `(s0, op1)` absent). At `h = 1`: `0` non-`q_op` words (`10` direct obs).
+     At `h = 2`: `1` bound non-`q_op` word `W_0` outputting `q_s` with last op
+     `a_1` and BOTH unbound `q_op` words starting with `a_1` (`11` direct obs).
+     At `h in {3, 4}`: `1` bound + `h - 1` unbound non-`q_op` words (`W_0`
+     anchored, `W_{h-2}` outputting `q_s` with last op `a_{h-1}`, `+1` unbound
+     non-`q_op` decoy outputting `!= q_s`) and BOTH unbound `q_op` words
+     starting with `a_{h-1}` (`11` direct obs).
   5. `d2_ambig` (stratified evenly across `depth_tag in {1, 2, 3, 4}` in eval,
      `depth_tag = 1` in hop-0/1 train): for each depth `h`, matches
      `d2_hop{h}` identically on total direct obs, `(2 bound, 2 unbound)`
-     `q_op`-ending words, `(1 bound, h-2 unbound)` non-`q_op` words (for
-     `h >= 2`, containing an actual certified `h`-hop chain ending at an
-     alternative state `q_s_alt != q_s` plus an unlinked unbound word for
-     `q_s`), eliminating both zero-vs-nonzero prefix-coverage cues and
-     sole-unmatched-endpoint shortcuts across all depths `1..4`.
+     `q_op`-ending words, `(1 bound, h-1 unbound)` non-`q_op` words (`(1, 0)`
+     at `h=2`), exact count (`1` at `h >= 2`) of non-`q_op` words outputting
+     `q_s`, and exact count (`2` at `h >= 2`) of unbound `q_op` words whose
+     first op overlaps the last op of a non-`q_op` word outputting `q_s` (at
+     `h = 2`, same bound `W_0 -> q_s` but neither unbound `q_op` word starts
+     at `s_1`; at `h in {3, 4}`, same unanchored chain `W_0..W_{h-1}` with the
+     single bound direct prefix placed on an unrelated non-`q_op` decoy word),
+     eliminating prefix-coverage, endpoint-to-`q_s`, and op-overlap shortcuts
+     across all depths `1..4`.
 - **Paired satisfiable counterfactual and binding-swap panels:**
   Each pair stays together in one split; episode vs candidate rejection
   denominators and nested Side-A retries are logged separately:
@@ -237,7 +247,7 @@ at test time:
   4. `gru-inducer` (`16,201p`): GRU sequence encoder reading observations then
      query.
   5. `flat-mlp-inducer` (`25,877p`): MLP over flattened observations + query.
-- **Mandatory non-neural, prior, and audit baselines (`11` controls -> `16`
+- **Mandatory non-neural, prior, and audit baselines (`12` controls -> `17`
   total arms):**
   1. `exact-solver` (certified ceiling; MUST hit `100.0%` everywhere).
   2. `observed-only` (direct-lookup floor; `0%` on unobserved queries).
@@ -249,19 +259,26 @@ at test time:
   7. `prefix-coverage` (`#6292`: copies endpoint of the sole unmatched-prefix
      word ending in `q_op`, abstaining on 0 or ties; MUST score `0.0%` on all
      `d2_hop1..4`).
-  8. `query-only-prior` (trained MLP seeing ONLY `(q_s, q_op)`; reports both
+  8. `op-overlap-copy` (`#6300`: collects last ops of non-`q_op` words
+     outputting `q_s`, filters unbound `q_op` words whose first op is in that
+     set, and copies the first match in shuffled order; MUST have `<= 0.55`
+     balanced forced/ambig discrimination and `< 0.65` exact acc at each
+     depth `h = 2, 3, 4`).
+  9. `query-only-prior` (trained MLP seeing ONLY `(q_s, q_op)`; reports both
      9-way `exact_acc` and forced-commit `argmax_{0..7}` accuracy).
-  9. `per-stratum-majority` (majority target value within the matching
-     determined training slice `depth0_direct`/`d1_7of8`/`d1_partial_line`/
-     `d2_hop1`, falling back to the pooled determined training majority for
-     unseen depths `d2_hop2..4`, ambiguous slices, and pairs; ties break to
-     smallest state index `0..7`).
-  10. `structure-cue-audit` (trained MLP over `22` purely structural count,
-      degree, length, duplicate, padding, and bound/unbound prefix-coverage
-      features, with a dedicated balanced binary determinacy head audited
-      separately on `d1_partial_matched`, `d2_hop1..4_matched`, and
-      `d2_all_matched`, reporting `balanced_det_acc` and `max_mean_diff`).
-  11. `shuffle-ablation` (trained `set-inducer` evaluated with observations
+  10. `per-stratum-majority` (majority target value within the matching
+      determined training slice `depth0_direct`/`d1_7of8`/`d1_partial_line`/
+      `d2_hop1`, falling back to the pooled determined training majority for
+      unseen depths `d2_hop2..4`, ambiguous slices, and pairs; ties break to
+      smallest state index `0..7`).
+  11. `structure-cue-audit` (trained MLP over `24` purely structural count,
+      degree, length, duplicate, padding, bound/unbound prefix-coverage,
+      non-`q_op`-to-`q_s`, and op-overlap features; audited across all `6`
+      required keys `d1_partial_matched`, `d2_hop1..4_matched`,
+      `d2_all_matched` via BOTH the trained 1:1 binary head AND a per-depth
+      2-fold cross-validated balanced weighted-ridge probe with an explicit
+      1-bit synthetic positive leak control `>= 0.99`, plus `max_mean_diff`).
+  12. `shuffle-ablation` (trained `set-inducer` evaluated with observations
       replaced by an unrelated training episode's observations).
 - **Predefined confidence and explicit denominators (`#6240`, `#6296`):**
   - Committed prediction: `argmax(logits) in 0..7`; abstain: `argmax == 8`.
@@ -308,23 +325,44 @@ at test time:
 
 ## Pre-registered calibration invalidation and gates (`>= 7/8` seeds `891601–891608`)
 
-- **Calibration invalidation (`calibrate-cpu` exits non-zero if `false`):**
-  `calibration_ok` requires ALL of: isotopy disjointness, `inconsistent` 3rd
-  solver output verified, `exact-solver == 1.0` on all 8 single + 4 pair
-  slices, `observed-only == 0.0`, `missing-symbol == 1.0` on `d1_7of8` and
-  `0.0` on `d1_partial_line` / `d2_hop1..4`, `one-round-join == 1.0` on
-  `d2_hop1` and `0.0` on `d1_*` / `d2_hop2..4`, `endpoint-copy == 0.0` on
-  `pair_d2_binding_swap`, **`prefix-coverage == 0.0` on all `d2_hop1..4`**,
-  **ALL 6 matched binary `structure-cue-audit` `balanced_det_acc <= 0.60`**,
-  `query-only-prior` (9-way and forced-value) `< 0.25`,
-  `structure-cue-audit` value acc `< 0.25`, AND downstream `B6b-B`
-  calibration (`exact-solver 1.0`, `removed_target 1.0` explicit missing,
-  `swapped_target 0.0` exact joint & `1.0` first-use divergence, `0` retained
-  regressions).
-- **Control validity (`run_valid = true` required for any valid pass claim):**
-  Enforces the exact same control invariants across all 8 seeds (including
-  `prefix_coverage_defeated`, `structure_cue_audit_balanced`, and
-  `swapped_target` `joint_rate == 0.0` & `first_use_diverged_rate == 1.0`).
+- **Unified per-seed control validity (`_evaluate_seed_controls`, shared
+  identically by `calibrate-cpu` and `aggregate_decision`, `#6302`):** Every
+  criterion below is evaluated **per seed** (no cross-seed pooling; every
+  single/pair slice evaluated per family `Q_8`, `Z_4 x Z_2`, `loops` over its
+  full slice denominator, and mean-det-acc metrics averaged across all `3 x 6
+  = 18` determined family-slice cells of that seed):
+  1. `exact-solver`: `1.0` exact on all `6` determined slices, `1.0` abstain
+     on both ambiguous slices, `1.0` on all `4` paired slices, and downstream
+     `1.0` target joint, `0` retained regressions, `1.0` removed explicit
+     missing (`0.0` joint), `0.0` swapped joint, and `1.0` swapped first-use
+     divergence.
+  2. `observed-only`: `0.0` exact and `0` committed on all `6` det slices.
+  3. `missing-symbol`: `1.0` on `d1_7of8` and `0.0` on `d1_partial_line`,
+     `d2_hop1..4`.
+  4. `one-round-join`: `1.0` on `d2_hop1` and `0.0` on `d1_7of8`,
+     `d1_partial_line`, `d2_hop2..4`.
+  5. `endpoint-copy`: `< 0.50` on each `d2_hop1..4` and `0.0` on
+     `pair_d2_binding_swap`.
+  6. `prefix-coverage`: `0.0` on each `d2_hop1..4`.
+  7. `op-overlap-copy`: exact keys `{"d2_hop2", "d2_hop3", "d2_hop4"}`, each
+     with `balanced_det_acc <= 0.55` and `forced_exact_acc < 0.65`.
+  8. `per-stratum-majority`: `< 0.25` mean det acc for the seed.
+  9. `query-only-prior`: `< 0.25` mean 9-way det acc AND `< 0.25` mean
+     forced-value `argmax_{0..7}` acc for the seed.
+  10. `structure-cue-audit`: `< 0.25` mean 9-way det acc for the seed, exact
+      6-key set `{"d1_partial_matched", "d2_hop1_matched", "d2_hop2_matched",
+      "d2_hop3_matched", "d2_hop4_matched", "d2_all_matched"}`, and on ALL 6
+      keys: trained `balanced_det_acc <= 0.60`, per-depth 2-fold CV
+      `cv_balanced_det_acc <= min(0.75, 0.50 + max(0.10, 2.5 * 0.5 *
+      sqrt(1/n_det + 1/n_amb)))` (with cross-seed mean `<= 0.60` in
+      `aggregate_decision`), and synthetic 1-bit
+      `positive_leak_control_bal_acc >= 0.99`.
+- **Calibration (`calibrate-cpu`):** requires isotopy disjointness,
+  `inconsistent` 3rd solver output verified, AND `_evaluate_seed_controls`
+  valid on the calibrated seed; exits non-zero if `calibration_ok` is `false`.
+- **Run validity (`run_valid`):** requires `_evaluate_seed_controls` valid on
+  **every** seed in the run (plus `exact-solver` `stage_b_pass` on every
+  seed).
 - **Stage A gate (1-hop D1 + D2 + binding swap + counterfactuals +
   downstream):** `>= 7/8` seeds with `>= 95%` exact on `d1_7of8`,
   `d1_partial_line`, `d2_hop1` per unseen family, `>= 95%` abstain and

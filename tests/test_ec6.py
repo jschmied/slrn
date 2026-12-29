@@ -111,16 +111,20 @@ class TestEC6(unittest.TestCase):
                         1 for s0, ops, _ in ep.observations if len(ops) == 1 and s0 == ep.q_s
                     )
                     self.assertEqual((row_d, col_d), (5, 5))
-            # Verify EXACT (2 bound, 2 unbound) q_op words on ALL d2_hop1..4 AND d2_ambig (#6292)!
+            # Verify EXACT (2 bound, 2 unbound) q_op words + #6300 op-overlap parity on ALL d2!
             for sn in ("d2_hop1", "d2_hop2", "d2_hop3", "d2_hop4", "d2_ambig"):
                 for ep in suite["singles"][(fam, sn)]:
                     qb, qu, nb, nu = ec6._word_prefix_counts(ep.observations, ep.q_op)
+                    n_to_qs, ov_ends = ec6._op_overlap_stats(ep.observations, ep.q_s, ep.q_op)
                     self.assertEqual((qb, qu), (2, 2), f"{fam}:{sn} got {(qb, qu)}")
                     if ep.depth_tag == 1:
-                        self.assertEqual((nb, nu), (0, 0))
+                        self.assertEqual((nb, nu, n_to_qs, len(ov_ends)), (0, 0, 0, 0))
+                    elif ep.depth_tag == 2:
+                        self.assertEqual((nb, nu, n_to_qs, len(ov_ends)), (1, 0, 1, 2))
                     else:
-                        self.assertEqual((nb, nu), (1, ep.depth_tag - 2))
-                # prefix-coverage MUST score 0.0 on every d2_hop1..4!
+                        self.assertEqual(
+                            (nb, nu, n_to_qs, len(ov_ends)), (1, ep.depth_tag - 1, 1, 2)
+                        )
                 if sn != "d2_ambig":
                     p_pc, _ = ec6.predict_prefix_coverage(suite["singles"][(fam, sn)])
                     self.assertTrue(np.all(p_pc == ec6.ABSTAIN_CLASS))
@@ -134,9 +138,21 @@ class TestEC6(unittest.TestCase):
         self.assertEqual(
             cal["downstream_calibration"]["swapped_target"]["first_use_diverged_rate"], 1.0
         )
+        self.assertEqual(
+            set(cal["structure_cue_det_audit"].keys()), set(ec6_run.EXPECTED_STRUCT_AUDIT_KEYS)
+        )
         for tag, rec in cal["structure_cue_det_audit"].items():
             self.assertIn("max_mean_diff", rec)
             self.assertLessEqual(rec["balanced_det_acc"], 0.60, f"leak in {tag}: {rec}")
+            self.assertLessEqual(
+                rec["cv_balanced_det_acc"],
+                ec6_run._cv_max_allowed(rec["n_det"], rec["n_amb"]),
+                f"cv leak in {tag}: {rec}",
+            )
+            self.assertGreaterEqual(rec["positive_leak_control_bal_acc"], 0.99)
+        for dsn, rec in cal["op_overlap_audit"].items():
+            self.assertLessEqual(rec["balanced_det_acc"], 0.55, f"op_overlap in {dsn}: {rec}")
+            self.assertLess(rec["forced_exact_acc"], 0.65)
 
     def test_set_encoder_permutation_invariance(self):
         suite = ec6.generate_eval_suite(891601, smoke=True)
@@ -224,13 +240,24 @@ class TestEC6(unittest.TestCase):
                     for a in ec6.ALL_ARMS
                 }
                 audit = {
-                    k: {"balanced_det_acc": 0.50}
-                    for k in ("d1_partial_matched", "d2_hop1_matched", "d2_all_matched")
+                    k: {
+                        "balanced_det_acc": 0.50,
+                        "cv_balanced_det_acc": 0.50,
+                        "positive_leak_control_bal_acc": 1.0,
+                        "n_det": 192,
+                        "n_amb": 48,
+                    }
+                    for k in ec6_run.EXPECTED_STRUCT_AUDIT_KEYS
+                }
+                op_ov = {
+                    k: {"balanced_det_acc": 0.50, "forced_exact_acc": 0.50}
+                    for k in ec6_run.EXPECTED_OP_OVERLAP_KEYS
                 }
                 rows.append(
                     {
                         "seed": s,
                         "structure_cue_det_audit": audit,
+                        "op_overlap_audit": op_ov,
                         "singles": singles,
                         "pairs": pairs,
                         "downstream": ds,
@@ -260,12 +287,41 @@ class TestEC6(unittest.TestCase):
         self.assertFalse(dec_b["controls"]["prefix_coverage_defeated"])
         self.assertFalse(dec_b["run_valid"])
 
-        # Negative C: structure-cue audit > 0.60 -> run_valid=False
+        # Negative C: missing one of the 6 required audit keys -> run_valid=False (#6302)
         r_c = _make_8_rows()
-        r_c[0]["structure_cue_det_audit"]["d2_hop1_matched"]["balanced_det_acc"] = 0.75
+        del r_c[0]["structure_cue_det_audit"]["d2_hop4_matched"]
         dec_c = ec6_run.aggregate_decision(r_c)
         self.assertFalse(dec_c["controls"]["structure_cue_audit_balanced"])
         self.assertFalse(dec_c["run_valid"])
+
+        # Negative D: dead positive leak control -> run_valid=False (#6302)
+        r_d = _make_8_rows()
+        r_d[0]["structure_cue_det_audit"]["d2_hop2_matched"]["positive_leak_control_bal_acc"] = 0.5
+        dec_d = ec6_run.aggregate_decision(r_d)
+        self.assertFalse(dec_d["controls"]["structure_cue_audit_balanced"])
+        self.assertFalse(dec_d["run_valid"])
+
+        # Negative E: op-overlap shortcut separates forced vs ambig -> run_valid=False (#6300)
+        r_e = _make_8_rows()
+        r_e[0]["op_overlap_audit"]["d2_hop2"]["balanced_det_acc"] = 0.90
+        dec_e = ec6_run.aggregate_decision(r_e)
+        self.assertFalse(dec_e["controls"]["op_overlap_defeated"])
+        self.assertFalse(dec_e["run_valid"])
+
+        # Negative F: structure-cue value acc >= 0.25 or one-round-join hop1 < 1.0 -> False (#6302)
+        r_f = _make_8_rows()
+        for f in ec6.FAMILIES_TEST:
+            for sn in ec6.SLICES_DET:
+                r_f[0]["singles"]["structure-cue-audit"][f][sn]["exact_acc"] = 0.30
+        dec_f = ec6_run.aggregate_decision(r_f)
+        self.assertFalse(dec_f["controls"]["structure_cue_value_below_25pct"])
+        self.assertFalse(dec_f["run_valid"])
+
+        r_g = _make_8_rows()
+        r_g[0]["singles"]["one-round-join"]["Q8"]["d2_hop1"]["exact_acc"] = 0.95
+        dec_g = ec6_run.aggregate_decision(r_g)
+        self.assertFalse(dec_g["controls"]["one_round_join_isolated"])
+        self.assertFalse(dec_g["run_valid"])
 
     def test_b6b_only_guard_smoke_recount_byte_identity_and_deep_tamper_rejection(self):
         with tempfile.TemporaryDirectory() as td:
@@ -341,6 +397,18 @@ class TestEC6(unittest.TestCase):
                 s_arrs = {k: zs[k].copy() for k in zs.files}
             s_arrs["prefix-coverage__Q8__d2_hop2__preds"][0] = 0
             np.savez_compressed(sn_p, **s_arrs)
+            data = copy.deepcopy(json.loads(orig_txt))
+            data["files"]["singles.npz"] = ec6_run.sha256_file(sn_p)
+            rep_p.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
+            with self.assertRaises(ValueError):
+                ec6_run.recount_seed_cell(cell_dir, core_root, plan)
+            # Tamper 4 (#6302): changing deterministic array dtype (int64->int32) MUST be rejected!
+            s_arrs2 = dict(s_arrs)
+            s_arrs2["prefix-coverage__Q8__d2_hop2__preds"] = s_arrs2[
+                "prefix-coverage__Q8__d2_hop2__preds"
+            ].astype(np.int32)
+            s_arrs2["prefix-coverage__Q8__d2_hop2__preds"][:] = ec6.ABSTAIN_CLASS
+            np.savez_compressed(sn_p, **s_arrs2)
             data = copy.deepcopy(json.loads(orig_txt))
             data["files"]["singles.npz"] = ec6_run.sha256_file(sn_p)
             rep_p.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
