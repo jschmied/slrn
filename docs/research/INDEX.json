@@ -491,6 +491,21 @@
         "docs/exp-ec5.md",
         "docs/results/ec5-x1-2026-12-28/README.md"
       ]
+    },
+    {
+      "id": "I-034",
+      "title": "Exp E-C Phase D (X4) rule induction of unobserved order-8 transitions into frozen B6b-B cores",
+      "tracks": [
+        "memory",
+        "routing",
+        "learning",
+        "representation"
+      ],
+      "status": "protocol-merged",
+      "summary": "Locked pre-registration for RFC #134 Phase D / X4 (Breakthrough G3, #6237-#6242, #6281): rule induction of unobserved order-8 Latin transitions from shuffled observations (direct steps and word endpoints L=1..4) under the single visible order-8 Latin hypothesis class, certified by an exact 3-label solver (forced: completion + UNSAT under q!=v; abstain: two distinct witnesses; inconsistent: UNSAT) with independent witness validation and fixed-rule parallel derivation depth. Pre-episode isotopy split excludes all group isotopes and val/test loop signatures from random Latin training squares. Evaluates D1 never-traversed (7/8 + partial-line intersection + matched partial-line ambiguous), D2 traversed-unlabelled (1-4 hop chains + matched ambiguous + two-record binding swap with untouched-query invariance), and paired satisfiable counterfactual edits (changed, unchanged, det<->ambig), with full baseline suite (exact-solver, observed-only, always-abstain, missing-symbol, endpoint-copy, one-round-join, trained query-only prior, per-stratum majority, trained structure-cue audit, shuffle ablation) and matched neural controls (set-inducer primary, group-only, transformer, GRU, flat-MLP). Writes canonical hard records into frozen I-032 Stage 2 B6b-B cores with explicit missing-cell masking, declared branch map, clean-reader restart, genuine start-0 prefixes, and record-removal/swap necessity checks. CPU exact calibration first; reporting-only cost projection (no cap). Not yet run.",
+      "paths": [
+        "docs/exp-ec6.md"
+      ]
     }
   ],
   "ideas": [
@@ -747,7 +762,8 @@
         "I-030",
         "I-031",
         "I-032",
-        "I-033"
+        "I-033",
+        "I-034"
       ],
       "priority": "P2",
       "sources": [
@@ -767,7 +783,7 @@
         "language",
         "representation"
       ],
-      "updated": "2026-12-28",
+      "updated": "2026-12-29",
       "file": "ideas/r-011.md"
     },
     {
@@ -780,7 +796,8 @@
         "I-030",
         "I-031",
         "I-032",
-        "I-033"
+        "I-033",
+        "I-034"
       ],
       "priority": "P2",
       "sources": [
@@ -795,7 +812,7 @@
         "memory",
         "learning"
       ],
-      "updated": "2026-12-28",
+      "updated": "2026-12-29",
       "file": "ideas/r-012.md"
     },
     {
@@ -1271,7 +1288,8 @@
         "I-030",
         "I-031",
         "I-032",
-        "I-033"
+        "I-033",
+        "I-034"
       ],
       "priority": "P1",
       "sources": [
@@ -1290,7 +1308,7 @@
         "routing",
         "efficiency"
       ],
-      "updated": "2026-12-28",
+      "updated": "2026-12-29",
       "file": "ideas/r-030.md"
     }
   ],
@@ -3323,6 +3341,11 @@
       "relation": "internal"
     },
     {
+      "source": "R-011",
+      "target": "I-034",
+      "relation": "internal"
+    },
+    {
       "source": "R-012",
       "target": "S-003",
       "relation": "sources"
@@ -3380,6 +3403,11 @@
     {
       "source": "R-012",
       "target": "I-033",
+      "relation": "internal"
+    },
+    {
+      "source": "R-012",
+      "target": "I-034",
       "relation": "internal"
     },
     {
@@ -4300,6 +4328,11 @@
     {
       "source": "R-030",
       "target": "I-033",
+      "relation": "internal"
+    },
+    {
+      "source": "R-030",
+      "target": "I-034",
       "relation": "internal"
     }
   ]
