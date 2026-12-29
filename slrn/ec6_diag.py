@@ -7,9 +7,11 @@ Establishes no capability verdict and no rerun clearance (#6359, #6363, #6377, #
 from __future__ import annotations
 
 import argparse
+from collections.abc import Callable
 import json
 import math
 from pathlib import Path
+import sys
 from time import perf_counter
 from typing import Any
 
@@ -79,6 +81,22 @@ MIXED_CHECK_SLICE_COUNTS_FULL: dict[str, int] = {
     "d2_ambig": 80,
 }
 MIXED_CHECK_SLICE_COUNTS_SMOKE: dict[str, int] = {s: 8 for s in ec6.SLICES_TRAIN}
+
+
+def _log_progress(msg: str) -> None:
+    """Emit timestamp-free per-part progress line on stderr and flush immediately."""
+    sys.stderr.write(f"[ec6_diag] {msg}\n")
+    sys.stderr.flush()
+
+
+def _write_report_atomic(out_path: Path | None, report: dict[str, Any]) -> None:
+    """Atomically flush partial or final diagnostic JSON to out_path via pure pathlib."""
+    if out_path is None:
+        return
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = out_path.with_name(out_path.name + ".tmp")
+    tmp_path.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
+    tmp_path.replace(out_path)
 
 
 def _assert_train_family_only(episodes: list[ec6.Episode]) -> None:
@@ -242,7 +260,10 @@ def _load_validated_trace(path: Path, expected_steps: tuple[int, ...]) -> dict[i
         rec = json.loads(line)
         if "step" not in rec or "acc" not in rec or "loss" not in rec:
             raise ValueError(f"{path}:{lineno}: missing required keys (step/acc/loss)")
-        st = int(rec["step"])
+        raw_step = rec["step"]
+        if isinstance(raw_step, bool) or not isinstance(raw_step, int):
+            raise ValueError(f"{path}:{lineno}: step must be int, got {raw_step!r}")
+        st = raw_step
         if st in out:
             raise ValueError(f"{path}:{lineno}: duplicate step {st}")
         acc = float(rec["acc"])
@@ -647,6 +668,7 @@ def run_part3_curves(
     *,
     arm: str = DIAG_PART3_ARM,
     smoke: bool = False,
+    on_subpart: Callable[[str, dict[str, Any]], None] | None = None,
 ) -> dict[str, Any]:
     """Run 3a (d1_7of8 plain CE), 3b (4k->40k continuation), 3c (reweight), post-update."""
     t0 = perf_counter()
@@ -659,6 +681,16 @@ def run_part3_curves(
     ckpts_rw = set(SMOKE_CHECKPOINTS if smoke else PART3_REWEIGHT_CHECKPOINTS)
     batch_size = 16 if smoke else ec6.BATCH_SIZE
     d1_pool_n = 48 if smoke else 2400
+
+    part3_out: dict[str, Any] = {
+        "preselected_arm": arm,
+        "preselected_seed": DIAG_PRIMARY_SEED,
+        "checkpoint_timing": "post_completed_update",
+        "elapsed_s": 0.0,
+        "part3a_d1_7of8_plain_ce": None,
+        "part3b_exact_continuation_original_recipe": None,
+        "part3c_mixed_inverse_prior_reweight_separate": None,
+    }
 
     # 3a: d1_7of8 only, 100% determinate, balanced symbols, plain CE, completed-update eval.
     t_3a = perf_counter()
@@ -706,6 +738,19 @@ def run_part3_curves(
                 }
             )
     el_3a = round(perf_counter() - t_3a, 2)
+    part3_out["part3a_d1_7of8_plain_ce"] = {
+        "pool_size": len(d1_pool),
+        "pool_target_counts": d1_counts,
+        "fresh_d1_check_n": int(sum(d1_check_counts.values())),
+        "fresh_d1_check_symbol_counts": d1_check_sym_counts,
+        "loss_type": "plain_ce_no_reweighting",
+        "steps": total_steps,
+        "elapsed_s": el_3a,
+        "curve": curve_3a,
+    }
+    part3_out["elapsed_s"] = round(perf_counter() - t0, 2)
+    if on_subpart is not None:
+        on_subpart("part3a_d1_7of8_plain_ce", dict(part3_out))
 
     # 3b: Exact 4k -> 40k continuation of original mixture/augmentation/AdamW/plain-CE.
     t_3b = perf_counter()
@@ -742,6 +787,17 @@ def run_part3_curves(
                 }
             )
     el_3b = round(perf_counter() - t_3b, 2)
+    part3_out["part3b_exact_continuation_original_recipe"] = {
+        "start_step": start_step,
+        "end_step": end_step_3b,
+        "fresh_mix_check_n": int(sum(fresh_mix_counts.values())),
+        "fresh_mix_check_slice_counts": fresh_mix_counts,
+        "elapsed_s": el_3b,
+        "curve": curve_3b,
+    }
+    part3_out["elapsed_s"] = round(perf_counter() - t0, 2)
+    if on_subpart is not None:
+        on_subpart("part3b_exact_continuation_original_recipe", dict(part3_out))
 
     # 3c: Separate mixed-pool inverse-prior class reweighting (completed-update eval).
     t_3c = perf_counter()
@@ -770,37 +826,17 @@ def run_part3_curves(
                 }
             )
     el_3c = round(perf_counter() - t_3c, 2)
-
-    return {
-        "preselected_arm": arm,
-        "preselected_seed": DIAG_PRIMARY_SEED,
-        "checkpoint_timing": "post_completed_update",
-        "elapsed_s": round(perf_counter() - t0, 2),
-        "part3a_d1_7of8_plain_ce": {
-            "pool_size": len(d1_pool),
-            "pool_target_counts": d1_counts,
-            "fresh_d1_check_n": int(sum(d1_check_counts.values())),
-            "fresh_d1_check_symbol_counts": d1_check_sym_counts,
-            "loss_type": "plain_ce_no_reweighting",
-            "steps": total_steps,
-            "elapsed_s": el_3a,
-            "curve": curve_3a,
-        },
-        "part3b_exact_continuation_original_recipe": {
-            "start_step": start_step,
-            "end_step": end_step_3b,
-            "fresh_mix_check_n": int(sum(fresh_mix_counts.values())),
-            "fresh_mix_check_slice_counts": fresh_mix_counts,
-            "elapsed_s": el_3b,
-            "curve": curve_3b,
-        },
-        "part3c_mixed_inverse_prior_reweight_separate": {
-            "class_weights": [1.0] * ec6.N_STATES + [0.25],
-            "steps": reweight_steps,
-            "elapsed_s": el_3c,
-            "curve": curve_3c,
-        },
+    part3_out["part3c_mixed_inverse_prior_reweight_separate"] = {
+        "class_weights": [1.0] * ec6.N_STATES + [0.25],
+        "steps": reweight_steps,
+        "elapsed_s": el_3c,
+        "curve": curve_3c,
     }
+    part3_out["elapsed_s"] = round(perf_counter() - t0, 2)
+    if on_subpart is not None:
+        on_subpart("part3c_mixed_inverse_prior_reweight_separate", dict(part3_out))
+
+    return part3_out
 
 
 # ---------------------------------------------------------------------------
@@ -1026,26 +1062,77 @@ def run_all_diagnostics(
     part3_arm: str = DIAG_PART3_ARM,
     trace_root: Path | None = None,
     replay_only: bool = False,
+    out_path: Path | None = None,
 ) -> dict[str, Any]:
-    """Execute all 4 CPU diagnostic parts on strictly train-only sampled episodes."""
+    """Execute all 4 CPU diagnostic parts with per-part stderr progress & atomic JSON flush."""
     if (not smoke) and (trace_root is None) and (not replay_only):
         raise ValueError(
             "Full diagnostic requires --trace-root <locked_run_dir> for historical trace "
             "comparison (or pass --replay-only explicitly)."
         )
     t_start = perf_counter()
+    rep: dict[str, Any] = {
+        "schema": "slrn.ec6.diag.v2",
+        "device": "cpu",
+        "smoke": bool(smoke),
+        "status": "in_progress",
+        "completed_parts": [],
+        "diag_ok": False,
+        "data_scope": "train_only_episode_sampling",
+        "capability_verdict_claimed": False,
+        "rerun_clearance_claimed": False,
+        "total_elapsed_s": 0.0,
+        "part1_replay": None,
+        "part2_overfit": None,
+        "part3_curves": None,
+        "part4_wiring": None,
+    }
+
+    _log_progress(f"start smoke={bool(smoke)} part3_arm={part3_arm}")
     fresh_mix_eps, fresh_mix_enc, fresh_mix_counts = _build_fresh_train_check(
         DIAG_CHECK_SEED, smoke=smoke, slice_only=None
     )
 
     part1, replay_state = run_part1_replay(smoke=smoke, trace_root=trace_root)
+    rep["part1_replay"] = part1
+    rep["completed_parts"].append("part1_replay")
+    rep["total_elapsed_s"] = round(perf_counter() - t_start, 2)
+    _write_report_atomic(out_path, rep)
+    _log_progress(
+        f"part1_replay done in {part1['elapsed_s']}s "
+        f"(total {rep['total_elapsed_s']}s, historical_audit_ok={part1['historical_audit_ok']})"
+    )
+
     part2, post_2b_models = run_part2_overfit(
         replay_state["pool_full"], fresh_mix_enc, fresh_mix_counts, smoke=smoke
     )
+    rep["part2_overfit"] = part2
+    rep["completed_parts"].append("part2_overfit")
+    rep["total_elapsed_s"] = round(perf_counter() - t_start, 2)
+    _write_report_atomic(out_path, rep)
+    _log_progress(
+        f"part2_overfit done in {part2['elapsed_s']}s (total {rep['total_elapsed_s']}s)"
+    )
+
     # Run Part 4 BEFORE Part 3b mutates replay_state['models'][part3_arm] past step 4k.
     part4 = run_part4_wiring(
         fresh_mix_eps, post_2b_models, replay_state["models"], smoke=smoke
     )
+    rep["part4_wiring"] = part4
+    rep["completed_parts"].append("part4_wiring")
+    rep["total_elapsed_s"] = round(perf_counter() - t_start, 2)
+    _write_report_atomic(out_path, rep)
+    _log_progress(
+        f"part4_wiring done in {part4['elapsed_s']}s "
+        f"(total {rep['total_elapsed_s']}s, wiring_ok={part4['wiring_invariants_ok']})"
+    )
+
+    def _on_part3_subpart(sub_name: str, partial_p3: dict[str, Any]) -> None:
+        rep["part3_curves"] = partial_p3
+        rep["total_elapsed_s"] = round(perf_counter() - t_start, 2)
+        _write_report_atomic(out_path, rep)
+        _log_progress(f"{sub_name} done (total {rep['total_elapsed_s']}s)")
+
     part3 = run_part3_curves(
         replay_state,
         fresh_mix_eps,
@@ -1053,23 +1140,19 @@ def run_all_diagnostics(
         fresh_mix_counts,
         arm=part3_arm,
         smoke=smoke,
+        on_subpart=_on_part3_subpart,
     )
-
-    diag_ok = bool(part1["historical_audit_ok"] and part4["wiring_invariants_ok"])
-    return {
-        "schema": "slrn.ec6.diag.v2",
-        "device": "cpu",
-        "smoke": bool(smoke),
-        "diag_ok": diag_ok,
-        "data_scope": "train_only_episode_sampling",
-        "capability_verdict_claimed": False,
-        "rerun_clearance_claimed": False,
-        "total_elapsed_s": round(perf_counter() - t_start, 2),
-        "part1_replay": part1,
-        "part2_overfit": part2,
-        "part3_curves": part3,
-        "part4_wiring": part4,
-    }
+    rep["part3_curves"] = part3
+    rep["completed_parts"].append("part3_curves")
+    rep["status"] = "completed"
+    rep["diag_ok"] = bool(part1["historical_audit_ok"] and part4["wiring_invariants_ok"])
+    rep["total_elapsed_s"] = round(perf_counter() - t_start, 2)
+    _write_report_atomic(out_path, rep)
+    _log_progress(
+        f"part3_curves done in {part3['elapsed_s']}s "
+        f"(total {rep['total_elapsed_s']}s, diag_ok={rep['diag_ok']})"
+    )
+    return rep
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -1088,13 +1171,12 @@ def main(argv: list[str] | None = None) -> None:
         part3_arm=args.part3_arm,
         trace_root=args.trace_root,
         replay_only=args.replay_only,
+        out_path=args.out,
     )
-    blob = json.dumps(rep, indent=2, sort_keys=True)
     if args.out is not None:
-        args.out.parent.mkdir(parents=True, exist_ok=True)
-        args.out.write_text(blob + "\n")
+        _write_report_atomic(args.out, rep)
     else:
-        print(blob)
+        print(json.dumps(rep, indent=2, sort_keys=True))
     if not rep["diag_ok"]:
         raise SystemExit(1)
 

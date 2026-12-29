@@ -156,6 +156,19 @@ def test_historical_trace_validation_rejects_missing_dup_nonfinite_and_digest(
     with pytest.raises(ValueError, match="non-finite"):
         ec6_diag.validate_historical_traces(tmp_path, streams, digests, seeds, exp_steps)
 
+    # Non-int float / bool step MUST raise ValueError (#6392).
+    flt_lines = [
+        json.dumps({"step": float(s) + 0.5, "acc": 0.375, "loss": 2.0}) for s in exp_steps
+    ]
+    tr_p.write_text("\n".join(flt_lines) + "\n")
+    with pytest.raises(ValueError, match="step must be int"):
+        ec6_diag.validate_historical_traces(tmp_path, streams, digests, seeds, exp_steps)
+
+    bool_lines = [json.dumps({"step": True, "acc": 0.375, "loss": 2.0})]
+    tr_p.write_text("\n".join(bool_lines) + "\n")
+    with pytest.raises(ValueError, match="step must be int"):
+        ec6_diag.validate_historical_traces(tmp_path, streams, digests, seeds, exp_steps)
+
     # Missing arm trace file MUST raise ValueError.
     tr_p.unlink()
     with pytest.raises(ValueError, match="Missing historical trace file"):
@@ -223,3 +236,58 @@ def test_part1_exact_rng_parity_and_smoke_end_to_end(tmp_path: Path) -> None:
         assert json.loads(out_p.read_text())["diag_ok"] is False
     finally:
         ec6_diag.run_all_diagnostics = orig_fn
+
+
+def test_partial_report_checkpointing_and_stderr_progress(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Verify atomic per-part/sub-part flushes to --out and progress lines on stderr (#6441)."""
+    out_p = tmp_path / "diag_partial.json"
+    flushes: list[tuple[str, list[str], bool]] = []
+    orig_write = ec6_diag._write_report_atomic
+
+    def _spy_write(path: Path | None, rep: dict[str, object]) -> None:
+        orig_write(path, rep)
+        if path is not None and path.is_file():
+            loaded = json.loads(path.read_text())
+            flushes.append(
+                (
+                    str(loaded["status"]),
+                    list(loaded["completed_parts"]),
+                    loaded["part3_curves"] is not None,
+                )
+            )
+
+    monkeypatch.setattr(ec6_diag, "_write_report_atomic", _spy_write)
+    rep = ec6_diag.run_all_diagnostics(smoke=True, out_path=out_p)
+    err = capsys.readouterr().err
+
+    assert rep["status"] == "completed"
+    assert rep["completed_parts"] == [
+        "part1_replay",
+        "part2_overfit",
+        "part4_wiring",
+        "part3_curves",
+    ]
+    assert not out_p.with_name(out_p.name + ".tmp").exists()
+    # Expect 7 atomic flushes: part1, part2, part4, part3a, part3b, part3c, final completed.
+    assert len(flushes) == 7
+    assert flushes[0] == ("in_progress", ["part1_replay"], False)
+    assert flushes[1] == ("in_progress", ["part1_replay", "part2_overfit"], False)
+    assert flushes[2] == ("in_progress", ["part1_replay", "part2_overfit", "part4_wiring"], False)
+    assert flushes[3][0] == "in_progress" and flushes[3][2] is True
+    assert flushes[-1] == (
+        "completed",
+        ["part1_replay", "part2_overfit", "part4_wiring", "part3_curves"],
+        True,
+    )
+    for tag in (
+        "part1_replay done",
+        "part2_overfit done",
+        "part4_wiring done",
+        "part3a_d1_7of8_plain_ce done",
+        "part3b_exact_continuation_original_recipe done",
+        "part3c_mixed_inverse_prior_reweight_separate done",
+        "part3_curves done",
+    ):
+        assert tag in err
