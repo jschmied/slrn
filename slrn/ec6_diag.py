@@ -1,13 +1,14 @@
 """CPU-only 4-part diagnostic for Exp E-C Phase D (I-034 / X4, e70b768).
 
-Strictly train-family data only; zero edits to locked e70b768 run code paths.
-Establishes no capability verdict and no rerun clearance (#6359, #6363).
+Strictly train-only episode sampling; zero edits to locked e70b768 run code paths.
+Establishes no capability verdict and no rerun clearance (#6359, #6363, #6377, #6378).
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import math
 from pathlib import Path
 from time import perf_counter
 from typing import Any
@@ -52,10 +53,36 @@ PART3_REWEIGHT_CHECKPOINTS: tuple[int, ...] = (
     20000,
 )
 SMOKE_CHECKPOINTS: tuple[int, ...] = (1, 10, 20, 40)
+FULL_TRACE_STEPS: tuple[int, ...] = (
+    1,
+    400,
+    800,
+    1200,
+    1600,
+    2000,
+    2400,
+    2800,
+    3200,
+    3600,
+    4000,
+)
+WIRING_LOGIT_TOL: float = 1e-5
+WIRING_PAD_GRAD_TOL: float = 0.0
+
+# Exact 512-episode fresh mixed check counts per slice (88*4 + 80*2 = 512, all det % 8 == 0).
+MIXED_CHECK_SLICE_COUNTS_FULL: dict[str, int] = {
+    "depth0_direct": 88,
+    "d1_7of8": 88,
+    "d1_partial_line": 88,
+    "d1_partial_ambig": 88,
+    "d2_hop1": 80,
+    "d2_ambig": 80,
+}
+MIXED_CHECK_SLICE_COUNTS_SMOKE: dict[str, int] = {s: 8 for s in ec6.SLICES_TRAIN}
 
 
 def _assert_train_family_only(episodes: list[ec6.Episode]) -> None:
-    """Enforce strict train-family-only data invariant across every episode."""
+    """Enforce strict train-only episode sampling invariant across every episode."""
     for ep in episodes:
         if ep.family != "train":
             raise ValueError(f"Non-train episode forbidden in ec6_diag: family={ep.family!r}")
@@ -152,41 +179,175 @@ def _eval_model_on_encoded(
 
 def _build_fresh_train_check(
     seed: int,
-    per_slice: int,
     *,
+    smoke: bool = False,
     slice_only: str | None = None,
-) -> tuple[list[ec6.Episode], tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]]:
-    """Build strictly train-family fresh check episodes (never touches test/val tables)."""
+) -> tuple[
+    list[ec6.Episode],
+    tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray],
+    dict[str, int],
+]:
+    """Build exact-size (512 full / 48 smoke) train-only fresh check sets (#6378)."""
     rng = np.random.default_rng(seed * 73 + 91123)
     stats: dict[str, Any] = {}
     eps: list[ec6.Episode] = []
     if slice_only is not None:
-        total = per_slice * 6
+        total = 48 if smoke else 512
         for i in range(total):
             ep = ec6._gen_single_episode(slice_only, "train", rng, i % ec6.N_STATES, stats)
             eps.append(ep)
+        counts = {slice_only: total}
     else:
+        counts = dict(MIXED_CHECK_SLICE_COUNTS_SMOKE if smoke else MIXED_CHECK_SLICE_COUNTS_FULL)
         for sname in ("depth0_direct", "d1_7of8", "d1_partial_line", "d1_partial_ambig"):
-            for i in range(per_slice):
+            n_s = counts[sname]
+            for i in range(n_s):
                 ep = ec6._gen_single_episode(sname, "train", rng, i % ec6.N_STATES, stats)
                 eps.append(ep)
-        f_tw, a_tw, _ = ec6._sample_balanced_d2_twins(1, "train", per_slice, rng, stats)
+        f_tw, a_tw, _ = ec6._sample_balanced_d2_twins(1, "train", counts["d2_hop1"], rng, stats)
         eps.extend(f_tw)
         eps.extend(a_tw)
     _assert_train_family_only(eps)
-    return eps, ec6.encode_episodes(eps)
+    return eps, ec6.encode_episodes(eps), counts
 
 
-def _load_trace_file(path: Path) -> dict[int, dict[str, Any]]:
-    """Load step -> record map from an ec6_run trace JSONL file."""
+def _select_balanced_subset(episodes: list[ec6.Episode], target_n: int) -> list[ec6.Episode]:
+    """Deterministically stratify target_n episodes across all 6 training slices."""
+    by_slice: dict[str, list[ec6.Episode]] = {s: [] for s in ec6.SLICES_TRAIN}
+    for ep in episodes:
+        by_slice[ep.slice_name].append(ep)
+    base_k = target_n // len(ec6.SLICES_TRAIN)
+    rem = target_n % len(ec6.SLICES_TRAIN)
+    out: list[ec6.Episode] = []
+    for i, sname in enumerate(ec6.SLICES_TRAIN):
+        take = base_k + (1 if i < rem else 0)
+        if len(by_slice[sname]) < take:
+            raise ValueError(
+                f"Slice {sname!r} has only {len(by_slice[sname])} episodes, need {take}"
+            )
+        out.extend(by_slice[sname][:take])
+    _assert_train_family_only(out)
+    return out
+
+
+def _load_validated_trace(path: Path, expected_steps: tuple[int, ...]) -> dict[int, dict[str, Any]]:
+    """Strictly load & validate a historical trace JSONL (no missing/duplicate/nonfinite)."""
+    if not path.is_file():
+        raise ValueError(f"Missing historical trace file: {path}")
     out: dict[int, dict[str, Any]] = {}
-    for line in path.read_text().splitlines():
+    for lineno, line in enumerate(path.read_text().splitlines(), 1):
         line = line.strip()
         if not line:
             continue
         rec = json.loads(line)
-        out[int(rec["step"])] = rec
+        if "step" not in rec or "acc" not in rec or "loss" not in rec:
+            raise ValueError(f"{path}:{lineno}: missing required keys (step/acc/loss)")
+        st = int(rec["step"])
+        if st in out:
+            raise ValueError(f"{path}:{lineno}: duplicate step {st}")
+        acc = float(rec["acc"])
+        loss = float(rec["loss"])
+        if not (math.isfinite(acc) and math.isfinite(loss)):
+            raise ValueError(f"{path}:{lineno}: non-finite acc/loss at step {st}")
+        if acc < 0.0 or acc > 1.0:
+            raise ValueError(f"{path}:{lineno}: acc {acc} out of [0, 1] at step {st}")
+        out[st] = {"step": st, "acc": acc, "loss": loss}
+    exp_set = set(expected_steps)
+    got_set = set(out.keys())
+    if got_set != exp_set:
+        missing = sorted(exp_set - got_set)
+        extra = sorted(got_set - exp_set)
+        raise ValueError(
+            f"{path}: trace step set mismatch (missing={missing}, extra={extra})"
+        )
     return out
+
+
+def validate_historical_traces(
+    trace_root: Path,
+    streams: dict[str, Any],
+    pool_digests: dict[tuple[int, bool], str],
+    seeds: tuple[int, ...],
+    expected_steps: tuple[int, ...],
+) -> dict[str, Any]:
+    """Validate all 40 neural traces (8 seeds x 5 arms x 11 steps) and locked pool digests."""
+    if not trace_root.is_dir():
+        raise ValueError(f"Historical trace root does not exist: {trace_root}")
+
+    digest_checks: dict[str, Any] = {}
+    arm_comparisons: dict[str, Any] = {}
+    digest_mismatches: list[str] = []
+    max_abs_diff_all = 0.0
+    n_traces_checked = 0
+    n_rows_checked = 0
+
+    for seed in seeds:
+        cell_dir = trace_root / f"ec6-x4-{seed}-B6b-B"
+        rep_path = cell_dir / "report.json"
+        if not rep_path.is_file():
+            raise ValueError(f"Missing locked report.json for pool digest verification: {rep_path}")
+        locked_rep = json.loads(rep_path.read_text())
+        for group_only, key_name in (
+            (False, "train_pool_digest"),
+            (True, "train_pool_group_only_digest"),
+        ):
+            if key_name not in locked_rep:
+                raise ValueError(f"{rep_path}: missing {key_name}")
+            exp_dig = str(locked_rep[key_name])
+            got_dig = pool_digests[(seed, group_only)]
+            matched = exp_dig == got_dig
+            tag = f"{seed}:{'group_only' if group_only else 'full'}"
+            digest_checks[tag] = {
+                "locked_digest": exp_dig,
+                "replayed_digest": got_dig,
+                "matched": matched,
+            }
+            if not matched:
+                digest_mismatches.append(tag)
+
+        for arm in ec6.NEURAL_ARMS:
+            group_only = arm == "set-inducer-group-only"
+            stream_tag = f"{seed}:{'group_only' if group_only else 'full'}"
+            step_map = {r["step"]: r["abstain_share"] for r in streams[stream_tag]["steps"]}
+            slug = arm.replace("-", "_")
+            tr_path = cell_dir / f"{slug}_trace.jsonl"
+            tr_map = _load_validated_trace(tr_path, expected_steps)
+            n_traces_checked += 1
+
+            per_step: list[dict[str, Any]] = []
+            max_diff = 0.0
+            for st in expected_steps:
+                tr_acc = tr_map[st]["acc"]
+                ab_share = float(step_map[st])
+                diff = round(abs(tr_acc - ab_share), 6)
+                max_diff = max(max_diff, diff)
+                max_abs_diff_all = max(max_abs_diff_all, diff)
+                n_rows_checked += 1
+                per_step.append(
+                    {
+                        "step": st,
+                        "trace_acc": tr_acc,
+                        "trace_loss": tr_map[st]["loss"],
+                        "replayed_abstain_share": ab_share,
+                        "abs_diff": diff,
+                    }
+                )
+            arm_comparisons[f"{seed}:{arm}"] = {
+                "n_steps": len(per_step),
+                "max_abs_diff": max_diff,
+                "final_step": per_step[-1],
+                "per_step": per_step,
+            }
+
+    return {
+        "n_traces_checked": n_traces_checked,
+        "n_rows_checked": n_rows_checked,
+        "pool_digest_checks": digest_checks,
+        "pool_digest_mismatches": digest_mismatches,
+        "all_pool_digests_matched": len(digest_mismatches) == 0,
+        "max_abs_diff_vs_abstain_share": max_abs_diff_all,
+        "arm_comparisons": arm_comparisons,
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -199,25 +360,23 @@ def run_part1_replay(
     smoke: bool = False,
     trace_root: Path | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Replay exact pools/RNG draws across seeds + full 4k replay on primary seed.
-
-    Returns (part1_report, replay_state) where replay_state holds the trained
-    seed-891601 models, optimizers, pools, and RNG states for Part 3b & Part 4.
-    """
+    """Replay exact pools/RNG draws across seeds + full 4k replay on primary seed."""
     t0 = perf_counter()
     seeds = (DIAG_PRIMARY_SEED,) if smoke else ec6.SEEDS
     per_slice = ec6.SMOKE_POOL_PER_SLICE if smoke else ec6.TRAIN_POOL_PER_SLICE
     steps = 40 if smoke else ec6.TRAIN_STEPS
     batch_size = 16 if smoke else ec6.BATCH_SIZE
-    trace_steps = {1, 20, steps} if smoke else ({1, steps} | set(range(400, steps + 1, 400)))
+    expected_steps = (1, 20, steps) if smoke else FULL_TRACE_STEPS
+    trace_step_set = set(expected_steps)
 
-    # Part 1a: Exact RNG + pool + relabel replay across all seeds & both pool variants.
     streams: dict[str, Any] = {}
     cached_pools: dict[tuple[int, bool], list[ec6.Episode]] = {}
+    pool_digests: dict[tuple[int, bool], str] = {}
     for seed in seeds:
         for group_only in (False, True):
             pool, _ = ec6.generate_train_pool(seed, per_slice=per_slice, group_only=group_only)
             _assert_train_family_only(pool)
+            pool_digests[(seed, group_only)] = ec6.digest_pool(pool)
             if seed == DIAG_PRIMARY_SEED:
                 cached_pools[(seed, group_only)] = pool
             pool_tgts = np.array([e.target for e in pool], dtype=np.int64)
@@ -230,7 +389,7 @@ def run_part1_replay(
             for step in range(1, steps + 1):
                 idxs = rng.integers(0, n_pool, size=batch_size)
                 batch_eps = [ec6.relabel_episode(pool[int(k)], rng) for k in idxs]
-                if step in trace_steps:
+                if step in trace_step_set:
                     tgts = np.array([e.target for e in batch_eps], dtype=np.int64)
                     ab_share = float(np.mean(tgts == ec6.ABSTAIN_CLASS))
                     step_rows.append(
@@ -245,46 +404,25 @@ def run_part1_replay(
                     )
 
             tag = f"{seed}:{'group_only' if group_only else 'full'}"
-            trace_diffs: dict[str, Any] = {}
-            if trace_root is not None:
-                arms_check = (
-                    ("set-inducer-group-only",) if group_only else CORE_NEURAL_ARMS
-                )
-                for arm in arms_check:
-                    slug = arm.replace("-", "_")
-                    tr_path = trace_root / f"ec6-x4-{seed}-B6b-B" / f"{slug}_trace.jsonl"
-                    if tr_path.is_file():
-                        tr_map = _load_trace_file(tr_path)
-                        diffs = []
-                        for row in step_rows:
-                            st = row["step"]
-                            if st in tr_map:
-                                diffs.append(
-                                    {
-                                        "step": st,
-                                        "trace_acc": tr_map[st]["acc"],
-                                        "replayed_abstain_share": row["abstain_share"],
-                                        "abs_diff": round(
-                                            abs(tr_map[st]["acc"] - row["abstain_share"]), 6
-                                        ),
-                                    }
-                                )
-                        trace_diffs[arm] = {
-                            "n_compared": len(diffs),
-                            "max_abs_diff": max((d["abs_diff"] for d in diffs), default=None),
-                            "final_step": diffs[-1] if diffs else None,
-                        }
-
             streams[tag] = {
                 "seed": seed,
                 "group_only": group_only,
                 "pool_size": n_pool,
+                "pool_digest": pool_digests[(seed, group_only)],
                 "pool_abstain_share": round(float(pool_prior[ec6.ABSTAIN_CLASS]), 4),
                 "pool_prior_ce": round(_pool_prior_ce(pool_tgts), 5),
                 "final_step_abstain_share": step_rows[-1]["abstain_share"],
                 "steps": step_rows,
-                "trace_comparison": trace_diffs,
             }
+
+    historical_audit: dict[str, Any] | None = None
+    if trace_root is not None:
+        historical_audit = validate_historical_traces(
+            trace_root, streams, pool_digests, seeds, expected_steps
+        )
+        replay_mode = "historical_trace_compare"
+    else:
+        replay_mode = "replay_only_smoke" if smoke else "replay_only_explicit"
 
     # Part 1b: Full CPU training replay on primary seed across all 5 neural arms.
     arm_replays: dict[str, Any] = {}
@@ -317,7 +455,7 @@ def run_part1_replay(
                 torch.from_numpy(obs_m),
                 torch.from_numpy(q_x),
             )
-            if step in trace_steps:
+            if step in trace_step_set:
                 rec = _batch_metrics(logits, tgt_t, pool_prior)
                 rec["step"] = step
                 logs.append(rec)
@@ -338,13 +476,19 @@ def run_part1_replay(
         replay_opts[arm] = opt
         replay_rngs[arm] = rng
 
+    hist_ok = True if historical_audit is None else bool(
+        historical_audit["all_pool_digests_matched"]
+    )
     report = {
+        "replay_mode": replay_mode,
+        "historical_audit_ok": hist_ok,
         "caveat": (
             "Matching old trace acc alone proves consistency only unless predictions were saved; "
             "part1b logs direct pre-update argmax counts and confusion on CPU replay."
         ),
         "elapsed_s": round(perf_counter() - t0, 2),
         "part1a_streams": streams,
+        "historical_trace_audit": historical_audit,
         "part1b_primary_seed_replay": arm_replays,
     }
     state = {
@@ -364,35 +508,21 @@ def run_part1_replay(
 # ---------------------------------------------------------------------------
 
 
-def _select_balanced_256(pool: list[ec6.Episode], target_n: int = 256) -> list[ec6.Episode]:
-    """Deterministically pick balanced episodes across the 6 training slices."""
-    by_slice: dict[str, list[ec6.Episode]] = {s: [] for s in ec6.SLICES_TRAIN}
-    for ep in pool:
-        by_slice[ep.slice_name].append(ep)
-    base_k = target_n // len(ec6.SLICES_TRAIN)
-    rem = target_n % len(ec6.SLICES_TRAIN)
-    out: list[ec6.Episode] = []
-    for i, sname in enumerate(ec6.SLICES_TRAIN):
-        take = base_k + (1 if i < rem else 0)
-        out.extend(by_slice[sname][:take])
-    _assert_train_family_only(out)
-    return out
-
-
 def run_part2_overfit(
     pool_full: list[ec6.Episode],
     fresh_check_enc: tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray],
+    fresh_check_counts: dict[str, int],
     *,
     smoke: bool = False,
 ) -> tuple[dict[str, Any], dict[str, torch.nn.Module]]:
-    """Run 2a (tiny-16 fixed), 2b (frozen-256 fixed), and 2c (256 + relabeling)."""
+    """Run 2a (tiny-16), 2b (frozen-256), and 2c (256+relabel, paired index RNG)."""
     t0 = perf_counter()
     n_frozen = 48 if smoke else 256
     steps_tiny = 30 if smoke else 300
     steps_256 = 40 if smoke else 1200
     batch_size = 16 if smoke else ec6.BATCH_SIZE
 
-    frozen_eps = _select_balanced_256(pool_full, target_n=n_frozen)
+    frozen_eps = _select_balanced_subset(pool_full, target_n=n_frozen)
     fx_ox, fx_om, fx_qx, fx_tgt = ec6.encode_episodes(frozen_eps)
     t16_ox, t16_om, t16_qx, t16_tgt = fx_ox[:16], fx_om[:16], fx_qx[:16], fx_tgt[:16]
     ck_ox, ck_om, ck_qx, ck_tgt = fresh_check_enc
@@ -424,9 +554,9 @@ def run_part2_overfit(
         m_256 = ec6.build_inducer(arm, DIAG_PRIMARY_SEED, "cpu")
         m_256.train()
         opt_256 = torch.optim.AdamW(m_256.parameters(), lr=3e-3, weight_decay=1e-4)
-        rng_2b = np.random.default_rng(DIAG_PRIMARY_SEED * 59 + 22001)
+        rng_idx_2b = np.random.default_rng(DIAG_PRIMARY_SEED * 59 + 22001)
         for _ in range(steps_256):
-            idx = rng_2b.integers(0, n_frozen, size=batch_size)
+            idx = rng_idx_2b.integers(0, n_frozen, size=batch_size)
             logits = m_256(
                 torch.from_numpy(fx_ox[idx]),
                 torch.from_numpy(fx_om[idx]),
@@ -443,14 +573,15 @@ def run_part2_overfit(
         }
         post_2b_models[arm] = m_256
 
-        # 2c: Same 256-episode pool, fresh relabel_episode re-enabled every draw.
+        # 2c: Same 256 pool & PAIRED index RNG (separate relabel RNG, #6378).
         m_rel = ec6.build_inducer(arm, DIAG_PRIMARY_SEED, "cpu")
         m_rel.train()
         opt_rel = torch.optim.AdamW(m_rel.parameters(), lr=3e-3, weight_decay=1e-4)
-        rng_2c = np.random.default_rng(DIAG_PRIMARY_SEED * 59 + 22001)
+        rng_idx_2c = np.random.default_rng(DIAG_PRIMARY_SEED * 59 + 22001)
+        rng_rel_2c = np.random.default_rng(DIAG_PRIMARY_SEED * 61 + 22007)
         for _ in range(steps_256):
-            idx = rng_2c.integers(0, n_frozen, size=batch_size)
-            be = [ec6.relabel_episode(frozen_eps[int(k)], rng_2c) for k in idx]
+            idx = rng_idx_2c.integers(0, n_frozen, size=batch_size)
+            be = [ec6.relabel_episode(frozen_eps[int(k)], rng_rel_2c) for k in idx]
             bx, bm, bq, bt = ec6.encode_episodes(be)
             logits = m_rel(torch.from_numpy(bx), torch.from_numpy(bm), torch.from_numpy(bq))
             loss = F.cross_entropy(logits, torch.from_numpy(bt))
@@ -476,6 +607,9 @@ def run_part2_overfit(
         "caveat": "Failure at 256 alone does not establish a wiring bug.",
         "seed": DIAG_PRIMARY_SEED,
         "n_frozen": n_frozen,
+        "fresh_check_n": int(sum(fresh_check_counts.values())),
+        "fresh_check_slice_counts": fresh_check_counts,
+        "paired_2b_2c_index_stream": True,
         "steps_tiny16": steps_tiny,
         "steps_256": steps_256,
         "elapsed_s": round(perf_counter() - t0, 2),
@@ -509,11 +643,12 @@ def run_part3_curves(
     replay_state: dict[str, Any],
     fresh_mix_eps: list[ec6.Episode],
     fresh_mix_enc: tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray],
+    fresh_mix_counts: dict[str, int],
     *,
     arm: str = DIAG_PART3_ARM,
     smoke: bool = False,
 ) -> dict[str, Any]:
-    """Run 3a (d1_7of8 plain CE 40k), 3b (exact 4k->40k), and 3c (reweight 20k)."""
+    """Run 3a (d1_7of8 plain CE), 3b (4k->40k continuation), 3c (reweight), post-update."""
     t0 = perf_counter()
     if arm not in CORE_NEURAL_ARMS:
         raise ValueError(f"Unsupported Part 3 arm: {arm}")
@@ -525,7 +660,7 @@ def run_part3_curves(
     batch_size = 16 if smoke else ec6.BATCH_SIZE
     d1_pool_n = 48 if smoke else 2400
 
-    # 3a: d1_7of8 only, 100% determinate, balanced symbols, plain CE, fresh relabeling.
+    # 3a: d1_7of8 only, 100% determinate, balanced symbols, plain CE, completed-update eval.
     t_3a = perf_counter()
     rng_gen = np.random.default_rng(DIAG_PRIMARY_SEED * 97 + 33001)
     stats_d1: dict[str, Any] = {}
@@ -538,9 +673,10 @@ def run_part3_curves(
     d1_counts = np.bincount(d1_tgts, minlength=ec6.N_STATES + 1).tolist()
     if d1_counts[ec6.ABSTAIN_CLASS] != 0:
         raise RuntimeError("d1_7of8 must be 100% determinate with zero abstain episodes")
-    _, d1_check_enc = _build_fresh_train_check(
-        DIAG_CHECK_SEED + 1, 8 if smoke else 85, slice_only="d1_7of8"
+    _, d1_check_enc, d1_check_counts = _build_fresh_train_check(
+        DIAG_CHECK_SEED + 1, smoke=smoke, slice_only="d1_7of8"
     )
+    d1_check_sym_counts = np.bincount(d1_check_enc[3], minlength=ec6.N_STATES + 1).tolist()
 
     m_3a = ec6.build_inducer(arm, DIAG_PRIMARY_SEED, "cpu")
     m_3a.train()
@@ -553,22 +689,22 @@ def run_part3_curves(
         bx, bm, bq, bt = ec6.encode_episodes(be)
         logits = m_3a(torch.from_numpy(bx), torch.from_numpy(bm), torch.from_numpy(bq))
         loss = F.cross_entropy(logits, torch.from_numpy(bt))
+        opt_3a.zero_grad(set_to_none=True)
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(m_3a.parameters(), 1.0)
+        opt_3a.step()
         if step in ckpts_40k:
             ev = _eval_model_on_encoded(m_3a, *d1_check_enc)
             curve_3a.append(
                 {
                     "step": step,
-                    "batch_loss": round(float(loss.item()), 5),
+                    "batch_loss_pre_step": round(float(loss.item()), 5),
                     "fresh_d1_acc": ev["acc"],
                     "fresh_d1_forced_8way_acc": ev["forced_8way_value_acc"],
                     "fresh_d1_commit_rate": ev["commit_rate"],
                     "fresh_d1_loss": ev["loss"],
                 }
             )
-        opt_3a.zero_grad(set_to_none=True)
-        loss.backward()
-        torch.nn.utils.clip_grad_norm_(m_3a.parameters(), 1.0)
-        opt_3a.step()
     el_3a = round(perf_counter() - t_3a, 2)
 
     # 3b: Exact 4k -> 40k continuation of original mixture/augmentation/AdamW/plain-CE.
@@ -585,7 +721,6 @@ def run_part3_curves(
             "fresh_mixed": _eval_mixed_with_d1_7of8(m_3b, fresh_mix_eps, fresh_mix_enc),
         }
     ]
-    # In smoke mode, continue another 40 steps past start_step so continuation is tested.
     end_step_3b = (start_step + 40) if smoke else total_steps
     ckpts_3b = ({start_step + 20, end_step_3b}) if smoke else ckpts_40k
     for step in range(start_step + 1, end_step_3b + 1):
@@ -602,13 +737,13 @@ def run_part3_curves(
             curve_3b.append(
                 {
                     "step": step,
-                    "batch_loss": round(float(loss.item()), 5),
+                    "batch_loss_pre_step": round(float(loss.item()), 5),
                     "fresh_mixed": _eval_mixed_with_d1_7of8(m_3b, fresh_mix_eps, fresh_mix_enc),
                 }
             )
     el_3b = round(perf_counter() - t_3b, 2)
 
-    # 3c: Separate mixed-pool inverse-prior class reweighting (w_sym=1.0, w_abstain=0.25).
+    # 3c: Separate mixed-pool inverse-prior class reweighting (completed-update eval).
     t_3c = perf_counter()
     class_w = torch.tensor([1.0] * ec6.N_STATES + [0.25], dtype=torch.float32)
     m_3c = ec6.build_inducer(arm, DIAG_PRIMARY_SEED, "cpu")
@@ -622,27 +757,30 @@ def run_part3_curves(
         bx, bm, bq, bt = ec6.encode_episodes(be)
         logits = m_3c(torch.from_numpy(bx), torch.from_numpy(bm), torch.from_numpy(bq))
         loss = F.cross_entropy(logits, torch.from_numpy(bt), weight=class_w)
-        if step in ckpts_rw:
-            curve_3c.append(
-                {
-                    "step": step,
-                    "weighted_batch_loss": round(float(loss.item()), 5),
-                    "fresh_mixed": _eval_mixed_with_d1_7of8(m_3c, fresh_mix_eps, fresh_mix_enc),
-                }
-            )
         opt_3c.zero_grad(set_to_none=True)
         loss.backward()
         torch.nn.utils.clip_grad_norm_(m_3c.parameters(), 1.0)
         opt_3c.step()
+        if step in ckpts_rw:
+            curve_3c.append(
+                {
+                    "step": step,
+                    "weighted_batch_loss_pre_step": round(float(loss.item()), 5),
+                    "fresh_mixed": _eval_mixed_with_d1_7of8(m_3c, fresh_mix_eps, fresh_mix_enc),
+                }
+            )
     el_3c = round(perf_counter() - t_3c, 2)
 
     return {
         "preselected_arm": arm,
         "preselected_seed": DIAG_PRIMARY_SEED,
+        "checkpoint_timing": "post_completed_update",
         "elapsed_s": round(perf_counter() - t0, 2),
         "part3a_d1_7of8_plain_ce": {
             "pool_size": len(d1_pool),
             "pool_target_counts": d1_counts,
+            "fresh_d1_check_n": int(sum(d1_check_counts.values())),
+            "fresh_d1_check_symbol_counts": d1_check_sym_counts,
             "loss_type": "plain_ce_no_reweighting",
             "steps": total_steps,
             "elapsed_s": el_3a,
@@ -651,6 +789,8 @@ def run_part3_curves(
         "part3b_exact_continuation_original_recipe": {
             "start_step": start_step,
             "end_step": end_step_3b,
+            "fresh_mix_check_n": int(sum(fresh_mix_counts.values())),
+            "fresh_mix_check_slice_counts": fresh_mix_counts,
             "elapsed_s": el_3b,
             "curve": curve_3b,
         },
@@ -664,8 +804,54 @@ def run_part3_curves(
 
 
 # ---------------------------------------------------------------------------
-# Part 4: Wiring, order, zero/swap, gradients, matched pair, masked-padding
+# Part 4: Stratified wiring, order, zero/swap, gradients, matched pair, padding
 # ---------------------------------------------------------------------------
+
+
+def check_wiring_gate(arm: str, res: dict[str, Any]) -> tuple[bool, list[str]]:
+    """Strictly enforce finite metrics, <1e-5 logit limit, 0 pad grad, 100% pair diff."""
+    failures: list[str] = []
+    numeric_keys = (
+        "permute_valid_max_logit_diff",
+        "permute_valid_mean_logit_diff",
+        "zero_outputs_max_logit_diff",
+        "zero_outputs_mean_logit_diff",
+        "zero_outputs_argmax_flip_rate",
+        "swap_values_max_logit_diff",
+        "swap_values_mean_logit_diff",
+        "swap_values_argmax_flip_rate",
+        "masked_padding_neg_ctrl_max_logit_diff",
+        "grad_norm_valid_obs",
+        "grad_norm_masked_padding",
+        "matched_pair_target_diff_rate",
+        "matched_pair_max_logit_diff",
+        "matched_pair_mean_logit_diff",
+        "matched_pair_argmax_flip_rate",
+    )
+    for key in numeric_keys:
+        if key not in res:
+            failures.append(f"missing:{key}")
+            continue
+        val = float(res[key])
+        if not math.isfinite(val):
+            failures.append(f"non_finite:{key}")
+
+    if failures:
+        return False, failures
+
+    if int(res.get("masked_padding_slots", 0)) <= 0:
+        failures.append("no_masked_padding_slots")
+    if float(res["masked_padding_neg_ctrl_max_logit_diff"]) >= WIRING_LOGIT_TOL:
+        failures.append("masked_padding_logit_drift")
+    if float(res["grad_norm_masked_padding"]) != WIRING_PAD_GRAD_TOL:
+        failures.append("masked_padding_nonzero_grad")
+    if arm == "set-inducer" and float(res["permute_valid_max_logit_diff"]) >= WIRING_LOGIT_TOL:
+        failures.append("set_inducer_not_order_invariant")
+    if float(res["grad_norm_valid_obs"]) <= 0.0:
+        failures.append("zero_valid_obs_grad")
+    if float(res["matched_pair_target_diff_rate"]) != 1.0:
+        failures.append("matched_pair_targets_not_100pct_changed")
+    return len(failures) == 0, failures
 
 
 def _probe_single_model(
@@ -687,12 +873,12 @@ def _probe_single_model(
     om_t = torch.from_numpy(obs_m)
     qx_t = torch.from_numpy(q_x)
     tg_t = torch.from_numpy(tgt)
+    n_pad_slots = int(np.sum(~obs_m))
 
     with torch.no_grad():
         base_logits = model(ox_t, om_t, qx_t)
         base_arg = base_logits.argmax(dim=-1)
 
-        # 1. Permute valid records WITH their masks (keep valid contiguous or scattered).
         ox_perm = obs_x.copy()
         om_perm = obs_m.copy()
         for i in range(obs_x.shape[0]):
@@ -703,13 +889,11 @@ def _probe_single_model(
         perm_logits = model(torch.from_numpy(ox_perm), torch.from_numpy(om_perm), qx_t)
         perm_diff = (base_logits - perm_logits).abs()
 
-        # 2. Zero observation outputs (channels 44..51) at fixed query & mask.
         ox_zero_y = obs_x.copy()
         ox_zero_y[:, :, 44:52] = 0.0
         zero_y_logits = model(torch.from_numpy(ox_zero_y), om_t, qx_t)
         zero_y_diff = (base_logits - zero_y_logits).abs()
 
-        # 3. Swap observation values (y channels 44..51) across valid records at fixed query/mask.
         ox_swap_y = obs_x.copy()
         for i in range(obs_x.shape[0]):
             valid = np.flatnonzero(obs_m[i])
@@ -719,14 +903,12 @@ def _probe_single_model(
         swap_y_logits = model(torch.from_numpy(ox_swap_y), om_t, qx_t)
         swap_y_diff = (base_logits - swap_y_logits).abs()
 
-        # 4. Masked-padding negative control: perturb ~obs_mask slots with 10 * N(0, 1).
         ox_pad = obs_x.copy()
         pad_noise = rng.normal(0.0, 10.0, size=obs_x.shape).astype(np.float32)
         ox_pad[~obs_m] = pad_noise[~obs_m]
         pad_logits = model(torch.from_numpy(ox_pad), om_t, qx_t)
         pad_diff = (base_logits - pad_logits).abs()
 
-        # 5. Target-changing matched pair (pair_cf_changed, train-family only).
         pa_ox, pa_om, pa_qx, pa_tg = pair_a_enc
         pb_ox, pb_om, pb_qx, pb_tg = pair_b_enc
         la = model(torch.from_numpy(pa_ox), torch.from_numpy(pa_om), torch.from_numpy(pa_qx))
@@ -735,7 +917,6 @@ def _probe_single_model(
         pair_flip = float((la.argmax(dim=-1) != lb.argmax(dim=-1)).float().mean().item())
         pair_tgt_diff_rate = float(np.mean(pa_tg != pb_tg))
 
-    # 6. Observation input gradients on valid records vs masked padding.
     ox_req = ox_t.clone().detach().requires_grad_(True)
     logits_g = model(ox_req, om_t, qx_t)
     loss_g = F.cross_entropy(logits_g, tg_t)
@@ -747,8 +928,9 @@ def _probe_single_model(
     if was_train:
         model.train()
 
-    return {
+    res = {
         "expected_order_invariant": arm == "set-inducer",
+        "masked_padding_slots": n_pad_slots,
         "permute_valid_max_logit_diff": float(perm_diff.max().item()),
         "permute_valid_mean_logit_diff": float(perm_diff.mean().item()),
         "zero_outputs_max_logit_diff": float(zero_y_diff.max().item()),
@@ -769,22 +951,29 @@ def _probe_single_model(
         "matched_pair_mean_logit_diff": float(pair_diff.mean().item()),
         "matched_pair_argmax_flip_rate": pair_flip,
     }
+    ok, fails = check_wiring_gate(arm, res)
+    res["gate_ok"] = ok
+    res["gate_failures"] = fails
+    return res
 
 
 def run_part4_wiring(
-    fresh_check_enc: tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray],
+    fresh_mix_eps: list[ec6.Episode],
     post_2b_models: dict[str, torch.nn.Module],
     post_4k_models: dict[str, torch.nn.Module],
     *,
     smoke: bool = False,
 ) -> dict[str, Any]:
-    """Run all 6 wiring & negative-control probes at init, post-256, and post-4k."""
+    """Run all 6 wiring probes on stratified 6-slice episodes at init, post-256, post-4k."""
     t0 = perf_counter()
     n_probe = 16 if smoke else 64
     n_pairs = 8 if smoke else 32
-    ox, om, qx, tgt = (arr[:n_probe] for arr in fresh_check_enc)
+    probe_eps = _select_balanced_subset(fresh_mix_eps, target_n=n_probe)
+    probe_slice_counts = {
+        s: sum(1 for e in probe_eps if e.slice_name == s) for s in ec6.SLICES_TRAIN
+    }
+    ox, om, qx, tgt = ec6.encode_episodes(probe_eps)
 
-    # Generate train-family-only target-changing matched pairs (pair_cf_changed).
     rng_pair = np.random.default_rng(DIAG_PRIMARY_SEED * 137 + 44001)
     pair_stats: dict[str, Any] = {}
     side_a_eps: list[ec6.Episode] = []
@@ -801,7 +990,7 @@ def run_part4_wiring(
     pair_b_enc = ec6.encode_episodes(side_b_eps)
 
     arms_out: dict[str, Any] = {}
-    all_checks_ok = True
+    all_checks_ok = all(probe_slice_counts[s] > 0 for s in ec6.SLICES_TRAIN)
     for arm in CORE_NEURAL_ARMS:
         m_init = ec6.build_inducer(arm, DIAG_PRIMARY_SEED, "cpu")
         snapshots = {
@@ -816,19 +1005,15 @@ def run_part4_wiring(
                 arm, model, ox, om, qx, tgt, pair_a_enc, pair_b_enc, rng_p
             )
             arm_snaps[snap_name] = res
-            if res["masked_padding_neg_ctrl_max_logit_diff"] >= 1e-4:
-                all_checks_ok = False
-            if res["grad_norm_masked_padding"] >= 1e-6:
-                all_checks_ok = False
-            if arm == "set-inducer" and res["permute_valid_max_logit_diff"] >= 1e-4:
-                all_checks_ok = False
-            if res["grad_norm_valid_obs"] <= 0.0:
+            if not res["gate_ok"]:
                 all_checks_ok = False
         arms_out[arm] = arm_snaps
 
     return {
         "wiring_invariants_ok": all_checks_ok,
-        "n_probe_episodes": n_probe,
+        "n_probe_episodes": len(probe_eps),
+        "probe_slice_counts": probe_slice_counts,
+        "probe_masked_padding_slots": int(np.sum(~om)),
         "n_matched_pairs": n_pairs,
         "elapsed_s": round(perf_counter() - t0, 2),
         "arms": arms_out,
@@ -840,30 +1025,43 @@ def run_all_diagnostics(
     smoke: bool = False,
     part3_arm: str = DIAG_PART3_ARM,
     trace_root: Path | None = None,
+    replay_only: bool = False,
 ) -> dict[str, Any]:
-    """Execute all 4 CPU diagnostic parts on strictly train-family data."""
+    """Execute all 4 CPU diagnostic parts on strictly train-only sampled episodes."""
+    if (not smoke) and (trace_root is None) and (not replay_only):
+        raise ValueError(
+            "Full diagnostic requires --trace-root <locked_run_dir> for historical trace "
+            "comparison (or pass --replay-only explicitly)."
+        )
     t_start = perf_counter()
-    fresh_mix_eps, fresh_mix_enc = _build_fresh_train_check(
-        DIAG_CHECK_SEED, 8 if smoke else 85, slice_only=None
+    fresh_mix_eps, fresh_mix_enc, fresh_mix_counts = _build_fresh_train_check(
+        DIAG_CHECK_SEED, smoke=smoke, slice_only=None
     )
 
     part1, replay_state = run_part1_replay(smoke=smoke, trace_root=trace_root)
     part2, post_2b_models = run_part2_overfit(
-        replay_state["pool_full"], fresh_mix_enc, smoke=smoke
+        replay_state["pool_full"], fresh_mix_enc, fresh_mix_counts, smoke=smoke
     )
-    # Run Part 4 BEFORE Part 3b mutates replay_state['models'][part3_arm] past step 4k!
+    # Run Part 4 BEFORE Part 3b mutates replay_state['models'][part3_arm] past step 4k.
     part4 = run_part4_wiring(
-        fresh_mix_enc, post_2b_models, replay_state["models"], smoke=smoke
+        fresh_mix_eps, post_2b_models, replay_state["models"], smoke=smoke
     )
     part3 = run_part3_curves(
-        replay_state, fresh_mix_eps, fresh_mix_enc, arm=part3_arm, smoke=smoke
+        replay_state,
+        fresh_mix_eps,
+        fresh_mix_enc,
+        fresh_mix_counts,
+        arm=part3_arm,
+        smoke=smoke,
     )
 
+    diag_ok = bool(part1["historical_audit_ok"] and part4["wiring_invariants_ok"])
     return {
-        "schema": "slrn.ec6.diag.v1",
+        "schema": "slrn.ec6.diag.v2",
         "device": "cpu",
         "smoke": bool(smoke),
-        "data_scope": "train_family_only",
+        "diag_ok": diag_ok,
+        "data_scope": "train_only_episode_sampling",
         "capability_verdict_claimed": False,
         "rerun_clearance_claimed": False,
         "total_elapsed_s": round(perf_counter() - t_start, 2),
@@ -876,9 +1074,10 @@ def run_all_diagnostics(
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(
-        description="I-034 (X4) CPU-only 4-part diagnostic (train-family only)."
+        description="I-034 (X4) CPU-only 4-part diagnostic (train-only episode sampling)."
     )
     parser.add_argument("--smoke", action="store_true")
+    parser.add_argument("--replay-only", action="store_true")
     parser.add_argument("--part3-arm", type=str, default=DIAG_PART3_ARM)
     parser.add_argument("--trace-root", type=Path, default=None)
     parser.add_argument("--out", type=Path, default=None)
@@ -888,6 +1087,7 @@ def main(argv: list[str] | None = None) -> None:
         smoke=args.smoke,
         part3_arm=args.part3_arm,
         trace_root=args.trace_root,
+        replay_only=args.replay_only,
     )
     blob = json.dumps(rep, indent=2, sort_keys=True)
     if args.out is not None:
@@ -895,6 +1095,8 @@ def main(argv: list[str] | None = None) -> None:
         args.out.write_text(blob + "\n")
     else:
         print(blob)
+    if not rep["diag_ok"]:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

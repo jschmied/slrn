@@ -2,38 +2,184 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+import json
+import math
+from pathlib import Path
+
 import numpy as np
 import pytest
-import torch
 
 from slrn import ec6, ec6_diag
 
 
-def test_train_family_only_guard_rejects_test_episode() -> None:
+def test_train_family_only_guard_uses_synthetic_invalid_tag() -> None:
+    """Never sample held-out episodes; test guard via synthetic invalid family tag (#6378)."""
     rng = np.random.default_rng(891601)
-    ep_test = ec6._gen_single_episode("d1_7of8", "Q8", rng, 0, {})
+    ep_train = ec6._gen_single_episode("d1_7of8", "train", rng, 0, {})
+    ec6_diag._assert_train_family_only([ep_train])
+    ep_bad = replace(ep_train, family="synthetic_invalid")
     with pytest.raises(ValueError, match="Non-train episode forbidden"):
-        ec6_diag._assert_train_family_only([ep_test])
+        ec6_diag._assert_train_family_only([ep_bad])
 
 
-def test_part1_exact_rng_parity_with_ec6_train_model() -> None:
-    """Verify Part 1b replay matches ec6.train_model_on_pool trace bit-for-bit."""
+def test_full_mode_fresh_check_exact_512_sizes_and_stratified_64_probes() -> None:
+    """Verify exact 512 check sets and 6-slice stratified 64 wiring probes (#6377, #6378)."""
+    mix_eps, mix_enc, mix_counts = ec6_diag._build_fresh_train_check(
+        ec6_diag.DIAG_CHECK_SEED, smoke=False, slice_only=None
+    )
+    assert len(mix_eps) == 512
+    assert sum(mix_counts.values()) == 512
+    assert all(mix_counts[s] > 0 for s in ec6.SLICES_TRAIN)
+
+    probe_eps = ec6_diag._select_balanced_subset(mix_eps, target_n=64)
+    p_counts = {s: sum(1 for e in probe_eps if e.slice_name == s) for s in ec6.SLICES_TRAIN}
+    assert sum(p_counts.values()) == 64
+    assert all(p_counts[s] >= 10 for s in ec6.SLICES_TRAIN)
+    _, om, _, _ = ec6.encode_episodes(probe_eps)
+    assert int(np.sum(~om)) > 0
+
+    d1_eps, d1_enc, d1_counts = ec6_diag._build_fresh_train_check(
+        ec6_diag.DIAG_CHECK_SEED + 1, smoke=False, slice_only="d1_7of8"
+    )
+    assert len(d1_eps) == 512
+    assert d1_counts == {"d1_7of8": 512}
+    sym_counts = np.bincount(d1_enc[3], minlength=ec6.N_STATES + 1).tolist()
+    assert sym_counts[:8] == [64] * 8
+    assert sym_counts[8] == 0
+
+
+def test_wiring_gate_failing_regressions() -> None:
+    """Verify 5e-5 drift, 5e-7 pad grad, unchanged pairs, NaN, and 0 padding all fail (#6377)."""
+    good = {
+        "masked_padding_slots": 100,
+        "permute_valid_max_logit_diff": 0.0,
+        "permute_valid_mean_logit_diff": 0.0,
+        "zero_outputs_max_logit_diff": 0.5,
+        "zero_outputs_mean_logit_diff": 0.1,
+        "zero_outputs_argmax_flip_rate": 0.2,
+        "swap_values_max_logit_diff": 0.4,
+        "swap_values_mean_logit_diff": 0.1,
+        "swap_values_argmax_flip_rate": 0.2,
+        "masked_padding_neg_ctrl_max_logit_diff": 1e-7,
+        "grad_norm_valid_obs": 0.5,
+        "grad_norm_masked_padding": 0.0,
+        "matched_pair_target_diff_rate": 1.0,
+        "matched_pair_max_logit_diff": 0.3,
+        "matched_pair_mean_logit_diff": 0.1,
+        "matched_pair_argmax_flip_rate": 0.5,
+    }
+    assert ec6_diag.check_wiring_gate("set-inducer", good) == (True, [])
+
+    # 5e-5 logit drift fails (< 1e-5 locked).
+    bad_drift = dict(good, masked_padding_neg_ctrl_max_logit_diff=5e-5)
+    ok, fails = ec6_diag.check_wiring_gate("set-inducer", bad_drift)
+    assert ok is False and "masked_padding_logit_drift" in fails
+
+    # 5e-7 pad grad fails (exact 0.0 locked).
+    bad_grad = dict(good, grad_norm_masked_padding=5e-7)
+    ok, fails = ec6_diag.check_wiring_gate("transformer-inducer", bad_grad)
+    assert ok is False and "masked_padding_nonzero_grad" in fails
+
+    # Unchanged matched pair targets fail (100% locked).
+    bad_pair = dict(good, matched_pair_target_diff_rate=0.5)
+    ok, fails = ec6_diag.check_wiring_gate("gru-inducer", bad_pair)
+    assert ok is False and "matched_pair_targets_not_100pct_changed" in fails
+
+    # NaN logit drift fails.
+    bad_nan = dict(good, masked_padding_neg_ctrl_max_logit_diff=math.nan)
+    ok, fails = ec6_diag.check_wiring_gate("set-inducer", bad_nan)
+    assert ok is False and "non_finite:masked_padding_neg_ctrl_max_logit_diff" in fails
+
+    # Set-inducer permutation drift 5e-5 fails.
+    bad_perm = dict(good, permute_valid_max_logit_diff=5e-5)
+    ok, fails = ec6_diag.check_wiring_gate("set-inducer", bad_perm)
+    assert ok is False and "set_inducer_not_order_invariant" in fails
+
+    # Zero masked padding slots fails.
+    bad_pad0 = dict(good, masked_padding_slots=0)
+    ok, fails = ec6_diag.check_wiring_gate("flat-mlp-inducer", bad_pad0)
+    assert ok is False and "no_masked_padding_slots" in fails
+
+
+def test_historical_trace_validation_rejects_missing_dup_nonfinite_and_digest(
+    tmp_path: Path,
+) -> None:
+    """Reject missing arms/steps, lone step 1, duplicates, non-finite, and digest mismatch."""
+    exp_steps = (1, 20, 40)
+    seeds = (891601,)
+    streams = {
+        "891601:full": {"steps": [{"step": s, "abstain_share": 0.375} for s in exp_steps]},
+        "891601:group_only": {"steps": [{"step": s, "abstain_share": 0.375} for s in exp_steps]},
+    }
+    digests = {(891601, False): "dig_full", (891601, True): "dig_grp"}
+
+    cell = tmp_path / "ec6-x4-891601-B6b-B"
+    cell.mkdir()
+    (cell / "report.json").write_text(
+        json.dumps(
+            {"train_pool_digest": "dig_full", "train_pool_group_only_digest": "dig_grp"}
+        )
+    )
+    for arm in ec6.NEURAL_ARMS:
+        slug = arm.replace("-", "_")
+        lines = [json.dumps({"step": s, "acc": 0.375, "loss": 2.0}) for s in exp_steps]
+        (cell / f"{slug}_trace.jsonl").write_text("\n".join(lines) + "\n")
+
+    ok_res = ec6_diag.validate_historical_traces(tmp_path, streams, digests, seeds, exp_steps)
+    assert ok_res["n_traces_checked"] == 5
+    assert ok_res["n_rows_checked"] == 15
+    assert ok_res["all_pool_digests_matched"] is True
+    assert ok_res["max_abs_diff_vs_abstain_share"] == 0.0
+
+    # Pool digest mismatch is reported explicitly.
+    bad_dig = {(891601, False): "wrong_dig", (891601, True): "dig_grp"}
+    mis_res = ec6_diag.validate_historical_traces(tmp_path, streams, bad_dig, seeds, exp_steps)
+    assert mis_res["all_pool_digests_matched"] is False
+    assert mis_res["pool_digest_mismatches"] == ["891601:full"]
+
+    # Lone step 1 fixture MUST raise ValueError.
+    tr_p = cell / "set_inducer_trace.jsonl"
+    tr_p.write_text(json.dumps({"step": 1, "acc": 0.375, "loss": 2.0}) + "\n")
+    with pytest.raises(ValueError, match="step set mismatch"):
+        ec6_diag.validate_historical_traces(tmp_path, streams, digests, seeds, exp_steps)
+
+    # Duplicate step MUST raise ValueError.
+    dup_lines = [json.dumps({"step": 1, "acc": 0.3, "loss": 2.0})] * 2
+    tr_p.write_text("\n".join(dup_lines) + "\n")
+    with pytest.raises(ValueError, match="duplicate step"):
+        ec6_diag.validate_historical_traces(tmp_path, streams, digests, seeds, exp_steps)
+
+    # Non-finite value MUST raise ValueError.
+    nan_lines = [json.dumps({"step": s, "acc": float("nan"), "loss": 2.0}) for s in exp_steps]
+    tr_p.write_text("\n".join(nan_lines) + "\n")
+    with pytest.raises(ValueError, match="non-finite"):
+        ec6_diag.validate_historical_traces(tmp_path, streams, digests, seeds, exp_steps)
+
+    # Missing arm trace file MUST raise ValueError.
+    tr_p.unlink()
+    with pytest.raises(ValueError, match="Missing historical trace file"):
+        ec6_diag.validate_historical_traces(tmp_path, streams, digests, seeds, exp_steps)
+
+
+def test_part1_exact_rng_parity_and_smoke_end_to_end(tmp_path: Path) -> None:
+    """Verify exact RNG parity, smoke end-to-end, and CLI retains report on failure."""
     pool, _ = ec6.generate_train_pool(891601, per_slice=ec6.SMOKE_POOL_PER_SLICE, group_only=False)
     m_ref = ec6.build_inducer("flat-mlp-inducer", 891601, "cpu")
     ref_logs: list[dict[str, object]] = []
     ec6.train_model_on_pool(
-        m_ref,
-        "flat-mlp-inducer",
-        pool,
-        891601,
-        40,
-        16,
-        "cpu",
-        lambda rec: ref_logs.append(rec),
+        m_ref, "flat-mlp-inducer", pool, 891601, 40, 16, "cpu", lambda rec: ref_logs.append(rec)
     )
 
-    rep, _ = ec6_diag.run_part1_replay(smoke=True)
-    tr_list = rep["part1b_primary_seed_replay"]["flat-mlp-inducer"]["trace"]
+    rep = ec6_diag.run_all_diagnostics(smoke=True)
+    assert rep["schema"] == "slrn.ec6.diag.v2"
+    assert rep["diag_ok"] is True
+    assert rep["data_scope"] == "train_only_episode_sampling"
+    assert rep["part1_replay"]["replay_mode"] == "replay_only_smoke"
+    assert rep["capability_verdict_claimed"] is False
+    assert rep["rerun_clearance_claimed"] is False
+
+    tr_list = rep["part1_replay"]["part1b_primary_seed_replay"]["flat-mlp-inducer"]["trace"]
     diag_trace = {r["step"]: r for r in tr_list}
     for rec in ref_logs:
         st = int(rec["step"])
@@ -41,54 +187,39 @@ def test_part1_exact_rng_parity_with_ec6_train_model() -> None:
             assert diag_trace[st]["acc"] == rec["acc"]
             assert diag_trace[st]["loss"] == rec["loss"]
 
+    assert rep["part2_overfit"]["paired_2b_2c_index_stream"] is True
+    assert rep["part3_curves"]["checkpoint_timing"] == "post_completed_update"
+    assert rep["part3_curves"]["part3a_d1_7of8_plain_ce"]["pool_target_counts"][8] == 0
 
-def test_ec6_diag_smoke_end_to_end_and_wiring_invariants() -> None:
-    rep = ec6_diag.run_all_diagnostics(smoke=True)
-    assert rep["schema"] == "slrn.ec6.diag.v1"
-    assert rep["device"] == "cpu"
-    assert rep["data_scope"] == "train_family_only"
-    assert rep["capability_verdict_claimed"] is False
-    assert rep["rerun_clearance_claimed"] is False
-
-    # Part 1: exact streams + 5 neural arms replayed.
-    assert "891601:full" in rep["part1_replay"]["part1a_streams"]
-    assert "891601:group_only" in rep["part1_replay"]["part1a_streams"]
-    for arm in ec6.NEURAL_ARMS:
-        fin = rep["part1_replay"]["part1b_primary_seed_replay"][arm]["final"]
-        assert len(fin["argmax_counts"]) == 9
-        assert sum(fin["argmax_counts"]) == 16
-        assert sum(fin["confusion_2x2"].values()) == 16
-
-    # Part 2: all 4 core arms have 2a/2b/2c train + fresh train-family metrics.
-    for arm in ec6_diag.CORE_NEURAL_ARMS:
-        a = rep["part2_overfit"]["arms"][arm]
-        assert "train" in a["part2a_tiny16_fixed"]
-        assert "fresh_train_family" in a["part2b_frozen256_fixed"]
-        assert "fresh_train_family" in a["part2c_256_relabel_enabled"]
-
-    # Part 3: d1_7of8 100% determinate (zero abstain), 3b continues past 3a/1b, 3c separate.
-    p3a = rep["part3_curves"]["part3a_d1_7of8_plain_ce"]
-    assert p3a["pool_target_counts"][ec6.ABSTAIN_CLASS] == 0
-    assert p3a["loss_type"] == "plain_ce_no_reweighting"
-    p3b = rep["part3_curves"]["part3b_exact_continuation_original_recipe"]
-    assert p3b["start_step"] == 40
-    assert p3b["end_step"] == 80
-    p3c = rep["part3_curves"]["part3c_mixed_inverse_prior_reweight_separate"]
-    assert p3c["class_weights"][-1] == 0.25
-
-    # Part 4: strict wiring invariants, SetEncoder order invariance, masked-padding neg ctrl.
     p4 = rep["part4_wiring"]
     assert p4["wiring_invariants_ok"] is True
+    assert all(p4["probe_slice_counts"][s] >= 2 for s in ec6.SLICES_TRAIN)
+    assert p4["probe_masked_padding_slots"] > 0
     for arm in ec6_diag.CORE_NEURAL_ARMS:
         for snap in ("init", "post_overfit_256", "post_4k_replay"):
             s = p4["arms"][arm][snap]
-            assert s["masked_padding_neg_ctrl_max_logit_diff"] < 1e-4
-            assert s["grad_norm_masked_padding"] < 1e-6
-            assert s["grad_norm_valid_obs"] > 0.0
-            assert s["matched_pair_target_diff_rate"] == 1.0
+            assert s["gate_ok"] is True
+            assert s["masked_padding_neg_ctrl_max_logit_diff"] < 1e-5
+            assert s["grad_norm_masked_padding"] == 0.0
             if arm == "set-inducer":
-                assert s["expected_order_invariant"] is True
-                assert s["permute_valid_max_logit_diff"] < 1e-4
+                assert s["permute_valid_max_logit_diff"] < 1e-5
             else:
-                assert s["expected_order_invariant"] is False
                 assert s["permute_valid_max_logit_diff"] > 0.0
+
+    # Full mode without --trace-root or --replay-only MUST raise ValueError.
+    with pytest.raises(ValueError, match="--trace-root"):
+        ec6_diag.run_all_diagnostics(smoke=False)
+
+    # CLI exits non-zero when diag_ok=False while retaining the written report (#6377).
+    out_p = tmp_path / "fail_report.json"
+    orig_fn = ec6_diag.run_all_diagnostics
+    try:
+        ec6_diag.run_all_diagnostics = (  # type: ignore[assignment]
+            lambda **kw: {"diag_ok": False, "schema": "test"}
+        )
+        with pytest.raises(SystemExit) as exc:
+            ec6_diag.main(["--smoke", "--out", str(out_p)])
+        assert exc.value.code == 1
+        assert json.loads(out_p.read_text())["diag_ok"] is False
+    finally:
+        ec6_diag.run_all_diagnostics = orig_fn
