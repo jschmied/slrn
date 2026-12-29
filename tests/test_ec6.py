@@ -88,13 +88,14 @@ class TestEC6(unittest.TestCase):
                 self.assertNotEqual(sa, sb)
                 self.assertEqual(len(sa ^ sb), 2)
 
-        # Episode rejection denominators MUST sum identically (#6295).
+        # Episode rejection denominators MUST sum identically (#6295/#6322).
         for key, st in suite["rejection_stats"].items():
             rhs = (
                 st["episode_accepted"]
                 + st["episode_rej_unsat"]
                 + st["episode_rej_shortcut"]
                 + st["episode_rej_cert"]
+                + st["episode_rej_balance"]
             )
             self.assertEqual(st["episode_attempts"], rhs, f"bad episode denominator on {key}")
 
@@ -111,7 +112,7 @@ class TestEC6(unittest.TestCase):
                         1 for s0, ops, _ in ep.observations if len(ops) == 1 and s0 == ep.q_s
                     )
                     self.assertEqual((row_d, col_d), (5, 5))
-            # Verify EXACT (2 bound, 2 unbound) q_op words + #6300 op-overlap parity on ALL d2!
+            # Verify EXACT (2 bound, 2 unbound) + #6300 op-overlap + #6322 paired twins on ALL d2!
             for sn in ("d2_hop1", "d2_hop2", "d2_hop3", "d2_hop4", "d2_ambig"):
                 for ep in suite["singles"][(fam, sn)]:
                     qb, qu, nb, nu = ec6._word_prefix_counts(ep.observations, ep.q_op)
@@ -119,15 +120,22 @@ class TestEC6(unittest.TestCase):
                     self.assertEqual((qb, qu), (2, 2), f"{fam}:{sn} got {(qb, qu)}")
                     if ep.depth_tag == 1:
                         self.assertEqual((nb, nu, n_to_qs, len(ov_ends)), (0, 0, 0, 0))
-                    elif ep.depth_tag == 2:
-                        self.assertEqual((nb, nu, n_to_qs, len(ov_ends)), (1, 0, 1, 2))
                     else:
                         self.assertEqual(
-                            (nb, nu, n_to_qs, len(ov_ends)), (1, ep.depth_tag - 1, 1, 2)
+                            (nb, nu, n_to_qs, len(ov_ends)), (1, ep.depth_tag - 2, 1, 2)
                         )
                 if sn != "d2_ambig":
                     p_pc, _ = ec6.predict_prefix_coverage(suite["singles"][(fam, sn)])
                     self.assertTrue(np.all(p_pc == ec6.ABSTAIN_CLASS))
+            # Verify #6322 twins: byte-identical redacted inputs, fresh verified witness base_table!
+            twins, n_unp = ec6_run._aligned_d2_twins(suite, (1, 2, 3, 4))
+            self.assertGreater(len(twins), 0)
+            self.assertGreater(n_unp, 0)
+            for ep_f, ep_a, _, _, _, _ in twins:
+                self.assertEqual(
+                    ec6.redact_direct_outputs(ep_f), ec6.redact_direct_outputs(ep_a)
+                )
+                self.assertTrue(sol.satisfies_all_observations(ep_a.base_table, ep_a.observations))
 
         cal = ec6_run.calibrate_cpu(891601, smoke=True)
         self.assertTrue(cal["calibration_ok"])
@@ -142,17 +150,21 @@ class TestEC6(unittest.TestCase):
             set(cal["structure_cue_det_audit"].keys()), set(ec6_run.EXPECTED_STRUCT_AUDIT_KEYS)
         )
         for tag, rec in cal["structure_cue_det_audit"].items():
-            self.assertIn("max_mean_diff", rec)
+            self.assertEqual(rec["max_mean_diff"], 0.0, f"non-zero diff on {tag}: {rec}")
             self.assertLessEqual(rec["balanced_det_acc"], 0.60, f"leak in {tag}: {rec}")
-            self.assertLessEqual(
-                rec["cv_balanced_det_acc"],
-                ec6_run._cv_max_allowed(rec["n_det"], rec["n_amb"]),
-                f"cv leak in {tag}: {rec}",
-            )
+            self.assertLessEqual(rec["cv_balanced_det_acc"], 0.60, f"cv leak in {tag}: {rec}")
             self.assertGreaterEqual(rec["positive_leak_control_bal_acc"], 0.99)
         for dsn, rec in cal["op_overlap_audit"].items():
-            self.assertLessEqual(rec["balanced_det_acc"], 0.55, f"op_overlap in {dsn}: {rec}")
+            self.assertEqual(rec["redacted_byte_equal_rate"], 1.0)
+            self.assertEqual(rec["equal_pred_rate"], 1.0)
+            self.assertEqual(rec["balanced_det_acc"], 0.5)
+            self.assertEqual(rec["twin_pair_exact_rate"], 0.0)
             self.assertLess(rec["forced_exact_acc"], 0.65)
+        for dsn, rec in cal["value_blind_audit"].items():
+            self.assertEqual(rec["redacted_byte_equal_rate"], 1.0)
+            self.assertEqual(rec["equal_pred_rate"], 1.0)
+            self.assertEqual(rec["balanced_det_acc"], 0.5)
+            self.assertEqual(rec["twin_pair_exact_rate"], 0.0)
 
     def test_set_encoder_permutation_invariance(self):
         suite = ec6.generate_eval_suite(891601, smoke=True)
@@ -250,14 +262,31 @@ class TestEC6(unittest.TestCase):
                     for k in ec6_run.EXPECTED_STRUCT_AUDIT_KEYS
                 }
                 op_ov = {
-                    k: {"balanced_det_acc": 0.50, "forced_exact_acc": 0.50}
+                    k: {
+                        "redacted_byte_equal_rate": 1.0,
+                        "equal_pred_rate": 1.0,
+                        "balanced_det_acc": 0.5,
+                        "twin_pair_exact_rate": 0.0,
+                        "forced_exact_acc": 0.50,
+                    }
                     for k in ec6_run.EXPECTED_OP_OVERLAP_KEYS
+                }
+                vb_aud = {
+                    k: {
+                        "redacted_byte_equal_rate": 1.0,
+                        "equal_pred_rate": 1.0,
+                        "balanced_det_acc": 0.5,
+                        "twin_pair_exact_rate": 0.0,
+                        "forced_exact_acc": 1.0 if k in ("d2_hop3", "d2_hop4") else 0.0,
+                    }
+                    for k in ec6_run.EXPECTED_VALUE_BLIND_KEYS
                 }
                 rows.append(
                     {
                         "seed": s,
                         "structure_cue_det_audit": audit,
                         "op_overlap_audit": op_ov,
+                        "value_blind_audit": vb_aud,
                         "singles": singles,
                         "pairs": pairs,
                         "downstream": ds,
@@ -301,11 +330,11 @@ class TestEC6(unittest.TestCase):
         self.assertFalse(dec_d["controls"]["structure_cue_audit_balanced"])
         self.assertFalse(dec_d["run_valid"])
 
-        # Negative E: op-overlap shortcut separates forced vs ambig -> run_valid=False (#6300)
+        # Negative E: value-blind-skeleton gets nonzero twin pair success -> False (#6322)
         r_e = _make_8_rows()
-        r_e[0]["op_overlap_audit"]["d2_hop2"]["balanced_det_acc"] = 0.90
+        r_e[0]["value_blind_audit"]["d2_hop3"]["twin_pair_exact_rate"] = 0.05
         dec_e = ec6_run.aggregate_decision(r_e)
-        self.assertFalse(dec_e["controls"]["op_overlap_defeated"])
+        self.assertFalse(dec_e["controls"]["value_blind_defeated"])
         self.assertFalse(dec_e["run_valid"])
 
         # Negative F: structure-cue value acc >= 0.25 or one-round-join hop1 < 1.0 -> False (#6302)

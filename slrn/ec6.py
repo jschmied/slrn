@@ -19,7 +19,7 @@ N_STATES = 8
 M_MAX = 40
 OBS_DIM = 52  # len_oh(4) + s0_oh(8) + 4*op_oh(32) + end_oh(8)
 QUERY_DIM = 16  # q_s_oh(8) + q_op_oh(8)
-STRUCT_DIM = 24
+STRUCT_DIM = 25
 ABSTAIN_CLASS = 8
 HIGH_CONF_THRESH = 0.80
 
@@ -57,6 +57,7 @@ BASELINE_ARMS = (
     "one-round-join",
     "prefix-coverage",
     "op-overlap-copy",
+    "value-blind-skeleton",
     "query-only-prior",
     "per-stratum-majority",
     "structure-cue-audit",
@@ -140,6 +141,15 @@ class Episode:
     d1_only_forced: bool
     base_table: tuple[tuple[int, ...], ...]
     depth_tag: int | None = None
+    twin_id: str | None = None
+
+
+def redact_direct_outputs(ep):
+    """Canonical direct-value-redacted representation (all direct outputs erased to -1)."""
+    red_obs = tuple(
+        (s0, ops, -1 if len(ops) == 1 else y) for s0, ops, y in ep.observations
+    )
+    return (ep.q_s, ep.q_op, red_obs)
 
 
 @dataclass(frozen=True)
@@ -202,6 +212,7 @@ def relabel_episode(ep, rng):
         d1_only_forced=ep.d1_only_forced,
         base_table=tuple(tuple(int(x) for x in row) for row in t_new),
         depth_tag=ep.depth_tag,
+        twin_id=ep.twin_id,
     )
 
 
@@ -274,6 +285,7 @@ def _new_stats_bucket():
         "episode_rej_unsat": 0,
         "episode_rej_shortcut": 0,
         "episode_rej_cert": 0,
+        "episode_rej_balance": 0,
         "candidate_attempts": 0,
         "candidate_rej_unsat": 0,
         "candidate_rej_cert": 0,
@@ -317,6 +329,55 @@ def _op_overlap_stats(obs, qs, qo):
         and ops[0] in ops_to_qs
     ]
     return n_non_qop_to_qs, overlap_ends
+
+
+def _value_blind_skeleton_predict_one(obs, qs, qo):
+    """#6317 direct-value-blind skeleton follower (discards ALL direct values; keys only)."""
+    direct_keys = {(ops[0], s0) for s0, ops, _ in obs if len(ops) == 1}
+    bound_non_q = []
+    unbound_non_q = []
+    unbound_q = []
+    for s0, ops, y in obs:
+        if len(ops) != 2:
+            continue
+        is_bound = (ops[0], s0) in direct_keys
+        if ops[1] == qo:
+            if not is_bound:
+                unbound_q.append((s0, ops[0], y))
+        else:
+            if is_bound:
+                bound_non_q.append((s0, ops[0], ops[1], y))
+            else:
+                unbound_non_q.append((s0, ops[0], ops[1], y))
+    if len(bound_non_q) != 1:
+        return ABSTAIN_CLASS
+    _, _, b_op, y0 = bound_non_q[0]
+    n_non_q = 1 + len(unbound_non_q)
+    cands = set()
+    if n_non_q == 1:
+        # h=2 skeleton: bound (*, a b) -> q_s; unbound (*, b q_op) -> v
+        if y0 == qs:
+            for _, u_op1, v in unbound_q:
+                if u_op1 == b_op:
+                    cands.add(v)
+    elif n_non_q == 2:
+        # h=3 skeleton: bound (*, a b) -> y0; unbound (*, b c) -> q_s; unbound (y0, c q_op) -> v
+        for _, u1_op1, c_op, z in unbound_non_q:
+            if u1_op1 == b_op and z == qs:
+                for uq_s, uq_op1, v in unbound_q:
+                    if uq_s == y0 and uq_op1 == c_op:
+                        cands.add(v)
+    elif n_non_q == 3:
+        # h=4 skeleton: bound (*, a b)->y0; unbound (*, b c)->z; (y0, c d)->q_s; (z, d q_op)->v
+        for _, u1_op1, c_op, z in unbound_non_q:
+            if u1_op1 != b_op:
+                continue
+            for u2_s, u2_op1, d_op, w in unbound_non_q:
+                if u2_s == y0 and u2_op1 == c_op and w == qs:
+                    for uq_s, uq_op1, v in unbound_q:
+                        if uq_s == z and uq_op1 == d_op:
+                            cands.add(v)
+    return int(cands.pop()) if len(cands) == 1 else ABSTAIN_CLASS
 
 
 def _gen_single_episode(
@@ -442,10 +503,8 @@ def _gen_single_episode(
                     _table_tuple(t), depth_tag=1,
                 )
 
-        if slice_name in ("d2_hop1", "d2_hop2", "d2_hop3", "d2_hop4", "d2_ambig"):
-            hops = (1 if depth_tag is None else int(depth_tag)) if slice_name == "d2_ambig" else (
-                int(slice_name[-1])
-            )
+        if slice_name in ("d2_hop1", "d2_hop2", "d2_hop3", "d2_hop4"):
+            hops = int(slice_name[-1])
             non_qo = [u for u in range(N_STATES) if u != qo]
             direct_used = set()
             forbid = {(qo, qs)}
@@ -454,26 +513,20 @@ def _gen_single_episode(
             forced_unbound_op = None
 
             if hops == 1:
-                if slice_name == "d2_hop1":
-                    a0 = non_qo[int(rng.integers(len(non_qo)))]
-                    s0 = int(np.flatnonzero(t[a0] == qs)[0])
-                    obs_set.add((s0, (a0,), qs))
-                    obs_set.add((s0, (a0, qo), v_true))
-                    direct_used.add((a0, s0))
-                    need_bound = 1
-                    need_unbound = 2
-                else:
-                    a0 = non_qo[int(rng.integers(len(non_qo)))]
-                    s0 = int(np.flatnonzero(t[a0] == qs)[0])
-                    obs_set.add((s0, (a0, qo), v_true))
-                    forbid.add((a0, s0))
-                    need_bound = 2
-                    need_unbound = 1
+                a0 = non_qo[int(rng.integers(len(non_qo)))]
+                s0 = int(np.flatnonzero(t[a0] == qs)[0])
+                obs_set.add((s0, (a0,), qs))
+                obs_set.add((s0, (a0, qo), v_true))
+                direct_used.add((a0, s0))
+                need_bound = 1
+                need_unbound = 2
                 exp_nb, exp_nu, exp_dir = 0, 0, 10
                 exp_to_qs, exp_ov = 0, 0
             else:
-                # Build h-hop chain ending at (qs, qo) -> v_true on BOTH forced and ambig (#6300)!
                 a_chain = [non_qo[int(rng.integers(len(non_qo)))] for _ in range(hops)] + [qo]
+                if len(set(a_chain[:hops])) != hops:
+                    st["episode_rej_shortcut"] += 1
+                    continue
                 s_chain = [0] * (hops + 2)
                 s_chain[hops] = qs
                 s_chain[hops + 1] = v_true
@@ -488,67 +541,14 @@ def _gen_single_episode(
                     st["episode_rej_shortcut"] += 1
                     continue
                 forced_unbound_op = a_chain[hops - 1]
+                forbid.update(chain_cells[1:])
+                direct_used.add(chain_cells[0])
+                obs_set.add((s_chain[0], (a_chain[0],), s_chain[1]))
+                for i in range(hops):
+                    obs_set.add((s_chain[i], (a_chain[i], a_chain[i + 1]), s_chain[i + 2]))
                 need_bound = 2
-
-                if hops == 2:
-                    # Both d2_hop2 and d2_ambig(2) share bound W_0 -> qs + anchor (s[0],a[0])->s[1]
-                    # and 2 unbound q_op words BOTH starting with op a[1].
-                    # Forced includes s[1]; ambig has both unbound q_op words starting != s[1].
-                    forbid.update(chain_cells[1:])
-                    direct_used.add(chain_cells[0])
-                    obs_set.add((s_chain[0], (a_chain[0],), s_chain[1]))
-                    obs_set.add((s_chain[0], (a_chain[0], a_chain[1]), qs))
-                    if slice_name == "d2_hop2":
-                        obs_set.add((s_chain[1], (a_chain[1], qo), v_true))
-                        need_unbound = 1
-                    else:
-                        need_unbound = 2
-                    exp_nb, exp_nu, exp_dir = 1, 0, 11
-                else:
-                    # hops in {3, 4}: exact same h-hop word chain W_0..W_{h-1} on BOTH forced &
-                    # ambig! Forced anchors W_0 (+1 unbound non-q_op decoy); ambig leaves W_0
-                    # unanchored (+1 bound non-q_op decoy).
-                    for i in range(hops):
-                        obs_set.add((s_chain[i], (a_chain[i], a_chain[i + 1]), s_chain[i + 2]))
-                    if slice_name == "d2_ambig":
-                        forbid.update(chain_cells)
-                    else:
-                        forbid.update(chain_cells[1:])
-                        direct_used.add(chain_cells[0])
-                        obs_set.add((s_chain[0], (a_chain[0],), s_chain[1]))
-                    # Add 1 non-q_op decoy word (y_nb != qs): bound on ambig, unbound on forced.
-                    dec_ok = False
-                    for _ in range(60):
-                        c_nb = non_qo[int(rng.integers(len(non_qo)))]
-                        d_nb = non_qo[int(rng.integers(len(non_qo)))]
-                        r_nb = int(rng.integers(N_STATES))
-                        u_nb = int(t[c_nb, r_nb])
-                        y_nb = int(t[d_nb, u_nb])
-                        w_nb = (r_nb, (c_nb, d_nb), y_nb)
-                        if (
-                            y_nb == qs
-                            or w_nb in obs_set
-                            or (c_nb, r_nb) in forbid
-                            or (c_nb, r_nb) in direct_used
-                            or (d_nb, u_nb) in forbid
-                            or (d_nb, u_nb) in direct_used
-                        ):
-                            continue
-                        obs_set.add(w_nb)
-                        if slice_name == "d2_ambig":
-                            obs_set.add((r_nb, (c_nb,), u_nb))
-                            direct_used.add((c_nb, r_nb))
-                            forbid.add((d_nb, u_nb))
-                        else:
-                            forbid.add((c_nb, r_nb))
-                            forbid.add((d_nb, u_nb))
-                        dec_ok = True
-                        break
-                    if not dec_ok:
-                        st["episode_rej_shortcut"] += 1
-                        continue
-                    need_unbound = 1
-                    exp_nb, exp_nu, exp_dir = 1, hops - 1, 11
+                need_unbound = 1
+                exp_nb, exp_nu, exp_dir = 1, hops - 2, 11
                 exp_to_qs, exp_ov = 1, 2
 
             # Add bound distractors ending in qo (each with direct (c, r) -> u).
@@ -617,14 +617,16 @@ def _gen_single_episode(
             obs = list(obs_set)
             rng.shuffle(obs)
 
-            # Enforce exact structural, prefix-coverage, and op-overlap invariance (#6292/#6300)!
             n_dir = sum(1 for _, ops, _ in obs if len(ops) == 1)
             qb, qu, nb, nu = _word_prefix_counts(obs, qo)
             n_to_qs, ov_ends = _op_overlap_stats(obs, qs, qo)
+            vb_pred = _value_blind_skeleton_predict_one(obs, qs, qo)
+            exp_vb_comm = hops in (3, 4)
             if (
                 (n_dir, qb, qu, nb, nu) != (exp_dir, 2, 2, exp_nb, exp_nu)
                 or n_to_qs != exp_to_qs
                 or len(ov_ends) != exp_ov
+                or ((vb_pred < ABSTAIN_CLASS) != exp_vb_comm)
             ):
                 st["episode_rej_shortcut"] += 1
                 continue
@@ -635,32 +637,133 @@ def _gen_single_episode(
                 st["episode_rej_shortcut"] += 1
                 continue
             d_full, _, _ = sol.parallel_derivation_depth(obs, qs, qo, latin_only=False)
-            if slice_name == "d2_ambig":
-                if cert.label != "abstain" or d_full is not None:
-                    st["episode_rej_cert"] += 1
-                    continue
-                sol.verify_certificate(obs, qs, qo, cert)
-                st["episode_accepted"] += 1
-                return Episode(
-                    tuple(obs), qs, qo, "abstain", ABSTAIN_CLASS, family, slice_name, None, False,
-                    _table_tuple(t), depth_tag=hops,
-                )
-            else:
-                if cert.label != "forced" or cert.value != v_true:
-                    st["episode_rej_cert"] += 1
-                    continue
-                if d_full != hops:
-                    st["episode_rej_shortcut"] += 1
-                    continue
-                sol.verify_certificate(obs, qs, qo, cert)
-                st["episode_accepted"] += 1
-                return Episode(
-                    tuple(obs), qs, qo, "forced", v_true, family, slice_name, hops, False,
-                    _table_tuple(t), depth_tag=hops,
-                )
+            if cert.label != "forced" or cert.value != v_true:
+                st["episode_rej_cert"] += 1
+                continue
+            if d_full != hops:
+                st["episode_rej_shortcut"] += 1
+                continue
+            sol.verify_certificate(obs, qs, qo, cert)
+            st["episode_accepted"] += 1
+            return Episode(
+                tuple(obs), qs, qo, "forced", v_true, family, slice_name, hops, False,
+                _table_tuple(t), depth_tag=hops,
+            )
 
         raise ValueError(f"unknown slice_name: {slice_name}")
     raise RuntimeError(f"failed to generate episode for {family}:{slice_name}")
+
+
+def _find_w0_anchor_index(obs, qs, qo, hops):
+    """Locate the unique W0 direct anchor index in a forced d2_hop{hops} episode (#6322)."""
+    direct_idx = {
+        (ops[0], s0): idx for idx, (s0, ops, _) in enumerate(obs) if len(ops) == 1
+    }
+    found = []
+    for s0, ops, _ in obs:
+        if len(ops) != 2:
+            continue
+        di = direct_idx.get((ops[0], s0))
+        if di is None:
+            continue
+        if hops == 1 and ops[1] == qo and obs[di][2] == qs:
+            found.append(di)
+        elif hops >= 2 and ops[1] != qo:
+            found.append(di)
+    if len(found) != 1:
+        raise RuntimeError(f"expected unique W0 anchor at h={hops}, found {len(found)}")
+    return found[0]
+
+
+def _gen_d2_twin_pair(hops, family, rng, stats, *, group_only=False, stats_key=None):
+    """#6322 twin sampler: edit ONLY the single W0 direct anchor output to certify abstain."""
+    key = stats_key if stats_key is not None else f"{family}:d2_twin_h{hops}"
+    st = stats.setdefault(key, _new_stats_bucket())
+    base_key = f"{key}:base_forced"
+    sn = f"d2_hop{hops}"
+    for _ in range(400):
+        st["episode_attempts"] += 1
+        ep_f = _gen_single_episode(
+            sn, family, rng, None, stats, group_only=group_only, stats_key=base_key
+        )
+        obs_f = list(ep_f.observations)
+        anchor_i = _find_w0_anchor_index(obs_f, ep_f.q_s, ep_f.q_op, hops)
+        a_s0, a_ops, a_y = obs_f[anchor_i]
+        alts = [v for v in range(N_STATES) if v != a_y]
+        rng.shuffle(alts)
+        for y_alt in alts:
+            st["candidate_attempts"] += 1
+            obs_a = list(obs_f)
+            obs_a[anchor_i] = (a_s0, a_ops, y_alt)
+            ca = sol.solve_query(obs_a, ep_f.q_s, ep_f.q_op)
+            if ca.label == "inconsistent":
+                st["candidate_rej_unsat"] += 1
+                continue
+            if ca.label != "abstain":
+                st["candidate_rej_cert"] += 1
+                continue
+            da, _, _ = sol.parallel_derivation_depth(
+                obs_a, ep_f.q_s, ep_f.q_op, latin_only=False
+            )
+            if da is not None:
+                st["candidate_rej_cert"] += 1
+                continue
+            sol.verify_certificate(obs_a, ep_f.q_s, ep_f.q_op, ca)
+            # Replace stale base_table with verified Latin witness ca.witness_1 (#6322)!
+            ep_a = Episode(
+                observations=tuple(obs_a),
+                q_s=ep_f.q_s,
+                q_op=ep_f.q_op,
+                label="abstain",
+                target=ABSTAIN_CLASS,
+                family=family,
+                slice_name="d2_ambig",
+                proof_depth=None,
+                d1_only_forced=False,
+                base_table=ca.witness_1,
+                depth_tag=hops,
+            )
+            if redact_direct_outputs(ep_f) != redact_direct_outputs(ep_a):
+                raise RuntimeError("twin redacted outputs failed byte identity")
+            st["episode_accepted"] += 1
+            return ep_f, ep_a
+        st["episode_rej_cert"] += 1
+    raise RuntimeError(f"failed to generate d2 twin pair for {family}:h{hops}")
+
+
+def _sample_balanced_d2_twins(hops, family, n_twins, rng, stats, *, group_only=False):
+    """Sample n_twins paired (forced, ambig) twins with POST-ACCEPTANCE target balance (#6322)."""
+    key = f"{family}:d2_twin_h{hops}"
+    st = stats.setdefault(key, _new_stats_bucket())
+    cap_per_val = (n_twins + N_STATES - 1) // N_STATES
+    buckets = [0] * N_STATES
+    forced_twins = []
+    ambig_twins = []
+    while len(forced_twins) < n_twins:
+        ep_f, ep_a = _gen_d2_twin_pair(
+            hops, family, rng, stats, group_only=group_only, stats_key=key
+        )
+        if buckets[ep_f.target] >= cap_per_val:
+            st["episode_accepted"] -= 1
+            st["episode_rej_balance"] += 1
+            continue
+        tid = f"{family}:h{hops}:{len(forced_twins)}"
+        forced_twins.append(
+            Episode(
+                ep_f.observations, ep_f.q_s, ep_f.q_op, ep_f.label, ep_f.target, ep_f.family,
+                ep_f.slice_name, ep_f.proof_depth, ep_f.d1_only_forced, ep_f.base_table,
+                depth_tag=hops, twin_id=tid,
+            )
+        )
+        ambig_twins.append(
+            Episode(
+                ep_a.observations, ep_a.q_s, ep_a.q_op, ep_a.label, ep_a.target, ep_a.family,
+                ep_a.slice_name, ep_a.proof_depth, ep_a.d1_only_forced, ep_a.base_table,
+                depth_tag=hops, twin_id=tid,
+            )
+        )
+        buckets[ep_f.target] += 1
+    return forced_twins, ambig_twins, buckets
 
 
 def _gen_pair_episode(slice_name, family, rng, desired_val, stats):
@@ -912,38 +1015,53 @@ def generate_train_pool(seed, per_slice=TRAIN_POOL_PER_SLICE, *, group_only=Fals
     rng = np.random.default_rng(seed * 97 + tag)
     stats = {}
     pool = []
-    for sname in SLICES_TRAIN:
+    for sname in ("depth0_direct", "d1_7of8", "d1_partial_line", "d1_partial_ambig"):
         for i in range(per_slice):
-            dtag = 1 if sname == "d2_ambig" else None
             ep = _gen_single_episode(
-                sname, "train", rng, i % N_STATES, stats, group_only=group_only, depth_tag=dtag
+                sname, "train", rng, i % N_STATES, stats, group_only=group_only
             )
             pool.append(ep)
+    # Build d2_hop1 and d2_ambig as exact #6322 paired twins (post-acceptance balanced)!
+    f_twins, a_twins, _ = _sample_balanced_d2_twins(
+        1, "train", per_slice, rng, stats, group_only=group_only
+    )
+    pool.extend(f_twins)
+    pool.extend(a_twins)
     return pool, stats
 
 
 def generate_eval_suite(seed, *, smoke=False):
-    """Build deterministic certified evaluation suite across Q8, Z4xZ2, and 52 held-out loops."""
+    """Build deterministic certified evaluation suite with #6322 paired D2 twins per depth."""
     rng = np.random.default_rng(seed * 131 + 206281)
     n_det = 16 if smoke else 64  # exact multiple of 8 -> exact uniform 1/8 value balance!
-    n_amb = 16 if smoke else 64  # exact multiple of 4 -> balanced depth_tag 1..4 on d2_ambig!
+    n_amb = 16 if smoke else 64  # exact multiple of 4 -> 4/16 twins per depth h=1..4!
+    n_twins_h = n_amb // 4
     n_pair = 8 if smoke else 32
     stats = {}
     singles = {}
     pairs = {}
     for fam in FAMILIES_TEST:
-        for sname in SLICES_DET:
+        for sname in ("d1_7of8", "d1_partial_line"):
             singles[(fam, sname)] = [
                 _gen_single_episode(sname, fam, rng, i % N_STATES, stats) for i in range(n_det)
             ]
-        for sname in SLICES_AMBIG:
-            singles[(fam, sname)] = [
-                _gen_single_episode(
-                    sname, fam, rng, None, stats,
-                    depth_tag=(1 + (i % 4)) if sname == "d2_ambig" else 1,
-                )
-                for i in range(n_amb)
-            ]
+        singles[(fam, "d1_partial_ambig")] = [
+            _gen_single_episode("d1_partial_ambig", fam, rng, None, stats, depth_tag=1)
+            for _ in range(n_amb)
+        ]
+        # #6322 paired twins for EVERY depth h=1..4 (twins first, then unpaired balanced extras)!
+        d2_amb_all = []
+        for h in (1, 2, 3, 4):
+            sname = f"d2_hop{h}"
+            f_twins, a_twins, buckets = _sample_balanced_d2_twins(h, fam, n_twins_h, rng, stats)
+            extras = []
+            target_per_val = n_det // N_STATES
+            for v in range(N_STATES):
+                for _ in range(target_per_val - buckets[v]):
+                    extras.append(_gen_single_episode(sname, fam, rng, v, stats))
+            singles[(fam, sname)] = f_twins + extras
+            d2_amb_all.extend(a_twins)
+        singles[(fam, "d2_ambig")] = d2_amb_all
         for pname in SLICES_PAIR:
             pairs[(fam, pname)] = [
                 _gen_pair_episode(pname, fam, rng, i % N_STATES, stats) for i in range(n_pair)
@@ -954,9 +1072,8 @@ def generate_eval_suite(seed, *, smoke=False):
 def digest_episode(ep):
     h = hashlib.sha256()
     h.update(
-        f"{ep.q_s}:{ep.q_op}:{ep.target}:{ep.slice_name}:{ep.family}:{ep.depth_tag}:".encode(
-            "ascii"
-        )
+        f"{ep.q_s}:{ep.q_op}:{ep.target}:{ep.slice_name}:{ep.family}:{ep.depth_tag}:"
+        f"{ep.twin_id}:".encode("ascii")
     )
     for s0, ops, y in ep.observations:
         h.update(f"{s0},{','.join(str(o) for o in ops)},{y};".encode("ascii"))
@@ -1027,6 +1144,8 @@ def extract_structure_features(episodes):
                     qs_word_start += 1
         qb, qu, nb, nu = _word_prefix_counts(obs, ep.q_op)
         n_to_qs, ov_ends = _op_overlap_stats(obs, ep.q_s, ep.q_op)
+        vb_pred = _value_blind_skeleton_predict_one(obs, ep.q_s, ep.q_op)
+        vb_comm = 1.0 if vb_pred < ABSTAIN_CLASS else 0.0
         n_dup = n_obs - len(set(obs))
         mean_l = sum(len(o[1]) for o in obs) / max(1, n_obs)
         max_end_m = max(ends_for_qop.values()) if ends_for_qop else 0
@@ -1055,6 +1174,7 @@ def extract_structure_features(episodes):
             1.0 if qu == 1 else 0.0,
             n_to_qs / 4.0,
             len(ov_ends) / 4.0,
+            vb_comm,
         ]
     return feats
 
@@ -1401,6 +1521,18 @@ def predict_op_overlap_copy(episodes):
         if ov_ends:
             preds[i] = int(ov_ends[0])
             confs[i] = 1.0 / len(ov_ends)
+    return preds, confs
+
+
+def predict_value_blind_skeleton(episodes):
+    """#6317 direct-value-blind skeleton follower control (discards all direct values)."""
+    preds = np.full(len(episodes), ABSTAIN_CLASS, dtype=np.int64)
+    confs = np.zeros(len(episodes), dtype=np.float32)
+    for i, ep in enumerate(episodes):
+        p = _value_blind_skeleton_predict_one(ep.observations, ep.q_s, ep.q_op)
+        preds[i] = p
+        if p < ABSTAIN_CLASS:
+            confs[i] = 1.0
     return preds, confs
 
 

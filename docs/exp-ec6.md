@@ -191,24 +191,28 @@ removal/swap necessity checks)?
      h`): EVERY episode has EXACTLY **2 bound `q_op`-ending words** (direct
      `(s0, op1)` present) and **2 unbound `q_op`-ending words** (direct
      `(s0, op1)` absent). At `h = 1`: `0` non-`q_op` words (`10` direct obs).
-     At `h = 2`: `1` bound non-`q_op` word `W_0` outputting `q_s` with last op
-     `a_1` and BOTH unbound `q_op` words starting with `a_1` (`11` direct obs).
-     At `h in {3, 4}`: `1` bound + `h - 1` unbound non-`q_op` words (`W_0`
-     anchored, `W_{h-2}` outputting `q_s` with last op `a_{h-1}`, `+1` unbound
-     non-`q_op` decoy outputting `!= q_s`) and BOTH unbound `q_op` words
-     starting with `a_{h-1}` (`11` direct obs).
-  5. `d2_ambig` (stratified evenly across `depth_tag in {1, 2, 3, 4}` in eval,
-     `depth_tag = 1` in hop-0/1 train): for each depth `h`, matches
-     `d2_hop{h}` identically on total direct obs, `(2 bound, 2 unbound)`
-     `q_op`-ending words, `(1 bound, h-1 unbound)` non-`q_op` words (`(1, 0)`
-     at `h=2`), exact count (`1` at `h >= 2`) of non-`q_op` words outputting
-     `q_s`, and exact count (`2` at `h >= 2`) of unbound `q_op` words whose
-     first op overlaps the last op of a non-`q_op` word outputting `q_s` (at
-     `h = 2`, same bound `W_0 -> q_s` but neither unbound `q_op` word starts
-     at `s_1`; at `h in {3, 4}`, same unanchored chain `W_0..W_{h-1}` with the
-     single bound direct prefix placed on an unrelated non-`q_op` decoy word),
-     eliminating prefix-coverage, endpoint-to-`q_s`, and op-overlap shortcuts
-     across all depths `1..4`.
+     At `h in {2, 3, 4}`: distinct non-`q_op` chain ops, `1` bound + `h - 2`
+     unbound non-`q_op` chain words (`W_0..W_{h-2}`, with `W_{h-2}` outputting
+     `q_s` and last op `a_{h-1}`), and BOTH unbound `q_op` words starting with
+     `a_{h-1}` (`11` direct obs).
+  5. `d2_ambig` (**paired twin rejection sampler across EVERY depth `h = 1..4`**,
+     `#6322`): built directly FROM a forced `d2_hop{h}` episode by holding
+     **query, record order, ALL `(s, ops)` keys, ALL words, ALL word outputs,
+     and ALL non-anchor direct records byte-identical**, and editing ONLY the
+     output value of the single `W_0` direct anchor `(s0, (a0,), y_alt != s1)`
+     so that the exact solver certifies `abstain` (two valid Latin completions)
+     with no finite derivation (`parallel_derivation_depth == None`). Resamples
+     the whole pair if no alternative output certifies `abstain`; balances
+     forced targets AFTER acceptance (`16` twins per `(family, h)` = exact
+     `2` per value `0..7` in full eval, plus `48` unpaired forced extras = `6`
+     per value; `4` twins + `12` extras in smoke; `400` paired `h=1` twins in
+     train); logs episode, balance, and candidate retries separately; replaces
+     the stale `base_table` on the ambiguous twin with its verified Latin
+     witness `cert.witness_1` (labeling `family` as the forced source stratum).
+     By construction, direct-output-redacted inputs of every twin pair are
+     100% byte-identical, so ANY deterministic direct-value-blind function
+     achieves exact `balanced_det_acc == 0.5000` and `0.0` twin pair-exact
+     rate.
 - **Paired satisfiable counterfactual and binding-swap panels:**
   Each pair stays together in one split; episode vs candidate rejection
   denominators and nested Side-A retries are logged separately:
@@ -247,7 +251,7 @@ at test time:
   4. `gru-inducer` (`16,201p`): GRU sequence encoder reading observations then
      query.
   5. `flat-mlp-inducer` (`25,877p`): MLP over flattened observations + query.
-- **Mandatory non-neural, prior, and audit baselines (`12` controls -> `17`
+- **Mandatory non-neural, prior, and audit baselines (`13` controls -> `18`
   total arms):**
   1. `exact-solver` (certified ceiling; MUST hit `100.0%` everywhere).
   2. `observed-only` (direct-lookup floor; `0%` on unobserved queries).
@@ -261,24 +265,33 @@ at test time:
      `d2_hop1..4`).
   8. `op-overlap-copy` (`#6300`: collects last ops of non-`q_op` words
      outputting `q_s`, filters unbound `q_op` words whose first op is in that
-     set, and copies the first match in shuffled order; MUST have `<= 0.55`
-     balanced forced/ambig discrimination and `< 0.65` exact acc at each
-     depth `h = 2, 3, 4`).
-  9. `query-only-prior` (trained MLP seeing ONLY `(q_s, q_op)`; reports both
-     9-way `exact_acc` and forced-commit `argmax_{0..7}` accuracy).
-  10. `per-stratum-majority` (majority target value within the matching
+     set, and copies the first match in shuffled order; audited on matched
+     twins at `h = 2, 3, 4` for `redacted_byte_equal == 1.0`, `equal_pred ==
+     1.0`, `balanced_det_acc == 0.5`, `twin_pair_exact == 0.0`, and full-slice
+     `forced_exact_acc < 0.65`).
+  9. `value-blind-skeleton` (`#6317/#6322`: discards EVERY direct output,
+     uses only direct `(start, op)` keys + word skeleton `W_0..W_{h-1}`;
+     audited on matched twins at EVERY depth `h = 1, 2, 3, 4` for
+     `redacted_byte_equal == 1.0`, `equal_pred == 1.0`, `balanced_det_acc ==
+     0.5`, and `twin_pair_exact == 0.0`, without requiring low forced-only
+     accuracy).
+  10. `query-only-prior` (trained MLP seeing ONLY `(q_s, q_op)`; reports both
+      9-way `exact_acc` and forced-commit `argmax_{0..7}` accuracy).
+  11. `per-stratum-majority` (majority target value within the matching
       determined training slice `depth0_direct`/`d1_7of8`/`d1_partial_line`/
       `d2_hop1`, falling back to the pooled determined training majority for
       unseen depths `d2_hop2..4`, ambiguous slices, and pairs; ties break to
       smallest state index `0..7`).
-  11. `structure-cue-audit` (trained MLP over `24` purely structural count,
+  12. `structure-cue-audit` (trained MLP over `25` purely structural count,
       degree, length, duplicate, padding, bound/unbound prefix-coverage,
-      non-`q_op`-to-`q_s`, and op-overlap features; audited across all `6`
-      required keys `d1_partial_matched`, `d2_hop1..4_matched`,
-      `d2_all_matched` via BOTH the trained 1:1 binary head AND a per-depth
-      2-fold cross-validated balanced weighted-ridge probe with an explicit
-      1-bit synthetic positive leak control `>= 0.99`, plus `max_mean_diff`).
-  12. `shuffle-ablation` (trained `set-inducer` evaluated with observations
+      non-`q_op`-to-`q_s`, op-overlap, and skeleton-commit features; audited
+      across all `6` required keys `d1_partial_matched`, `d2_hop1..4_matched`,
+      `d2_all_matched` on the matched forced twins vs their ambiguous twins
+      separately from unpaired extras, keeping each twin pair in ONE
+      stratified `(family, depth, target)` fold in the 2-fold CV balanced
+      probe and reusing exact folds for the 1-bit synthetic positive leak
+      control `>= 0.99`, plus `max_mean_diff`).
+  13. `shuffle-ablation` (trained `set-inducer` evaluated with observations
       replaced by an unrelated training episode's observations).
 - **Predefined confidence and explicit denominators (`#6240`, `#6296`):**
   - Committed prediction: `argmax(logits) in 0..7`; abstain: `argmax == 8`.
@@ -345,18 +358,22 @@ at test time:
      `pair_d2_binding_swap`.
   6. `prefix-coverage`: `0.0` on each `d2_hop1..4`.
   7. `op-overlap-copy`: exact keys `{"d2_hop2", "d2_hop3", "d2_hop4"}`, each
-     with `balanced_det_acc <= 0.55` and `forced_exact_acc < 0.65`.
-  8. `per-stratum-majority`: `< 0.25` mean det acc for the seed.
-  9. `query-only-prior`: `< 0.25` mean 9-way det acc AND `< 0.25` mean
-     forced-value `argmax_{0..7}` acc for the seed.
-  10. `structure-cue-audit`: `< 0.25` mean 9-way det acc for the seed, exact
+     with `redacted_byte_equal_rate == 1.0`, `equal_pred_rate == 1.0`,
+     `balanced_det_acc == 0.5`, `twin_pair_exact_rate == 0.0`, and
+     `forced_exact_acc < 0.65`.
+  8. `value-blind-skeleton`: exact keys `{"d2_hop1", "d2_hop2", "d2_hop3",
+     "d2_hop4"}`, each with `redacted_byte_equal_rate == 1.0`,
+     `equal_pred_rate == 1.0`, `balanced_det_acc == 0.5`, and
+     `twin_pair_exact_rate == 0.0`.
+  9. `per-stratum-majority`: `< 0.25` mean det acc for the seed.
+  10. `query-only-prior`: `< 0.25` mean 9-way det acc AND `< 0.25` mean
+      forced-value `argmax_{0..7}` acc for the seed.
+  11. `structure-cue-audit`: `< 0.25` mean 9-way det acc for the seed, exact
       6-key set `{"d1_partial_matched", "d2_hop1_matched", "d2_hop2_matched",
       "d2_hop3_matched", "d2_hop4_matched", "d2_all_matched"}`, and on ALL 6
-      keys: trained `balanced_det_acc <= 0.60`, per-depth 2-fold CV
-      `cv_balanced_det_acc <= min(0.75, 0.50 + max(0.10, 2.5 * 0.5 *
-      sqrt(1/n_det + 1/n_amb)))` (with cross-seed mean `<= 0.60` in
-      `aggregate_decision`), and synthetic 1-bit
-      `positive_leak_control_bal_acc >= 0.99`.
+      keys (matched twins vs twins, twins in one stratified fold): trained
+      `balanced_det_acc <= 0.60`, stratified 2-fold CV `cv_balanced_det_acc <=
+      0.60`, and synthetic 1-bit `positive_leak_control_bal_acc >= 0.99`.
 - **Calibration (`calibrate-cpu`):** requires isotopy disjointness,
   `inconsistent` 3rd solver output verified, AND `_evaluate_seed_controls`
   valid on the calibrated seed; exits non-zero if `calibration_ok` is `false`.
