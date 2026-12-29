@@ -11,8 +11,22 @@ import torch
 
 from . import ec2_run, ec4, ec4_run, ec6, ec6_solver as sol
 
+PRIMARY_CORE_ARM = "B6b-B"
 TRAINABLE_ARMS = ec6.NEURAL_ARMS + ("query-only-prior", "structure-cue-audit")
+DETERMINISTIC_ARMS = (
+    "exact-solver",
+    "observed-only",
+    "always-abstain",
+    "missing-symbol",
+    "endpoint-copy",
+    "one-round-join",
+    "prefix-coverage",
+    "per-stratum-majority",
+)
 DOWNSTREAM_ARMS = ec6.NEURAL_ARMS + ("exact-solver", "observed-only")
+DS_ROLLOUT_TAGS = ("out_ind_tgt", "out_ind_ret", "out_rem_tgt", "out_swap_tgt", "out_sol_tgt")
+DS_ROLLOUT_FIELDS = ("pred", "stopped", "missing_hit", "stop_step", "addr", "first_use_state")
+STRUCT_AUDIT_MAX_BAL_ACC = 0.60
 
 
 def sha256_file(path):
@@ -62,6 +76,30 @@ def _load_frozen_core(core_root, core_arm, seed, expected_sha, device):
     return core
 
 
+def build_analytical_b6b(seed=891601, device="cpu"):
+    """Exact analytical B6b-B core for offline CPU downstream calibration when no ckpt given."""
+    core = ec4.build_model(PRIMARY_CORE_ARM, seed, device).eval()
+    with torch.no_grad():
+        d_state = core.state_embed.weight.shape[0]
+        eye = torch.zeros(d_state, ec6.N_STATES, dtype=torch.float32, device=device)
+        eye[: ec6.N_STATES, : ec6.N_STATES] = torch.eye(
+            ec6.N_STATES, dtype=torch.float32, device=device
+        )
+        core.state_embed.weight.copy_(eye)
+        core.decoder.weight.copy_(eye.T)
+        if core.decoder.bias is not None:
+            core.decoder.bias.zero_()
+        core.branch_head.weight.zero_()
+        core.branch_head.weight[0, 0] = 20.0
+        core.branch_head.bias.fill_(-10.0)
+        core.halt_head.weight.zero_()
+        core.halt_head.weight[0, 0] = 20.0
+        core.halt_head.bias.fill_(-10.0)
+    for p in core.parameters():
+        p.requires_grad_(False)
+    return core
+
+
 def seed_plan(
     seed,
     core_arm,
@@ -87,23 +125,33 @@ def seed_plan(
     }
 
 
-def _predict_arm(arm, episodes, models, train_pool, device, *, shuffle_rng=None):
-    if arm == "exact-solver":
-        return ec6.predict_exact_solver(episodes)
-    if arm == "observed-only":
-        return ec6.predict_observed_only(episodes)
-    if arm == "always-abstain":
-        return ec6.predict_always_abstain(episodes)
-    if arm == "missing-symbol":
-        return ec6.predict_missing_symbol(episodes)
-    if arm == "endpoint-copy":
-        return ec6.predict_endpoint_copy(episodes)
-    if arm == "one-round-join":
-        return ec6.predict_one_round_join(episodes)
-    if arm == "per-stratum-majority":
-        return ec6.predict_per_stratum_majority(episodes, train_pool)
+def _predict_arm(
+    arm, episodes, models, train_pool, device, *, shuffle_rng=None, slice_name=None
+):
+    """Return (preds[N], commit_confs[N], abstain_probs[N])."""
+    if arm in DETERMINISTIC_ARMS:
+        if arm == "exact-solver":
+            p, c = ec6.predict_exact_solver(episodes)
+        elif arm == "observed-only":
+            p, c = ec6.predict_observed_only(episodes)
+        elif arm == "always-abstain":
+            p, c = ec6.predict_always_abstain(episodes)
+        elif arm == "missing-symbol":
+            p, c = ec6.predict_missing_symbol(episodes)
+        elif arm == "endpoint-copy":
+            p, c = ec6.predict_endpoint_copy(episodes)
+        elif arm == "one-round-join":
+            p, c = ec6.predict_one_round_join(episodes)
+        elif arm == "prefix-coverage":
+            p, c = ec6.predict_prefix_coverage(episodes)
+        elif arm == "per-stratum-majority":
+            p, c = ec6.predict_per_stratum_majority(episodes, train_pool, slice_name=slice_name)
+        else:
+            raise ValueError(f"unknown deterministic arm: {arm}")
+        ab_p = (p == ec6.ABSTAIN_CLASS).astype(np.float32)
+        return p, c, ab_p
     if arm == "shuffle-ablation":
-        return ec6.predict_neural(
+        return ec6.predict_neural_probs(
             models["set-inducer"],
             "set-inducer",
             episodes,
@@ -111,33 +159,55 @@ def _predict_arm(arm, episodes, models, train_pool, device, *, shuffle_rng=None)
             shuffle_pool=train_pool,
             shuffle_rng=shuffle_rng,
         )
-    return ec6.predict_neural(models[arm], arm, episodes, device)
+    return ec6.predict_neural_probs(models[arm], arm, episodes, device)
 
 
 def _score_structure_cue_det_audit(singles_arrays, suite):
-    """Audit whether balanced binary structure-cue head separates det vs ambig in matched pairs."""
+    """Audit balanced binary structure-cue head + max_mean_diff across all matched depth pairs."""
+    specs = (
+        ("d1_partial_matched", ("d1_partial_line",), "d1_partial_ambig", None),
+        ("d2_hop1_matched", ("d2_hop1",), "d2_ambig", 1),
+        ("d2_hop2_matched", ("d2_hop2",), "d2_ambig", 2),
+        ("d2_hop3_matched", ("d2_hop3",), "d2_ambig", 3),
+        ("d2_hop4_matched", ("d2_hop4",), "d2_ambig", 4),
+        ("d2_all_matched", ("d2_hop1", "d2_hop2", "d2_hop3", "d2_hop4"), "d2_ambig", None),
+    )
     out = {}
-    for label, det_sn, amb_sn in (
-        ("d1_partial_matched", "d1_partial_line", "d1_partial_ambig"),
-        ("d2_hop1_matched", "d2_hop1", "d2_ambig"),
-    ):
+    for label, det_slices, amb_sn, amb_depth in specs:
+        det_eps = []
+        amb_eps = []
         det_correct = 0
         det_total = 0
         amb_correct = 0
         amb_total = 0
         for fam in ec6.FAMILIES_TEST:
-            p_det = singles_arrays[f"structure-cue-audit__{fam}__{det_sn}__bin_det"]
+            for dsn in det_slices:
+                eps_d = suite["singles"][(fam, dsn)]
+                p_det = singles_arrays[f"structure-cue-audit__{fam}__{dsn}__bin_det"]
+                det_eps.extend(eps_d)
+                det_correct += int((p_det == 1).sum())
+                det_total += int(len(p_det))
+            eps_a = suite["singles"][(fam, amb_sn)]
             p_amb = singles_arrays[f"structure-cue-audit__{fam}__{amb_sn}__bin_det"]
-            det_correct += int((p_det == 1).sum())
-            det_total += int(len(p_det))
-            amb_correct += int((p_amb == 0).sum())
-            amb_total += int(len(p_amb))
+            if amb_depth is None:
+                amb_eps.extend(eps_a)
+                amb_correct += int((p_amb == 0).sum())
+                amb_total += int(len(p_amb))
+            else:
+                keep = np.array([e.depth_tag == amb_depth for e in eps_a], dtype=np.bool_)
+                amb_eps.extend([e for e, k in zip(eps_a, keep) if k])
+                amb_correct += int((p_amb[keep] == 0).sum())
+                amb_total += int(keep.sum())
+        f_det = ec6.extract_structure_features(det_eps)
+        f_amb = ec6.extract_structure_features(amb_eps)
+        max_mean_diff = float(np.max(np.abs(f_det.mean(axis=0) - f_amb.mean(axis=0))))
         tpr = det_correct / max(1, det_total)
         tnr = amb_correct / max(1, amb_total)
         out[label] = {
             "det_recall": float(tpr),
             "amb_specificity": float(tnr),
             "balanced_det_acc": float(0.5 * (tpr + tnr)),
+            "max_mean_diff": round(max_mean_diff, 6),
             "n_det": det_total,
             "n_amb": amb_total,
         }
@@ -190,12 +260,101 @@ def _score_arm_seed_gates(arm, arm_singles, arm_pairs, ds_metrics):
 
 
 def _downstream_episodes(suite):
-    """Collect unseen-algebra determined episodes for downstream masked B6b-B evaluation."""
+    """Collect unseen-algebra determined episodes (d1_partial_line + d2_hop1) for B6b-B exec."""
     eps = []
     for fam in ec6.FAMILIES_TEST:
         eps.extend(suite["singles"][(fam, "d1_partial_line")])
         eps.extend(suite["singles"][(fam, "d2_hop1")])
     return eps
+
+
+def _compute_by_support_size(singles_arrs, suite):
+    """Score every arm stratified by offline exact query support |V(O, q)| across all singles."""
+    all_tgts = np.concatenate(
+        [
+            singles_arrs[f"gt__{fam}__{sn}__targets"]
+            for fam in ec6.FAMILIES_TEST
+            for sn in ec6.SLICES_DET + ec6.SLICES_AMBIG
+        ]
+    )
+    all_supp = np.concatenate(
+        [
+            singles_arrs[f"gt__{fam}__{sn}__support_size"]
+            for fam in ec6.FAMILIES_TEST
+            for sn in ec6.SLICES_DET + ec6.SLICES_AMBIG
+        ]
+    )
+    out = {}
+    for arm in ec6.ALL_ARMS:
+        p = np.concatenate(
+            [
+                singles_arrs[f"{arm}__{fam}__{sn}__preds"]
+                for fam in ec6.FAMILIES_TEST
+                for sn in ec6.SLICES_DET + ec6.SLICES_AMBIG
+            ]
+        )
+        c = np.concatenate(
+            [
+                singles_arrs[f"{arm}__{fam}__{sn}__confs"]
+                for fam in ec6.FAMILIES_TEST
+                for sn in ec6.SLICES_DET + ec6.SLICES_AMBIG
+            ]
+        )
+        ab = np.concatenate(
+            [
+                singles_arrs[f"{arm}__{fam}__{sn}__abstain_probs"]
+                for fam in ec6.FAMILIES_TEST
+                for sn in ec6.SLICES_DET + ec6.SLICES_AMBIG
+            ]
+        )
+        out[arm] = ec6.score_by_support_size(p, c, ab, all_tgts, all_supp)
+    return out
+
+
+def _expected_singles_keys():
+    keys = set()
+    for fam in ec6.FAMILIES_TEST:
+        for sn in ec6.SLICES_DET + ec6.SLICES_AMBIG:
+            keys.add(f"gt__{fam}__{sn}__targets")
+            keys.add(f"gt__{fam}__{sn}__support_size")
+            is_amb = sn in ec6.SLICES_AMBIG
+            for arm in ec6.ALL_ARMS:
+                keys.add(f"{arm}__{fam}__{sn}__preds")
+                keys.add(f"{arm}__{fam}__{sn}__confs")
+                keys.add(f"{arm}__{fam}__{sn}__abstain_probs")
+                if arm == "structure-cue-audit":
+                    keys.add(f"{arm}__{fam}__{sn}__bin_det")
+                if arm == "query-only-prior" and not is_amb:
+                    keys.add(f"{arm}__{fam}__{sn}__forced_val")
+    return keys
+
+
+def _expected_pairs_keys():
+    keys = set()
+    for fam in ec6.FAMILIES_TEST:
+        for pn in ec6.SLICES_PAIR:
+            keys.add(f"gt__{fam}__{pn}__ta")
+            keys.add(f"gt__{fam}__{pn}__tb")
+            for arm in ec6.ALL_ARMS:
+                keys.add(f"{arm}__{fam}__{pn}__pa")
+                keys.add(f"{arm}__{fam}__{pn}__pb")
+    return keys
+
+
+def _expected_downstream_keys():
+    keys = {
+        "gt__tgt_answer",
+        "gt__tgt_lengths",
+        "gt__tgt_route",
+        "gt__ret_answer",
+        "gt__ret_lengths",
+        "gt__ret_route",
+    }
+    for arm in DOWNSTREAM_ARMS:
+        for rtag in DS_ROLLOUT_TAGS:
+            for k in DS_ROLLOUT_FIELDS:
+                keys.add(f"{arm}__{rtag}__{k}")
+    return keys
 
 
 def run_seed_cell(root, core_root, plan):
@@ -244,7 +403,6 @@ def run_seed_cell(root, core_root, plan):
         files[tr_p.name] = sha256_file(tr_p)
         models[arm] = m
 
-    # Evaluate all 15 arms on singles and pairs, saving raw arrays to NPZ.
     singles_arrs = {}
     pairs_arrs = {}
     singles_metrics = {a: {f: {} for f in ec6.FAMILIES_TEST} for a in ec6.ALL_ARMS}
@@ -255,14 +413,17 @@ def run_seed_cell(root, core_root, plan):
         for sn in ec6.SLICES_DET + ec6.SLICES_AMBIG:
             eps = suite["singles"][(fam, sn)]
             tgts = np.array([e.target for e in eps], dtype=np.int64)
+            supp = ec6.compute_support_sizes(eps)
             singles_arrs[f"gt__{fam}__{sn}__targets"] = tgts
+            singles_arrs[f"gt__{fam}__{sn}__support_size"] = supp
             is_amb = sn in ec6.SLICES_AMBIG
             for arm in ec6.ALL_ARMS:
-                preds, confs = _predict_arm(
-                    arm, eps, models, pool_full, device, shuffle_rng=shuffle_rng
+                preds, confs, ab_p = _predict_arm(
+                    arm, eps, models, pool_full, device, shuffle_rng=shuffle_rng, slice_name=sn
                 )
                 singles_arrs[f"{arm}__{fam}__{sn}__preds"] = preds
                 singles_arrs[f"{arm}__{fam}__{sn}__confs"] = confs
+                singles_arrs[f"{arm}__{fam}__{sn}__abstain_probs"] = ab_p
                 singles_metrics[arm][fam][sn] = ec6.score_single_predictions(
                     preds, confs, tgts, is_ambiguous=is_amb
                 )
@@ -292,8 +453,12 @@ def run_seed_cell(root, core_root, plan):
             pairs_arrs[f"gt__{fam}__{pn}__ta"] = ta
             pairs_arrs[f"gt__{fam}__{pn}__tb"] = tb
             for arm in ec6.ALL_ARMS:
-                pa = _predict_arm(arm, ea, models, pool_full, device, shuffle_rng=shuffle_rng)[0]
-                pb = _predict_arm(arm, eb, models, pool_full, device, shuffle_rng=shuffle_rng)[0]
+                pa = _predict_arm(
+                    arm, ea, models, pool_full, device, shuffle_rng=shuffle_rng, slice_name=pn
+                )[0]
+                pb = _predict_arm(
+                    arm, eb, models, pool_full, device, shuffle_rng=shuffle_rng, slice_name=pn
+                )[0]
                 if pn == "pair_d2_binding_swap":
                     pa = pa.reshape(len(peps), 3)
                     pb = pb.reshape(len(peps), 3)
@@ -301,7 +466,6 @@ def run_seed_cell(root, core_root, plan):
                 pairs_arrs[f"{arm}__{fam}__{pn}__pb"] = pb
                 pairs_metrics[arm][fam][pn] = ec6.score_pair_predictions(pa, ta, pb, tb, pn)
 
-    # Downstream masked frozen B6b-B execution across unseen algebras.
     ds_eps = _downstream_episodes(suite)
     ds_arrs = {}
     ds_metrics = {}
@@ -320,8 +484,8 @@ def run_seed_cell(root, core_root, plan):
                 ds_arrs[f"gt__{tag}_answer"] = b_obj.answer_gt
                 ds_arrs[f"gt__{tag}_lengths"] = b_obj.lengths
                 ds_arrs[f"gt__{tag}_route"] = b_obj.route_gt
-        for rtag in ("out_ind_tgt", "out_ind_ret", "out_rem_tgt", "out_swap_tgt", "out_sol_tgt"):
-            for k in ("pred", "stopped", "missing_hit", "stop_step", "addr"):
+        for rtag in DS_ROLLOUT_TAGS:
+            for k in DS_ROLLOUT_FIELDS:
                 ds_arrs[f"{arm}__{rtag}__{k}"] = raw_ds[rtag][k]
 
     for fname, arrs in (
@@ -334,6 +498,7 @@ def run_seed_cell(root, core_root, plan):
         files[fname] = sha256_file(npz_p)
 
     struct_audit = _score_structure_cue_det_audit(singles_arrs, suite)
+    by_support = _compute_by_support_size(singles_arrs, suite)
     gates = {
         arm: _score_arm_seed_gates(
             arm, singles_metrics[arm], pairs_metrics[arm], ds_metrics.get(arm)
@@ -354,6 +519,7 @@ def run_seed_cell(root, core_root, plan):
         },
         "files": files,
         "structure_cue_det_audit": struct_audit,
+        "by_support_size": by_support,
         "singles": singles_metrics,
         "pairs": pairs_metrics,
         "downstream": ds_metrics,
@@ -363,7 +529,7 @@ def run_seed_cell(root, core_root, plan):
 
 
 def recount_seed_cell(out, core_root, plan):
-    """Independently verify digests, checkpoints, raw NPZ arrays, and recompute all metrics."""
+    """Independently verify files, rejection stats, controls, and downstream replay."""
     saved_plan = json.loads((out / "plan.json").read_text())
     if saved_plan != plan:
         raise ValueError(f"plan mismatch in {out}")
@@ -387,7 +553,6 @@ def recount_seed_cell(out, core_root, plan):
         if sha256_file(out / fname) != exp_sha:
             raise ValueError(f"file hash mismatch {out / fname}")
 
-    # Verify checkpoints, param counts, and trace cadences.
     exp_params = {"frozen_core": ec6.count_params(core)}
     exp_cadence = [
         s for s in range(1, plan["train_steps"] + 1)
@@ -408,11 +573,11 @@ def recount_seed_cell(out, core_root, plan):
     if report["param_counts"] != exp_params:
         raise ValueError(f"param_counts mismatch in {out}")
 
-    # Regenerate certified pools and eval suite and verify exact digests!
-    pool_full, _ = ec6.generate_train_pool(
+    # Regenerate pools, eval suite, and rejection_stats; verify digests AND exact rejection_stats!
+    pool_full, exp_pool_stats = ec6.generate_train_pool(
         plan["seed"], per_slice=plan["pool_per_slice"], group_only=False
     )
-    pool_grp, _ = ec6.generate_train_pool(
+    pool_grp, exp_grp_stats = ec6.generate_train_pool(
         plan["seed"], per_slice=plan["pool_per_slice"], group_only=True
     )
     suite = ec6.generate_eval_suite(plan["seed"], smoke=plan["smoke"])
@@ -422,116 +587,165 @@ def recount_seed_cell(out, core_root, plan):
         raise ValueError(f"train_pool_group_only_digest mismatch in {out}")
     if report["eval_suite_digest"] != _digest_eval_suite(suite):
         raise ValueError(f"eval_suite_digest mismatch in {out}")
+    exp_rej = {
+        "train_full": exp_pool_stats,
+        "train_group_only": exp_grp_stats,
+        "eval": suite["rejection_stats"],
+    }
+    if report.get("rejection_stats") != exp_rej:
+        raise ValueError(f"rejection_stats mismatch in {out}")
 
-    # Recompute EVERY single, pair, structure-cue, and downstream metric from raw NPZ arrays!
     re_singles = {a: {f: {} for f in ec6.FAMILIES_TEST} for a in ec6.ALL_ARMS}
     with np.load(out / "singles.npz") as zs:
+        if set(zs.files) != _expected_singles_keys():
+            raise ValueError(f"singles.npz key set mismatch in {out}")
+        singles_mem = {k: zs[k] for k in zs.files}
         for fam in ec6.FAMILIES_TEST:
             for sn in ec6.SLICES_DET + ec6.SLICES_AMBIG:
-                exp_tgts = np.array([e.target for e in suite["singles"][(fam, sn)]], dtype=np.int64)
+                eps = suite["singles"][(fam, sn)]
+                exp_tgts = np.array([e.target for e in eps], dtype=np.int64)
+                exp_supp = ec6.compute_support_sizes(eps)
                 ec2_run._check_gt_array(
-                    zs[f"gt__{fam}__{sn}__targets"], exp_tgts, f"{fam}:{sn}:targets"
+                    singles_mem[f"gt__{fam}__{sn}__targets"], exp_tgts, f"{fam}:{sn}:targets"
+                )
+                ec2_run._check_gt_array(
+                    singles_mem[f"gt__{fam}__{sn}__support_size"], exp_supp, f"{fam}:{sn}:supp"
                 )
                 is_amb = sn in ec6.SLICES_AMBIG
                 for arm in ec6.ALL_ARMS:
+                    p_arr = singles_mem[f"{arm}__{fam}__{sn}__preds"]
+                    c_arr = singles_mem[f"{arm}__{fam}__{sn}__confs"]
+                    ab_arr = singles_mem[f"{arm}__{fam}__{sn}__abstain_probs"]
+                    if (
+                        ab_arr.shape != p_arr.shape
+                        or not np.all(np.isfinite(ab_arr))
+                        or np.any((ab_arr < -1e-6) | (ab_arr > 1.0 + 1e-6))
+                    ):
+                        raise ValueError(f"invalid abstain_probs for {arm}:{fam}:{sn}")
+                    if arm in DETERMINISTIC_ARMS:
+                        ep_p, ep_c, ep_ab = _predict_arm(
+                            arm, eps, {}, pool_full, "cpu", slice_name=sn
+                        )
+                        if not (
+                            np.array_equal(p_arr, ep_p)
+                            and np.allclose(c_arr, ep_c, atol=0.0)
+                            and np.allclose(ab_arr, ep_ab, atol=0.0)
+                        ):
+                            raise ValueError(f"deterministic control mismatch {arm}:{fam}:{sn}")
                     re_singles[arm][fam][sn] = ec6.score_single_predictions(
-                        zs[f"{arm}__{fam}__{sn}__preds"],
-                        zs[f"{arm}__{fam}__{sn}__confs"],
-                        exp_tgts,
-                        is_ambiguous=is_amb,
+                        p_arr, c_arr, exp_tgts, is_ambiguous=is_amb
                     )
+                    if arm == "structure-cue-audit":
+                        bd = singles_mem[f"{arm}__{fam}__{sn}__bin_det"]
+                        if (
+                            bd.shape != exp_tgts.shape
+                            or not np.issubdtype(bd.dtype, np.integer)
+                            or np.any((bd < 0) | (bd > 1))
+                        ):
+                            raise ValueError(f"invalid bin_det for {fam}:{sn}")
                     if arm == "query-only-prior" and not is_amb:
-                        fv = zs[f"{arm}__{fam}__{sn}__forced_val"]
+                        fv = singles_mem[f"{arm}__{fam}__{sn}__forced_val"]
+                        if (
+                            fv.shape != exp_tgts.shape
+                            or not np.issubdtype(fv.dtype, np.integer)
+                            or np.any((fv < 0) | (fv >= ec6.N_STATES))
+                        ):
+                            raise ValueError(f"invalid forced_val for {fam}:{sn}")
                         re_singles[arm][fam][sn]["forced_commit_value_acc"] = float(
                             (fv == exp_tgts).mean()
                         )
-        re_struct_audit = _score_structure_cue_det_audit(zs, suite)
+        re_struct_audit = _score_structure_cue_det_audit(singles_mem, suite)
+        re_by_support = _compute_by_support_size(singles_mem, suite)
 
     if report["singles"] != re_singles:
         raise ValueError(f"recomputed singles mismatch in {out}")
     if report["structure_cue_det_audit"] != re_struct_audit:
         raise ValueError(f"recomputed structure_cue_det_audit mismatch in {out}")
+    if report.get("by_support_size") != re_by_support:
+        raise ValueError(f"recomputed by_support_size mismatch in {out}")
 
     re_pairs = {a: {f: {} for f in ec6.FAMILIES_TEST} for a in ec6.ALL_ARMS}
     with np.load(out / "pairs.npz") as zp:
+        if set(zp.files) != _expected_pairs_keys():
+            raise ValueError(f"pairs.npz key set mismatch in {out}")
         for fam in ec6.FAMILIES_TEST:
             for pn in ec6.SLICES_PAIR:
                 peps = suite["pairs"][(fam, pn)]
                 if pn == "pair_d2_binding_swap":
+                    ea = [e for p in peps for e in p.side_a]
+                    eb = [e for p in peps for e in p.side_b]
                     exp_ta = np.array([[e.target for e in p.side_a] for p in peps], dtype=np.int64)
                     exp_tb = np.array([[e.target for e in p.side_b] for p in peps], dtype=np.int64)
                 else:
-                    exp_ta = np.array([p.side_a[0].target for p in peps], dtype=np.int64)
-                    exp_tb = np.array([p.side_b[0].target for p in peps], dtype=np.int64)
+                    ea = [p.side_a[0] for p in peps]
+                    eb = [p.side_b[0] for p in peps]
+                    exp_ta = np.array([e.target for e in ea], dtype=np.int64)
+                    exp_tb = np.array([e.target for e in eb], dtype=np.int64)
                 ec2_run._check_gt_array(zp[f"gt__{fam}__{pn}__ta"], exp_ta, f"{fam}:{pn}:ta")
                 ec2_run._check_gt_array(zp[f"gt__{fam}__{pn}__tb"], exp_tb, f"{fam}:{pn}:tb")
                 for arm in ec6.ALL_ARMS:
+                    pa = zp[f"{arm}__{fam}__{pn}__pa"]
+                    pb = zp[f"{arm}__{fam}__{pn}__pb"]
+                    if arm in DETERMINISTIC_ARMS:
+                        ep_pa = _predict_arm(arm, ea, {}, pool_full, "cpu", slice_name=pn)[0]
+                        ep_pb = _predict_arm(arm, eb, {}, pool_full, "cpu", slice_name=pn)[0]
+                        if pn == "pair_d2_binding_swap":
+                            ep_pa = ep_pa.reshape(len(peps), 3)
+                            ep_pb = ep_pb.reshape(len(peps), 3)
+                        if not (np.array_equal(pa, ep_pa) and np.array_equal(pb, ep_pb)):
+                            raise ValueError(f"deterministic pair mismatch {arm}:{fam}:{pn}")
                     re_pairs[arm][fam][pn] = ec6.score_pair_predictions(
-                        zp[f"{arm}__{fam}__{pn}__pa"],
-                        exp_ta,
-                        zp[f"{arm}__{fam}__{pn}__pb"],
-                        exp_tb,
-                        pn,
+                        pa, exp_ta, pb, exp_tb, pn
                     )
     if report["pairs"] != re_pairs:
         raise ValueError(f"recomputed pairs mismatch in {out}")
 
-    # Recompute downstream masked B6b-B metrics from raw arrays + independently rebuilt GT graphs.
+    # Replay downstream masked B6b-B rollouts from saved singles predictions + bound core (#6295)!
     ds_eps = _downstream_episodes(suite)
-    rng_ds = np.random.default_rng(plan["seed"] * 193 + 506281)
-    ds_tgt = ec6._build_downstream_graphs(ds_eps, rng_ds, use_target=True, k=12)
-    ds_ret = ec6._build_downstream_graphs(ds_eps, rng_ds, use_target=False, k=12)
     re_ds = {}
     with np.load(out / "downstream.npz") as zd:
-        ec2_run._check_gt_array(zd["gt__tgt_answer"], ds_tgt.answer_gt, "ds tgt answer")
-        ec2_run._check_gt_array(zd["gt__tgt_lengths"], ds_tgt.lengths, "ds tgt lengths")
-        ec2_run._check_gt_array(zd["gt__tgt_route"], ds_tgt.route_gt, "ds tgt route")
-        ec2_run._check_gt_array(zd["gt__ret_answer"], ds_ret.answer_gt, "ds ret answer")
-        ec2_run._check_gt_array(zd["gt__ret_lengths"], ds_ret.lengths, "ds ret lengths")
-        ec2_run._check_gt_array(zd["gt__ret_route"], ds_ret.route_gt, "ds ret route")
-        # Baseline retained exact mask from exact-solver / observed-only base rollout on CPU.
-        base_mask = np.ones((len(ds_eps), ec6.N_STATES, ec6.N_STATES), dtype=np.bool_)
-        for i, ep in enumerate(ds_eps):
-            base_mask[i, ep.q_s, ep.q_op] = False
-        base_ret_out = ec6.rollout_masked_b6b(core, ds_ret, base_mask, ds_ret.table, "cpu")
-        base_ret_ok = (
-            (base_ret_out["pred"] == ds_ret.answer_gt)
-            & (base_ret_out["stop_step"] == ds_ret.lengths)
-            & np.all(base_ret_out["addr"] == ds_ret.route_gt, axis=1)
-        )
-        sol_ret_out = ec6.rollout_masked_b6b(
-            core, ds_ret, np.ones_like(base_mask), ds_ret.table, "cpu"
-        )
-        sol_ret_score = ec6.score_downstream_rollout(sol_ret_out, ds_ret)
-
-        def _load_out(arm, rtag):
-            return {
-                k: zd[f"{arm}__{rtag}__{k}"]
-                for k in ("pred", "stopped", "missing_hit", "stop_step", "addr")
-            }
-
+        if set(zd.files) != _expected_downstream_keys():
+            raise ValueError(f"downstream.npz key set mismatch in {out}")
+        checked_gt = False
         for arm in DOWNSTREAM_ARMS:
-            o_ind_t = _load_out(arm, "out_ind_tgt")
-            o_ind_r = _load_out(arm, "out_ind_ret")
-            o_rem_t = _load_out(arm, "out_rem_tgt")
-            o_swp_t = _load_out(arm, "out_swap_tgt")
-            o_sol_t = _load_out(arm, "out_sol_tgt")
-            ind_ret_ok = (
-                (o_ind_r["pred"] == ds_ret.answer_gt)
-                & (o_ind_r["stop_step"] == ds_ret.lengths)
-                & np.all(o_ind_r["addr"] == ds_ret.route_gt, axis=1)
+            preds = np.concatenate(
+                [
+                    singles_mem[f"{arm}__{fam}__{sn}__preds"]
+                    for fam in ec6.FAMILIES_TEST
+                    for sn in ("d1_partial_line", "d2_hop1")
+                ]
             )
-            re_ds[arm] = {
-                "with_induced_target": ec6.score_downstream_rollout(o_ind_t, ds_tgt),
-                "with_induced_retained": {
-                    **ec6.score_downstream_rollout(o_ind_r, ds_ret),
-                    "n_regressions": int((base_ret_ok & (~ind_ret_ok)).sum()),
-                },
-                "removed_target": ec6.score_downstream_rollout(o_rem_t, ds_tgt),
-                "swapped_target": ec6.score_downstream_rollout(o_swp_t, ds_tgt),
-                "with_exact_solver_target": ec6.score_downstream_rollout(o_sol_t, ds_tgt),
-                "with_exact_solver_retained": sol_ret_score,
-            }
+            m_ds, raw_ds = ec6.evaluate_downstream_masked(core, ds_eps, preds, plan["seed"], "cpu")
+            if not checked_gt:
+                ec2_run._check_gt_array(
+                    zd["gt__tgt_answer"], raw_ds["ds_tgt"].answer_gt, "ds tgt answer"
+                )
+                ec2_run._check_gt_array(
+                    zd["gt__tgt_lengths"], raw_ds["ds_tgt"].lengths, "ds tgt lengths"
+                )
+                ec2_run._check_gt_array(
+                    zd["gt__tgt_route"], raw_ds["ds_tgt"].route_gt, "ds tgt route"
+                )
+                ec2_run._check_gt_array(
+                    zd["gt__ret_answer"], raw_ds["ds_ret"].answer_gt, "ds ret answer"
+                )
+                ec2_run._check_gt_array(
+                    zd["gt__ret_lengths"], raw_ds["ds_ret"].lengths, "ds ret lengths"
+                )
+                ec2_run._check_gt_array(
+                    zd["gt__ret_route"], raw_ds["ds_ret"].route_gt, "ds ret route"
+                )
+                checked_gt = True
+            for rtag in DS_ROLLOUT_TAGS:
+                saved_out = {k: zd[f"{arm}__{rtag}__{k}"] for k in DS_ROLLOUT_FIELDS}
+                ds_b = raw_ds["ds_ret"] if rtag == "out_ind_ret" else raw_ds["ds_tgt"]
+                ec6.validate_downstream_arrays(saved_out, ds_b, k=12)
+                for k in DS_ROLLOUT_FIELDS:
+                    if not np.array_equal(saved_out[k], raw_ds[rtag][k]):
+                        raise ValueError(
+                            f"downstream replay mismatch {arm}:{rtag}:{k} in {out}"
+                        )
+            re_ds[arm] = m_ds
     if report["downstream"] != re_ds:
         raise ValueError(f"recomputed downstream mismatch in {out}")
 
@@ -549,6 +763,7 @@ def recount_seed_cell(out, core_root, plan):
         "report_sha256": sha256_file(out / "report.json"),
         "param_counts": exp_params,
         "structure_cue_det_audit": re_struct_audit,
+        "by_support_size": re_by_support,
         "singles": re_singles,
         "pairs": re_pairs,
         "downstream": re_ds,
@@ -557,7 +772,7 @@ def recount_seed_cell(out, core_root, plan):
 
 
 def aggregate_decision(rows):
-    """Enforce all 7 control validity rules and separate raw threshold_pass from x4_valid_pass."""
+    """Enforce all control validity rules and separate raw threshold_pass from x4_valid_pass."""
     if not rows:
         raise ValueError("empty rows in aggregate_decision")
 
@@ -591,6 +806,7 @@ def aggregate_decision(rows):
         and r["downstream"]["exact-solver"]["with_induced_retained"]["n_regressions"] == 0
         and r["downstream"]["exact-solver"]["removed_target"]["explicit_missing_rate"] == 1.0
         and r["downstream"]["exact-solver"]["swapped_target"]["joint_rate"] == 0.0
+        and r["downstream"]["exact-solver"]["swapped_target"]["first_use_diverged_rate"] == 1.0
         for r in rows
     )
 
@@ -655,6 +871,23 @@ def aggregate_decision(rows):
         for r in rows
     )
 
+    prefix_coverage_ok = all(
+        all(
+            r["singles"]["prefix-coverage"][fam][sn]["exact_acc"] == 0.0
+            for fam in ec6.FAMILIES_TEST
+            for sn in ("d2_hop1", "d2_hop2", "d2_hop3", "d2_hop4")
+        )
+        for r in rows
+    )
+
+    struct_audit_ok = all(
+        all(
+            v["balanced_det_acc"] <= STRUCT_AUDIT_MAX_BAL_ACC
+            for v in r["structure_cue_det_audit"].values()
+        )
+        for r in rows
+    )
+
     run_valid = bool(
         exact_solver_perfect
         and observed_only_zero
@@ -663,6 +896,8 @@ def aggregate_decision(rows):
         and missing_sym_ok
         and endpoint_copy_ok
         and one_round_join_ok
+        and prefix_coverage_ok
+        and struct_audit_ok
     )
 
     arms_out = {}
@@ -695,13 +930,15 @@ def aggregate_decision(rows):
             "missing_symbol_isolated": missing_sym_ok,
             "endpoint_copy_defeated": endpoint_copy_ok,
             "one_round_join_isolated": one_round_join_ok,
+            "prefix_coverage_defeated": prefix_coverage_ok,
+            "structure_cue_audit_balanced": struct_audit_ok,
         },
         "arms": arms_out,
     }
 
 
-def calibrate_cpu(seed=891601, *, smoke=False):
-    """Run CPU-only exact solver + isotopy + baseline + structural-cue leak calibration (#6281)."""
+def calibrate_cpu(seed=891601, *, smoke=False, core_root=None):
+    """Run CPU-only exact solver + isotopy + baseline + structural + downstream calibration."""
     torch.set_num_threads(1)
     torch.use_deterministic_algorithms(True)
     t0 = perf_counter()
@@ -719,16 +956,14 @@ def calibrate_cpu(seed=891601, *, smoke=False):
         "n_test_loops": int(len(bank["test_loops"])),
     }
 
-    # Explicit inconsistent 3rd-output solver probe.
     obs_inc = [(0, (1,), 2), (3, (1,), 2)]
     c_inc = sol.solve_query(obs_inc, 4, 1)
     sol.verify_certificate(obs_inc, 4, 1, c_inc)
 
     per_slice = ec6.SMOKE_POOL_PER_SLICE if smoke else 120
-    pool, pool_stats = ec6.generate_train_pool(seed, per_slice=per_slice, group_only=False)
+    pool, _ = ec6.generate_train_pool(seed, per_slice=per_slice, group_only=False)
     suite = ec6.generate_eval_suite(seed, smoke=smoke)
 
-    # Train query-only-prior and structure-cue-audit on CPU to audit target/structure leakage.
     audit_steps = 20 if smoke else 300
     models = {}
     for arm in ("query-only-prior", "structure-cue-audit"):
@@ -736,28 +971,30 @@ def calibrate_cpu(seed=891601, *, smoke=False):
         ec6.train_model_on_pool(m, arm, pool, seed, audit_steps, 64, "cpu", lambda _: None)
         models[arm] = m
 
-    cal_arms = (
-        "exact-solver",
-        "observed-only",
-        "always-abstain",
-        "missing-symbol",
-        "endpoint-copy",
-        "one-round-join",
-        "query-only-prior",
-        "per-stratum-majority",
-        "structure-cue-audit",
-    )
+    cal_arms = DETERMINISTIC_ARMS + ("query-only-prior", "structure-cue-audit")
     singles_arrs = {}
     singles_summary = {a: {} for a in cal_arms}
+    support_counts = {}
     q_forced_vals = []
     for sn in ec6.SLICES_DET + ec6.SLICES_AMBIG:
         is_amb = sn in ec6.SLICES_AMBIG
+        sn_supp = []
+        for fam in ec6.FAMILIES_TEST:
+            eps = suite["singles"][(fam, sn)]
+            supp = ec6.compute_support_sizes(eps)
+            sn_supp.extend(supp.tolist())
+            singles_arrs[f"gt__{fam}__{sn}__support_size"] = supp
+        hist = {}
+        for v in sn_supp:
+            hist[str(int(v))] = hist.get(str(int(v)), 0) + 1
+        support_counts[sn] = hist
+
         for arm in cal_arms:
             fam_vals = []
             for fam in ec6.FAMILIES_TEST:
                 eps = suite["singles"][(fam, sn)]
                 tgts = np.array([e.target for e in eps], dtype=np.int64)
-                p, c = _predict_arm(arm, eps, models, pool, "cpu")
+                p, c, _ = _predict_arm(arm, eps, models, pool, "cpu", slice_name=sn)
                 singles_arrs[f"{arm}__{fam}__{sn}__preds"] = p
                 if arm == "structure-cue-audit":
                     singles_arrs[f"{arm}__{fam}__{sn}__bin_det"] = (
@@ -779,26 +1016,62 @@ def calibrate_cpu(seed=891601, *, smoke=False):
                 if pn == "pair_d2_binding_swap":
                     ea = [e for p in peps for e in p.side_a]
                     eb = [e for p in peps for e in p.side_b]
-                    pa = _predict_arm(arm, ea, models, pool, "cpu")[0].reshape(len(peps), 3)
-                    pb = _predict_arm(arm, eb, models, pool, "cpu")[0].reshape(len(peps), 3)
+                    pa = _predict_arm(arm, ea, models, pool, "cpu", slice_name=pn)[0].reshape(
+                        len(peps), 3
+                    )
+                    pb = _predict_arm(arm, eb, models, pool, "cpu", slice_name=pn)[0].reshape(
+                        len(peps), 3
+                    )
                     ta = np.array([[e.target for e in p.side_a] for p in peps], dtype=np.int64)
                     tb = np.array([[e.target for e in p.side_b] for p in peps], dtype=np.int64)
                 else:
                     ea = [p.side_a[0] for p in peps]
                     eb = [p.side_b[0] for p in peps]
-                    pa = _predict_arm(arm, ea, models, pool, "cpu")[0]
-                    pb = _predict_arm(arm, eb, models, pool, "cpu")[0]
+                    pa = _predict_arm(arm, ea, models, pool, "cpu", slice_name=pn)[0]
+                    pb = _predict_arm(arm, eb, models, pool, "cpu", slice_name=pn)[0]
                     ta = np.array([e.target for e in ea], dtype=np.int64)
                     tb = np.array([e.target for e in eb], dtype=np.int64)
                 sc = ec6.score_pair_predictions(pa, ta, pb, tb, pn)
                 fam_vals.append(sc["pair_exact_rate"])
             pairs_summary[arm][pn] = round(float(np.mean(fam_vals)), 4)
 
+    # Downstream calibration on real frozen B6b-B (when --core-root provided) or analytical B6b-B.
+    if core_root is not None:
+        core = _load_frozen_core(core_root, PRIMARY_CORE_ARM, seed, None, "cpu")
+        ds_core_kind = f"real-frozen-{PRIMARY_CORE_ARM}"
+    else:
+        core = build_analytical_b6b(seed, "cpu")
+        ds_core_kind = f"analytical-exact-{PRIMARY_CORE_ARM}"
+    ds_eps = _downstream_episodes(suite)
+    sol_preds = np.concatenate(
+        [
+            singles_arrs[f"exact-solver__{fam}__{sn}__preds"]
+            for fam in ec6.FAMILIES_TEST
+            for sn in ("d1_partial_line", "d2_hop1")
+        ]
+    )
+    ds_cal, _ = ec6.evaluate_downstream_masked(core, ds_eps, sol_preds, seed, "cpu")
+
     struct_det = _score_structure_cue_det_audit(singles_arrs, suite)
     q_mean = float(np.mean([singles_summary["query-only-prior"][sn] for sn in ec6.SLICES_DET]))
     q_forced_mean = float(np.mean(q_forced_vals))
     s_val_mean = float(
         np.mean([singles_summary["structure-cue-audit"][sn] for sn in ec6.SLICES_DET])
+    )
+    struct_det_ok = all(
+        v["balanced_det_acc"] <= STRUCT_AUDIT_MAX_BAL_ACC for v in struct_det.values()
+    )
+    prefix_cov_ok = all(
+        singles_summary["prefix-coverage"][sn] == 0.0
+        for sn in ("d2_hop1", "d2_hop2", "d2_hop3", "d2_hop4")
+    )
+    ds_cal_ok = (
+        ds_cal["with_induced_target"]["joint_rate"] == 1.0
+        and ds_cal["with_induced_retained"]["n_regressions"] == 0
+        and ds_cal["removed_target"]["explicit_missing_rate"] == 1.0
+        and ds_cal["removed_target"]["joint_rate"] == 0.0
+        and ds_cal["swapped_target"]["joint_rate"] == 0.0
+        and ds_cal["swapped_target"]["first_use_diverged_rate"] == 1.0
     )
     cal_ok = bool(
         isotopy_checks["groups_disjoint"]
@@ -821,6 +1094,9 @@ def calibrate_cpu(seed=891601, *, smoke=False):
             for sn in ("d1_7of8", "d1_partial_line", "d2_hop2", "d2_hop3", "d2_hop4")
         )
         and pairs_summary["endpoint-copy"]["pair_d2_binding_swap"] == 0.0
+        and prefix_cov_ok
+        and struct_det_ok
+        and ds_cal_ok
         and q_mean < 0.25
         and q_forced_mean < 0.25
         and s_val_mean < 0.25
@@ -836,21 +1112,33 @@ def calibrate_cpu(seed=891601, *, smoke=False):
         "query_only_prior_forced_val_acc": round(q_forced_mean, 4),
         "structure_cue_value_mean_det_acc": round(s_val_mean, 4),
         "structure_cue_det_audit": struct_det,
+        "support_size_counts": support_counts,
+        "downstream_core_kind": ds_core_kind,
+        "downstream_calibration": ds_cal,
         "singles_mean_across_families": singles_summary,
         "pairs_mean_across_families": pairs_summary,
         "rejection_stats_eval": suite["rejection_stats"],
     }
 
 
-def project_cost(device, steps=12, core_arm="B6b-B"):
-    """Report itemized on-device cost lines (two recounts included; reporting-only, no cap)."""
-    ec4.parse_arm(core_arm)
+def project_cost(device, steps=12, core_arm=PRIMARY_CORE_ARM):
+    """Report itemized on-device cost lines (cold bank separate; full eval + 2 recounts)."""
+    if core_arm != PRIMARY_CORE_ARM:
+        raise ValueError(
+            f"I-034 registered core_arm must be {PRIMARY_CORE_ARM!r}, got {core_arm!r}"
+        )
     torch.set_num_threads(1)
     torch.use_deterministic_algorithms(True)
     if device == "cuda":
         torch.backends.cuda.matmul.allow_tf32 = False
 
-    # 1. Episode generation (scale smoke pool to full 400/slice x 2 pools + full eval suite).
+    # 0. Separate one-time cold isotopy table bank initialization (#6296).
+    ec6.isotopy_split_tables.cache_clear()
+    t0 = perf_counter()
+    ec6.isotopy_split_tables()
+    cold_bank_s = perf_counter() - t0
+
+    # 1. Episode generation (post-warmup; scale smoke pool to full 400/slice x 2 + full eval x 4).
     t0 = perf_counter()
     pool_s, _ = ec6.generate_train_pool(
         891601, per_slice=ec6.SMOKE_POOL_PER_SLICE, group_only=False
@@ -861,11 +1149,12 @@ def project_cost(device, steps=12, core_arm="B6b-B"):
     t0 = perf_counter()
     suite_s = ec6.generate_eval_suite(891601, smoke=True)
     dt_suite_s = perf_counter() - t0
-    eval_suite_1seed_s = dt_suite_s * 4.0  # full is 64/64/32 vs smoke 16/16/8
+    eval_suite_1seed_s = dt_suite_s * 4.0
     ep_gen_1seed_s = pool_full_1seed_s + eval_suite_1seed_s
-    ep_gen_8_min = 8.0 * ep_gen_1seed_s / 60.0
+    ep_gen_8_min = (cold_bank_s + 8.0 * ep_gen_1seed_s) / 60.0
 
     # 2. Inducer training (all 5 neural arms x 4,000 steps x 8 seeds).
+    models = {}
     ind_1seed_s = 0.0
     for arm in ec6.NEURAL_ARMS:
         m = ec6.build_inducer(arm, 891601, device)
@@ -879,6 +1168,7 @@ def project_cost(device, steps=12, core_arm="B6b-B"):
         if device == "cuda":
             torch.cuda.synchronize()
         ind_1seed_s += (perf_counter() - t0) * (ec6.TRAIN_STEPS / steps)
+        models[arm] = m
     ind_8_min = 8.0 * ind_1seed_s / 60.0
 
     # 3. Learned audit baseline training (query-only-prior + structure-cue-audit).
@@ -894,25 +1184,58 @@ def project_cost(device, steps=12, core_arm="B6b-B"):
         if device == "cuda":
             torch.cuda.synchronize()
         base_1seed_s += (perf_counter() - t0) * (ec6.TRAIN_STEPS / steps)
+        models[arm] = m
     base_8_min = 8.0 * base_1seed_s / 60.0
 
-    # 4. Eval + masked downstream execution (scaled from smoke suite x 4).
-    core = ec4.build_model(core_arm, 891601, device).eval()
-    m_set = ec6.build_inducer("set-inducer", 891601, device).eval()
+    # 4. Representative full eval across all 16 singles/pairs arms + |V| support + 7 downstream!
+    core_dev = build_analytical_b6b(891601, device)
     ds_eps = _downstream_episodes(suite_s)
+    shuf_rng = np.random.default_rng(891601 * 211 + 706281)
     if device == "cuda":
         torch.cuda.synchronize()
     t0 = perf_counter()
-    p_ds, _ = ec6.predict_neural(m_set, "set-inducer", ds_eps, device)
-    ec6.evaluate_downstream_masked(core, ds_eps, p_ds, 891601, device)
+    for fam in ec6.FAMILIES_TEST:
+        for sn in ec6.SLICES_DET + ec6.SLICES_AMBIG:
+            eps = suite_s["singles"][(fam, sn)]
+            ec6.compute_support_sizes(eps)
+            for arm in ec6.ALL_ARMS:
+                _predict_arm(arm, eps, models, pool_s, device, shuffle_rng=shuf_rng, slice_name=sn)
+        for pn in ec6.SLICES_PAIR:
+            peps = suite_s["pairs"][(fam, pn)]
+            ea = [e for p in peps for e in p.side_a]
+            eb = [e for p in peps for e in p.side_b]
+            for arm in ec6.ALL_ARMS:
+                _predict_arm(arm, ea, models, pool_s, device, shuffle_rng=shuf_rng, slice_name=pn)
+                _predict_arm(arm, eb, models, pool_s, device, shuffle_rng=shuf_rng, slice_name=pn)
+    for arm in DOWNSTREAM_ARMS:
+        p_ds, _, _ = _predict_arm(arm, ds_eps, models, pool_s, device)
+        ec6.evaluate_downstream_masked(core_dev, ds_eps, p_ds, 891601, device)
     if device == "cuda":
         torch.cuda.synchronize()
-    eval_1seed_s = (perf_counter() - t0) * 4.0 * 3.0 + eval_suite_1seed_s * 0.5
+    eval_1seed_s = (perf_counter() - t0) * 4.0
     eval_8_min = 8.0 * eval_1seed_s / 60.0
 
-    # 5. Per-seed recount overhead (run performs 1st recount/seed; standalone verify adds 2nd).
-    recount_io_allowance_s = 0.5
-    recount_1seed_s = ep_gen_1seed_s + recount_io_allowance_s
+    # 5. Representative updated recount on CPU (regen + |V| + det controls + 7 downstream replay).
+    core_cpu = build_analytical_b6b(891601, "cpu")
+    t0 = perf_counter()
+    for fam in ec6.FAMILIES_TEST:
+        for sn in ec6.SLICES_DET + ec6.SLICES_AMBIG:
+            eps = suite_s["singles"][(fam, sn)]
+            ec6.compute_support_sizes(eps)
+            for arm in DETERMINISTIC_ARMS:
+                _predict_arm(arm, eps, {}, pool_s, "cpu", slice_name=sn)
+        for pn in ec6.SLICES_PAIR:
+            peps = suite_s["pairs"][(fam, pn)]
+            ea = [e for p in peps for e in p.side_a]
+            eb = [e for p in peps for e in p.side_b]
+            for arm in DETERMINISTIC_ARMS:
+                _predict_arm(arm, ea, {}, pool_s, "cpu", slice_name=pn)
+                _predict_arm(arm, eb, {}, pool_s, "cpu", slice_name=pn)
+    sol_p, _, _ = _predict_arm("exact-solver", ds_eps, {}, pool_s, "cpu")
+    for _ in DOWNSTREAM_ARMS:
+        ec6.evaluate_downstream_masked(core_cpu, ds_eps, sol_p, 891601, "cpu")
+    recount_verify_1seed_s = (perf_counter() - t0) * 4.0 + 0.5
+    recount_1seed_s = ep_gen_1seed_s + recount_verify_1seed_s
     recount_8_min = 8.0 * recount_1seed_s / 60.0
 
     run_total_min = ep_gen_8_min + ind_8_min + base_8_min + eval_8_min + recount_8_min
@@ -922,6 +1245,7 @@ def project_cost(device, steps=12, core_arm="B6b-B"):
         "is_projection": True,
         "reporting_only_no_cap": True,
         "n_seeds": len(ec6.SEEDS),
+        "cold_table_bank_s": round(cold_bank_s, 3),
         "cost_lines_8_seeds_min": {
             "episode_gen_min": round(ep_gen_8_min, 2),
             "inducer_train_min": round(ind_8_min, 2),
@@ -937,16 +1261,14 @@ def project_cost(device, steps=12, core_arm="B6b-B"):
             "inducer_train_s": round(ind_1seed_s, 2),
             "baseline_train_s": round(base_1seed_s, 2),
             "eval_and_exec_s": round(eval_1seed_s, 2),
-            "recount_io_allowance_s": recount_io_allowance_s,
+            "recount_verify_s": round(recount_verify_1seed_s, 2),
             "recount_total_s": round(recount_1seed_s, 2),
         },
         "projection_notes": {
-            "recount_io_allowance_s": (
-                "fixed 0.5 s/seed allowance for checkpoint load and NPZ rescoring"
-            ),
+            "cold_bank": "isotopy_split_tables() timed once separately, not scaled by pool size",
             "recount_accounting": (
-                "run includes 1st recount/seed (run_internal_recount_min); "
-                "standalone verify adds 2nd recount/seed (standalone_verify_recount_min)"
+                "run includes 1st full recount/seed (regen + |V| + det controls + 7-arm CPU "
+                "downstream replay); standalone verify adds 2nd recount/seed"
             ),
             "excluded_overhead": (
                 "one-time _verify_core_eligibility Stage 2/Stage 1 manifest verification "
@@ -957,9 +1279,11 @@ def project_cost(device, steps=12, core_arm="B6b-B"):
 
 
 def _verify_core_eligibility(core_root, core_arm, stage1_root, device, *, smoke):
-    if core_arm == ec4.GRU_CONTROL:
-        raise ValueError("I-034 frozen core must be a linear EC4 arm, not gru-cayley-B")
-    ec4.parse_arm(core_arm)
+    """Restrict registered I-034 runs strictly to primary frozen B6b-B core (#6295)."""
+    if core_arm != PRIMARY_CORE_ARM:
+        raise ValueError(
+            f"I-034 registered frozen core is strictly {PRIMARY_CORE_ARM!r}, got {core_arm!r}"
+        )
     if smoke:
         shas = {}
         for s in ec6.SEEDS[:2]:
@@ -989,18 +1313,19 @@ def main():
 
     p_cal = sub.add_parser("calibrate-cpu", help="CPU exact solver + baseline leak calibration.")
     p_cal.add_argument("--seed", type=int, default=891601)
+    p_cal.add_argument("--core-root", type=Path, default=None)
     p_cal.add_argument("--smoke", action="store_true")
 
     p_proj = sub.add_parser("project", help="Report itemized X4 cost lines (no cap).")
     p_proj.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
     p_proj.add_argument("--steps", type=int, default=12)
-    p_proj.add_argument("--core-arm", type=str, default="B6b-B")
+    p_proj.add_argument("--core-arm", type=str, default=PRIMARY_CORE_ARM)
 
     for name in ("run", "verify"):
         sp = sub.add_parser(name)
         sp.add_argument("root", type=Path)
         sp.add_argument("--core-root", type=Path, required=True)
-        sp.add_argument("--core-arm", type=str, default="B6b-B")
+        sp.add_argument("--core-arm", type=str, default=PRIMARY_CORE_ARM)
         sp.add_argument("--stage1-root", type=Path, default=None)
         sp.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
         sp.add_argument("--smoke", action="store_true")
@@ -1011,7 +1336,10 @@ def main():
 
     args = parser.parse_args()
     if args.cmd == "calibrate-cpu":
-        emit(calibrate_cpu(args.seed, smoke=args.smoke))
+        res = calibrate_cpu(args.seed, smoke=args.smoke, core_root=args.core_root)
+        emit(res)
+        if not res["calibration_ok"]:
+            raise SystemExit(1)
         return
     if args.cmd == "project":
         emit(project_cost(args.device, args.steps, core_arm=args.core_arm))

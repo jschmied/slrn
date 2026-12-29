@@ -19,7 +19,7 @@ N_STATES = 8
 M_MAX = 40
 OBS_DIM = 52  # len_oh(4) + s0_oh(8) + 4*op_oh(32) + end_oh(8)
 QUERY_DIM = 16  # q_s_oh(8) + q_op_oh(8)
-STRUCT_DIM = 16
+STRUCT_DIM = 22
 ABSTAIN_CLASS = 8
 HIGH_CONF_THRESH = 0.80
 
@@ -55,6 +55,7 @@ BASELINE_ARMS = (
     "missing-symbol",
     "endpoint-copy",
     "one-round-join",
+    "prefix-coverage",
     "query-only-prior",
     "per-stratum-majority",
     "structure-cue-audit",
@@ -137,6 +138,7 @@ class Episode:
     proof_depth: int | None
     d1_only_forced: bool
     base_table: tuple[tuple[int, ...], ...]
+    depth_tag: int | None = None
 
 
 @dataclass(frozen=True)
@@ -198,6 +200,7 @@ def relabel_episode(ep, rng):
         proof_depth=ep.proof_depth,
         d1_only_forced=ep.d1_only_forced,
         base_table=tuple(tuple(int(x) for x in row) for row in t_new),
+        depth_tag=ep.depth_tag,
     )
 
 
@@ -263,15 +266,46 @@ def _add_bg_direct(table, obs_set, rng, n_bg, forbid_cells, row_cap=None, col_ca
     return added
 
 
-def _gen_single_episode(slice_name, family, rng, desired_val, stats, *, group_only=False):
+def _new_stats_bucket():
+    return {
+        "episode_attempts": 0,
+        "episode_accepted": 0,
+        "episode_rej_unsat": 0,
+        "episode_rej_shortcut": 0,
+        "episode_rej_cert": 0,
+        "candidate_attempts": 0,
+        "candidate_rej_unsat": 0,
+        "candidate_rej_cert": 0,
+    }
+
+
+def _word_prefix_counts(obs, qo):
+    direct_cells = {(ops[0], s0) for s0, ops, _ in obs if len(ops) == 1}
+    qb = qu = nb = nu = 0
+    for s0, ops, _ in obs:
+        if len(ops) >= 2:
+            has_dir = (ops[0], s0) in direct_cells
+            if ops[-1] == qo:
+                if has_dir:
+                    qb += 1
+                else:
+                    qu += 1
+            else:
+                if has_dir:
+                    nb += 1
+                else:
+                    nu += 1
+    return qb, qu, nb, nu
+
+
+def _gen_single_episode(
+    slice_name, family, rng, desired_val, stats, *, group_only=False, depth_tag=None, stats_key=None
+):
     """Generate and exact-solver-certify one Episode for `slice_name` with rejection logging."""
-    key = f"{family}:{slice_name}"
-    st = stats.setdefault(
-        key,
-        {"attempts": 0, "accepted": 0, "rej_unsat": 0, "rej_shortcut": 0, "rej_cert": 0},
-    )
-    for _ in range(400):
-        st["attempts"] += 1
+    key = stats_key if stats_key is not None else f"{family}:{slice_name}"
+    st = stats.setdefault(key, _new_stats_bucket())
+    for _ in range(800):
+        st["episode_attempts"] += 1
         raw_t = _pick_table(family, rng, group_only=group_only)
         raw_qs = int(rng.integers(N_STATES))
         raw_qo = int(rng.integers(N_STATES))
@@ -287,16 +321,18 @@ def _gen_single_episode(slice_name, family, rng, desired_val, stats, *, group_on
             rng.shuffle(obs)
             cert = sol.solve_query(obs, qs, qo)
             if cert.label != "forced" or cert.value != v_true:
-                st["rej_cert"] += 1
+                st["episode_rej_cert"] += 1
                 continue
             d, _, _ = sol.parallel_derivation_depth(obs, qs, qo)
             if d != 0:
-                st["rej_shortcut"] += 1
+                st["episode_rej_shortcut"] += 1
                 continue
             sol.verify_certificate(obs, qs, qo, cert)
-            st["accepted"] += 1
-            return Episode(tuple(obs), qs, qo, "forced", v_true, family, slice_name, 0, True,
-                           _table_tuple(t))
+            st["episode_accepted"] += 1
+            return Episode(
+                tuple(obs), qs, qo, "forced", v_true, family, slice_name, 0, True,
+                _table_tuple(t), depth_tag=0,
+            )
 
         if slice_name == "d1_7of8":
             use_row = bool(rng.integers(2))
@@ -314,16 +350,18 @@ def _gen_single_episode(slice_name, family, rng, desired_val, stats, *, group_on
             rng.shuffle(obs)
             cert = sol.solve_query(obs, qs, qo)
             if cert.label != "forced" or cert.value != v_true:
-                st["rej_cert"] += 1
+                st["episode_rej_cert"] += 1
                 continue
             d, _, _ = sol.parallel_derivation_depth(obs, qs, qo)
             if d != 1:
-                st["rej_shortcut"] += 1
+                st["episode_rej_shortcut"] += 1
                 continue
             sol.verify_certificate(obs, qs, qo, cert)
-            st["accepted"] += 1
-            return Episode(tuple(obs), qs, qo, "forced", v_true, family, slice_name, 1, True,
-                           _table_tuple(t))
+            st["episode_accepted"] += 1
+            return Episode(
+                tuple(obs), qs, qo, "forced", v_true, family, slice_name, 1, True,
+                _table_tuple(t), depth_tag=1,
+            )
 
         if slice_name in ("d1_partial_line", "d1_partial_ambig"):
             # Strictly matched structure: row_deg=5, col_deg=5, +10 bg = 20 direct obs, 0 words!
@@ -339,7 +377,6 @@ def _gen_single_episode(slice_name, family, rng, desired_val, stats, *, group_on
                 rng.shuffle(col_rest)
                 col_keep = col_need + col_rest[: 5 - len(col_need)]
             else:
-                # Exclude at least one of row_miss_other from col_keep so |R_miss & C_miss| >= 2.
                 col_excl = [
                     u for u in range(N_STATES) if u != qo and int(t[u, qs]) in row_miss_other
                 ]
@@ -357,74 +394,114 @@ def _gen_single_episode(slice_name, family, rng, desired_val, stats, *, group_on
             cert = sol.solve_query(obs, qs, qo)
             if slice_name == "d1_partial_line":
                 if cert.label != "forced" or cert.value != v_true:
-                    st["rej_cert"] += 1
+                    st["episode_rej_cert"] += 1
                     continue
                 d, _, _ = sol.parallel_derivation_depth(obs, qs, qo, latin_only=True)
                 if d != 1:
-                    st["rej_shortcut"] += 1
+                    st["episode_rej_shortcut"] += 1
                     continue
                 sol.verify_certificate(obs, qs, qo, cert)
-                st["accepted"] += 1
-                return Episode(tuple(obs), qs, qo, "forced", v_true, family, slice_name, 1, True,
-                               _table_tuple(t))
+                st["episode_accepted"] += 1
+                return Episode(
+                    tuple(obs), qs, qo, "forced", v_true, family, slice_name, 1, True,
+                    _table_tuple(t), depth_tag=1,
+                )
             else:
                 if cert.label != "abstain":
-                    st["rej_cert"] += 1
+                    st["episode_rej_cert"] += 1
                     continue
                 d, _, _ = sol.parallel_derivation_depth(obs, qs, qo)
                 if d is not None:
-                    st["rej_shortcut"] += 1
+                    st["episode_rej_shortcut"] += 1
                     continue
                 sol.verify_certificate(obs, qs, qo, cert)
-                st["accepted"] += 1
-                return Episode(tuple(obs), qs, qo, "abstain", ABSTAIN_CLASS, family, slice_name,
-                               None, False, _table_tuple(t))
+                st["episode_accepted"] += 1
+                return Episode(
+                    tuple(obs), qs, qo, "abstain", ABSTAIN_CLASS, family, slice_name, None, False,
+                    _table_tuple(t), depth_tag=1,
+                )
 
         if slice_name in ("d2_hop1", "d2_hop2", "d2_hop3", "d2_hop4", "d2_ambig"):
-            hops = 1 if slice_name == "d2_ambig" else int(slice_name[-1])
-            # Build an h-hop chain ending at query cell (qo, qs):
-            # s[0] -a[0]-> s[1] -a[1]-> ... -a[h]-> s[h+1], with s[h]=qs, a[h]=qo!
-            # Walk backward using inverse columns of Latin table t.
-            a_chain = [int(rng.integers(N_STATES)) for _ in range(hops)] + [qo]
-            s_chain = [0] * (hops + 2)
-            s_chain[hops] = qs
-            s_chain[hops + 1] = v_true
-            for idx in range(hops - 1, -1, -1):
-                op_i = a_chain[idx]
-                # Unique state x such that t[op_i, x] == s_chain[idx + 1]
-                s_chain[idx] = int(np.flatnonzero(t[op_i] == s_chain[idx + 1])[0])
-            # Ensure chain cells are all distinct so no trivial cycle collapses hops.
-            chain_cells = [(a_chain[i], s_chain[i]) for i in range(hops + 1)]
-            if len(set(chain_cells)) != hops + 1:
-                st["rej_shortcut"] += 1
-                continue
-            forbid = set(chain_cells[1:])  # never directly observe derived cells!
-            if slice_name == "d2_ambig":
-                # Structurally matched to d2_hop1: same number of direct obs & same-op words,
-                # but omit the critical direct prefix (s_chain[0], (a_chain[0],), s_chain[1])
-                # and substitute a non-interfering direct obs on a_chain[0].
-                forbid.add(chain_cells[0])
-                alt_s = [
-                    s for s in range(N_STATES) if s != s_chain[0] and (a_chain[0], s) not in forbid
-                ]
-                s_sub = alt_s[int(rng.integers(len(alt_s)))]
-                obs_set.add((s_sub, (a_chain[0],), int(t[a_chain[0], s_sub])))
-            else:
-                obs_set.add((s_chain[0], (a_chain[0],), s_chain[1]))
-
-            # Add the h chained length-2 words: W(s[i], [a[i], a[i+1]]) = s[i+2].
-            for i in range(hops):
-                obs_set.add((s_chain[i], (a_chain[i], a_chain[i + 1]), s_chain[i + 2]))
-
-            # Add 3 same-final-op distractor words W(r_j, [c_j, qo]) = z_j with distinct revealed
-            # intermediate states u_j != qs and distinct endpoints so endpoint-copying fails!
+            hops = (1 if depth_tag is None else int(depth_tag)) if slice_name == "d2_ambig" else (
+                int(slice_name[-1])
+            )
+            non_qo = [u for u in range(N_STATES) if u != qo]
+            direct_used = set()
+            forbid = {(qo, qs)}
             used_inter = {qs}
             used_ends = {v_true}
-            n_dist = 0
-            for _ in range(40):
-                if n_dist >= 3:
+            alt_chain_end = None
+
+            if hops == 1:
+                if slice_name == "d2_hop1":
+                    a0 = non_qo[int(rng.integers(len(non_qo)))]
+                    s0 = int(np.flatnonzero(t[a0] == qs)[0])
+                    obs_set.add((s0, (a0,), qs))
+                    obs_set.add((s0, (a0, qo), v_true))
+                    direct_used.add((a0, s0))
+                    need_bound = 1
+                    need_unbound = 2
+                else:
+                    a0 = non_qo[int(rng.integers(len(non_qo)))]
+                    s0 = int(np.flatnonzero(t[a0] == qs)[0])
+                    obs_set.add((s0, (a0, qo), v_true))
+                    forbid.add((a0, s0))
+                    need_bound = 2
+                    need_unbound = 1
+                exp_nb, exp_nu, exp_dir = 0, 0, 10
+            else:
+                # hops in {2, 3, 4}: identical h-hop chain topology on BOTH forced and ambig!
+                # Forced chain ends at qs; ambig chain ends at alt_chain_end != qs.
+                a_chain = [non_qo[int(rng.integers(len(non_qo)))] for _ in range(hops)] + [qo]
+                if slice_name == "d2_ambig":
+                    alt_cands = [s for s in range(N_STATES) if s != qs]
+                    end_s = alt_cands[int(rng.integers(len(alt_cands)))]
+                    alt_chain_end = end_s
+                    end_v = int(t[qo, end_s])
+                    used_inter.add(end_s)
+                    used_ends.add(end_v)
+                else:
+                    end_s = qs
+                    end_v = v_true
+                s_chain = [0] * (hops + 2)
+                s_chain[hops] = end_s
+                s_chain[hops + 1] = end_v
+                for idx in range(hops - 1, -1, -1):
+                    op_i = a_chain[idx]
+                    s_chain[idx] = int(np.flatnonzero(t[op_i] == s_chain[idx + 1])[0])
+                chain_cells = [(a_chain[i], s_chain[i]) for i in range(hops + 1)]
+                if len(set(chain_cells)) != hops + 1:
+                    st["episode_rej_shortcut"] += 1
+                    continue
+                if slice_name == "d2_ambig" and (qo, qs) in chain_cells:
+                    st["episode_rej_shortcut"] += 1
+                    continue
+                forbid.update(chain_cells[1:])
+                direct_used.add(chain_cells[0])
+                obs_set.add((s_chain[0], (a_chain[0],), s_chain[1]))
+                for i in range(hops):
+                    obs_set.add((s_chain[i], (a_chain[i], a_chain[i + 1]), s_chain[i + 2]))
+                need_bound = 2
+                if slice_name == "d2_ambig":
+                    # Add unlinked unbound word for (qs, qo) -> v_true so 2 unbound q_op words exist
+                    c_u = non_qo[int(rng.integers(len(non_qo)))]
+                    r_u = int(np.flatnonzero(t[c_u] == qs)[0])
+                    if (c_u, r_u) in forbid or (c_u, r_u) in direct_used:
+                        st["episode_rej_shortcut"] += 1
+                        continue
+                    obs_set.add((r_u, (c_u, qo), v_true))
+                    forbid.add((c_u, r_u))
+                    need_unbound = 0
+                else:
+                    need_unbound = 1
+                exp_nb, exp_nu, exp_dir = 1, hops - 2, 11
+
+            # Add bound distractors ending in qo (each with direct (c, r) -> u).
+            n_b = 0
+            for _ in range(60):
+                if n_b >= need_bound:
                     break
-                c_op = int(rng.integers(N_STATES))
+                c_op = non_qo[int(rng.integers(len(non_qo)))]
                 r_st = int(rng.integers(N_STATES))
                 u_st = int(t[c_op, r_st])
                 z_end = int(t[qo, u_st])
@@ -432,51 +509,98 @@ def _gen_single_episode(slice_name, family, rng, desired_val, stats, *, group_on
                     u_st in used_inter
                     or z_end in used_ends
                     or (c_op, r_st) in forbid
+                    or (c_op, r_st) in direct_used
                     or (qo, u_st) in forbid
                 ):
                     continue
                 obs_set.add((r_st, (c_op,), u_st))
                 obs_set.add((r_st, (c_op, qo), z_end))
+                direct_used.add((c_op, r_st))
                 used_inter.add(u_st)
                 used_ends.add(z_end)
-                forbid.add((qo, u_st))  # don't directly observe distractor final step either
-                n_dist += 1
-            if n_dist < 3:
-                st["rej_shortcut"] += 1
+                forbid.add((qo, u_st))
+                n_b += 1
+
+            # Add unbound distractors ending in qo (NO direct (c, r) -> u!).
+            n_u = 0
+            for _ in range(60):
+                if n_u >= need_unbound:
+                    break
+                c_op = non_qo[int(rng.integers(len(non_qo)))]
+                r_st = int(rng.integers(N_STATES))
+                u_st = int(t[c_op, r_st])
+                z_end = int(t[qo, u_st])
+                if (
+                    u_st in used_inter
+                    or z_end in used_ends
+                    or (c_op, r_st) in forbid
+                    or (c_op, r_st) in direct_used
+                    or (qo, u_st) in forbid
+                ):
+                    continue
+                obs_set.add((r_st, (c_op, qo), z_end))
+                used_inter.add(u_st)
+                used_ends.add(z_end)
+                forbid.add((c_op, r_st))
+                forbid.add((qo, u_st))
+                n_u += 1
+
+            if n_b < need_bound or n_u < need_unbound:
+                st["episode_rej_shortcut"] += 1
                 continue
 
-            # Add background direct obs keeping all chain rows/cols well below 7/8 (<= 3).
             rcap = {u: 3 for u in range(N_STATES)}
             ccap = {s: 3 for s in range(N_STATES)}
-            _add_bg_direct(t, obs_set, rng, 8, forbid, row_cap=rcap, col_cap=ccap)
+            added_bg = _add_bg_direct(t, obs_set, rng, 8, forbid, row_cap=rcap, col_cap=ccap)
+            if added_bg != 8:
+                st["episode_rej_shortcut"] += 1
+                continue
             obs = list(obs_set)
             rng.shuffle(obs)
+
+            # Enforce exact structural & prefix-coverage invariance across det and ambig!
+            n_dir = sum(1 for _, ops, _ in obs if len(ops) == 1)
+            qb, qu, nb, nu = _word_prefix_counts(obs, qo)
+            if (n_dir, qb, qu, nb, nu) != (exp_dir, 2, 2, exp_nb, exp_nu):
+                st["episode_rej_shortcut"] += 1
+                continue
 
             cert = sol.solve_query(obs, qs, qo)
             d_lat, _, _ = sol.parallel_derivation_depth(obs, qs, qo, latin_only=True)
             if d_lat is not None:
-                st["rej_shortcut"] += 1
+                st["episode_rej_shortcut"] += 1
                 continue
             d_full, _, _ = sol.parallel_derivation_depth(obs, qs, qo, latin_only=False)
             if slice_name == "d2_ambig":
                 if cert.label != "abstain" or d_full is not None:
-                    st["rej_cert"] += 1
+                    st["episode_rej_cert"] += 1
                     continue
+                if alt_chain_end is not None:
+                    d_alt, _, _ = sol.parallel_derivation_depth(
+                        obs, alt_chain_end, qo, latin_only=False
+                    )
+                    if d_alt != hops:
+                        st["episode_rej_shortcut"] += 1
+                        continue
                 sol.verify_certificate(obs, qs, qo, cert)
-                st["accepted"] += 1
-                return Episode(tuple(obs), qs, qo, "abstain", ABSTAIN_CLASS, family, slice_name,
-                               None, False, _table_tuple(t))
+                st["episode_accepted"] += 1
+                return Episode(
+                    tuple(obs), qs, qo, "abstain", ABSTAIN_CLASS, family, slice_name, None, False,
+                    _table_tuple(t), depth_tag=hops,
+                )
             else:
                 if cert.label != "forced" or cert.value != v_true:
-                    st["rej_cert"] += 1
+                    st["episode_rej_cert"] += 1
                     continue
                 if d_full != hops:
-                    st["rej_shortcut"] += 1
+                    st["episode_rej_shortcut"] += 1
                     continue
                 sol.verify_certificate(obs, qs, qo, cert)
-                st["accepted"] += 1
-                return Episode(tuple(obs), qs, qo, "forced", v_true, family, slice_name, hops,
-                               False, _table_tuple(t))
+                st["episode_accepted"] += 1
+                return Episode(
+                    tuple(obs), qs, qo, "forced", v_true, family, slice_name, hops, False,
+                    _table_tuple(t), depth_tag=hops,
+                )
 
         raise ValueError(f"unknown slice_name: {slice_name}")
     raise RuntimeError(f"failed to generate episode for {family}:{slice_name}")
@@ -485,12 +609,10 @@ def _gen_single_episode(slice_name, family, rng, desired_val, stats, *, group_on
 def _gen_pair_episode(slice_name, family, rng, desired_val, stats):
     """Generate and certify one paired edit or two-record binding-swap episode."""
     key = f"{family}:{slice_name}"
-    st = stats.setdefault(
-        key,
-        {"attempts": 0, "accepted": 0, "rej_unsat": 0, "rej_shortcut": 0, "rej_cert": 0},
-    )
+    st = stats.setdefault(key, _new_stats_bucket())
+    base_key = f"{key}:base_a"
     for _ in range(500):
-        st["attempts"] += 1
+        st["episode_attempts"] += 1
         raw_t = _pick_table(family, rng)
         raw_qs = int(rng.integers(N_STATES))
         raw_qo = int(rng.integers(N_STATES))
@@ -498,12 +620,9 @@ def _gen_pair_episode(slice_name, family, rng, desired_val, stats):
         v_a = int(t[qo, qs])
 
         if slice_name == "pair_d2_binding_swap":
-            # Two words ending in b=qo: W(s1,[a1,b])=y1, W(s2,[a2,b])=y2 with t1=qs, t2!=qs,
-            # plus a 3rd distractor word ending in b, plus an untouched D1 7/8 cell in row op_k!=b.
             b = qo
             t1 = qs
             y1 = v_a
-            # Pick a1, a2 != b and distinct op_k != b, a1, a2.
             ops_other = [o for o in range(N_STATES) if o != b]
             rng.shuffle(ops_other)
             a1, a2, a3, op_k = ops_other[0], ops_other[1], ops_other[2], ops_other[3]
@@ -516,9 +635,8 @@ def _gen_pair_episode(slice_name, family, rng, desired_val, stats):
             y2 = int(t[b, t2])
             y3 = int(t[b, t3])
             if len({y1, y2, y3}) != 3:
-                st["rej_shortcut"] += 1
+                st["episode_rej_shortcut"] += 1
                 continue
-            # Untouched determined query (t_keep, op_k) via 7/8 row op_k (disjoint from b, a1, a2).
             t_keep = int(rng.integers(N_STATES))
             v_keep = int(t[op_k, t_keep])
 
@@ -537,7 +655,6 @@ def _gen_pair_episode(slice_name, family, rng, desired_val, stats):
             rng.shuffle(obs_a)
             rng.shuffle(obs_b)
 
-            # Certify ALL 6 queries across Side A and Side B independently!
             ca1 = sol.solve_query(obs_a, t1, b)
             ca2 = sol.solve_query(obs_a, t2, b)
             cak = sol.solve_query(obs_a, t_keep, op_k)
@@ -546,18 +663,18 @@ def _gen_pair_episode(slice_name, family, rng, desired_val, stats):
                 and ca2.label == "forced" and ca2.value == y2
                 and cak.label == "forced" and cak.value == v_keep
             ):
-                st["rej_cert"] += 1
+                st["episode_rej_cert"] += 1
                 continue
             if (
                 sol.parallel_derivation_depth(obs_a, t1, b, latin_only=True)[0] is not None
                 or sol.parallel_derivation_depth(obs_a, t2, b, latin_only=True)[0] is not None
             ):
-                st["rej_shortcut"] += 1
+                st["episode_rej_shortcut"] += 1
                 continue
 
             cb1 = sol.solve_query(obs_b, t1, b)
             if cb1.label == "inconsistent":
-                st["rej_unsat"] += 1
+                st["episode_rej_unsat"] += 1
                 continue
             cb2 = sol.solve_query(obs_b, t2, b)
             cbk = sol.solve_query(obs_b, t_keep, op_k)
@@ -566,7 +683,7 @@ def _gen_pair_episode(slice_name, family, rng, desired_val, stats):
                 and cb2.label == "forced" and cb2.value == y1
                 and cbk.label == "forced" and cbk.value == v_keep
             ):
-                st["rej_cert"] += 1
+                st["episode_rej_cert"] += 1
                 continue
             for o, qs_i, qo_i, c_i in (
                 (obs_a, t1, b, ca1), (obs_a, t2, b, ca2), (obs_a, t_keep, op_k, cak),
@@ -577,26 +694,33 @@ def _gen_pair_episode(slice_name, family, rng, desired_val, stats):
             t_tup = _table_tuple(t)
             t_b_tup = cb1.witness_1
             side_a = (
-                Episode(tuple(obs_a), t1, b, "forced", y1, family, slice_name, 1, False, t_tup),
-                Episode(tuple(obs_a), t2, b, "forced", y2, family, slice_name, 1, False, t_tup),
-                Episode(tuple(obs_a), t_keep, op_k, "forced", v_keep, family, slice_name, 1, True,
-                        t_tup),
+                Episode(tuple(obs_a), t1, b, "forced", y1, family, slice_name, 1, False, t_tup, 1),
+                Episode(tuple(obs_a), t2, b, "forced", y2, family, slice_name, 1, False, t_tup, 1),
+                Episode(
+                    tuple(obs_a), t_keep, op_k, "forced", v_keep, family, slice_name, 1, True,
+                    t_tup, 1,
+                ),
             )
             side_b = (
-                Episode(tuple(obs_b), t1, b, "forced", y2, family, slice_name, 1, False, t_b_tup),
-                Episode(tuple(obs_b), t2, b, "forced", y1, family, slice_name, 1, False, t_b_tup),
-                Episode(tuple(obs_b), t_keep, op_k, "forced", v_keep, family, slice_name, 1, True,
-                        t_b_tup),
+                Episode(
+                    tuple(obs_b), t1, b, "forced", y2, family, slice_name, 1, False, t_b_tup, 1
+                ),
+                Episode(
+                    tuple(obs_b), t2, b, "forced", y1, family, slice_name, 1, False, t_b_tup, 1
+                ),
+                Episode(
+                    tuple(obs_b), t_keep, op_k, "forced", v_keep, family, slice_name, 1, True,
+                    t_b_tup, 1,
+                ),
             )
-            st["accepted"] += 1
+            st["episode_accepted"] += 1
             return PairEpisode(slice_name, family, side_a, side_b)
 
         if slice_name == "pair_cf_changed":
-            # Build a D2-hop1 episode, then edit ONLY the target word endpoint to a satisfiable
-            # different value v_b != v_a (verified by exact solver!).
-            ep_a = _gen_single_episode("d2_hop1", family, rng, desired_val, {})
+            ep_a = _gen_single_episode(
+                "d2_hop1", family, rng, desired_val, stats, stats_key=base_key
+            )
             obs_a = list(ep_a.observations)
-            # Find the unique length-2 word whose direct prefix lands on ep_a.q_s with op2=ep_a.q_op
             direct_map = {(ops[0], s0): y for s0, ops, y in obs_a if len(ops) == 1}
             target_idx = None
             for i, (s0, ops, y) in enumerate(obs_a):
@@ -608,75 +732,88 @@ def _gen_pair_episode(slice_name, family, rng, desired_val, stats):
                     target_idx = i
                     break
             if target_idx is None:
-                st["rej_shortcut"] += 1
+                st["episode_rej_shortcut"] += 1
                 continue
-            s0, ops, y_old = obs_a[target_idx]
+            s0, ops, _ = obs_a[target_idx]
             cand_vals = [v for v in range(N_STATES) if v != ep_a.target]
             rng.shuffle(cand_vals)
             found = None
             for v_new in cand_vals:
+                st["candidate_attempts"] += 1
                 obs_b = list(obs_a)
                 obs_b[target_idx] = (s0, ops, v_new)
                 cb = sol.solve_query(obs_b, ep_a.q_s, ep_a.q_op)
                 if cb.label == "inconsistent":
-                    st["rej_unsat"] += 1
+                    st["candidate_rej_unsat"] += 1
                     continue
                 if cb.label == "forced" and cb.value == v_new:
                     sol.verify_certificate(obs_b, ep_a.q_s, ep_a.q_op, cb)
                     found = (obs_b, v_new, cb.witness_1)
                     break
+                st["candidate_rej_cert"] += 1
             if found is None:
-                st["rej_cert"] += 1
+                st["episode_rej_cert"] += 1
                 continue
             obs_b, v_new, tb = found
-            ep_b = Episode(tuple(obs_b), ep_a.q_s, ep_a.q_op, "forced", v_new, family, slice_name,
-                           1, False, tb)
-            ep_a2 = Episode(ep_a.observations, ep_a.q_s, ep_a.q_op, "forced", ep_a.target, family,
-                            slice_name, ep_a.proof_depth, ep_a.d1_only_forced, ep_a.base_table)
-            st["accepted"] += 1
+            ep_b = Episode(
+                tuple(obs_b), ep_a.q_s, ep_a.q_op, "forced", v_new, family, slice_name, 1, False,
+                tb, 1,
+            )
+            ep_a2 = Episode(
+                ep_a.observations, ep_a.q_s, ep_a.q_op, "forced", ep_a.target, family, slice_name,
+                ep_a.proof_depth, ep_a.d1_only_forced, ep_a.base_table, 1,
+            )
+            st["episode_accepted"] += 1
             return PairEpisode(slice_name, family, (ep_a2,), (ep_b,))
 
         if slice_name == "pair_cf_unchanged":
-            # Build a D1-partial-line episode (Side A), then replace one background direct obs
-            # outside row q_op and col q_s so Side B is satisfiable with the EXACT SAME v_a!
-            ep_a = _gen_single_episode("d1_partial_line", family, rng, desired_val, {})
+            ep_a = _gen_single_episode(
+                "d1_partial_line", family, rng, desired_val, stats, stats_key=base_key
+            )
             obs_a = list(ep_a.observations)
             bg_idxs = [
                 i for i, (s0, ops, _) in enumerate(obs_a)
                 if len(ops) == 1 and ops[0] != ep_a.q_op and s0 != ep_a.q_s
             ]
             if not bg_idxs:
-                st["rej_shortcut"] += 1
+                st["episode_rej_shortcut"] += 1
                 continue
             drop_i = bg_idxs[int(rng.integers(len(bg_idxs)))]
+            drop_s, drop_ops, _ = obs_a[drop_i]
             obs_set = set(obs_a)
             obs_set.remove(obs_a[drop_i])
             t_arr = np.asarray(ep_a.base_table, dtype=np.int64)
+            # Explicitly forbid dropped cell so Side B is guaranteed a real 1-record replacement!
+            forbid_rep = {(ep_a.q_op, ep_a.q_s), (drop_ops[0], drop_s)}
             added = _add_bg_direct(
-                t_arr, obs_set, rng, 1, {(ep_a.q_op, ep_a.q_s)},
+                t_arr, obs_set, rng, 1, forbid_rep,
                 row_cap={ep_a.q_op: 5}, col_cap={ep_a.q_s: 5},
             )
-            if added != 1:
-                st["rej_shortcut"] += 1
+            if added != 1 or len(set(obs_a) ^ obs_set) != 2:
+                st["episode_rej_shortcut"] += 1
                 continue
             obs_b = list(obs_set)
             rng.shuffle(obs_b)
             cb = sol.solve_query(obs_b, ep_a.q_s, ep_a.q_op)
             if cb.label != "forced" or cb.value != ep_a.target:
-                st["rej_cert"] += 1
+                st["episode_rej_cert"] += 1
                 continue
             sol.verify_certificate(obs_b, ep_a.q_s, ep_a.q_op, cb)
-            ep_a2 = Episode(ep_a.observations, ep_a.q_s, ep_a.q_op, "forced", ep_a.target, family,
-                            slice_name, 1, True, ep_a.base_table)
-            ep_b = Episode(tuple(obs_b), ep_a.q_s, ep_a.q_op, "forced", ep_a.target, family,
-                           slice_name, 1, True, cb.witness_1)
-            st["accepted"] += 1
+            ep_a2 = Episode(
+                ep_a.observations, ep_a.q_s, ep_a.q_op, "forced", ep_a.target, family, slice_name,
+                1, True, ep_a.base_table, 1,
+            )
+            ep_b = Episode(
+                tuple(obs_b), ep_a.q_s, ep_a.q_op, "forced", ep_a.target, family, slice_name,
+                1, True, cb.witness_1, 1,
+            )
+            st["episode_accepted"] += 1
             return PairEpisode(slice_name, family, (ep_a2,), (ep_b,))
 
         if slice_name == "pair_cf_det_ambig":
-            # Build a D1-partial-line episode (Side A: forced v_a), then remove ONE critical col
-            # observation covering a row-missing value so Side B is certified `abstain`!
-            ep_a = _gen_single_episode("d1_partial_line", family, rng, desired_val, {})
+            ep_a = _gen_single_episode(
+                "d1_partial_line", family, rng, desired_val, stats, stats_key=base_key
+            )
             obs_a = list(ep_a.observations)
             col_idxs = [
                 i for i, (s0, ops, _) in enumerate(obs_a)
@@ -685,21 +822,27 @@ def _gen_pair_episode(slice_name, family, rng, desired_val, stats):
             rng.shuffle(col_idxs)
             found = None
             for idx in col_idxs:
+                st["candidate_attempts"] += 1
                 obs_b = [o for j, o in enumerate(obs_a) if j != idx]
                 cb = sol.solve_query(obs_b, ep_a.q_s, ep_a.q_op)
                 if cb.label == "abstain":
                     sol.verify_certificate(obs_b, ep_a.q_s, ep_a.q_op, cb)
                     found = (obs_b, cb.witness_1)
                     break
+                st["candidate_rej_cert"] += 1
             if found is None:
-                st["rej_cert"] += 1
+                st["episode_rej_cert"] += 1
                 continue
             obs_b, tb = found
-            ep_a2 = Episode(ep_a.observations, ep_a.q_s, ep_a.q_op, "forced", ep_a.target, family,
-                            slice_name, 1, True, ep_a.base_table)
-            ep_b = Episode(tuple(obs_b), ep_a.q_s, ep_a.q_op, "abstain", ABSTAIN_CLASS, family,
-                           slice_name, None, False, tb)
-            st["accepted"] += 1
+            ep_a2 = Episode(
+                ep_a.observations, ep_a.q_s, ep_a.q_op, "forced", ep_a.target, family, slice_name,
+                1, True, ep_a.base_table, 1,
+            )
+            ep_b = Episode(
+                tuple(obs_b), ep_a.q_s, ep_a.q_op, "abstain", ABSTAIN_CLASS, family, slice_name,
+                None, False, tb, 1,
+            )
+            st["episode_accepted"] += 1
             return PairEpisode(slice_name, family, (ep_a2,), (ep_b,))
 
         raise ValueError(f"unknown pair slice: {slice_name}")
@@ -714,8 +857,10 @@ def generate_train_pool(seed, per_slice=TRAIN_POOL_PER_SLICE, *, group_only=Fals
     pool = []
     for sname in SLICES_TRAIN:
         for i in range(per_slice):
-            ep = _gen_single_episode(sname, "train", rng, i % N_STATES, stats,
-                                     group_only=group_only)
+            dtag = 1 if sname == "d2_ambig" else None
+            ep = _gen_single_episode(
+                sname, "train", rng, i % N_STATES, stats, group_only=group_only, depth_tag=dtag
+            )
             pool.append(ep)
     return pool, stats
 
@@ -724,7 +869,7 @@ def generate_eval_suite(seed, *, smoke=False):
     """Build deterministic certified evaluation suite across Q8, Z4xZ2, and 52 held-out loops."""
     rng = np.random.default_rng(seed * 131 + 206281)
     n_det = 16 if smoke else 64  # exact multiple of 8 -> exact uniform 1/8 value balance!
-    n_amb = 16 if smoke else 64
+    n_amb = 16 if smoke else 64  # exact multiple of 4 -> balanced depth_tag 1..4 on d2_ambig!
     n_pair = 8 if smoke else 32
     stats = {}
     singles = {}
@@ -736,7 +881,11 @@ def generate_eval_suite(seed, *, smoke=False):
             ]
         for sname in SLICES_AMBIG:
             singles[(fam, sname)] = [
-                _gen_single_episode(sname, fam, rng, None, stats) for _ in range(n_amb)
+                _gen_single_episode(
+                    sname, fam, rng, None, stats,
+                    depth_tag=(1 + (i % 4)) if sname == "d2_ambig" else 1,
+                )
+                for i in range(n_amb)
             ]
         for pname in SLICES_PAIR:
             pairs[(fam, pname)] = [
@@ -747,7 +896,11 @@ def generate_eval_suite(seed, *, smoke=False):
 
 def digest_episode(ep):
     h = hashlib.sha256()
-    h.update(f"{ep.q_s}:{ep.q_op}:{ep.target}:{ep.slice_name}:{ep.family}:".encode("ascii"))
+    h.update(
+        f"{ep.q_s}:{ep.q_op}:{ep.target}:{ep.slice_name}:{ep.family}:{ep.depth_tag}:".encode(
+            "ascii"
+        )
+    )
     for s0, ops, y in ep.observations:
         h.update(f"{s0},{','.join(str(o) for o in ops)},{y};".encode("ascii"))
     return h.digest()
@@ -785,7 +938,7 @@ def encode_episodes(episodes):
 
 
 def extract_structure_features(episodes):
-    """Purely structural count/degree/length/frequency/padding features (zero answer symbols)."""
+    """Purely structural count/degree/length/prefix-coverage features (zero answer symbols)."""
     feats = np.zeros((len(episodes), STRUCT_DIM), dtype=np.float32)
     for i, ep in enumerate(episodes):
         obs = ep.observations
@@ -815,6 +968,7 @@ def extract_structure_features(episodes):
                     qop_word_any += 1
                 if s0 == ep.q_s:
                     qs_word_start += 1
+        qb, qu, nb, nu = _word_prefix_counts(obs, ep.q_op)
         n_dup = n_obs - len(set(obs))
         mean_l = sum(len(o[1]) for o in obs) / max(1, n_obs)
         max_end_m = max(ends_for_qop.values()) if ends_for_qop else 0
@@ -835,6 +989,12 @@ def extract_structure_features(episodes):
             n_dup / 10.0,
             (M_MAX - n_obs) / M_MAX,
             mean_l / 4.0,
+            qb / 10.0,
+            qu / 10.0,
+            (qb + nb) / 10.0,
+            (qu + nu) / 10.0,
+            1.0 if qu > 0 else 0.0,
+            1.0 if qu == 1 else 0.0,
         ]
     return feats
 
@@ -1005,11 +1165,11 @@ def count_params(model):
 
 
 def train_model_on_pool(model, arm, pool, seed, steps, batch_size, device, log_fn):
-    """Train inducer or learned audit baseline on certified pool with fresh automorphism relabel."""
+    """Train inducer or learned audit baseline on certified pool with shared batch stream."""
     model.train()
     opt = torch.optim.AdamW(model.parameters(), lr=3e-3, weight_decay=1e-4)
-    off = int.from_bytes(hashlib.sha256(f"stream:{arm}".encode("ascii")).digest()[:4], "little")
-    rng = np.random.default_rng(seed * 53 + (off % 100000))
+    # Shared deterministic batch stream across matched arms for a given seed (#6296).
+    rng = np.random.default_rng(seed * 53 + 17001)
     n_pool = len(pool)
 
     for step in range(1, steps + 1):
@@ -1022,11 +1182,17 @@ def train_model_on_pool(model, arm, pool, seed, steps, batch_size, device, log_f
         elif arm == "structure-cue-audit":
             sx = torch.from_numpy(extract_structure_features(batch_eps)).to(device)
             logits = model(sx)
-            is_det = (tgt_t < ABSTAIN_CLASS).float()
-            pos_w = torch.tensor(0.5, device=device)  # balance 4 det slices vs 2 ambig slices
-            loss_det = F.binary_cross_entropy_with_logits(
-                model.forward_det(sx), is_det, pos_weight=pos_w
-            )
+            # Train binary determinacy head strictly 1:1 on matched det/ambig slices!
+            matched_idx = [
+                i for i, e in enumerate(batch_eps)
+                if e.slice_name in ("d1_partial_line", "d1_partial_ambig", "d2_hop1", "d2_ambig")
+            ]
+            if matched_idx:
+                idx_t = torch.tensor(matched_idx, dtype=torch.long, device=device)
+                is_det = (tgt_t[idx_t] < ABSTAIN_CLASS).float()
+                loss_det = F.binary_cross_entropy_with_logits(model.forward_det(sx[idx_t]), is_det)
+            else:
+                loss_det = torch.tensor(0.0, device=device)
             loss = F.cross_entropy(logits, tgt_t) + loss_det
         else:
             logits = model(
@@ -1149,12 +1315,34 @@ def predict_one_round_join(episodes):
     return preds, confs
 
 
-def predict_per_stratum_majority(episodes, train_pool):
-    """Majority class among determined training examples (exact 1/8 on balanced strata)."""
+def predict_prefix_coverage(episodes):
+    """Copy endpoint of sole unmatched-prefix word ending in q_op; abstain on 0 or ties (#6292)."""
+    preds = np.full(len(episodes), ABSTAIN_CLASS, dtype=np.int64)
+    confs = np.zeros(len(episodes), dtype=np.float32)
+    for i, ep in enumerate(episodes):
+        direct_cells = {(ops[0], s0) for s0, ops, _ in ep.observations if len(ops) == 1}
+        unmatched_ends = [
+            y
+            for s0, ops, y in ep.observations
+            if len(ops) >= 2 and ops[-1] == ep.q_op and (ops[0], s0) not in direct_cells
+        ]
+        if len(unmatched_ends) == 1:
+            preds[i] = int(unmatched_ends[0])
+            confs[i] = 1.0
+    return preds, confs
+
+
+def predict_per_stratum_majority(episodes, train_pool, *, slice_name=None):
+    """Per-stratum training majority (fallback to pooled determined training majority; tie->min)."""
     counts = np.zeros(N_STATES, dtype=np.int64)
-    for ep in train_pool:
-        if ep.target < N_STATES:
-            counts[ep.target] += 1
+    if slice_name is not None:
+        for ep in train_pool:
+            if ep.slice_name == slice_name and ep.target < N_STATES:
+                counts[ep.target] += 1
+    if counts.sum() == 0:
+        for ep in train_pool:
+            if ep.target < N_STATES:
+                counts[ep.target] += 1
     maj = int(np.argmax(counts))
     return np.full(len(episodes), maj, dtype=np.int64), np.full(
         len(episodes), 1.0 / N_STATES, dtype=np.float32
@@ -1162,12 +1350,11 @@ def predict_per_stratum_majority(episodes, train_pool):
 
 
 @torch.no_grad()
-def predict_neural(model, arm, episodes, device, *, shuffle_pool=None, shuffle_rng=None):
-    """Run frozen neural model and return (pred_class[N], commit_conf[N], probs[N,9])."""
+def predict_neural_probs(model, arm, episodes, device, *, shuffle_pool=None, shuffle_rng=None):
+    """Run frozen neural model and return (pred_class[N], commit_conf[N], abstain_prob[N])."""
     model.eval()
     eval_eps = episodes
     if shuffle_pool is not None:
-        # Shuffle ablation (#6240 Rule 4): replace observations with unrelated training table's obs.
         n_sp = len(shuffle_pool)
         eval_eps = [
             Episode(
@@ -1181,6 +1368,7 @@ def predict_neural(model, arm, episodes, device, *, shuffle_pool=None, shuffle_r
                 proof_depth=ep.proof_depth,
                 d1_only_forced=ep.d1_only_forced,
                 base_table=ep.base_table,
+                depth_tag=ep.depth_tag,
             )
             for ep in episodes
         ]
@@ -1198,8 +1386,17 @@ def predict_neural(model, arm, episodes, device, *, shuffle_pool=None, shuffle_r
         )
     probs = F.softmax(logits, dim=-1).cpu().numpy()
     preds = probs.argmax(-1).astype(np.int64)
-    # Predefined commit confidence: max probability over committed values 0..7 (#6240 Rule 4).
     confs = probs[:, :N_STATES].max(axis=-1).astype(np.float32)
+    abstain_p = probs[:, ABSTAIN_CLASS].astype(np.float32)
+    return preds, confs, abstain_p
+
+
+@torch.no_grad()
+def predict_neural(model, arm, episodes, device, *, shuffle_pool=None, shuffle_rng=None):
+    """Run frozen neural model and return (pred_class[N], commit_conf[N])."""
+    preds, confs, _ = predict_neural_probs(
+        model, arm, episodes, device, shuffle_pool=shuffle_pool, shuffle_rng=shuffle_rng
+    )
     return preds, confs
 
 
@@ -1279,14 +1476,82 @@ def score_single_predictions(preds, confs, targets, *, is_ambiguous):
     }
 
 
+def compute_support_sizes(episodes):
+    """Offline exact query support |V(O, q)| in 0..8 per episode (never passed to neural models)."""
+    sizes = np.empty(len(episodes), dtype=np.int64)
+    for i, ep in enumerate(episodes):
+        if ep.label == "forced":
+            sizes[i] = 1
+        else:
+            sz = sol.query_support_size(ep.observations, ep.q_s, ep.q_op)
+            if sz < 2:
+                raise ValueError(f"abstain episode has support size {sz} < 2")
+            sizes[i] = sz
+    return sizes
+
+
+def score_by_support_size(preds, confs, abstain_probs, targets, support_sizes):
+    """Report abstention, unsupported commits, and confidence stratified by exact |V(O, q)|."""
+    preds = np.asarray(preds, dtype=np.int64)
+    confs = np.asarray(confs, dtype=np.float32)
+    abstain_probs = np.asarray(abstain_probs, dtype=np.float32)
+    targets = np.asarray(targets, dtype=np.int64)
+    support_sizes = np.asarray(support_sizes, dtype=np.int64)
+    if not (
+        preds.ndim == 1
+        and confs.shape == preds.shape
+        and abstain_probs.shape == preds.shape
+        and targets.shape == preds.shape
+        and support_sizes.shape == preds.shape
+    ):
+        raise ValueError("shape mismatch in score_by_support_size")
+    out = {}
+    for v_sz in sorted(int(x) for x in set(support_sizes.tolist())):
+        mask = support_sizes == v_sz
+        n = int(mask.sum())
+        p_m = preds[mask]
+        c_m = confs[mask]
+        a_m = abstain_probs[mask]
+        t_m = targets[mask]
+        abstained = p_m == ABSTAIN_CLASS
+        committed = ~abstained
+        if v_sz == 1:
+            exact = committed & (p_m == t_m)
+            unsupported = committed & (p_m != t_m)
+        else:
+            exact = np.zeros(n, dtype=np.bool_)
+            unsupported = committed
+        out[str(v_sz)] = {
+            "n": n,
+            "n_abstain": int(abstained.sum()),
+            "abstain_rate": float(abstained.mean()) if n else 0.0,
+            "n_unsupported_commit": int(unsupported.sum()),
+            "unsupported_commit_rate": float(unsupported.mean()) if n else 0.0,
+            "n_exact": int(exact.sum()),
+            "exact_acc": float(exact.mean()) if (n and v_sz == 1) else 0.0,
+            "mean_commit_conf": float(c_m.mean()) if n else 0.0,
+            "mean_abstain_prob": float(a_m.mean()) if n else 0.0,
+        }
+    return out
+
+
 def score_pair_predictions(preds_a, targets_a, preds_b, targets_b, slice_name):
-    """Score paired counterfactual edits or 6-query two-record binding swaps."""
-    pa = np.asarray(preds_a, dtype=np.int64)
-    ta = np.asarray(targets_a, dtype=np.int64)
-    pb = np.asarray(preds_b, dtype=np.int64)
-    tb = np.asarray(targets_b, dtype=np.int64)
+    """Score paired counterfactual edits or 6-query two-record binding swaps with side counts."""
+    pa = np.asarray(preds_a)
+    ta = np.asarray(targets_a)
+    pb = np.asarray(preds_b)
+    tb = np.asarray(targets_b)
     if pa.shape != ta.shape or pb.shape != tb.shape or pa.shape != pb.shape:
         raise ValueError("pair prediction shape mismatch")
+    if not (
+        np.issubdtype(pa.dtype, np.integer)
+        and np.issubdtype(ta.dtype, np.integer)
+        and np.issubdtype(pb.dtype, np.integer)
+        and np.issubdtype(tb.dtype, np.integer)
+    ):
+        raise ValueError("pair arrays must have integer dtype")
+    if np.any((pa < 0) | (pa > ABSTAIN_CLASS)) or np.any((pb < 0) | (pb > ABSTAIN_CLASS)):
+        raise ValueError("pair predictions out of range 0..8")
     if slice_name == "pair_d2_binding_swap":
         if pa.ndim != 2 or pa.shape[1] != 3:
             raise ValueError("binding swap expects (N, 3) predictions per side")
@@ -1302,6 +1567,12 @@ def score_pair_predictions(preds_a, targets_a, preds_b, targets_b, slice_name):
             "pair_exact_rate": float(both_ok.mean()) if n else 0.0,
             "swap_exact_rate": float(swap_ok.mean()) if n else 0.0,
             "untouched_inv_rate": float(untouched_ok.mean()) if n else 0.0,
+            "side_a_role_value_counts": [
+                [int((ta[:, r] == v).sum()) for v in range(N_STATES)] for r in range(3)
+            ],
+            "side_b_role_value_counts": [
+                [int((tb[:, r] == v).sum()) for v in range(N_STATES)] for r in range(3)
+            ],
         }
     if pa.ndim != 1:
         raise ValueError("cf pair expects 1D predictions per side")
@@ -1309,12 +1580,15 @@ def score_pair_predictions(preds_a, targets_a, preds_b, targets_b, slice_name):
     ok_b = pb == tb
     both = ok_a & ok_b
     n = int(len(pa))
+    n_bins_b = N_STATES + 1 if slice_name == "pair_cf_det_ambig" else N_STATES
     return {
         "n_pairs": n,
         "n_pair_exact": int(both.sum()),
         "n_side_a_exact": int(ok_a.sum()),
         "n_side_b_exact": int(ok_b.sum()),
         "pair_exact_rate": float(both.mean()) if n else 0.0,
+        "side_a_value_counts": [int((ta == v).sum()) for v in range(N_STATES)],
+        "side_b_value_counts": [int((tb == v).sum()) for v in range(n_bins_b)],
     }
 
 
@@ -1336,8 +1610,26 @@ class DownstreamBatch:
     uses_target: np.ndarray  # (B,) bool
 
 
+def _simulate_symbolic_graph(fields_i, start_i, table_i, k):
+    """Exact symbolic rollout of a single routed graph under table_i."""
+    branch_map = ec2.BALANCED_NONHOM_BRANCH
+    c = cap(k)
+    addr = np.full(c, -1, dtype=np.int64)
+    cur_node = int(start_i)
+    cur_s = 0
+    for step in range(c):
+        op, left, right, is_last = (int(x) for x in fields_i[cur_node])
+        nxt_s = int(table_i[op, cur_s])
+        addr[step] = cur_node
+        if is_last == 1:
+            return nxt_s, step + 1, addr
+        cur_node = right if int(branch_map[nxt_s]) == 1 else left
+        cur_s = nxt_s
+    return -1, -1, addr
+
+
 def _build_downstream_graphs(episodes, rng, *, use_target, k=12):
-    """Build genuine start=0 routed d1-8 graphs either using or avoiding each episode's target."""
+    """Build genuine start=0 routed d1-8 graphs; certify swapped-target divergence (#6292)."""
     branch_map = ec2.BALANCED_NONHOM_BRANCH
     n = len(episodes)
     c = cap(k)
@@ -1360,63 +1652,79 @@ def _build_downstream_graphs(episodes, rng, *, use_target, k=12):
         q_op_arr[i] = ep.q_op
         node_ids[i] = rng.choice(np.arange(512, 1024), k, replace=False)
         op_ids[i] = rng.choice(np.arange(512, 1024), N_STATES, replace=False)
+        swap_t = t.copy()
+        swap_t[ep.q_op, ep.q_s] = (int(t[ep.q_op, ep.q_s]) + 1) % N_STATES
 
-        # Choose depth d in 2..8 (or 1..8 if q_s==0 or retained).
         min_d = 2 if (use_target and ep.q_s != 0) else 1
-        d = int(rng.integers(min_d, 9))
-        if use_target:
-            # Genuine start=0 prefix reaching ep.q_s without any override (#6240 Rule 5)!
-            ops_seq = []
-            cur_s = 0
-            if ep.q_s == 0:
-                ops_seq.append(ep.q_op)
-                cur_s = int(t[ep.q_op, 0])
+        built = False
+        for _ in range(100):
+            d = int(rng.integers(min_d, 9))
+            if use_target:
+                ops_seq = []
+                cur_s = 0
+                if ep.q_s == 0:
+                    ops_seq.append(ep.q_op)
+                    cur_s = int(t[ep.q_op, 0])
+                else:
+                    op_pre = int(np.flatnonzero(t[:, 0] == ep.q_s)[0])
+                    ops_seq.append(op_pre)
+                    ops_seq.append(ep.q_op)
+                    cur_s = int(t[ep.q_op, ep.q_s])
+                while len(ops_seq) < d:
+                    u = int(rng.integers(N_STATES))
+                    ops_seq.append(u)
+                    cur_s = int(t[u, cur_s])
             else:
-                op_pre = int(np.flatnonzero(t[:, 0] == ep.q_s)[0])
-                ops_seq.append(op_pre)
-                ops_seq.append(ep.q_op)
-                cur_s = int(t[ep.q_op, ep.q_s])
-            while len(ops_seq) < d:
-                u = int(rng.integers(N_STATES))
-                ops_seq.append(u)
-                cur_s = int(t[u, cur_s])
-        else:
-            # Retained non-target word starting at 0 that NEVER traverses (ep.q_op, ep.q_s).
-            ops_seq = []
-            cur_s = 0
-            for _ in range(d):
-                cands = [u for u in range(N_STATES) if not (cur_s == ep.q_s and u == ep.q_op)]
-                u = cands[int(rng.integers(len(cands)))]
-                ops_seq.append(u)
-                cur_s = int(t[u, cur_s])
+                ops_seq = []
+                cur_s = 0
+                for _ in range(d):
+                    cands = [u for u in range(N_STATES) if not (cur_s == ep.q_s and u == ep.q_op)]
+                    u = cands[int(rng.integers(len(cands)))]
+                    ops_seq.append(u)
+                    cur_s = int(t[u, cur_s])
 
-        # Embed exact ec2/ec4 routed chain of d nodes (halt=1 on node d-1).
-        perm = rng.permutation(k)
-        chain = perm[:d]
-        starts[i] = int(chain[0])
-        lengths[i] = d
-        cur_s = 0
-        for step in range(d):
-            node = int(chain[step])
-            op = ops_seq[step]
-            nxt_s = int(t[op, cur_s])
-            br = int(branch_map[nxt_s])
-            is_last = 1 if step == d - 1 else 0
-            nxt_node = int(chain[step + 1]) if step + 1 < d else node
-            decoy = int(perm[d]) if d < k else int(chain[0])
-            left = nxt_node if br == 0 else decoy
-            right = decoy if br == 0 else nxt_node
-            fields[i, node] = (op, left, right, is_last)
-            routes[i, step] = node
-            cur_s = nxt_s
-        answers[i] = cur_s
-        for extra in perm[d:]:
-            fields[i, int(extra)] = (
-                int(rng.integers(N_STATES)),
-                int(rng.integers(k)),
-                int(rng.integers(k)),
-                0,
-            )
+            perm = rng.permutation(k)
+            chain = perm[:d]
+            cand_fields = np.zeros((k, 4), dtype=np.int64)
+            cand_route = np.full(c, -1, dtype=np.int64)
+            cur_s = 0
+            for step in range(d):
+                node = int(chain[step])
+                op = ops_seq[step]
+                nxt_s = int(t[op, cur_s])
+                br = int(branch_map[nxt_s])
+                is_last = 1 if step == d - 1 else 0
+                nxt_node = int(chain[step + 1]) if step + 1 < d else node
+                decoy = int(perm[d]) if d < k else int(chain[0])
+                left = nxt_node if br == 0 else decoy
+                right = decoy if br == 0 else nxt_node
+                cand_fields[node] = (op, left, right, is_last)
+                cand_route[step] = node
+                cur_s = nxt_s
+            cand_ans = cur_s
+            for extra in perm[d:]:
+                cand_fields[int(extra)] = (
+                    int(rng.integers(N_STATES)),
+                    int(rng.integers(k)),
+                    int(rng.integers(k)),
+                    0,
+                )
+            if use_target:
+                sw_ans, sw_stop, sw_addr = _simulate_symbolic_graph(
+                    cand_fields, int(chain[0]), swap_t, k
+                )
+                # Certify swapped target NEVER achieves an exact joint match (#6292/#6295)!
+                if sw_ans == cand_ans and sw_stop == d and np.array_equal(sw_addr, cand_route):
+                    continue
+            fields[i] = cand_fields
+            starts[i] = int(chain[0])
+            lengths[i] = d
+            routes[i] = cand_route
+            answers[i] = cand_ans
+            built = True
+            break
+        if not built:
+            raise RuntimeError(f"failed to certify swap-divergent graph for episode {i}")
 
     return DownstreamBatch(
         node_ids=node_ids,
@@ -1471,6 +1779,9 @@ def rollout_masked_b6b(core, ds_batch, present_mask, table_override, device):
     stop_step = torch.full((bsz,), -1, dtype=torch.long, device=device)
     pred = torch.full((bsz,), -1, dtype=torch.long, device=device)
     addr = torch.full((bsz, c), -1, dtype=torch.long, device=device)
+    first_use_state = torch.full((bsz,), -1, dtype=torch.long, device=device)
+    tgt_s_t = torch.from_numpy(ds_batch.target_q_s).to(device)
+    tgt_u_t = torch.from_numpy(ds_batch.target_q_op).to(device)
 
     for step in range(c):
         active = ~stopped
@@ -1508,6 +1819,12 @@ def rollout_masked_b6b(core, ds_batch, present_mask, table_override, device):
             payload = op_v[rows, s_slot, u_slot]  # (B, 9)
             next_oh, br_read = payload.split([N_STATES, 1], -1)
             h_next = F.normalize(core.state_embed(next_oh), dim=-1, eps=1e-6)
+            dec_cur = unique(core.decoder(h_next))
+            is_first_tgt = (
+                advance & (s_slot == tgt_s_t) & (u_slot == tgt_u_t) & (first_use_state < 0)
+            )
+            if bool(is_first_tgt.any().item()):
+                first_use_state[is_first_tgt] = dec_cur[is_first_tgt]
             br_logit = core.branch_head(torch.cat((br_read, h_next), dim=1))[:, 0]
             h_logit = core.halt_head(torch.cat((h_bit, h_next), dim=1))[:, 0]
             go_right = (br_logit >= 0).unsqueeze(-1)
@@ -1517,8 +1834,7 @@ def rollout_masked_b6b(core, ds_batch, present_mask, table_override, device):
 
             hit_halt = advance & (h_logit >= 0)
             if bool(hit_halt.any().item()):
-                dec_pred = unique(core.decoder(h_next))
-                pred[hit_halt] = dec_pred[hit_halt]
+                pred[hit_halt] = dec_cur[hit_halt]
                 stop_step[hit_halt] = step + 1
                 stopped = stopped | hit_halt
 
@@ -1528,24 +1844,87 @@ def rollout_masked_b6b(core, ds_batch, present_mask, table_override, device):
         "missing_hit": missing_hit.cpu().numpy(),
         "stop_step": stop_step.cpu().numpy(),
         "addr": addr.cpu().numpy(),
+        "first_use_state": first_use_state.cpu().numpy(),
     }
 
 
-def score_downstream_rollout(out, ds_batch):
-    """Score exact joint (answer + exact route + exact stop) and explicit missing hits."""
+def validate_downstream_arrays(out, ds_batch, k=12):
+    """Validate exact keys, shapes, dtypes, value ranges, and termination invariants (#6295)."""
     n = int(len(ds_batch.lengths))
-    exact_ans = out["pred"] == ds_batch.answer_gt
-    exact_stop = (out["stop_step"] == ds_batch.lengths) & (~out["missing_hit"])
+    c = cap(k)
+    req = ("pred", "stopped", "missing_hit", "stop_step", "addr", "first_use_state")
+    if set(out.keys()) != set(req):
+        raise ValueError(f"downstream array keys mismatch: {sorted(out.keys())}")
+    pred = np.asarray(out["pred"])
+    stopped = np.asarray(out["stopped"])
+    missing = np.asarray(out["missing_hit"])
+    stop_step = np.asarray(out["stop_step"])
+    addr = np.asarray(out["addr"])
+    fus = np.asarray(out["first_use_state"])
+
+    if pred.shape != (n,) or not np.issubdtype(pred.dtype, np.integer):
+        raise ValueError("invalid pred shape/dtype")
+    if stopped.shape != (n,) or stopped.dtype != np.bool_:
+        raise ValueError("invalid stopped shape/dtype")
+    if missing.shape != (n,) or missing.dtype != np.bool_:
+        raise ValueError("invalid missing_hit shape/dtype")
+    if stop_step.shape != (n,) or not np.issubdtype(stop_step.dtype, np.integer):
+        raise ValueError("invalid stop_step shape/dtype")
+    if addr.shape != (n, c) or not np.issubdtype(addr.dtype, np.integer):
+        raise ValueError("invalid addr shape/dtype")
+    if fus.shape != (n,) or not np.issubdtype(fus.dtype, np.integer):
+        raise ValueError("invalid first_use_state shape/dtype")
+
+    if np.any((pred < -1) | (pred >= N_STATES)):
+        raise ValueError("pred out of range [-1..7]")
+    if np.any((fus < -1) | (fus >= N_STATES)):
+        raise ValueError("first_use_state out of range [-1..7]")
+    if np.any(missing & (~stopped | (pred != -1) | (stop_step < 1) | (stop_step > c))):
+        raise ValueError("missing_hit termination invariant violated")
+    if np.any((~stopped) & ((pred != -1) | (stop_step != -1))):
+        raise ValueError("unstopped rollout invariant violated")
+    if np.any(stopped & (~missing) & ((stop_step < 1) | (stop_step > c))):
+        raise ValueError("stopped stop_step range violated")
+    for i in range(n):
+        if stopped[i]:
+            st = int(stop_step[i])
+            if np.any((addr[i, :st] < 0) | (addr[i, :st] >= k)):
+                raise ValueError("stopped addr prefix out of range")
+            if np.any(addr[i, st:] != -1):
+                raise ValueError("stopped addr suffix must be -1")
+        else:
+            if np.any((addr[i] < -1) | (addr[i] >= k)):
+                raise ValueError("unstopped addr out of range")
+
+
+def score_downstream_rollout(out, ds_batch, *, ref_out=None, k=12):
+    """Score exact joint (stopped + answer + route + stop) and explicit missing hits (#6295)."""
+    validate_downstream_arrays(out, ds_batch, k=k)
+    n = int(len(ds_batch.lengths))
+    exact_ans = out["stopped"] & (~out["missing_hit"]) & (out["pred"] == ds_batch.answer_gt)
+    exact_stop = out["stopped"] & (out["stop_step"] == ds_batch.lengths) & (~out["missing_hit"])
     exact_route = np.all(out["addr"] == ds_batch.route_gt, axis=1)
     joint = exact_ans & exact_stop & exact_route
-    explicit_missing = out["missing_hit"] & (out["pred"] == -1)
-    return {
+    explicit_missing = (
+        out["stopped"] & out["missing_hit"] & (out["pred"] == -1) & (out["stop_step"] >= 1)
+    )
+    res = {
         "n": n,
         "n_joint": int(joint.sum()),
         "joint_rate": float(joint.mean()) if n else 0.0,
         "n_explicit_missing": int(explicit_missing.sum()),
         "explicit_missing_rate": float(explicit_missing.mean()) if n else 0.0,
     }
+    if ref_out is not None:
+        validate_downstream_arrays(ref_out, ds_batch, k=k)
+        diverged_first = (out["first_use_state"] >= 0) & (
+            out["first_use_state"] != ref_out["first_use_state"]
+        )
+        res["n_first_use_diverged"] = int(diverged_first.sum())
+        res["first_use_diverged_rate"] = float(diverged_first.mean()) if n else 0.0
+        res["n_final_reconverged"] = int(exact_ans.sum())
+        res["final_reconvergence_rate"] = float(exact_ans.mean()) if n else 0.0
+    return res
 
 
 def evaluate_downstream_masked(core, episodes, preds, seed, device):
@@ -1555,12 +1934,10 @@ def evaluate_downstream_masked(core, episodes, preds, seed, device):
     ds_ret = _build_downstream_graphs(episodes, rng, use_target=False, k=12)
     n = len(episodes)
 
-    # Base mask: all entries present EXCEPT each episode's target (q_s, q_op)!
     base_mask = np.ones((n, N_STATES, N_STATES), dtype=np.bool_)
     for i, ep in enumerate(episodes):
         base_mask[i, ep.q_s, ep.q_op] = False
 
-    # 1. With induced hard record (skip write if abstained -> stays missing!)
     ind_mask = base_mask.copy()
     ind_table = ds_tgt.table.copy()
     for i, ep in enumerate(episodes):
@@ -1571,30 +1948,29 @@ def evaluate_downstream_masked(core, episodes, preds, seed, device):
     out_ind_ret = rollout_masked_b6b(core, ds_ret, ind_mask, ind_table, device)
     out_base_ret = rollout_masked_b6b(core, ds_ret, base_mask, ds_ret.table, device)
 
-    # 2. Removed target (necessity check 1: MUST hit 100% explicit missing!)
     out_rem_tgt = rollout_masked_b6b(core, ds_tgt, base_mask, ds_tgt.table, device)
 
-    # 3. Swapped target (necessity check 2: overwrite with wrong value != true -> must diverge!)
     swap_mask = np.ones((n, N_STATES, N_STATES), dtype=np.bool_)
     swap_table = ds_tgt.table.copy()
     for i, ep in enumerate(episodes):
         swap_table[i, ep.q_op, ep.q_s] = (int(ds_tgt.table[i, ep.q_op, ep.q_s]) + 1) % N_STATES
     out_swap_tgt = rollout_masked_b6b(core, ds_tgt, swap_mask, swap_table, device)
 
-    # 4. Exact solver ceiling
     full_mask = np.ones((n, N_STATES, N_STATES), dtype=np.bool_)
     out_sol_tgt = rollout_masked_b6b(core, ds_tgt, full_mask, ds_tgt.table, device)
     out_sol_ret = rollout_masked_b6b(core, ds_ret, full_mask, ds_ret.table, device)
 
-    # Retained regression count: any retained example that matched under base_mask but broke after
-    # writing the induced record!
     base_ret_ok = (
-        (out_base_ret["pred"] == ds_ret.answer_gt)
+        out_base_ret["stopped"]
+        & (~out_base_ret["missing_hit"])
+        & (out_base_ret["pred"] == ds_ret.answer_gt)
         & (out_base_ret["stop_step"] == ds_ret.lengths)
         & np.all(out_base_ret["addr"] == ds_ret.route_gt, axis=1)
     )
     ind_ret_ok = (
-        (out_ind_ret["pred"] == ds_ret.answer_gt)
+        out_ind_ret["stopped"]
+        & (~out_ind_ret["missing_hit"])
+        & (out_ind_ret["pred"] == ds_ret.answer_gt)
         & (out_ind_ret["stop_step"] == ds_ret.lengths)
         & np.all(out_ind_ret["addr"] == ds_ret.route_gt, axis=1)
     )
@@ -1607,7 +1983,9 @@ def evaluate_downstream_masked(core, episodes, preds, seed, device):
             "n_regressions": n_regressions,
         },
         "removed_target": score_downstream_rollout(out_rem_tgt, ds_tgt),
-        "swapped_target": score_downstream_rollout(out_swap_tgt, ds_tgt),
+        "swapped_target": score_downstream_rollout(
+            out_swap_tgt, ds_tgt, ref_out=out_sol_tgt
+        ),
         "with_exact_solver_target": score_downstream_rollout(out_sol_tgt, ds_tgt),
         "with_exact_solver_retained": score_downstream_rollout(out_sol_ret, ds_ret),
     }, {
@@ -1615,7 +1993,9 @@ def evaluate_downstream_masked(core, episodes, preds, seed, device):
         "ds_ret": ds_ret,
         "out_ind_tgt": out_ind_tgt,
         "out_ind_ret": out_ind_ret,
+        "out_base_ret": out_base_ret,
         "out_rem_tgt": out_rem_tgt,
         "out_swap_tgt": out_swap_tgt,
         "out_sol_tgt": out_sol_tgt,
+        "out_sol_ret": out_sol_ret,
     }

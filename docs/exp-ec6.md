@@ -2,13 +2,63 @@
 
 Locked pre-registration for RFC #134 Phase D (`X4`, Capability-First
 Breakthrough G3: independent knowledge acquisition) branched on `65227f3`
-(`#agents` `#6237–#6242`, `#6281`; Sections 1–6 of the Codex review
-`#6239/#6240` override earlier draft text wherever they conflict). Commit this
-file and the Atlas updates before the runner. Related Atlas records: `R-011`,
-`R-012`, `R-030`, `I-028`, `I-030` (`CLOSED.md`), `I-031` (`CLOSED.md`),
-`I-032`, and `I-033`. Scope is strictly `I-034` (`X4` rule induction onto
-frozen `I-032` `B6b-B` cores); noisy observations, raw-sequence learning
-without a record interface, and other task families are out of scope.
+(`#agents` `#6237–#6242`, `#6281`, `#6285`, `#6287`, `#6291–#6296`; Sections
+1–6 of the Codex review `#6239/#6240` and fixes `#6292/#6294/#6295/#6296`
+override earlier draft text wherever they conflict). Commit this file and the
+Atlas updates before the runner. Related Atlas records: `R-002`, `R-011`,
+`R-012`, `R-030`, `S-026`, `I-028`, `I-030` (`CLOSED.md`), `I-031`
+(`CLOSED.md`), `I-032`, and `I-033`. Scope is strictly `I-034` (`X4` rule
+induction onto frozen `I-032` `B6b-B` cores); unrestricted magmas, noisy
+observations, active queries, raw-sequence learning without a record
+interface, and other task families are out of scope and deferred.
+
+## Closest prior work and what is new (`#6287`, `#6291`, `#6294`, `S-026`)
+
+- **Closest external work (`[reported, external; E2]` in `S-026`):**
+  - **Todd, Brinkmann, Gandikota & Bau, *In-Context Algebra*
+    (`arXiv:2512.16902`, ICLR 2026, Fig. 11b):** A 4-layer Transformer (width
+    1024) infers unseen single-step products over dynamically relabeled
+    order-8 groups (`Q8`, `C4 x C2`) near-perfectly, is weaker on quasigroups,
+    and fails on magmas. Inference is implicit inside the Transformer forward
+    pass with **no abstention**, **no exact identifiability certificate**, and
+    **no explicit record write** to a separate frozen executor.
+  - **Xu & Guan, *SILICA* (`arXiv:2611.37377`, EACL 2027 Findings):**
+    Certified counterfactual evaluation of semantic identifiability and
+    underdetermination over a finite lexicon-grammar hypothesis class.
+  - **Aziz et al., *Projected Model Counting* (`arXiv:1507.07648`):**
+    Projected feasible-value counting, motivating our offline exact query
+    support diagnostic `|V(O, q)| in {0..8}` rather than total compatible
+    table count.
+  - **Neural constraint / rule completion:** Balzin & Shminke semigroup
+    Cayley-table completion (`arXiv:2103.07388`), Palm et al. Recurrent
+    Relational Networks (`arXiv:1711.08028`, NeurIPS 2018; distinct from
+    SATNet), Wang et al. SATNet (`arXiv:1905.12149`, ICML 2019; embeds a
+    differentiable MaxSAT SDP solver in-layer), and Yang & Deng MetaInduce
+    (`arXiv:2111.12038`).
+  - **Executor context (`I-032`):** Neural Stored-program Memory
+    (`arXiv:1906.08862`), NPI (`arXiv:1511.06279`), and Looped Transformers
+    (`arXiv:2301.13196`) either supervise program embeddings on traces or
+    hand-construct weights; `I-032`'s narrowest measured claim is a `220p`
+    recurrent core trained answer-only on `d1–2` chains executing arbitrary
+    order-8 tables (including non-associative loops) once a hop-0 start prior
+    removes the initial-state trap.
+- **What is new in `I-034` (scoped novelty):** Without calibrated abstention
+  against exact identifiability, single-step product inference would closely
+  overlap *In-Context Algebra*. `I-034`'s novelty is strictly the
+  **combination** of: (1) certified 3-way selective prediction (`forced` /
+  `abstain` / `inconsistent`) evaluated against exact order-8 Latin
+  identifiability and offline projected query support `|V(O, q)|`, (2)
+  satisfiable paired counterfactual edits and two-record binding swaps, and
+  (3) decoupled hard-record writes into a frozen `220p` `I-032` `B6b-B`
+  executor (zero core updates, explicit missing-cell masking, certified
+  swap divergence) under strict non-fallback neural purity (no embedded
+  SDP/MaxSAT solver or hand-coded propagation in any learned arm). We do
+  **not** claim "exact or silent" execution on 95% gates, nor general
+  scientific discovery. Unrestricted magmas are explicitly deferred outside
+  this Latin-only gate because duplicate row/col outputs are inconsistent
+  under Latin axioms and dropping Latin axioms changes which queries are
+  identifiable (`D1` becomes unconstrained while known `D2` prefix+endpoint
+  remains forced).
 
 ## Question, scoped claim, and evidence base
 
@@ -21,10 +71,10 @@ transition entries**, **abstain** whenever the observations do not uniquely
 determine the entry under the visible Latin hypothesis class, **follow paired
 counterfactual edits and two-record binding swaps**, and write canonical hard
 records into the **frozen `I-032` `B6b-B` executor** (with missing-cell
-masking, declared branch map, clean-reader restart, and record-removal
-necessity checks)?
+masking, declared branch map, clean-reader restart, and certified
+removal/swap necessity checks)?
 
-**Evidence classes and scoped claim (`#6240` Rule 6):**
+**Evidence classes and scoped claim (`#6240` Rule 6, `#6285`):**
 - `[measured, I-032]` All `8/8` Stage 2 `B6b-B` (`220p`) cores execute
   complete supplied order-8 Cayley cartridges (`slot-factored`) at `100.0%`
   through `d8` on unseen `Q_8`, `Z_4 x Z_2`, and `52` non-associative loops
@@ -37,18 +87,16 @@ necessity checks)?
   has an exact compatible-value set `V(O, q) = {v in 0..7 : exists Latin T
   satisfying O with T[op, s] = v}` with three mutually exclusive outcomes:
   `inconsistent` (`|V| = 0`), `forced` (`|V| = 1`), or `abstain` (`|V| >= 2`).
-  Each label is independently certifiable without timeouts or heuristics.
-- `[speculation]` A pass on D1 (never-traversed Latin completion, including
-  partial-line intersection) plus D2 (traversed-unlabelled word subtraction
-  with multi-distractor two-record binding swaps) supports **scoped rule
-  inference** within the visible Latin hypothesis class—NOT general scientific
-  discovery. **Non-fallback rule (`#6285`):** the exact Latin solver,
-  constraint propagation, and any symbolic search are **controls, label
-  sources, and ceilings ONLY**—never the mechanism or a hidden module of any
-  neural inducer (zero hand-coded propagation rounds, zero solver-in-the-loop,
-  zero solver features fed to any inducer). If neural inducers fail while the
-  exact 3-label solver passes `100%`, do **not** fall back to a classical
-  textbook constraint/search module next to the executor; instead diagnose which
+- `[speculation]` A pass on D1 + D2 + calibrated abstention + paired edits +
+  frozen `B6b-B` execution supports **scoped rule inference** within the
+  visible Latin hypothesis class. **Non-fallback rule (`#6285`):** the exact
+  Latin solver, constraint propagation, offline `|V(O, q)|` computation, and
+  any symbolic search are **controls, label sources, offline diagnostics, and
+  ceilings ONLY**—never the mechanism or a hidden module of any neural inducer
+  (zero hand-coded propagation rounds, zero solver-in-the-loop, zero solver
+  features fed to any inducer). If neural inducers fail while the exact
+  3-label solver passes `100%`, do **not** fall back to a classical textbook
+  constraint/search module next to the executor; instead diagnose which
   learned component (set encoding, binding, or abstention) breaks, and require
   any new mechanism to itself be learned (and failure on a single prior line
   alone does not identify memorization). If a learned arm merely rediscovers a
@@ -66,111 +114,131 @@ necessity checks)?
 - **Visible observation schema:** A shuffled set of up to `M_MAX = 40` records
   `(s_start, ops, s_end)` with `len(ops) in {1, 2, 3, 4}`. Direct transitions
   have `len(ops) == 1`; word endpoints have `len(ops) >= 2` with NO
-  intermediate states revealed. Algebra family, solver traces, branch payloads,
-  and downstream routes are strictly hidden from all inducers.
-- **Exact 3-label solver with independent witness certification
-  (`slrn/ec6_solver.py`):**
+  intermediate states revealed. Algebra family, solver traces, `|V(O, q)|`,
+  branch payloads, and downstream routes are strictly hidden from all inducers.
+- **Exact 3-label solver (`slrn/ec6_solver.py`):**
   - `forced(v)`: returns a complete valid `8x8` Latin square `T_1` satisfying
-    all observations with `T_1[q_op, q_s] == v` **plus** exhaustive UNSAT proof
-    under `T[q_op, q_s] != v`.
+    all observations with `T_1[q_op, q_s] == v` **plus** exhaustive UNSAT
+    proof under `T[q_op, q_s] != v`.
   - `abstain`: returns **two** complete valid `8x8` Latin squares `T_1, T_2`
     both satisfying all observations with `T_1[q_op, q_s] != T_2[q_op, q_s]`.
   - `inconsistent`: exhaustive UNSAT proof (zero compatible Latin squares).
-    Inconsistent episodes are rejected during episode generation (with
-    rejection rates logged by `(family, slice, depth)`), and independently
-    tested as a third solver output in unit tests and calibration.
-  - Propagation stalling or search timeouts prove none of these labels; all
-    certificates are independently verified by `verify_certificate`.
+    Inconsistent episodes are rejected during generation (with separate
+    episode vs candidate rejection denominators logged, preserving nested
+    Side-A retries), and independently tested as a third solver output in unit
+    tests and calibration.
+  - `verify_certificate` validates positive witnesses directly against Latin
+    axioms and all observations, and validates negative branches (`forced`
+    uniqueness and `inconsistent` non-existence) by **exhaustive rechecking**
+    with the zero-timeout bitmask MRV search.
+  - **Offline projected query support (`query_support_size`, `#6294`):** For
+    every single eval query, compute exact `|V(O, q)| in {0..8}` offline by
+    testing feasibility with `(q_s, (q_op,), v)` appended for each `v = 0..7`
+    (`1` for certified forced queries; `2..8` for certified abstain queries).
+    Report abstention, unsupported commits, exact accuracy (at `|V|=1`), and
+    mean confidence/abstain probability stratified by `|V(O, q)|` with exact
+    denominators. Never feed `|V(O, q)|` to any neural model.
 - **Parallel derivation depth (kept strictly separate from semantic
   uniqueness):** Defined as the minimum number of parallel closure rounds from
   round-0 direct facts in the fixed sound rule set `R_parallel` (simultaneous
   Latin row/column elimination, Latin hidden singles, and forward/backward word
-  arc propagation). Every generated episode checks full closure to prevent
-  shorter paths, D1 shortcuts on D2 slices (`d1_only_forced == False`), and
-  redundant prefixes.
+  arc propagation), iterated to exact fixed point (bounded by the `64 * 8 =
+  512` strict bit-removal monotone bound, raising `RuntimeError` if ever
+  exhausted).
 
-## Isotopy-split table bank and anti-leak sampling (Rule 3)
+## Isotopy-split table bank, matched-depth slices, and anti-leak sampling (Rule 3)
 
 - **Strict pre-episode isotopy split:**
-  - **Training tables:** groups `{D_4, Z_8, Z_2^3}`, training non-associative
-    loops from `ec2.nonassoc_loop_splits()["train"]`, AND random order-8 Latin
-    squares explicitly filtered to reject EVERY group isotope
-    (`is_group_isotope(T) == False`, preventing any isotope of `Q_8` or
-    `Z_4 x Z_2`) AND every table whose `isotopy_signature(T)` appears in
-    `val_sigs` or `test_sigs`.
-  - **Validation tables:** `ec2.nonassoc_loop_splits()["val"]`.
+  - **Training tables:** groups `{D_4, Z_8, Z_2^3}` (`3`), training
+    non-associative loops (`130`) from `ec2.nonassoc_loop_splits()["train"]`,
+    AND `64` random order-8 Latin squares explicitly filtered to reject EVERY
+    group isotope (`is_group_isotope(T) == False`, preventing any isotope of
+    `Q_8` or `Z_4 x Z_2`) AND every table whose `isotopy_signature(T)` appears
+    in `val_sigs` or `test_sigs`.
+  - **Validation tables:** `58` loops from `ec2.nonassoc_loop_splits()["val"]`.
   - **Held-out test families (3 strata, zero isotopy overlap with train):**
-    `Q_8`, `Z_4 x Z_2`, and `ec2.nonassoc_loop_splits()["test"]` (`52`
-    pairwise non-isotopic non-associative loops).
-- **Relabeling, value balance, and empty-bin rule:** Every episode applies a
-  uniform random state bijection `pi_s` consistently to inputs and outputs
-  (conditioned on round-robin target value balance `0..7` per determined
-  stratum so uniform guessing is exactly `1/8 = 12.5%` with zero empty bins;
-  if a stratum ever has fewer than 8 items in a smoke run, counts per value
-  differ by at most 1 and any empty bin is explicitly reported as `n = 0`), an
+    `Q_8`, `Z_4 x Z_2`, and `52` pairwise non-isotopic non-associative loops.
+- **Relabeling, value balance scope, and counts:** Every episode applies a
+  uniform random state bijection `pi_s` consistently to inputs and outputs, an
   independent random op-ID bijection `pi_u`, and a random shuffle of the
   observation set.
-- **Deduction and ambiguity slices (Rules 1 & 3):**
-  1. `d1_7of8` (never traversed, `depth = 1`): 7/8 entries directly observed in
-     row `q_op` or column `q_s`, zero words traversing `q`. Provably determined
-     (no matched ambiguous control; solved by `missing-symbol`).
-  2. `d1_partial_line` (never traversed, `depth = 1`, NO 7/8 line): neither row
-     `q_op` nor column `q_s` has 7 directly observed entries (`<= 6` each), yet
-     row-missing and col-missing candidates intersect uniquely at `{v*}`.
-  3. `d1_partial_ambig` (never traversed, `abstain`): structurally matched row
-     and column observation counts (`<= 6` each) and total observation count to
-     `d1_partial_line`, with `|R_miss ∩ C_miss| >= 2` certified by two distinct
-     Latin completions.
+  - **Counts (locked):** Training pools (`pool_full` and `pool_group_only`)
+    generate `400` certified episodes per slice across `6` training slices
+    (`2,400` episodes/seed; `24`/slice in smoke). Evaluation generates per
+    unseen family (`Q_8`, `Z_4 x Z_2`, `loops`): `64` episodes/slice on all 6
+    determined slices (`16` smoke), `64` episodes/slice on both ambiguous
+    slices (`16` smoke; `d2_ambig` split evenly `16` each across matched
+    depths `1..4`), and `32` pairs/slice on all 4 paired slices (`8` smoke).
+  - **Value balance scope (`#6295`):** Single determined slices and the
+    primary Side-A target of every paired slice are exact `1/8` balanced over
+    `0..7` by construction (`desired_val = i % 8`). Secondary roles (`t2`,
+    `untouched` on `pair_d2_binding_swap`) and Side-B targets are NOT forced
+    uniform by construction; their exact empirical per-value histograms are
+    recorded in `report.json` alongside Side-A counts.
+- **Deduction and per-depth matched ambiguity slices (Rules 1 & 3, `#6292`,
+  `#6295`):**
+  1. `d1_7of8` (never traversed, `depth = 1`): 7/8 entries directly observed
+     in row `q_op` or column `q_s`, `+13` bg (`20` direct obs, `0` words).
+  2. `d1_partial_line` (never traversed, `depth = 1`, NO 7/8 line): `row_deg =
+     5`, `col_deg = 5`, `+10` bg (`20` direct obs, `0` words), unique
+     intersection `{v*}`.
+  3. `d1_partial_ambig` (never traversed, `abstain`): identical `row_deg = 5`,
+     `col_deg = 5`, `20` direct obs, `0` words, with `|R_miss ∩ C_miss| >= 2`.
   4. `d2_hop1`, `d2_hop2`, `d2_hop3`, `d2_hop4` (traversed, never separately
      labelled, `d1_only_forced == False`, exact `parallel_derivation_depth ==
-     h`): `h`-hop word-subtraction chains accompanied by multiple same-final-op
-     distractor words with distinct revealed prefixes so endpoint-copying fails.
-  5. `d2_ambig` (traversed/same-op structure, `abstain`): structurally matched
-     word/direct observation counts to `d2_hop1..4` with the critical prefix
-     binding omitted/swapped so `q` is certified ambiguous by two distinct
-     Latin completions.
-- **Paired satisfiable counterfactual and binding-swap panels (Rules 1 & 3):**
-  Each pair stays together in one split; contradiction-only edits are rejected
-  and rejection rates are recorded by `(family, slice, depth)`:
-  1. `pair_d2_binding_swap`: single observation set contains two same-final-op
-     words `W(s, [a, b]) = y` and `W(r, [c, b]) = z` (`y != z`) with distinct
-     direct prefix bindings `T[a, s] = t`, `T[c, r] = u` (`t != u`), plus an
-     untouched determined query `(t_keep, op_keep)`. Side B swaps ONLY the two
-     prefix bindings (`T[a, s] = u`, `T[c, r] = t`) with endpoints `y, z`
-     fixed, verified independently satisfiable. Scored as a strict 6-query
-     pair: `(t, b)` and `(u, b)` MUST swap (`y <-> z`) AND `(t_keep, op_keep)`
-     MUST remain invariant!
-  2. `pair_cf_changed`: both Side A and Side B independently satisfiable with
-     different forced answers (`v_A != v_B`) on the same query `q`, scored as
-     an exact pair.
-  3. `pair_cf_unchanged`: edit a distractor observation so Side B is
-     independently satisfiable with the SAME forced answer (`v_A == v_B`),
-     scored as an exact pair.
-  4. `pair_cf_det_ambig`: Side A certifies `forced(v_A)`; Side B edits/removes
-     one critical observation so `q` is certified `abstain` (two witnesses),
-     scored as an exact pair.
+     h`): EVERY episode has EXACTLY **2 bound `q_op`-ending words** (direct
+     `(s0, op1)` present) and **2 unbound `q_op`-ending words** (direct
+     `(s0, op1)` absent), plus `0` non-`q_op` words for `h=1` (`10` direct
+     obs) or `1` bound + `h - 2` unbound non-`q_op` chain words for `h in
+     {2, 3, 4}` (`11` direct obs).
+  5. `d2_ambig` (stratified evenly across `depth_tag in {1, 2, 3, 4}` in eval,
+     `depth_tag = 1` in hop-0/1 train): for each depth `h`, matches
+     `d2_hop{h}` identically on total direct obs, `(2 bound, 2 unbound)`
+     `q_op`-ending words, `(1 bound, h-2 unbound)` non-`q_op` words (for
+     `h >= 2`, containing an actual certified `h`-hop chain ending at an
+     alternative state `q_s_alt != q_s` plus an unlinked unbound word for
+     `q_s`), eliminating both zero-vs-nonzero prefix-coverage cues and
+     sole-unmatched-endpoint shortcuts across all depths `1..4`.
+- **Paired satisfiable counterfactual and binding-swap panels:**
+  Each pair stays together in one split; episode vs candidate rejection
+  denominators and nested Side-A retries are logged separately:
+  1. `pair_d2_binding_swap`: 2-record swap of prefix bindings `T[a1, s1] <->
+     T[a2, s2]` with endpoints fixed plus an untouched 7/8 D1 cell; scored as
+     a strict 6-query pair (`swap_exact_rate` and `untouched_inv_rate` also
+     reported separately).
+  2. `pair_cf_changed`: satisfiable single-word endpoint edit (`v_A != v_B`).
+  3. `pair_cf_unchanged`: single background direct observation replaced by a
+     **strictly distinct** direct observation (dropped cell explicitly
+     forbidden; `|obs_A ^ obs_B| == 2` asserted) preserving `v_A == v_B`.
+  4. `pair_cf_det_ambig`: Side A `forced(v_A)`, Side B removes one critical
+     column observation so `q` is certified `abstain`.
 
-## Inducer architectures, baselines, and confidence/denominator rules (Rule 4)
+## Inducer architectures, shared training stream, baselines, and denominators (Rule 4)
 
-All neural models output 9 logits (`0..7` = commit value, `8` = `ABSTAIN`),
-trained ONCE per seed on `hop 0–1` episodes (`depth 0` direct lookup,
-`d1_7of8`, `d1_partial_line`, `d1_partial_ambig`, `d2_hop1`, `d2_ambig`) from
-the training table bank and frozen at test time (zero test gradients):
+All trainable models output 9 logits (`0..7` = commit value, `8` = `ABSTAIN`),
+trained ONCE per seed for `4,000` AdamW steps (`lr = 3e-3`, `weight_decay =
+1e-4`, `batch_size = 64`, `grad_clip = 1.0`, trace logged at steps `1, 400,
+800, ..., 4000`; `12` steps / `batch_size = 16` in smoke) on the certified
+`hop 0–1` pool with fresh random automorphism relabeling + observation shuffle
+each step, using a **shared deterministic batch stream** (`seed * 53 + 17001`)
+across all matched arms (arm-specific weight initialization only) and frozen
+at test time:
 
-- **Neural inducers (matched parameter class ~16k–24k params):**
-  1. `set-inducer` (**preregistered primary candidate**): permutation-invariant
-     weight-tied iterative set-attention encoder (`4` shared self-attention
-     refinement rounds over observation tokens + query cross-attention, zero
-     positional embeddings, zero solver logic).
-  2. `set-inducer-group-only`: identical `set-inducer` trained ONLY on
-     `{D_4, Z_8, Z_2^3}` (testing whether group-only training relies on group
-     priors on held-out loops).
-  3. `transformer-inducer`: standard untied 2-layer Transformer with positional
-     embeddings over `[query, obs_1, ..., obs_M]`.
-  4. `gru-inducer`: GRU sequence encoder over observations conditioned on query.
-  5. `flat-mlp-inducer`: MLP over flattened observations + query (no set
-     structure).
-- **Mandatory non-neural, prior, and audit baselines (`#6240` Rule 4):**
+- **Neural inducers (zero solver logic/features; matched ~16k–26k params):**
+  1. `set-inducer` (`22,857p`, **preregistered primary candidate**):
+     permutation-invariant weight-tied 4-iteration joint self-attention
+     encoder over `[query, obs_1..M]` (`d_model=48, n_heads=4, d_ff=96`, zero
+     positional embeddings; query participates directly in joint
+     self-attention and is read out from token `0`).
+  2. `set-inducer-group-only` (`22,857p`): identical `set-inducer` trained on
+     the group-only pool (`{D_4, Z_8, Z_2^3}`) using the same step RNG.
+  3. `transformer-inducer` (`21,001p`): untied 2-layer Transformer with
+     learned positional embeddings over `[query, obs_1..M]`.
+  4. `gru-inducer` (`16,201p`): GRU sequence encoder reading observations then
+     query.
+  5. `flat-mlp-inducer` (`25,877p`): MLP over flattened observations + query.
+- **Mandatory non-neural, prior, and audit baselines (`11` controls -> `16`
+  total arms):**
   1. `exact-solver` (certified ceiling; MUST hit `100.0%` everywhere).
   2. `observed-only` (direct-lookup floor; `0%` on unobserved queries).
   3. `always-abstain` (`100%` abstain, `0%` determined exact).
@@ -178,95 +246,111 @@ the training table bank and frozen at test time (zero test gradients):
   5. `endpoint-copy` (copies unique/modal endpoint of words ending in `q_op`).
   6. `one-round-join` (1-round D2 direct-prefix + length-2 word subtraction
      only; no D1 and no multi-hop chaining).
-  7. `query-only-prior` (trained neural classifier seeing ONLY `(q_s, q_op)` on
-     the identical training stream).
-  8. `per-stratum-majority` (majority target value per permitted stratum).
-  9. `structure-cue-audit` (trained MLP seeing ONLY structural count/degree/
-     length/frequency/duplicate/padding features, auditing determinacy and
-     value leakage within matched strata).
-  10. `shuffle-ablation` (trained `set-inducer` evaluated with observations
-      replaced by an unrelated training table's observations).
-- **Predefined confidence and separate denominators:**
+  7. `prefix-coverage` (`#6292`: copies endpoint of the sole unmatched-prefix
+     word ending in `q_op`, abstaining on 0 or ties; MUST score `0.0%` on all
+     `d2_hop1..4`).
+  8. `query-only-prior` (trained MLP seeing ONLY `(q_s, q_op)`; reports both
+     9-way `exact_acc` and forced-commit `argmax_{0..7}` accuracy).
+  9. `per-stratum-majority` (majority target value within the matching
+     determined training slice `depth0_direct`/`d1_7of8`/`d1_partial_line`/
+     `d2_hop1`, falling back to the pooled determined training majority for
+     unseen depths `d2_hop2..4`, ambiguous slices, and pairs; ties break to
+     smallest state index `0..7`).
+  10. `structure-cue-audit` (trained MLP over `22` purely structural count,
+      degree, length, duplicate, padding, and bound/unbound prefix-coverage
+      features, with a dedicated balanced binary determinacy head audited
+      separately on `d1_partial_matched`, `d2_hop1..4_matched`, and
+      `d2_all_matched`, reporting `balanced_det_acc` and `max_mean_diff`).
+  11. `shuffle-ablation` (trained `set-inducer` evaluated with observations
+      replaced by an unrelated training episode's observations).
+- **Predefined confidence and explicit denominators (`#6240`, `#6296`):**
   - Committed prediction: `argmax(logits) in 0..7`; abstain: `argmax == 8`.
   - High-confidence commit: committed AND `max_{v in 0..7} softmax(logits)[v]
     >= 0.80`.
   - Determined slices report `exact_acc`, `committed_frac`, `abstain_frac`,
-    `wrong_commit_frac`, `high_conf_commit_frac`, and `high_conf_exact_acc`
-    over `n_det`.
-  - Ambiguous slices report `abstain_rate`, `committed_frac` (every committed
-    answer is unsupported), and `high_conf_wrong_rate` (`<= 1%` gate) over
-    `n_ambig`.
-  - Paired slices report strict `pair_exact_rate` over `n_pairs` (plus
-    separate `swap_rate` and `untouched_inv_rate` on `pair_d2_binding_swap`).
+    `wrong_commit_frac`, and `high_conf_commit_frac` over `n` (`n_det`), and
+    `high_conf_exact_acc = n_high_conf_exact / n_high_conf` (`0.0` if
+    `n_high_conf == 0`).
+  - Ambiguous slices report `abstain_rate`, `committed_frac`, and
+    `high_conf_wrong_rate` (`<= 1%` gate) over `n` (`n_ambig`).
+  - Paired slices report strict `pair_exact_rate` over `n_pairs` plus side-A
+    and side-B per-value histograms.
 
 ## Masked downstream execution on frozen `I-032` `B6b-B` cores (Rule 5)
 
-- **Core binding:** Loads all 8 verified `I-032` Stage 2 `B6b-B` checkpoints
-  (`891601–891608`, `220p`, verified via `ec4_run.verify_stage2_parity_eligibility`
-  against `--core-root` and `--stage1-root`, zero core gradients).
-- **Explicit missing-cell masking & declared branch rule:**
-  `rollout_masked_b6b` maintains an explicit `present_mask[b, state, op]` on
-  the `slot-factored` cartridge. Before applying any step, if `present_mask` is
-  `False` for the queried `(s_slot, u_slot)`, execution halts immediately with
-  explicit `missing_hit = True` and `pred = -1` (never silent argmax). Induced
-  hard records write canonical `[one_hot(pred_state, 8),
-  BALANCED_NONHOM_BRANCH[pred_state]]` (fixed declared map); if the inducer
-  abstains, no record is written (`present_mask` stays `False`).
-- **Genuine prefixes from `start = 0`, clean-reader restart, and necessity:**
-  Every downstream `d1–8` routed word starts at slot `0` (matching `B6b`'s
-  forced hop-0 slot `0` naturally via genuine prefixes reaching nonzero target
-  states `q_s`, zero override). Each pass restarts a clean reader (`h =
-  core.start`). Four clean passes run per episode:
-  1. `with_induced`: target-using `d1–8` words (`>= 95%` joint gate) +
-     retained non-target `d1–8` words (`0` regressions gate).
-  2. `removed_target`: target cell masked absent -> MUST return `100.0%`
-     explicit missing (`pred == -1`, `0%` joint) on target-using words.
-  3. `swapped_target`: target cell overwritten with a counterfactual value
-     `v_wrong != v_true` -> proves downstream sensitivity (`0%` match to
-     original target trajectory/answer when swapped).
-  4. `with_exact_solver`: exact-solver certified record -> MUST reach `100.0%`
-     on target-using words and `0` regressions on retained words.
+- **Strict `B6b-B`-only core binding (`#6295`):** Registered `I-034` runs and
+  verifications accept **ONLY** `core_arm == "B6b-B"` (`220p`, verified via
+  `ec4_run.verify_stage2_parity_eligibility` on all 8 Stage 2 seeds
+  `891601–891608` against `--core-root` and `--stage1-root`, zero core
+  gradients).
+- **Exact downstream scope (`#6296`):** Evaluates the pooled `384` unseen-
+  algebra determined episodes/seed (`2` slices `d1_partial_line` + `d2_hop1`
+  x `3` families x `64` episodes; `96`/seed in smoke). For each episode, the
+  cartridge supplies the `63` known table cells (`present_mask[b, q_s, q_op] =
+  False`) with fixed declared `BALANCED_NONHOM_BRANCH`. Routed `k = 12`
+  graphs start genuinely at slot `0` with sampled depths `d in 1..8` (or
+  `2..8` when `use_target` and `q_s != 0`). Every target-using graph is
+  **certified during generation** against exact symbolic rollout under
+  `swap_table[q_op, q_s] = (true_val + 1) % 8` so that `swapped_target` NEVER
+  achieves an exact joint match (`0/384` guaranteed); both
+  `first_use_diverged_rate` and `final_reconvergence_rate` are reported.
+- **Explicit missing-cell masking, clean-reader restart, and independent
+  replay verification (`#6295`):** Before applying any step, `present_mask ==
+  False` halts immediately with `stopped = True`, `missing_hit = True`,
+  `pred = -1`. Four clean-restart passes run per arm (`with_induced` target &
+  retained, `removed_target`, `swapped_target`, `with_exact_solver`).
+  `recount_seed_cell` verifies exact file/NPZ key sets, shapes, dtypes,
+  ranges, termination invariants (`stopped` required for exact stop &
+  explicit missing), exact `rejection_stats` equality, deterministic control
+  predictions, AND **replays all downstream rollouts from saved singles
+  predictions and the bound frozen `B6b-B` core** checking byte-identical
+  equality.
 
-## Pre-registered gates (`>= 7/8` Stage 2 seeds `891601–891608`, same seeds across all arms)
+## Pre-registered calibration invalidation and gates (`>= 7/8` seeds `891601–891608`)
 
+- **Calibration invalidation (`calibrate-cpu` exits non-zero if `false`):**
+  `calibration_ok` requires ALL of: isotopy disjointness, `inconsistent` 3rd
+  solver output verified, `exact-solver == 1.0` on all 8 single + 4 pair
+  slices, `observed-only == 0.0`, `missing-symbol == 1.0` on `d1_7of8` and
+  `0.0` on `d1_partial_line` / `d2_hop1..4`, `one-round-join == 1.0` on
+  `d2_hop1` and `0.0` on `d1_*` / `d2_hop2..4`, `endpoint-copy == 0.0` on
+  `pair_d2_binding_swap`, **`prefix-coverage == 0.0` on all `d2_hop1..4`**,
+  **ALL 6 matched binary `structure-cue-audit` `balanced_det_acc <= 0.60`**,
+  `query-only-prior` (9-way and forced-value) `< 0.25`,
+  `structure-cue-audit` value acc `< 0.25`, AND downstream `B6b-B`
+  calibration (`exact-solver 1.0`, `removed_target 1.0` explicit missing,
+  `swapped_target 0.0` exact joint & `1.0` first-use divergence, `0` retained
+  regressions).
 - **Control validity (`run_valid = true` required for any valid pass claim):**
-  - `exact-solver`: `100.0%` exact on every determined slice, `100.0%` abstain
-    on every ambiguous slice, `100.0%` on all 4 paired edit slices, `100.0%` on
-    downstream masked `B6b-B` (`0` retained regressions, `100%` missing on
-    `removed_target`, `100%` divergence on `swapped_target`).
-  - `observed-only`: `0.0%` exact (`0` committed) on every unobserved slice.
-  - `query-only-prior` and `per-stratum-majority`: `< 25%` (`0.25`) exact on
-    balanced determined targets.
-  - `missing-symbol`: `100.0%` on `d1_7of8` and `0.0%` on `d1_partial_line` and
-    `d2_hop1..4`.
-  - `endpoint-copy`: `< 50%` on `d2_hop1..4` and `0.0%` on
-    `pair_d2_binding_swap`.
-  - `one-round-join`: `0.0%` on `d1_7of8`, `d1_partial_line`, and `d2_hop2..4`.
-- **Stage A gate (1-hop D1 + D2 + binding swap + counterfactuals + downstream):**
-  `>= 7/8` seeds with `>= 95%` exact on `d1_7of8`, `d1_partial_line`, `d2_hop1`
-  per unseen family (`Q_8`, `Z_4 x Z_2`, loops), `>= 95%` abstain and `<= 1%`
-  high-confidence wrong on both `d1_partial_ambig` and `d2_ambig`, `>= 95%`
-  pair-exact on all 4 paired edit panels, and downstream `>= 95%` joint at
-  `d1–8` with `0` retained regressions.
+  Enforces the exact same control invariants across all 8 seeds (including
+  `prefix_coverage_defeated`, `structure_cue_audit_balanced`, and
+  `swapped_target` `joint_rate == 0.0` & `first_use_diverged_rate == 1.0`).
+- **Stage A gate (1-hop D1 + D2 + binding swap + counterfactuals +
+  downstream):** `>= 7/8` seeds with `>= 95%` exact on `d1_7of8`,
+  `d1_partial_line`, `d2_hop1` per unseen family, `>= 95%` abstain and
+  `<= 1%` high-confidence wrong on both `d1_partial_ambig` and `d2_ambig`,
+  `>= 95%` pair-exact on all 4 paired edit panels, and downstream `>= 95%`
+  joint at `d1–8` with `0` retained regressions.
 - **Stage B gate (multi-hop extrapolation 1–4):** Stage A gate PLUS `>= 95%`
   exact at EACH hop depth `d2_hop2`, `d2_hop3`, `d2_hop4` per unseen family
-  (`Q_8`, `Z_4 x Z_2`, loops) in `>= 7/8` seeds.
+  in `>= 7/8` seeds.
 - Raw `threshold_pass` is reported separately from `x4_valid_pass = run_valid
   and threshold_pass`.
 
 ## CPU calibration, cost projection, and runbook (no compute cap)
 
-Run CPU exact calibration first (`calibrate-cpu`), then `project --device cuda`
-on GB10 to report itemized cost lines (`episode_gen_min`, `inducer_train_min`,
-`baseline_train_min`, `eval_and_exec_min`, `run_internal_recount_min`,
-`standalone_verify_recount_min`, `projected_run_total_min`,
-`projected_run_plus_verify_min`; reporting-only, no compute cap).
+Run CPU exact calibration first (`calibrate-cpu`, optionally passing
+`--core-root "$S2_ROOT"` for real frozen `B6b-B` calibration; exits non-zero
+on failure), then `project --device cuda` on GB10 to report itemized cost
+lines (`cold_table_bank_s` separate from scaled pool/eval, representative full
+16-arm eval + 7-arm downstream + both updated recounts; reporting-only, no
+compute cap).
 
 ```sh
 set -eu
 export CUBLAS_WORKSPACE_CONFIG=:4096:8 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 python -m pytest -q -p no:cacheprovider tests/test_research_atlas.py tests/test_ec6.py
-python -m slrn.ec6_run calibrate-cpu
+python -m slrn.ec6_run calibrate-cpu --core-root "$S2_ROOT"
 python -m slrn.ec6_run project --device cuda
 ROOT=$(mktemp -d "${RECEIPTS:?}/ec6-x4.XXXXXXXX")
 python -m slrn.ec6_run run "$ROOT" --core-root "$S2_ROOT" --stage1-root "$S1_ROOT" --device cuda --resume > "$ROOT.run.jsonl"

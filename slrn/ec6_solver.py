@@ -298,7 +298,12 @@ def solve_query(observations, q_s, q_op):
 
 
 def verify_certificate(observations, q_s, q_op, cert):
-    """Independently validate a QueryCertificate; raises ValueError on any defect."""
+    """Validate a QueryCertificate via direct witness checks + exhaustive negative rechecking.
+
+    Raises ValueError on any defect. Positive witnesses are checked directly against Latin
+    axioms and all observations; negative branches (`inconsistent` non-existence, `forced`
+    uniqueness) rerun the exhaustive bitmask MRV search.
+    """
     qs, qo = int(q_s), int(q_op)
     clean = _validate_observations(observations)
     if cert.label == "inconsistent":
@@ -337,6 +342,29 @@ def verify_certificate(observations, q_s, q_op, cert):
     raise ValueError(f"unknown certificate label: {cert.label}")
 
 
+def query_support_values(observations, q_s, q_op):
+    """Offline exact projected query support V(O, q) subseteq {0..7} under 8x8 Latin tables.
+
+    For each v in 0..7, tests exact Latin feasibility with the direct fact (q_s, (q_op,), v)
+    appended. Strictly offline diagnostic (never fed to any neural inducer).
+    """
+    qs, qo = int(q_s), int(q_op)
+    if not (0 <= qs < N_STATES and 0 <= qo < N_STATES):
+        raise ValueError(f"query out of bounds: {(qs, qo)}")
+    clean = _validate_observations(observations)
+    feasible = []
+    for v in range(N_STATES):
+        w, _ = _find_completion(clean + [(qs, (qo,), v)], prefer=(qo, qs))
+        if w is not None:
+            feasible.append(v)
+    return tuple(feasible)
+
+
+def query_support_size(observations, q_s, q_op):
+    """Offline exact projected support cardinality |V(O, q)| in 0..8."""
+    return len(query_support_values(observations, q_s, q_op))
+
+
 def parallel_derivation_depth(observations, q_s, q_op, *, latin_only=False):
     """Minimum parallel derivation rounds in fixed rule set R_parallel from round-0 direct facts.
 
@@ -363,7 +391,8 @@ def parallel_derivation_depth(observations, q_s, q_op, *, latin_only=False):
     if (dom[q_idx] & (dom[q_idx] - 1)) == 0:
         return 0, SINGLE_TO_VAL[dom[q_idx]], False
 
-    for rnd in range(1, 33):
+    max_rounds = N_STATES * N_STATES * N_STATES + 1
+    for rnd in range(1, max_rounds):
         prev = dom
         nxt = prev.copy()
         # Rule 1a/1b: Latin row elimination + hidden singles from snapshot `prev`.
@@ -473,4 +502,4 @@ def parallel_derivation_depth(observations, q_s, q_op, *, latin_only=False):
         if nxt == prev:
             return None, None, False
         dom = nxt
-    return None, None, False
+    raise RuntimeError("parallel_derivation_depth exhausted monotone fixed-point bound")

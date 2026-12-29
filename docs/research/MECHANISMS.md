@@ -66,6 +66,7 @@
 - [S-023](sources/s-023.md) BIRD — iterative reward design and objective search —  E2
 - [S-024](sources/s-024.md) Spinor-Muon — on-manifold unitary/orthogonal PEFT and optimizer —  E2
 - [S-025](sources/s-025.md) BSD, arithmetic tensor geometry and learned representation discovery —  E2
+- [S-026](sources/s-026.md) In-Context Algebra, certified identifiability and neural constraint/executor prior art —  E2
 
 ## Binding, retrieval and external memory
 
@@ -126,6 +127,7 @@
 - [S-021](sources/s-021.md) S-BIC — spherical byte induction cache (unverified diagram) —  E0
 - [S-022](sources/s-022.md) Neural caches, induction, calibration and learned stopping — prior art —  E2
 - [S-025](sources/s-025.md) BSD, arithmetic tensor geometry and learned representation discovery —  E2
+- [S-026](sources/s-026.md) In-Context Algebra, certified identifiability and neural constraint/executor prior art —  E2
 
 ## Spectral, spinor and manifold dynamics
 
@@ -223,6 +225,7 @@
 - [S-020](sources/s-020.md) CerebroCortex-RS — spinor-TRM, latent alignment and cognitive memory —  E2
 - [S-021](sources/s-021.md) S-BIC — spherical byte induction cache (unverified diagram) —  E0
 - [S-025](sources/s-025.md) BSD, arithmetic tensor geometry and learned representation discovery —  E2
+- [S-026](sources/s-026.md) In-Context Algebra, certified identifiability and neural constraint/executor prior art —  E2
 
 ## Learning, adaptation and optimization
 
@@ -269,6 +272,7 @@
 - [S-023](sources/s-023.md) BIRD — iterative reward design and objective search —  E2
 - [S-024](sources/s-024.md) Spinor-Muon — on-manifold unitary/orthogonal PEFT and optimizer —  E2
 - [S-025](sources/s-025.md) BSD, arithmetic tensor geometry and learned representation discovery —  E2
+- [S-026](sources/s-026.md) In-Context Algebra, certified identifiability and neural constraint/executor prior art —  E2
 
 ## Compression, quantization and execution
 

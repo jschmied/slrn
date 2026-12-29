@@ -10,69 +10,49 @@ from unittest import mock
 import numpy as np
 import torch
 
-from slrn import ec2, ec4, ec4_run, ec6, ec6_run, ec6_solver as sol
-
-
-def _make_exact_b6b_core(seed):
-    core = ec4.build_model("B6b-B", seed, "cpu").eval()
-    with torch.no_grad():
-        eye8 = torch.zeros(12, 8)
-        eye8[:8, :8] = torch.eye(8)
-        core.state_embed.weight.copy_(eye8)
-        core.decoder.weight.copy_(eye8.T)
-        core.branch_head.weight.zero_()
-        core.branch_head.weight[0, 0] = 20.0
-        core.branch_head.bias.fill_(-10.0)
-        core.halt_head.weight.zero_()
-        core.halt_head.weight[0, 0] = 20.0
-        core.halt_head.bias.fill_(-10.0)
-    return core
+from slrn import ec2, ec4_run, ec6, ec6_run, ec6_solver as sol
 
 
 class TestEC6(unittest.TestCase):
-    def test_exact_solver_3_labels_witnesses_and_negative_refutations(self):
+    def test_exact_solver_3_labels_support_size_and_negative_refutations(self):
         t_q8 = ec2.order8_groups()["Q8"]
         t_loop = ec2.nonassoc_loop_splits()["test"][0]
 
-        # Forced D1 7/8
         obs_78 = [(s, (2,), int(t_q8[2, s])) for s in range(8) if s != 5]
         c_f = sol.solve_query(obs_78, 5, 2)
         self.assertEqual(c_f.label, "forced")
         self.assertEqual(c_f.value, int(t_q8[2, 5]))
         self.assertTrue(sol.verify_certificate(obs_78, 5, 2, c_f))
+        self.assertEqual(sol.query_support_size(obs_78, 5, 2), 1)
         self.assertEqual(sol.parallel_derivation_depth(obs_78, 5, 2)[0], 1)
 
-        # Tampered forced certificate (wrong value) MUST be rejected.
         bad_f = sol.QueryCertificate(
             "forced", (c_f.value + 1) % 8, c_f.witness_1, None, c_f.nodes_searched
         )
         with self.assertRaises(ValueError):
             sol.verify_certificate(obs_78, 5, 2, bad_f)
 
-        # Ambiguous (empty observations -> abstain with two distinct valid Latin witnesses)
         obs_amb = [(0, (0,), int(t_loop[0, 0]))]
         c_a = sol.solve_query(obs_amb, 3, 2)
         self.assertEqual(c_a.label, "abstain")
         self.assertTrue(sol.verify_certificate(obs_amb, 3, 2, c_a))
+        self.assertEqual(sol.query_support_size(obs_amb, 3, 2), 8)
         self.assertIsNone(sol.parallel_derivation_depth(obs_amb, 3, 2)[0])
 
-        # Tampered forced cert on an ambiguous query MUST be refuted!
         fake_forced = sol.QueryCertificate("forced", c_a.witness_1[2][3], c_a.witness_1, None, 1)
         with self.assertRaises(ValueError):
             sol.verify_certificate(obs_amb, 3, 2, fake_forced)
 
-        # Tampered abstain cert with identical query values MUST be rejected!
         fake_amb = sol.QueryCertificate("abstain", None, c_a.witness_1, c_a.witness_1, 1)
         with self.assertRaises(ValueError):
             sol.verify_certificate(obs_amb, 3, 2, fake_amb)
 
-        # Inconsistent 3rd output
         obs_inc = [(0, (1,), 2), (3, (1,), 2)]
         c_i = sol.solve_query(obs_inc, 4, 1)
         self.assertEqual(c_i.label, "inconsistent")
+        self.assertEqual(sol.query_support_size(obs_inc, 4, 1), 0)
         self.assertTrue(sol.verify_certificate(obs_inc, 4, 1, c_i))
 
-        # 4-hop D2 chain on non-associative loop: depth == 4, latin_only == None
         ops = [0, 1, 2, 3, 4]
         s = [0]
         for op in ops:
@@ -87,7 +67,7 @@ class TestEC6(unittest.TestCase):
         self.assertEqual(sol.parallel_derivation_depth(obs_4h, s[4], ops[4])[0], 4)
         self.assertIsNone(sol.parallel_derivation_depth(obs_4h, s[4], ops[4], latin_only=True)[0])
 
-    def test_isotopy_split_zero_overlap_and_value_balance(self):
+    def test_isotopy_split_value_balance_unchanged_pairs_and_rejection_denominators(self):
         bank = ec6.isotopy_split_tables()
         self.assertTrue(bank["train_group_orders"].isdisjoint(bank["test_group_orders"]))
         self.assertTrue(bank["train_random_sigs"].isdisjoint(bank["val_sigs"] | bank["test_sigs"]))
@@ -101,10 +81,25 @@ class TestEC6(unittest.TestCase):
                 eps = suite["singles"][(fam, sn)]
                 counts = [sum(1 for e in eps if e.target == v) for v in range(8)]
                 self.assertEqual(counts, [2] * 8, f"unbalanced targets in {fam}:{sn}: {counts}")
+            # Unchanged pairs MUST have strictly one removed and one distinct added record (#6295).
+            for pair in suite["pairs"][(fam, "pair_cf_unchanged")]:
+                sa = set(pair.side_a[0].observations)
+                sb = set(pair.side_b[0].observations)
+                self.assertNotEqual(sa, sb)
+                self.assertEqual(len(sa ^ sb), 2)
 
-    def test_matched_structure_and_baseline_isolation(self):
+        # Episode rejection denominators MUST sum identically (#6295).
+        for key, st in suite["rejection_stats"].items():
+            rhs = (
+                st["episode_accepted"]
+                + st["episode_rej_unsat"]
+                + st["episode_rej_shortcut"]
+                + st["episode_rej_cert"]
+            )
+            self.assertEqual(st["episode_attempts"], rhs, f"bad episode denominator on {key}")
+
+    def test_per_depth_matched_structure_prefix_coverage_and_calibration(self):
         suite = ec6.generate_eval_suite(891601, smoke=True)
-        # Verify d1_partial_line and d1_partial_ambig have identical structural counts.
         for fam in ec6.FAMILIES_TEST:
             for sn in ("d1_partial_line", "d1_partial_ambig"):
                 for ep in suite["singles"][(fam, sn)]:
@@ -115,14 +110,33 @@ class TestEC6(unittest.TestCase):
                     col_d = sum(
                         1 for s0, ops, _ in ep.observations if len(ops) == 1 and s0 == ep.q_s
                     )
-                    self.assertEqual(row_d, 5)
-                    self.assertEqual(col_d, 5)
+                    self.assertEqual((row_d, col_d), (5, 5))
+            # Verify EXACT (2 bound, 2 unbound) q_op words on ALL d2_hop1..4 AND d2_ambig (#6292)!
+            for sn in ("d2_hop1", "d2_hop2", "d2_hop3", "d2_hop4", "d2_ambig"):
+                for ep in suite["singles"][(fam, sn)]:
+                    qb, qu, nb, nu = ec6._word_prefix_counts(ep.observations, ep.q_op)
+                    self.assertEqual((qb, qu), (2, 2), f"{fam}:{sn} got {(qb, qu)}")
+                    if ep.depth_tag == 1:
+                        self.assertEqual((nb, nu), (0, 0))
+                    else:
+                        self.assertEqual((nb, nu), (1, ep.depth_tag - 2))
+                # prefix-coverage MUST score 0.0 on every d2_hop1..4!
+                if sn != "d2_ambig":
+                    p_pc, _ = ec6.predict_prefix_coverage(suite["singles"][(fam, sn)])
+                    self.assertTrue(np.all(p_pc == ec6.ABSTAIN_CLASS))
 
         cal = ec6_run.calibrate_cpu(891601, smoke=True)
         self.assertTrue(cal["calibration_ok"])
         self.assertEqual(cal["inconsistent_probe_label"], "inconsistent")
         self.assertLess(cal["query_only_prior_mean_det_acc"], 0.25)
         self.assertLess(cal["structure_cue_value_mean_det_acc"], 0.25)
+        self.assertEqual(cal["downstream_calibration"]["swapped_target"]["joint_rate"], 0.0)
+        self.assertEqual(
+            cal["downstream_calibration"]["swapped_target"]["first_use_diverged_rate"], 1.0
+        )
+        for tag, rec in cal["structure_cue_det_audit"].items():
+            self.assertIn("max_mean_diff", rec)
+            self.assertLessEqual(rec["balanced_det_acc"], 0.60, f"leak in {tag}: {rec}")
 
     def test_set_encoder_permutation_invariance(self):
         suite = ec6.generate_eval_suite(891601, smoke=True)
@@ -135,7 +149,7 @@ class TestEC6(unittest.TestCase):
             perm_eps.append(
                 ec6.Episode(
                     tuple(obs), ep.q_s, ep.q_op, ep.label, ep.target, ep.family,
-                    ep.slice_name, ep.proof_depth, ep.d1_only_forced, ep.base_table,
+                    ep.slice_name, ep.proof_depth, ep.d1_only_forced, ep.base_table, ep.depth_tag,
                 )
             )
         m = ec6.build_inducer("set-inducer", 891601, "cpu").eval()
@@ -146,10 +160,10 @@ class TestEC6(unittest.TestCase):
             y2 = m(torch.from_numpy(ox2), torch.from_numpy(om2), torch.from_numpy(qx2))
         self.assertTrue(torch.allclose(y1, y2, atol=1e-5))
 
-    def test_masked_b6b_downstream_executor_necessity_and_abstain(self):
-        core = _make_exact_b6b_core(891601)
+    def test_masked_b6b_downstream_executor_necessity_swap_and_abstain(self):
+        core = ec6_run.build_analytical_b6b(891601, "cpu")
         suite = ec6.generate_eval_suite(891601, smoke=True)
-        eps = suite["singles"][("Z4xZ2", "d1_partial_line")]
+        eps = ec6_run._downstream_episodes(suite)
         preds_ok = np.array([e.target for e in eps], dtype=np.int64)
         res, _ = ec6.evaluate_downstream_masked(core, eps, preds_ok, 891601, "cpu")
         self.assertEqual(res["with_induced_target"]["joint_rate"], 1.0)
@@ -158,9 +172,10 @@ class TestEC6(unittest.TestCase):
         self.assertEqual(res["removed_target"]["explicit_missing_rate"], 1.0)
         self.assertEqual(res["removed_target"]["joint_rate"], 0.0)
         self.assertEqual(res["swapped_target"]["joint_rate"], 0.0)
+        self.assertEqual(res["swapped_target"]["first_use_diverged_rate"], 1.0)
+        self.assertIn("final_reconvergence_rate", res["swapped_target"])
         self.assertEqual(res["with_exact_solver_target"]["joint_rate"], 1.0)
 
-        # Abstained predictions leave target masked -> 100% explicit missing on target words!
         preds_abs = np.full(len(eps), ec6.ABSTAIN_CLASS, dtype=np.int64)
         res_abs, _ = ec6.evaluate_downstream_masked(core, eps, preds_abs, 891601, "cpu")
         self.assertEqual(res_abs["with_induced_target"]["explicit_missing_rate"], 1.0)
@@ -202,15 +217,20 @@ class TestEC6(unittest.TestCase):
                         "with_induced_target": {"joint_rate": jr},
                         "with_induced_retained": {"n_regressions": 0},
                         "removed_target": {"explicit_missing_rate": 1.0, "joint_rate": 0.0},
-                        "swapped_target": {"joint_rate": 0.0},
+                        "swapped_target": {"joint_rate": 0.0, "first_use_diverged_rate": 1.0},
                     }
                 gates = {
                     a: ec6_run._score_arm_seed_gates(a, singles[a], pairs[a], ds.get(a))
                     for a in ec6.ALL_ARMS
                 }
+                audit = {
+                    k: {"balanced_det_acc": 0.50}
+                    for k in ("d1_partial_matched", "d2_hop1_matched", "d2_all_matched")
+                }
                 rows.append(
                     {
                         "seed": s,
+                        "structure_cue_det_audit": audit,
                         "singles": singles,
                         "pairs": pairs,
                         "downstream": ds,
@@ -219,7 +239,6 @@ class TestEC6(unittest.TestCase):
                 )
             return rows
 
-        # Positive case
         dec = ec6_run.aggregate_decision(_make_8_rows())
         self.assertTrue(dec["run_valid"])
         self.assertTrue(dec["arms"]["set-inducer"]["stage_a_valid_pass"])
@@ -234,35 +253,30 @@ class TestEC6(unittest.TestCase):
         self.assertTrue(dec_a["arms"]["set-inducer"]["stage_a_threshold_pass"])
         self.assertFalse(dec_a["arms"]["set-inducer"]["stage_a_valid_pass"])
 
-        # Negative B: query-only-prior >= 0.25 -> run_valid=False
+        # Negative B: prefix-coverage > 0 -> run_valid=False
         r_b = _make_8_rows()
-        for row in r_b:
-            for f in ec6.FAMILIES_TEST:
-                for sn in ec6.SLICES_DET:
-                    row["singles"]["query-only-prior"][f][sn]["exact_acc"] = 0.30
+        r_b[0]["singles"]["prefix-coverage"]["Q8"]["d2_hop2"]["exact_acc"] = 0.1
         dec_b = ec6_run.aggregate_decision(r_b)
-        self.assertFalse(dec_b["controls"]["query_only_prior_below_25pct"])
+        self.assertFalse(dec_b["controls"]["prefix_coverage_defeated"])
         self.assertFalse(dec_b["run_valid"])
 
-        # Negative C: endpoint-copy solves pair_d2_binding_swap -> run_valid=False
+        # Negative C: structure-cue audit > 0.60 -> run_valid=False
         r_c = _make_8_rows()
-        r_c[0]["pairs"]["endpoint-copy"]["Q8"]["pair_d2_binding_swap"]["pair_exact_rate"] = 0.1
+        r_c[0]["structure_cue_det_audit"]["d2_hop1_matched"]["balanced_det_acc"] = 0.75
         dec_c = ec6_run.aggregate_decision(r_c)
-        self.assertFalse(dec_c["controls"]["endpoint_copy_defeated"])
+        self.assertFalse(dec_c["controls"]["structure_cue_audit_balanced"])
         self.assertFalse(dec_c["run_valid"])
 
-        # Negative D: missing-symbol solves d1_partial_line -> run_valid=False
-        r_d = _make_8_rows()
-        r_d[0]["singles"]["missing-symbol"]["loops"]["d1_partial_line"]["exact_acc"] = 0.1
-        dec_d = ec6_run.aggregate_decision(r_d)
-        self.assertFalse(dec_d["controls"]["missing_symbol_isolated"])
-        self.assertFalse(dec_d["run_valid"])
-
-    def test_eligibility_gate_smoke_recount_byte_identity_and_tamper_rejection(self):
+    def test_b6b_only_guard_smoke_recount_byte_identity_and_deep_tamper_rejection(self):
         with tempfile.TemporaryDirectory() as td:
             core_root = Path(td) / "s2"
             x4_root = Path(td) / "x4"
             x4_root.mkdir()
+
+            # Non-B6b-B arm MUST be rejected (#6295).
+            for bad_arm in ("B6b-A", "B0-start0-B", "gru-cayley-B"):
+                with self.assertRaises(ValueError):
+                    ec6_run._verify_core_eligibility(core_root, bad_arm, None, "cpu", smoke=True)
 
             with self.assertRaises(ValueError):
                 ec6_run._verify_core_eligibility(core_root, "B6b-B", None, "cpu", smoke=False)
@@ -276,7 +290,7 @@ class TestEC6(unittest.TestCase):
 
             cdir = core_root / "ec4-s2-891601-B6b-B"
             cdir.mkdir(parents=True)
-            core = _make_exact_b6b_core(891601)
+            core = ec6_run.build_analytical_b6b(891601, "cpu")
             ckpt = cdir / "final.pt"
             torch.save(core.state_dict(), ckpt)
             core_sha = ec6_run.sha256_file(ckpt)
@@ -285,38 +299,61 @@ class TestEC6(unittest.TestCase):
                 891601, "B6b-B", "cpu", smoke=True, core_final_sha256=core_sha
             )
             ec6_run.run_seed_cell(x4_root, core_root, plan)
-            r1 = ec6_run.recount_seed_cell(x4_root / plan["name"], core_root, plan)
-            r2 = ec6_run.recount_seed_cell(x4_root / plan["name"], core_root, plan)
+            cell_dir = x4_root / plan["name"]
+            r1 = ec6_run.recount_seed_cell(cell_dir, core_root, plan)
+            r2 = ec6_run.recount_seed_cell(cell_dir, core_root, plan)
             self.assertEqual(json.dumps(r1, sort_keys=True), json.dumps(r2, sort_keys=True))
             self.assertTrue(r1["gates"]["exact-solver"]["stage_b_pass"])
-            self.assertEqual(r1["downstream"]["exact-solver"]["removed_target"]["joint_rate"], 0.0)
-            self.assertEqual(
-                r1["downstream"]["exact-solver"]["removed_target"]["explicit_missing_rate"], 1.0
-            )
+            self.assertIn("1", r1["by_support_size"]["exact-solver"])
 
-            # Tampered train_pool_digest MUST be rejected.
-            rep_p = x4_root / plan["name"] / "report.json"
+            rep_p = cell_dir / "report.json"
             orig_txt = rep_p.read_text()
-            for field in ("train_pool_digest", "eval_suite_digest"):
-                data = json.loads(orig_txt)
-                data[field] = "bogus"
-                rep_p.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
-                with self.assertRaises(ValueError):
-                    ec6_run.recount_seed_cell(x4_root / plan["name"], core_root, plan)
-                rep_p.write_text(orig_txt)
 
-            # Mutated metric inside report.json MUST be rejected.
+            # Tamper 1 (#6295): clearing rejection_stats MUST be rejected!
             data = copy.deepcopy(json.loads(orig_txt))
-            data["singles"]["exact-solver"]["Q8"]["d2_hop1"]["exact_acc"] = 0.5
+            data["rejection_stats"] = {}
             rep_p.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
             with self.assertRaises(ValueError):
-                ec6_run.recount_seed_cell(x4_root / plan["name"], core_root, plan)
+                ec6_run.recount_seed_cell(cell_dir, core_root, plan)
             rep_p.write_text(orig_txt)
 
-    def test_project_cost_reporting_only_and_two_recounts(self):
+            # Tamper 2 (#6295): setting exact-solver out_ind_tgt stopped=False + updating NPZ sha
+            # MUST be rejected by termination invariant & downstream replay!
+            ds_p = cell_dir / "downstream.npz"
+            orig_ds_bytes = ds_p.read_bytes()
+            with np.load(ds_p) as zd:
+                arrs = {k: zd[k].copy() for k in zd.files}
+            arrs["exact-solver__out_ind_tgt__stopped"][:] = False
+            np.savez_compressed(ds_p, **arrs)
+            data = copy.deepcopy(json.loads(orig_txt))
+            data["files"]["downstream.npz"] = ec6_run.sha256_file(ds_p)
+            rep_p.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
+            with self.assertRaises(ValueError):
+                ec6_run.recount_seed_cell(cell_dir, core_root, plan)
+            ds_p.write_bytes(orig_ds_bytes)
+            rep_p.write_text(orig_txt)
+
+            # Tamper 3 (#6295): flipping a deterministic control prediction + updating NPZ sha
+            # MUST be rejected by deterministic control re-check!
+            sn_p = cell_dir / "singles.npz"
+            orig_sn_bytes = sn_p.read_bytes()
+            with np.load(sn_p) as zs:
+                s_arrs = {k: zs[k].copy() for k in zs.files}
+            s_arrs["prefix-coverage__Q8__d2_hop2__preds"][0] = 0
+            np.savez_compressed(sn_p, **s_arrs)
+            data = copy.deepcopy(json.loads(orig_txt))
+            data["files"]["singles.npz"] = ec6_run.sha256_file(sn_p)
+            rep_p.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
+            with self.assertRaises(ValueError):
+                ec6_run.recount_seed_cell(cell_dir, core_root, plan)
+            sn_p.write_bytes(orig_sn_bytes)
+            rep_p.write_text(orig_txt)
+
+    def test_project_cost_cold_bank_separate_and_two_recounts(self):
         res = ec6_run.project_cost("cpu", steps=2, core_arm="B6b-B")
         self.assertTrue(res["is_projection"])
         self.assertTrue(res["reporting_only_no_cap"])
+        self.assertGreaterEqual(res["cold_table_bank_s"], 0.0)
         lines = res["cost_lines_8_seeds_min"]
         for k in (
             "episode_gen_min",
@@ -334,8 +371,9 @@ class TestEC6(unittest.TestCase):
         self.assertGreater(
             lines["projected_run_plus_verify_min"], lines["projected_run_total_min"]
         )
-        self.assertEqual(res["per_seed_s"]["recount_io_allowance_s"], 0.5)
-        self.assertIn("excluded_overhead", res["projection_notes"])
+        self.assertIn("cold_bank", res["projection_notes"])
+        with self.assertRaises(ValueError):
+            ec6_run.project_cost("cpu", steps=2, core_arm="B6b-A")
 
 
 if __name__ == "__main__":
