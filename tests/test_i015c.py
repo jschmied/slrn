@@ -80,3 +80,27 @@ def test_m7_spinor_sidecar_is_checked(tmp_path, monkeypatch):
     (out / "state_bytes.json").write_text(json.dumps({"SO4": 48, "PS6x2": 48, "PS6x8": 1}))
     with pytest.raises(ValueError, match="disagrees"):
         m7_spinor.main()
+
+
+def test_m7_long_across_full_ands_both_reps(tmp_path, monkeypatch):
+    import pytest
+
+    from slrn import m7_long, m7_run
+
+    def fake(rep_pass):
+        def verify(out, h):
+            rep = int(out.name[-1])
+            arms = {
+                a: {"scores": {"128": {"pass": rep_pass[rep]}, "512": {"pass": False}}}
+                for a in m7_run.ARMS
+            }
+            return m7_long.protocol("full", rep, "cuda"), {"arms": arms}
+
+        return verify
+
+    monkeypatch.setattr(m7_run, "verify", fake({1: True, 2: True}))
+    assert all(m7_long.across_full(tmp_path, ["a", "b"]).values())
+    monkeypatch.setattr(m7_run, "verify", fake({1: True, 2: False}))
+    assert not any(m7_long.across_full(tmp_path, ["a", "b"]).values())
+    with pytest.raises(ValueError):
+        m7_long.across_full(tmp_path, ["a"])
