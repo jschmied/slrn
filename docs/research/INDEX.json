@@ -860,7 +860,8 @@
         "S-019",
         "S-025",
         "S-026",
-        "S-028"
+        "S-028",
+        "S-029"
       ],
       "status": "candidate",
       "title": "Nullspace-protected online edits and key lifting",
@@ -1225,7 +1226,8 @@
       "sources": [
         "S-020",
         "S-021",
-        "S-022"
+        "S-022",
+        "S-029"
       ],
       "status": "candidate",
       "title": "Calibrated retrieval, episodic–latent memory and data-dependent HALT (E-G)",
@@ -1238,7 +1240,7 @@
         "efficiency",
         "language"
       ],
-      "updated": "2026-12-28",
+      "updated": "2026-12-30",
       "file": "ideas/r-026.md"
     },
     {
@@ -1324,7 +1326,8 @@
         "S-020",
         "S-021",
         "S-022",
-        "S-023"
+        "S-023",
+        "S-029"
       ],
       "status": "conditional",
       "title": "D21-inspired uncertainty and bounded-state follow-up to X1",
@@ -1334,7 +1337,7 @@
         "representation",
         "efficiency"
       ],
-      "updated": "2026-12-28",
+      "updated": "2026-12-30",
       "file": "ideas/r-029.md"
     },
     {
@@ -1365,7 +1368,8 @@
         "S-020",
         "S-025",
         "S-026",
-        "S-028"
+        "S-028",
+        "S-029"
       ],
       "status": "conditional",
       "title": "Discover problem representations that make reasoning cheaper (BSD / ATG-inspired X2 follow-up)",
@@ -1401,7 +1405,8 @@
         "S-025",
         "S-026",
         "S-027",
-        "S-028"
+        "S-028",
+        "S-029"
       ],
       "status": "conditional",
       "title": "Functional-subspace protected writes for rule adaptation and geometry discrimination",
@@ -1413,6 +1418,45 @@
       ],
       "updated": "2026-12-30",
       "file": "ideas/r-031.md"
+    },
+    {
+      "id": "R-032",
+      "internal": [
+        "I-005",
+        "I-009",
+        "I-015",
+        "I-016",
+        "I-018",
+        "I-020",
+        "I-024",
+        "I-025",
+        "I-026",
+        "I-032",
+        "I-033",
+        "I-034",
+        "I-034c",
+        "I-035"
+      ],
+      "priority": "P2",
+      "sources": [
+        "S-019",
+        "S-026",
+        "S-027",
+        "S-028",
+        "S-029"
+      ],
+      "status": "conditional",
+      "title": "Non-associative latent reasoning, complementary observability and self-verifying HALT",
+      "tracks": [
+        "representation",
+        "dynamics",
+        "memory",
+        "learning",
+        "routing",
+        "efficiency"
+      ],
+      "updated": "2026-12-30",
+      "file": "ideas/r-032.md"
     }
   ],
   "sources": [
@@ -1780,6 +1824,21 @@
         "efficiency"
       ],
       "file": "sources/s-028.md"
+    },
+    {
+      "as_of": "2026-12-30",
+      "evidence": "E2",
+      "id": "S-029",
+      "title": "Geometrical Theory of Communication: Cayley–Dickson folding, tight frames and observer irreducibility",
+      "tracks": [
+        "memory",
+        "representation",
+        "dynamics",
+        "learning",
+        "routing",
+        "efficiency"
+      ],
+      "file": "sources/s-029.md"
     }
   ],
   "history": [
@@ -3549,6 +3608,11 @@
     },
     {
       "source": "R-012",
+      "target": "S-029",
+      "relation": "sources"
+    },
+    {
+      "source": "R-012",
       "target": "I-003",
       "relation": "internal"
     },
@@ -4174,6 +4238,11 @@
     },
     {
       "source": "R-026",
+      "target": "S-029",
+      "relation": "sources"
+    },
+    {
+      "source": "R-026",
       "target": "I-002",
       "relation": "internal"
     },
@@ -4419,6 +4488,11 @@
     },
     {
       "source": "R-029",
+      "target": "S-029",
+      "relation": "sources"
+    },
+    {
+      "source": "R-029",
       "target": "I-010",
       "relation": "internal"
     },
@@ -4500,6 +4574,11 @@
     {
       "source": "R-030",
       "target": "S-028",
+      "relation": "sources"
+    },
+    {
+      "source": "R-030",
+      "target": "S-029",
       "relation": "sources"
     },
     {
@@ -4614,6 +4693,11 @@
     },
     {
       "source": "R-031",
+      "target": "S-029",
+      "relation": "sources"
+    },
+    {
+      "source": "R-031",
       "target": "I-018",
       "relation": "internal"
     },
@@ -4664,6 +4748,101 @@
     },
     {
       "source": "R-031",
+      "target": "I-035",
+      "relation": "internal"
+    },
+    {
+      "source": "R-032",
+      "target": "S-019",
+      "relation": "sources"
+    },
+    {
+      "source": "R-032",
+      "target": "S-026",
+      "relation": "sources"
+    },
+    {
+      "source": "R-032",
+      "target": "S-027",
+      "relation": "sources"
+    },
+    {
+      "source": "R-032",
+      "target": "S-028",
+      "relation": "sources"
+    },
+    {
+      "source": "R-032",
+      "target": "S-029",
+      "relation": "sources"
+    },
+    {
+      "source": "R-032",
+      "target": "I-005",
+      "relation": "internal"
+    },
+    {
+      "source": "R-032",
+      "target": "I-009",
+      "relation": "internal"
+    },
+    {
+      "source": "R-032",
+      "target": "I-015",
+      "relation": "internal"
+    },
+    {
+      "source": "R-032",
+      "target": "I-016",
+      "relation": "internal"
+    },
+    {
+      "source": "R-032",
+      "target": "I-018",
+      "relation": "internal"
+    },
+    {
+      "source": "R-032",
+      "target": "I-020",
+      "relation": "internal"
+    },
+    {
+      "source": "R-032",
+      "target": "I-024",
+      "relation": "internal"
+    },
+    {
+      "source": "R-032",
+      "target": "I-025",
+      "relation": "internal"
+    },
+    {
+      "source": "R-032",
+      "target": "I-026",
+      "relation": "internal"
+    },
+    {
+      "source": "R-032",
+      "target": "I-032",
+      "relation": "internal"
+    },
+    {
+      "source": "R-032",
+      "target": "I-033",
+      "relation": "internal"
+    },
+    {
+      "source": "R-032",
+      "target": "I-034",
+      "relation": "internal"
+    },
+    {
+      "source": "R-032",
+      "target": "I-034c",
+      "relation": "internal"
+    },
+    {
+      "source": "R-032",
       "target": "I-035",
       "relation": "internal"
     }

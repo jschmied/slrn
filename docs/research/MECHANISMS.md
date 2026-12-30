@@ -25,6 +25,7 @@
 - [R-028](ideas/r-028.md) Manifold-aware Polar-Muon for learned execution (E-L) — P2 conditional
 - [R-029](ideas/r-029.md) D21-inspired uncertainty and bounded-state follow-up to X1 — P2 conditional
 - [R-030](ideas/r-030.md) Discover problem representations that make reasoning cheaper (BSD / ATG-inspired X2 follow-up) — P1 conditional
+- [R-032](ideas/r-032.md) Non-associative latent reasoning, complementary observability and self-verifying HALT — P2 conditional
 
 **Internal evidence**
 
@@ -67,6 +68,7 @@
 - [S-024](sources/s-024.md) Spinor-Muon — on-manifold unitary/orthogonal PEFT and optimizer —  E2
 - [S-025](sources/s-025.md) BSD, arithmetic tensor geometry and learned representation discovery —  E2
 - [S-026](sources/s-026.md) In-Context Algebra, certified identifiability and neural constraint/executor prior art —  E2
+- [S-029](sources/s-029.md) Geometrical Theory of Communication: Cayley–Dickson folding, tight frames and observer irreducibility —  E2
 
 ## Binding, retrieval and external memory
 
@@ -86,6 +88,7 @@
 - [R-026](ideas/r-026.md) Calibrated retrieval, episodic–latent memory and data-dependent HALT (E-G) — P1 candidate
 - [R-030](ideas/r-030.md) Discover problem representations that make reasoning cheaper (BSD / ATG-inspired X2 follow-up) — P1 conditional
 - [R-031](ideas/r-031.md) Functional-subspace protected writes for rule adaptation and geometry discrimination — P2 conditional
+- [R-032](ideas/r-032.md) Non-associative latent reasoning, complementary observability and self-verifying HALT — P2 conditional
 
 **Internal evidence**
 
@@ -131,6 +134,7 @@
 - [S-025](sources/s-025.md) BSD, arithmetic tensor geometry and learned representation discovery —  E2
 - [S-026](sources/s-026.md) In-Context Algebra, certified identifiability and neural constraint/executor prior art —  E2
 - [S-028](sources/s-028.md) High-mode spectral writes and null-space editing prior art —  E2
+- [S-029](sources/s-029.md) Geometrical Theory of Communication: Cayley–Dickson folding, tight frames and observer irreducibility —  E2
 
 ## Spectral, spinor and manifold dynamics
 
@@ -152,6 +156,7 @@
 - [R-027](ideas/r-027.md) BIRD-inspired objective discovery for semantic convergence and autonomous HALT (E-K) — P1 candidate
 - [R-028](ideas/r-028.md) Manifold-aware Polar-Muon for learned execution (E-L) — P2 conditional
 - [R-029](ideas/r-029.md) D21-inspired uncertainty and bounded-state follow-up to X1 — P2 conditional
+- [R-032](ideas/r-032.md) Non-associative latent reasoning, complementary observability and self-verifying HALT — P2 conditional
 
 **Internal evidence**
 
@@ -193,6 +198,7 @@
 - [S-021](sources/s-021.md) S-BIC — spherical byte induction cache (unverified diagram) —  E0
 - [S-024](sources/s-024.md) Spinor-Muon — on-manifold unitary/orthogonal PEFT and optimizer —  E2
 - [S-027](sources/s-027.md) Continuous-group state tracking, group-law layers and modular representation prior art (X5) —  E2
+- [S-029](sources/s-029.md) Geometrical Theory of Communication: Cayley–Dickson folding, tight frames and observer irreducibility —  E2
 
 ## Latent representations and positional structure
 
@@ -208,6 +214,7 @@
 - [R-029](ideas/r-029.md) D21-inspired uncertainty and bounded-state follow-up to X1 — P2 conditional
 - [R-030](ideas/r-030.md) Discover problem representations that make reasoning cheaper (BSD / ATG-inspired X2 follow-up) — P1 conditional
 - [R-031](ideas/r-031.md) Functional-subspace protected writes for rule adaptation and geometry discrimination — P2 conditional
+- [R-032](ideas/r-032.md) Non-associative latent reasoning, complementary observability and self-verifying HALT — P2 conditional
 
 **Internal evidence**
 
@@ -238,6 +245,7 @@
 - [S-026](sources/s-026.md) In-Context Algebra, certified identifiability and neural constraint/executor prior art —  E2
 - [S-027](sources/s-027.md) Continuous-group state tracking, group-law layers and modular representation prior art (X5) —  E2
 - [S-028](sources/s-028.md) High-mode spectral writes and null-space editing prior art —  E2
+- [S-029](sources/s-029.md) Geometrical Theory of Communication: Cayley–Dickson folding, tight frames and observer irreducibility —  E2
 
 ## Learning, adaptation and optimization
 
@@ -255,6 +263,7 @@
 - [R-028](ideas/r-028.md) Manifold-aware Polar-Muon for learned execution (E-L) — P2 conditional
 - [R-030](ideas/r-030.md) Discover problem representations that make reasoning cheaper (BSD / ATG-inspired X2 follow-up) — P1 conditional
 - [R-031](ideas/r-031.md) Functional-subspace protected writes for rule adaptation and geometry discrimination — P2 conditional
+- [R-032](ideas/r-032.md) Non-associative latent reasoning, complementary observability and self-verifying HALT — P2 conditional
 
 **Internal evidence**
 
@@ -291,6 +300,7 @@
 - [S-026](sources/s-026.md) In-Context Algebra, certified identifiability and neural constraint/executor prior art —  E2
 - [S-027](sources/s-027.md) Continuous-group state tracking, group-law layers and modular representation prior art (X5) —  E2
 - [S-028](sources/s-028.md) High-mode spectral writes and null-space editing prior art —  E2
+- [S-029](sources/s-029.md) Geometrical Theory of Communication: Cayley–Dickson folding, tight frames and observer irreducibility —  E2
 
 ## Compression, quantization and execution
 
@@ -312,6 +322,7 @@
 - [R-029](ideas/r-029.md) D21-inspired uncertainty and bounded-state follow-up to X1 — P2 conditional
 - [R-030](ideas/r-030.md) Discover problem representations that make reasoning cheaper (BSD / ATG-inspired X2 follow-up) — P1 conditional
 - [R-031](ideas/r-031.md) Functional-subspace protected writes for rule adaptation and geometry discrimination — P2 conditional
+- [R-032](ideas/r-032.md) Non-associative latent reasoning, complementary observability and self-verifying HALT — P2 conditional
 
 **Internal evidence**
 
@@ -344,6 +355,7 @@
 - [S-025](sources/s-025.md) BSD, arithmetic tensor geometry and learned representation discovery —  E2
 - [S-027](sources/s-027.md) Continuous-group state tracking, group-law layers and modular representation prior art (X5) —  E2
 - [S-028](sources/s-028.md) High-mode spectral writes and null-space editing prior art —  E2
+- [S-029](sources/s-029.md) Geometrical Theory of Communication: Cayley–Dickson folding, tight frames and observer irreducibility —  E2
 
 ## Language modeling and downstream capability
 
