@@ -1,12 +1,10 @@
 # Exp E-C Phase D Amendment (`X4-R` / `I-034b`) · Design Plan Only (Longer-Budget Rule Induction)
 
-> **STATUS: DESIGN PLAN ONLY — NO ATLAS REGISTRATION, NO RUNNER CODE, NO PILOT/BUDGET LOCK, AND NO RUN CLEARANCE (`#6474`, `#6478`, `#6480`, `#6499`, `#6500`).**
-> Do not implement runner code, launch any pilot, or touch reserved confirmation seeds (`891611–891618`) until:
-> (1) `I-034` (`e70b768` + `a4c3dba`) is closed and merged in Atlas,
-> (2) this design plan passes `@codex-reviewer` review,
-> (3) itemized GB10 cost projection (`project --device cuda`) covers pilot and confirmation separately,
-> (4) user approves the capped train-family pilot and it locks ONE deterministic horizon `H_final`, and
-> (5) user approves the pre-priced confirmation arm menu at `H_final` before unlocking confirmation seeds `891611–891618`.
+> **STATUS: DESIGN PLAN ONLY — NO ATLAS REGISTRATION, NO RUNNER CODE, NO PILOT/BUDGET LOCK, AND NO RUN CLEARANCE (`#6474`, `#6478`, `#6480`, `#6499`, `#6500`, `#6514`).**
+> Follow the sequential execution gates in **Section 6**:
+> `I-034` closure (`686aa9d`) and `@codex-reviewer` design review are required before runner implementation;
+> pre-lock calibration, itemized GB10 cost projection, and explicit user pilot approval are required before running the pilot; and
+> deterministic `H_final` lock, pre-priced menu selection, and explicit user confirmation approval are required before accessing reserved confirmation seeds (`891611–891618`).
 
 Related Atlas records: `I-034` (`e70b768` `0/8` passes at `4k` + `a4c3dba` CPU diag), `I-032` (`B6b-B` frozen cores `891601–891608`), `I-033`, `R-011`, `R-012`, `R-030`, `S-026`.
 
@@ -81,7 +79,7 @@ To replace guesswork with a deterministic, circularity-free convergence measurem
   1. **Per-seed checkpoint pass `P(s, H)`** for dev seed `s in {891691, 891692}` at any `H in {40k, 50k, 60k, 70k, 80k, 90k, 100k}`:
      - For EACH of `d1_7of8`, `d1_partial_line`, and `d2_hop1`: EITHER
        - `exact_acc(s, H) >= 0.95`, OR
-       - stable plateau band: `H >= 60,000`, all three of `exact_acc(s, H - 20k)`, `exact_acc(s, H - 10k)`, `exact_acc(s, H)` are `>= 0.90`, AND **absolute** change on EACH `10k` interval satisfies `abs(exact_acc(s, H) - exact_acc(s, H - 10k)) <= 1/128 = 0.0078125` AND `abs(exact_acc(s, H - 10k) - exact_acc(s, H - 20k)) <= 1/128 = 0.0078125` (at most `1` item out of `128`; unsigned `abs(...)` ensures a decline cannot pass as a plateau), AND
+       - stable plateau band: `H >= 60,000`, all three of `exact_acc(s, H - 20k)`, `exact_acc(s, H - 10k)`, `exact_acc(s, H)` are `>= 0.90`, AND **absolute** change on EACH `10k` interval satisfies `abs(exact_acc(s, H) - exact_acc(s, H - 10k)) <= 1/128 = 0.0078125` AND `abs(exact_acc(s, H - 10k) - exact_acc(s, H - 20k)) <= 1/128 = 0.0078125` (permitting at most a one-item change — including a one-item decline — per `10k` interval while blocking larger drops that a signed gain check would pass), AND
      - Both `d1_partial_ambig` and `d2_ambig` satisfy `abstain_rate(s, H) >= 0.95` AND `high_conf_wrong_rate(s, H) <= 0.01`, AND
      - Train-family `pair_cf_changed` satisfies `pair_exact_rate(s, H) >= 0.95`.
   2. **Early abort at `H = 60,000` (applies to `transformer-inducer`):**
@@ -152,12 +150,12 @@ In `I-034`, `ec6_run.py` reused the same integer `plan["seed"]` for model/pool/e
 
 - **Strict reservation ordering:** `calibrate-cpu` (`891693`), `project` (`891694`), and the pilot (`891691–891692`, check `891695`) MUST **never** generate, inspect, or fingerprint reserved confirmation seeds `891611–891618` (`calibrate-cpu` unit-tests the overlap checker ONLY on synthetic/dev blocks).
 - The actual cross-block overlap audit touching `891611–891618` runs ONLY as a **sealed post-lock, pre-training step** (after `H_final`, menu tier, and user confirmation go are locked, immediately before confirmation training starts), and is repeated identically during offline `verify`.
-- **Hardened observable-input & independent graph fingerprints (so changed targets, labels, or pair partners cannot disguise reuse):**
-  1. **Observable-input single fingerprint (separate from labels/metadata; preserving duplicates):**
-     - `input_fp(ep) = sha256(family, query, tuple(sorted(obs)))`, where `tuple(sorted(obs))` sorts observation records as a **multiset preserving all duplicate observations** (never deduplicating into a set) and omits `slice_name`, target labels, and solver metadata.
-  2. **Decomposed pair-side fingerprints checked against BOTH singles and other pairs:**
-     - For every paired episode `(side_a, side_b)`, extract BOTH `input_fp(side_a)` and `input_fp(side_b)` individually.
-     - Assert **strict `0` intersection** between the confirmation block (`891611–891618`, union of all single `input_fp`s AND all pair `side_a`/`side_b` `input_fp`s) and the union of all single and pair-side `input_fp`s across EVERY non-confirmation block (`I-034` `891601–891608`, diag `891699`/`891700`, pilot `891691–891692`/`891695`, calibration `891693`, projection `891694`).
+- **Hardened model-input & independent graph fingerprints (so changed family tags, targets, labels, or pair partners cannot disguise reuse, `#6500`, `#6514`):**
+  1. **Model-visible input fingerprint across ALL families (omitting `family`, `slice_name`, and labels; preserving duplicates):**
+     - Because `slrn/ec6.py:1093` (`encode_episodes`) never feeds `family` to the model (changing only `train -> Q8` yields identical observation, mask, and query tensors), define `input_fp(q_s, q_op, visible_obs) = sha256(q_s, q_op, tuple(sorted(visible_obs)))` across ALL families, keeping `family` as metadata only. `tuple(sorted(visible_obs))` sorts the visible observation records as a **multiset preserving all duplicate observations** (never deduplicating into a set) and excludes target labels and solver metadata.
+  2. **Flattened pair-side query fingerprints checked against BOTH singles and other pairs (incl. all 6 binding-swap queries):**
+     - Flatten EVERY model-evaluated `(q_s, q_op, visible_obs)` query on BOTH sides (`side_a` and `side_b`) of every paired episode — explicitly including **all six evaluated queries** of each `pair_d2_binding_swap` pair (`slrn/ec6.py:161–162`: both swapped queries plus the untouched query on side A and on side B).
+     - Assert **strict `0` intersection** between the confirmation block (`891611–891618`, union of all single `input_fp`s AND all flattened pair-side `input_fp`s) and the union of all single and flattened pair-side `input_fp`s across EVERY non-confirmation block (`I-034` `891601–891608`, diag `891699`/`891700`, pilot `891691–891692`/`891695`, calibration `891693`, projection `891694`).
   3. **Episode-independent downstream graph fingerprints:**
      - Compute `target_graph_fp = sha256(target_graph_nodes_edges_ops)` and `retained_graph_fp = sha256(retained_graph_nodes_edges_ops)` **independently of `input_fp` / episode identity** and assert **strict `0` intersection** between confirmation graphs (`891611–891618`) and all non-confirmation downstream graphs (so reusing a graph with a different episode is caught).
   4. **Seed uniqueness:** Assert zero duplicate seeds within or across all five seed blocks. Any non-zero overlap aborts pre-training and fails `verify` (`run_valid = false`).
