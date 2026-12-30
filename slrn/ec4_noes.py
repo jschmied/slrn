@@ -75,6 +75,9 @@ def verify(root: Path, tier: str, device: str, smoke: bool, orig_root: Path | No
         if row["steps_completed"] != plan["run_steps"]:
             raise ValueError(f"{out} completed {row['steps_completed']} != {plan['run_steps']}")
         prefix = None
+        if orig_root is None and not smoke:
+            prefix = {"status": "incomplete", "orig_rows": 0, "identical_rows": 0,
+                      "all_identical": False, "reason": "no --orig-root given"}
         if orig_root is not None and not smoke:
             prefix = _prefix_parity(out / "trace.jsonl", orig_root / f"ec4-s1-{seed}-{arm}",
                                     seed, arm, orig_ok)
@@ -139,10 +142,19 @@ def _prefix_parity(new_trace: Path, orig_dir: Path, seed: int, arm: str, orig_ok
     out = {"status": "incomplete", "orig_rows": 0, "identical_rows": 0, "all_identical": False}
     if not orig_ok:
         return {**out, "reason": "I-032 Stage 1 manifest not verified"}
-    if not (orig_dir / "trace.jsonl").is_file() or not (orig_dir / "report.json").is_file():
+    if not all((orig_dir / n).is_file() for n in ("trace.jsonl", "report.json", "plan.json")):
         return {**out, "reason": f"missing original records in {orig_dir.name}"}
-    plan = json.loads((orig_dir / "plan.json").read_text())
-    report = json.loads((orig_dir / "report.json").read_text())
+    try:
+        plan = json.loads((orig_dir / "plan.json").read_text())
+        report = json.loads((orig_dir / "report.json").read_text())
+        trace_sha = report["files"]["trace.jsonl"]
+        bound_plan = report["plan"]
+    except (ValueError, KeyError, TypeError):
+        return {**out, "reason": "original records unreadable"}
+    if plan != bound_plan:
+        return {**out, "reason": "original plan.json differs from report['plan']"}
+    if ec4_run.sha256_file(orig_dir / "trace.jsonl") != trace_sha:
+        return {**out, "reason": "original trace.jsonl differs from report['files'] hash"}
     stop = plan["early_stop_step"]
     if (plan["seed"], plan["arm"]) != (seed, arm) or not plan.get("early_stop_enabled"):
         return {**out, "reason": "original plan is not this early-stopped cell"}

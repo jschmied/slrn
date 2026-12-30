@@ -32,9 +32,14 @@ def _orig(tmp_path, steps, stop=1000, reason="early_stopped_plateau_1k"):
     d.mkdir()
     plan = {"seed": 891502, "arm": "B0-B", "early_stop_enabled": True, "early_stop_step": stop,
             "run_steps": 3000, "schedule_steps": 12000}
+    import hashlib
+
+    trace = "".join(json.dumps({"step": s, "x": s}) + "\n" for s in steps)
+    report = {"stop_reason": reason, "steps_completed": stop, "plan": plan,
+              "files": {"trace.jsonl": hashlib.sha256(trace.encode()).hexdigest()}}
     (d / "plan.json").write_text(json.dumps(plan))
-    (d / "report.json").write_text(json.dumps({"stop_reason": reason, "steps_completed": stop}))
-    (d / "trace.jsonl").write_text("".join(json.dumps({"step": s, "x": s}) + "\n" for s in steps))
+    (d / "report.json").write_text(json.dumps(report))
+    (d / "trace.jsonl").write_text(trace)
     return d
 
 
@@ -57,3 +62,17 @@ def test_prefix_parity_claims_only_complete_evidence(tmp_path):
     bad = tmp_path / "bad.jsonl"
     bad.write_text("".join(json.dumps({"step": s, "x": s + (s == 501)}) + "\n" for s in rows))
     assert ec4_noes._prefix_parity(bad, orig, 891502, "B0-B", True)["status"] == "mismatch"
+
+
+def test_prefix_parity_requires_bound_original_trace_and_plan(tmp_path):
+    from slrn import ec4
+
+    want = ec4.expected_trace_steps(1000, 3000, 1000, 12000)
+    orig = _orig(tmp_path, want)
+    new = tmp_path / "new.jsonl"
+    new.write_text("".join(json.dumps({"step": s, "x": s + (s == 501)}) + "\n" for s in want))
+    assert ec4_noes._prefix_parity(new, orig, 891502, "B0-B", True)["status"] == "mismatch"
+    (orig / "trace.jsonl").write_text(new.read_text())  # stale hash: must not flip to identical
+    assert ec4_noes._prefix_parity(new, orig, 891502, "B0-B", True)["status"] == "incomplete"
+    (orig / "plan.json").unlink()
+    assert ec4_noes._prefix_parity(new, orig, 891502, "B0-B", True)["status"] == "incomplete"
