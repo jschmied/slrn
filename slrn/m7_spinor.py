@@ -102,7 +102,11 @@ def main():
         if not a.hash:
             ap.error("--hash required")
         p, r = m7_run.verify(a.out, a.hash)
-        print("verified", p["alphabet"], p["rep"], {k: state_bytes(k) for k in r["arms"]})
+        sizes = {k: state_bytes(k) for k in r["arms"]}
+        side = a.out / "state_bytes.json"
+        if side.is_file() and json.loads(side.read_text()) != sizes:
+            raise ValueError(f"{side} disagrees with the recomputed sizes {sizes}")
+        print("verified", p["alphabet"], p["rep"], sizes)
         return
     m7_run.run(a.out, m7_run.protocol(a.task, a.rep, a.device))
     (a.out / "state_bytes.json").write_text(json.dumps({k: state_bytes(k) for k in ARMS}) + "\n")

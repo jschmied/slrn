@@ -54,7 +54,29 @@ def test_m7_long_changes_only_the_schedule(tmp_path):
         base, long = m7_run.protocol(alphabet, 1, "cpu"), m7_long.protocol(alphabet, 1, "cpu")
         assert len(long["steps"]) == 47 * len(base["steps"])
         assert set(long["steps"]) == set(base["steps"])
+        assert long["sources"].pop("slrn/m7_long.py")
         assert {k: v for k, v in long.items() if k not in ("steps", "budget_scale")} == {
             k: v for k, v in base.items() if k != "steps"
         }
     assert m7_long.protocol("full", 0, "cpu") == m7_run.protocol("full", 0, "cpu")
+
+
+def test_m7_spinor_sidecar_is_checked(tmp_path, monkeypatch):
+    import json
+    import sys
+
+    import pytest
+
+    from slrn import m7_run, m7_spinor, track_b_run
+
+    for name in ("ARMS", "Tracker", "score"):  # main() patches these; restore after the test
+        monkeypatch.setattr(m7_run, name, getattr(m7_run, name))
+    out = tmp_path / "s"
+    monkeypatch.setattr(sys, "argv", ["m7_spinor", "gen", str(out), "--rep", "0"])
+    m7_spinor.main()
+    h = track_b_run.sha(out / "report.json")
+    monkeypatch.setattr(sys, "argv", ["m7_spinor", "verify", str(out), "--hash", h])
+    m7_spinor.main()
+    (out / "state_bytes.json").write_text(json.dumps({"SO4": 48, "PS6x2": 48, "PS6x8": 1}))
+    with pytest.raises(ValueError, match="disagrees"):
+        m7_spinor.main()

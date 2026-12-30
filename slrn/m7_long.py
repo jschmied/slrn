@@ -24,6 +24,7 @@ def protocol(alphabet, rep, device):
     if rep:
         p["steps"] = list(WARM * (WARM_CYCLES * SCALE) + LENGTHS * (MAIN_CYCLES * SCALE))
         p["budget_scale"] = SCALE
+        p["sources"]["slrn/m7_long.py"] = m7_run.sha(m7_run.ROOT / "slrn/m7_long.py")
     return p
 
 
@@ -37,6 +38,8 @@ def main():
     a = ap.parse_args()
     m7_run.protocol = protocol
     if a.task == "verify":
+        if len(a.hashes or []) != 1:
+            ap.error("one hash required")
         print("verified", m7_run.verify(a.out, a.hashes[0])[0]["alphabet"])
     elif a.task == "across":
         m7_run.across(a.out, a.hashes or [])

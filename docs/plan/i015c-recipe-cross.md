@@ -45,6 +45,16 @@ Anchors reproduced (`his` 3/3 at 100 %, `m7` 0/3 at chance). Necessary (`his-<s>
 Sufficient (`m7-<s>` >= 2/3): `alphabet` (3/3, M7's own budget and optimizer) and `budget` (3/3, M7's 119-letter
 alphabet, 47x the training). All other switches neither necessary nor sufficient. Stage A2 is not needed.
 
+Reporting corrections (codex #6671, advisor #6670), read before any conclusion:
+- Stage A is a proxy of M7, not M7. It differs in three ways beyond the switches: its alphabets omit M7's
+  no-op letter (119 / 4 letters, M7 has 120 / 5; with `adj4`, even lengths reach only even permutations);
+  `exp_nearid` starts farther from identity than M7 (mean square displacement 0.01 per matrix entry,
+  about 0.06 per coordinate, vs M7's 0.01); and it has no twin panels or product-conditioned sampling.
+  "Sufficient" above holds within this proxy. Conclusions about M7 itself wait for stage B.
+- `final_loss` for `optim=m` cells in the 48e9b8c logs divided the last partial window by the full window
+  width (9/17 of the true mean at 1,250 steps, 20/839 at 58,750). Multiply by 17/9 or 839/20 to read
+  them. Accuracy and pass are unaffected. Fixed for future runs.
+
 ## Stage B (registered 12-30 ~21:45, before it runs)
 
 The smallest sufficient change that keeps M7's question (its alphabets) is `budget`. `slrn/m7_long.py` runs M7
@@ -62,5 +72,7 @@ schedule M7's `gen` alphabet puts 1.69M training words at length 12 into a space
 builder (rejects a whole 3,840-word panel on any overlap, 100 tries) fails before training: CPU preflight of the
 8f439a4 protocol raised `overlap` for `gen` and built `full` in 5 s. M7's disjointness rule is kept unchanged;
 a `gen` variant would need a new panel rule and is not part of this study. Stage B is `full`, reps 1 and 2.
+Stage B runs from the commit that seals `slrn/m7_long.py` in the protocol's sources (advisor #6670); the
+schedule and every M7 rule are unchanged from 8f439a4.
 
 No held-out data or reserved seeds of any registered study are touched. Cost: about 1-2 GPU hours.

@@ -210,7 +210,7 @@ def train_m7(model, cfg, device, seed, smoke):
     rng = np.random.default_rng(seed + 1)
     opt = torch.optim.AdamW(model.parameters(), lr=0.003, weight_decay=0.0)
     total = len(sched)
-    losses, tot = [], 0.0
+    losses, tot, cnt = [], 0.0, 0
     for i, n in enumerate(sched):
         opt.param_groups[0]["lr"] = 0.001 + 0.0095 * (1 + math.cos(math.pi * i / (total - 1)))
         toks, q, y = (torch.as_tensor(a, device=device)
@@ -220,10 +220,10 @@ def train_m7(model, cfg, device, seed, smoke):
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         opt.step()
-        tot += loss.item()
+        tot, cnt = tot + loss.item(), cnt + 1
         if (i + 1) % max(1, total // 70) == 0 or i + 1 == total:
-            losses.append(tot / max(1, total // 70))
-            tot = 0.0
+            losses.append(tot / cnt)
+            tot, cnt = 0.0, 0
     return losses, 240 * total
 
 
