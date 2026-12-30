@@ -173,6 +173,7 @@
 - [I-032](DASHBOARD.md#i-032) Exp E-C Phase B convergence recipe transfer and architectural 2x2 on the I-030 core —  scoped-pass
 - [I-033](DASHBOARD.md#i-033) Exp E-C Phase C (X1) goal-conditioned first-hitting semantic HALT on frozen cores —  scoped-pass
 - [I-035](DASHBOARD.md#i-035) Exp E-C Phase E (X5) geometry discriminator: built-in product, learned law, and persistent-bit compression —  protocol-merged
+- [I-035s](DASHBOARD.md#i-035s) Exp E-C Phase E-s (X5 equal-capacity screen): 128-bit four-way mechanism screen on T2_SU2 V_val —  protocol-merged
 
 **External sources**
 
@@ -215,6 +216,7 @@
 - [I-034](DASHBOARD.md#i-034) Exp E-C Phase D (X4) rule induction of unobserved order-8 transitions into frozen B6b-B cores —  closed-negative
 - [I-034c](DASHBOARD.md#i-034c) X4-R train-family binding and early learning diagnostics —  open
 - [I-035](DASHBOARD.md#i-035) Exp E-C Phase E (X5) geometry discriminator: built-in product, learned law, and persistent-bit compression —  protocol-merged
+- [I-035s](DASHBOARD.md#i-035s) Exp E-C Phase E-s (X5 equal-capacity screen): 128-bit four-way mechanism screen on T2_SU2 V_val —  protocol-merged
 
 **External sources**
 
@@ -259,6 +261,7 @@
 - [I-034](DASHBOARD.md#i-034) Exp E-C Phase D (X4) rule induction of unobserved order-8 transitions into frozen B6b-B cores —  closed-negative
 - [I-034c](DASHBOARD.md#i-034c) X4-R train-family binding and early learning diagnostics —  open
 - [I-035](DASHBOARD.md#i-035) Exp E-C Phase E (X5) geometry discriminator: built-in product, learned law, and persistent-bit compression —  protocol-merged
+- [I-035s](DASHBOARD.md#i-035s) Exp E-C Phase E-s (X5 equal-capacity screen): 128-bit four-way mechanism screen on T2_SU2 V_val —  protocol-merged
 
 **External sources**
 
@@ -310,6 +313,7 @@
 - [I-024](DASHBOARD.md#i-024) Exp 4 E1 record capacity and cost (PR #130) —  mixed
 - [I-026](DASHBOARD.md#i-026) Exp 6 noisy op lookup at K=40 vs explicit and slot controls —  closed-negative
 - [I-035](DASHBOARD.md#i-035) Exp E-C Phase E (X5) geometry discriminator: built-in product, learned law, and persistent-bit compression —  protocol-merged
+- [I-035s](DASHBOARD.md#i-035s) Exp E-C Phase E-s (X5 equal-capacity screen): 128-bit four-way mechanism screen on T2_SU2 V_val —  protocol-merged
 
 **External sources**
 

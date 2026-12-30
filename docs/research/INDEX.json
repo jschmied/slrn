@@ -538,6 +538,21 @@
         "docs/exp-ec7.md",
         "docs/results/ec7-x5-prelock-2026-12-30/README.md"
       ]
+    },
+    {
+      "id": "I-035s",
+      "title": "Exp E-C Phase E-s (X5 equal-capacity screen): 128-bit four-way mechanism screen on T2_SU2 V_val",
+      "tracks": [
+        "dynamics",
+        "representation",
+        "learning",
+        "efficiency"
+      ],
+      "status": "protocol-merged",
+      "summary": "Independently registered post-Stage-1 equal-capacity mechanism screen (#6611, #6615, #6618-#6620, #6639, #6642, #6644, #6647; zero edits to registered I-035 code/protocol): compares four fixed implementations at strictly equal 128-bit persistent state and C_mid <= 16,384 B on T2_SU2 (SU(2) primary, SO(3) separate) using V_val only (V_test, all I-035 seeds, and retired 891771/72 strictly forbidden) across two fresh paired screen seeds (891775, 891776; dedicated calib 891783, project 891784, smoke 891785/86) at fixed LR 1e-3 and 10k x 128 updates, requiring mandatory Stage 1 provenance digest and non-blank rationale before any formal draw: (a) R/a1 (5,132 B, 128b), (b) L-bil-n/a1 (7,184 B, 128b), (c) U/a1 (7,072 B, 128b), and (d) screen-only D-best/s128 (15,884 B, 128b physically packed 16-byte round-trips verified at init and every step in replay, logging per-bit utilization, collisions, and init reconstruction). All four arms receive identical V2 compositional-consistency law probes (6 subsets x k in {0,1,4,16}), seen-op d4 competence check (<=25 deg), full vs oracle-restart drift, and separate depth-64 endurance. Composition pass requires all three V2 metrics p95 <= 10 deg with zero zero-vectors across every subset/k on both seeds; pairwise directional separation requires pass plus >=5 deg margin in main k=16 seq truth and consistency on both seeds (else unresolved). Optional strictly separate two-way 24-bit precision control (R-q/a2 vs D-best/a2, 3-byte packed with per-bit and slot stats) is never pooled with the 128-bit stratum. Directional fixed-implementation screen only; no causal claim, no I-035 verdict, no automatic escalation.",
+      "paths": [
+        "docs/exp-ec7s.md"
+      ]
     }
   ],
   "ideas": [
@@ -661,7 +676,8 @@
         "I-009",
         "I-015",
         "I-016",
-        "I-035"
+        "I-035",
+        "I-035s"
       ],
       "priority": "P1",
       "sources": [
@@ -675,7 +691,7 @@
         "dynamics",
         "routing"
       ],
-      "updated": "2026-12-29",
+      "updated": "2026-12-30",
       "file": "ideas/r-005.md"
     },
     {
@@ -858,7 +874,8 @@
       "id": "R-013",
       "internal": [
         "I-019",
-        "I-035"
+        "I-035",
+        "I-035s"
       ],
       "priority": "P2",
       "sources": [
@@ -874,7 +891,7 @@
         "efficiency",
         "dynamics"
       ],
-      "updated": "2026-12-29",
+      "updated": "2026-12-30",
       "file": "ideas/r-013.md"
     },
     {
@@ -959,7 +976,8 @@
         "I-031",
         "I-032",
         "I-033",
-        "I-035"
+        "I-035",
+        "I-035s"
       ],
       "priority": "P2",
       "sources": [
@@ -977,7 +995,7 @@
         "language",
         "learning"
       ],
-      "updated": "2026-12-29",
+      "updated": "2026-12-30",
       "file": "ideas/r-017.md"
     },
     {
@@ -1134,7 +1152,8 @@
         "I-015",
         "I-019",
         "I-031",
-        "I-035"
+        "I-035",
+        "I-035s"
       ],
       "priority": "P2",
       "sources": [
@@ -1153,7 +1172,7 @@
         "dynamics",
         "routing"
       ],
-      "updated": "2026-12-29",
+      "updated": "2026-12-30",
       "file": "ideas/r-024.md"
     },
     {
@@ -3224,6 +3243,11 @@
       "relation": "internal"
     },
     {
+      "source": "R-005",
+      "target": "I-035s",
+      "relation": "internal"
+    },
+    {
       "source": "R-006",
       "target": "S-004",
       "relation": "sources"
@@ -3554,6 +3578,11 @@
       "relation": "internal"
     },
     {
+      "source": "R-013",
+      "target": "I-035s",
+      "relation": "internal"
+    },
+    {
       "source": "R-014",
       "target": "S-001",
       "relation": "sources"
@@ -3731,6 +3760,11 @@
     {
       "source": "R-017",
       "target": "I-035",
+      "relation": "internal"
+    },
+    {
+      "source": "R-017",
+      "target": "I-035s",
       "relation": "internal"
     },
     {
@@ -4031,6 +4065,11 @@
     {
       "source": "R-024",
       "target": "I-035",
+      "relation": "internal"
+    },
+    {
+      "source": "R-024",
+      "target": "I-035s",
       "relation": "internal"
     },
     {
