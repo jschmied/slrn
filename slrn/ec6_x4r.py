@@ -1869,6 +1869,26 @@ def _evaluate_snapshot_split_timings(
     return res, c3_s, c3_peak, c4_s, c4_peak
 
 
+def _measure_c2_setup_host_peak_bytes(seed: int, pool_ps: int, *, smoke: bool) -> int:
+    """Measure simultaneous C2 host peak retaining bank + both pools + eval suite (#6568)."""
+    if tracemalloc.is_tracing():
+        raise RuntimeError(
+            "tracemalloc must be inactive before _measure_c2_setup_host_peak_bytes (#6568)"
+        )
+    tracemalloc.start()
+    try:
+        ec6.isotopy_split_tables.cache_clear()
+        mem_bank = ec6.isotopy_split_tables()
+        mem_pool_full, _ = ec6.generate_train_pool(seed, per_slice=pool_ps, group_only=False)
+        mem_pool_grp, _ = ec6.generate_train_pool(seed, per_slice=pool_ps, group_only=True)
+        mem_suite_eval = ec6.generate_eval_suite(seed, smoke=smoke)
+        _, peak_bytes = tracemalloc.get_traced_memory()
+        del mem_bank, mem_pool_full, mem_pool_grp, mem_suite_eval
+    finally:
+        tracemalloc.stop()
+    return int(peak_bytes)
+
+
 def project_cost_x4r(
     device: str,
     *,
@@ -1893,6 +1913,11 @@ def project_cost_x4r(
     if (not smoke) and core_root is None:
         raise ValueError(
             "Formal projection requires --core-root with verified I-032 891601 B6b-B core (#6542)"
+        )
+    if tracemalloc.is_tracing():
+        raise RuntimeError(
+            "project_cost_x4r requires tracemalloc to be inactive at entry so C2/C0 timings "
+            "are strictly untraced (#6568)"
         )
 
     torch.set_num_threads(1)
@@ -1936,20 +1961,8 @@ def project_cost_x4r(
         torch.cuda.synchronize()
         c2_cuda_peak = max(0, int(torch.cuda.max_memory_allocated() - base_m))
 
-    # Separate tracemalloc memory pass on the exact same non-reserved seed (never timed, #6559).
-    was_tracing = tracemalloc.is_tracing()
-    if was_tracing:
-        tracemalloc.reset_peak()
-    else:
-        tracemalloc.start()
-    ec6.isotopy_split_tables.cache_clear()
-    ec6.isotopy_split_tables()
-    ec6.generate_train_pool(seed, per_slice=pool_ps, group_only=False)
-    ec6.generate_train_pool(seed, per_slice=pool_ps, group_only=True)
-    ec6.generate_eval_suite(seed, smoke=smoke)
-    _, c2_host_peak_bytes = tracemalloc.get_traced_memory()
-    if not was_tracing:
-        tracemalloc.stop()
+    # Separate tracemalloc memory pass retaining all setup artifacts simultaneously (#6559, #6568).
+    c2_host_peak_bytes = _measure_c2_setup_host_peak_bytes(seed, pool_ps, smoke=smoke)
 
     # Component 1: per-arm training ms/step + peak CUDA delta on real pool & group_only pool.
     arm_ms_per_step: dict[str, float] = {}

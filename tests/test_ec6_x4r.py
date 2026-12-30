@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import replace
 import json
 from pathlib import Path
+import tracemalloc
 
 import numpy as np
 import pytest
@@ -939,3 +940,40 @@ def test_two_snapshot_exact_parity_with_ec6_train() -> None:
     assert set(snap_mid.keys()) == set(ref_sd.keys())
     for k in ref_sd:
         assert torch.equal(snap_mid[k], ref_sd[k]), f"weight mismatch at {k}"
+
+
+def test_c2_host_peak_retains_simultaneous_artifacts_and_rejects_active_tracing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Verify #6568: C2 host peak retains bank + both pools + suite, and active tracing fails."""
+    one_mib = 1024 * 1024
+
+    class _FakeBank:
+        def cache_clear(self) -> None:
+            pass
+
+        def __call__(self) -> dict[str, bytes]:
+            return {"bank": bytes(64)}
+
+    def _fake_pool(seed: int, per_slice: int = 24, *, group_only: bool = False):
+        return [bytearray(one_mib)], {}
+
+    def _fake_suite(seed: int, *, smoke: bool = False):
+        return {"buf": bytearray(one_mib)}
+
+    monkeypatch.setattr(ec6, "isotopy_split_tables", _FakeBank())
+    monkeypatch.setattr(ec6, "generate_train_pool", _fake_pool)
+    monkeypatch.setattr(ec6, "generate_eval_suite", _fake_suite)
+
+    peak = ec6_x4r._measure_c2_setup_host_peak_bytes(
+        ec6_x4r.PROJECT_SEED, ec6.SMOKE_POOL_PER_SLICE, smoke=True
+    )
+    assert peak >= 3 * one_mib
+    assert not tracemalloc.is_tracing()
+
+    tracemalloc.start()
+    try:
+        with pytest.raises(RuntimeError, match="tracemalloc to be inactive"):
+            ec6_x4r.project_cost_x4r("cpu", seed=ec6_x4r.PROJECT_SEED, smoke=True)
+    finally:
+        tracemalloc.stop()
