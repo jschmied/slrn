@@ -45,3 +45,15 @@ def test_every_cell_smokes():
     for name, cfg in i015c.cells().items():
         row = i015c.run_cell(name, cfg, 1, "cpu", smoke=True)
         assert np.isfinite(row["final_loss"]) and row["orth_err"] < 1e-4
+
+
+def test_m7_long_changes_only_the_schedule(tmp_path):
+    from slrn import m7_long, m7_run
+
+    for alphabet in m7_run.ALPHABETS:
+        base, long = m7_run.protocol(alphabet, 1, "cpu"), m7_long.protocol(alphabet, 1, "cpu")
+        assert len(long["steps"]) == 47 * len(base["steps"]) and sorted(set(long["steps"])) == sorted(set(base["steps"]))
+        assert {k: v for k, v in long.items() if k not in ("steps", "budget_scale")} == {
+            k: v for k, v in base.items() if k != "steps"
+        }
+    assert m7_long.protocol("full", 0, "cpu") == m7_run.protocol("full", 0, "cpu")

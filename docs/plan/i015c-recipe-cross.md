@@ -39,7 +39,22 @@ alphabet); M7's twin panels, strict pairing and exact no-op test (stage B).
 - If no single switch is sufficient: stage A2 flips every pair of necessary switches from `m7` (at most 6 pairs,
   same seeds and rule), and if none passes, all necessary switches together.
 
-Stage B (registered after A, before it runs): apply the smallest sufficient set to M7's own harness
-(`slrn/m7_run.py`, both alphabets, reps 1 and 2, M7's retention rule unchanged).
+## Stage A outcome (runs 12-30 19:33-21:2x, 48e9b8c, before stage B was written)
+
+Anchors reproduced (`his` 3/3 at 100 %, `m7` 0/3 at chance). Necessary (`his-<s>` <= 1/3): `alphabet`, `budget`.
+Sufficient (`m7-<s>` >= 2/3): `alphabet` (3/3, M7's own budget and optimizer) and `budget` (3/3, M7's 119-letter
+alphabet, 47x the training). All other switches neither necessary nor sufficient. Stage A2 is not needed.
+
+## Stage B (registered 12-30 ~21:45, before it runs)
+
+The smallest sufficient change that keeps M7's question (its alphabets) is `budget`. `slrn/m7_long.py` runs M7
+unchanged except that its step schedule is repeated 47 times (warm-up and main cycles each x47, cosine stretched):
+all six M7 arms, both alphabets, reps 1 and 2, CUDA, M7's verifier and M7's retention rule (>= 99 % individual and
+strict with exact no-op on every panel through 256, both reps). Outcomes:
+
+- an arm retained on `full`: I-015's "no learned tracker" was undertraining at M7's budget, not a limit of the arms;
+- no arm retained on `full`: the stage A harness differs from M7 in something that matters (panels, strict pairs,
+  product-conditioned sampling); named as the open difference, not resolved here;
+- `gen` reported the same way (stage A's `his-adj4` passed in the stage A harness; M7 `gen` decayed with length).
 
 No held-out data or reserved seeds of any registered study are touched. Cost: about 1-2 GPU hours.
