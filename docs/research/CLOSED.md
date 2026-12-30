@@ -19,7 +19,7 @@ Do not interpret mixed or inconclusive results as proof of failure; consult the 
 
 - [I-004](DASHBOARD.md#i-004) **H2-T lag and basis resolution** — Matched lag decoders and Legendre/Fourier controls; H2-T closed inconclusive at G2a retrieval floor; swaps can alter logits without answer gains.
 - [I-014](DASHBOARD.md#i-014) **M6 curvature** — Task floor missed, so curvature hypothesis not tested meaningfully. Ran on the same 1,250-update schedule as M7; uninformative without a learnable ID baseline (reopen only for a live choice).
-- [I-015](DASHBOARD.md#i-015) **M7 S5 tracking** — No learned tracker promoted under M7's 1,250-update recipe; keep analytic and explicit group controls. SO4/SO4bit cannot represent S5 as an exact homomorphism (docs/m7.md), at any budget; O4/HH4/O5/SO5 are budget-suspect after I-015c stage A and are re-tested at 47x in I-015c stage B. Verdict unchanged until stage B reports.
+- [I-015](DASHBOARD.md#i-015) **M7 S5 tracking** — No learned tracker promoted under M7's 1,250-update recipe; keep analytic and explicit group controls. SO4/SO4bit admit no faithful S5 homomorphism into these SO(4) lanes (docs/m7.md), at any budget; O4/HH4/O5/SO5 are budget-suspect after I-015c stage A and are re-tested at 47x in I-015c stage B. Verdict unchanged until stage B reports.
 
 ## mixed
 

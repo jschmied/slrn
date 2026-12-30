@@ -167,7 +167,7 @@ Primary records: [m6.md](../../docs/m6.md).
 
 **M7 S5 tracking** — `inconclusive`
 
-No learned tracker promoted under M7's 1,250-update recipe; keep analytic and explicit group controls. SO4/SO4bit cannot represent S5 as an exact homomorphism (docs/m7.md), at any budget; O4/HH4/O5/SO5 are budget-suspect after I-015c stage A and are re-tested at 47x in I-015c stage B. Verdict unchanged until stage B reports.
+No learned tracker promoted under M7's 1,250-update recipe; keep analytic and explicit group controls. SO4/SO4bit admit no faithful S5 homomorphism into these SO(4) lanes (docs/m7.md), at any budget; O4/HH4/O5/SO5 are budget-suspect after I-015c stage A and are re-tested at 47x in I-015c stage B. Verdict unchanged until stage B reports.
 
 Primary records: [m7.md](../../docs/m7.md).
 
@@ -183,7 +183,7 @@ Primary records: [i015b-s5-ablation.md](../../docs/plan/i015b-s5-ablation.md) ·
 
 **S5: eight-switch cross between the passing recipe and M7 (stage A proxy, stage B M7 at 47x)** — `open`
 
-Stage A (proxy of M7, 3 seeds): from M7's anchor, the reference's 10-transposition alphabet alone or 47x the training budget alone flips 0/3 to 3/3; target, readout scale, width (2 vs 8 heads), construction, start state and optimizer alone do not. From the reference, M7's 119-letter alphabet or M7's budget alone breaks it. The reference loop at 47x stays at chance on 119 letters while M7's loop passes, so the training loop interacts with alphabet size. Proxy limits: no no-op letter, farther-from-identity init, no twin panels. Stage B (M7 unchanged at 47x, full alphabet, reps 1-2, strict gate) registered at 3b0cb05; gen dropped (panel disjointness infeasible at 47x). Lesson pending stage B: a single fixed short budget can make a learnable task look unlearnable.
+Stage A (proxy of M7, 3 seeds): from M7's anchor, the reference's 10-transposition alphabet alone or 47x the training budget alone flips 0/3 to 3/3; target, readout scale, width (2 vs 8 heads), construction, start state and optimizer alone do not. From the reference, M7's 119-letter alphabet or M7's budget alone breaks it. At high budget on 119 letters the two proxy recipes diverged (0/3 vs 3/3). The cross does not isolate a training-loop effect there. Proxy limits: no no-op letter, farther-from-identity init, no twin panels. Stage B (M7 unchanged at 47x, full alphabet, reps 1-2, strict gate) registered at 3b0cb05; gen dropped (panel disjointness infeasible at 47x). Lesson pending stage B: a single fixed short budget can make a learnable task look unlearnable.
 
 Primary records: [i015c-recipe-cross.md](../../docs/plan/i015c-recipe-cross.md) · [i015c-stageA-2026-12-30/README.md](../../docs/results/i015c-stageA-2026-12-30/README.md).
 
