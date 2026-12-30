@@ -1,6 +1,6 @@
 # I-015b results: S5 spinor tracker ablations and M7 rerun, 2026-12-30
 
-Plan: [docs/plan/i015b-s5-ablation.md](../../plan/i015b-s5-ablation.md). Code at `06e5eab`, GB10 CUDA, runs
+Wrapper source hashes per commit: `WRAPPERS.sha256`. Plan: [docs/plan/i015b-s5-ablation.md](../../plan/i015b-s5-ablation.md). Code at `06e5eab`, GB10 CUDA, runs
 14:07-14:25. Part 2 reports were replayed on CPU with `python -m slrn.m7_spinor verify` at `47d110c`
 (4/4 verified). `SHA256SUMS-ledger` lists every produced file, including the `.npz` arrays kept out of
 the repo.

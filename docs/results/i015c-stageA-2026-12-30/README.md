@@ -1,7 +1,7 @@
 # I-015c stage A: eight-switch cross between the passing S5 recipe and M7's, 2026-12-30
 
 Plan: [docs/plan/i015c-recipe-cross.md](../../plan/i015c-recipe-cross.md). Code `48e9b8c`, GB10 CUDA, 19:33-20:32.
-Outputs: `his-48e9b8c.json` (reference side), `m7-48e9b8c.json` (M7 side). Seeds 1-3; pass = >= 99 % at
+Hashes of the runner at 48e9b8c and both outputs: `SHA256SUMS`. Outputs: `his-48e9b8c.json` (reference side), `m7-48e9b8c.json` (M7 side). Seeds 1-3; pass = >= 99 % at
 128, 512 and 2,048.
 
 | switch | `his` with M7's value | `m7` with the reference's value |
