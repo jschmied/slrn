@@ -20,11 +20,11 @@ Forced 8-way value accuracy / abstain rate per check slice (128 items each):
 | 100k | 1.00 / 0.00 | 1.00 / 0.00 | 0.99 / 0.02 | 1.00 / 0.01 |
 
 At 100k both seeds abstain on 99–100 % of the ambiguous slices, `pair_cf_changed` is 32/32 on each, and `pair_cf_det_ambig` is
-30/32 and 32/32. The d2 binding-swap pairs are **not** solved: the swapped queries are right on 31/32 and 32/32, but the untouched third query (a
-`d1_7of8` missing-symbol query inside an episode with composition observations) is right on 0/32 and 6/32, so whole pairs
-pass on 0/32 and 6/32. 891691 gets the untouched query right at no checkpoint. A plausible but unconfirmed cause: training
-never mixes `d1` missing-symbol queries with composition observations in one episode, so the model may have learned to
-skip `d1` deduction when such observations are present. On 891692, `d2_hop1` forced accuracy and exact accuracy over all 128 items differ slightly (50k: 122 vs 114;
+30/32 and 32/32. The d2 binding-swap pairs are **not** solved: at 100k the two changed queries
+were correct on both sides in 31/32 and 32/32 pairs. The untouched query was correct on both sides in only 0/32 and
+6/32, so full binding-pair exactness was 0/32 and 6/32 respectively (891691: 0/32 at every checkpoint). Counts
+alone cannot tell abstention from wrong values, nor the cause: the pair episodes differ from training in context
+size (13 records, 3 words), evidence mix and independent A/B shuffles, so any structural shortcut is a hypothesis. On 891692, `d2_hop1` forced accuracy and exact accuracy over all 128 items differ slightly (50k: 122 vs 114;
 100k: 128 vs 127).
 
 Reading: the abstain-dominated plateau seen in the X4 CPU diagnostic is a delay, not a dead end, on the train family;
