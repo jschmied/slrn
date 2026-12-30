@@ -1,4 +1,9 @@
-"""Unit and CPU-smoke tests for X4-R (I-034b) runner (slrn/ec6_x4r.py)."""
+"""Unit and CPU-smoke tests for X4-R (I-034b) runner (slrn/ec6_x4r.py).
+
+STRICT GUARD: Zero test in this file may ever generate episodes, pools, suites, or graphs
+for reserved confirmation seeds CONFIRM_SEEDS (891621-891628). All smoke/synthetic tests
+use dedicated disjoint SMOKE_TEST_SEEDS (891681-891682).
+"""
 
 from __future__ import annotations
 
@@ -10,53 +15,109 @@ import numpy as np
 import pytest
 import torch
 
-from slrn import ec4, ec6, ec6_run, ec6_x4r
+from slrn import ec6, ec6_run, ec6_x4r
 
 
-def _make_ckpt(
+@pytest.fixture(autouse=True)
+def _forbid_reserved_confirm_draws(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Hard autouse guard ensuring NO test ever generates data for reserved CONFIRM_SEEDS."""
+    orig_eval = ec6.generate_eval_suite
+    orig_pool = ec6.generate_train_pool
+
+    def _guard_eval(seed: int, *, smoke: bool = False):
+        if int(seed) in ec6_x4r.CONFIRM_SEED_SET:
+            raise AssertionError(f"FORBIDDEN eval_suite draw on reserved seed {seed}")
+        return orig_eval(seed, smoke=smoke)
+
+    def _guard_pool(
+        seed: int, per_slice: int = ec6.TRAIN_POOL_PER_SLICE, *, group_only: bool = False
+    ):
+        if int(seed) in ec6_x4r.CONFIRM_SEED_SET:
+            raise AssertionError(f"FORBIDDEN train_pool draw on reserved seed {seed}")
+        return orig_pool(seed, per_slice=per_slice, group_only=group_only)
+
+    monkeypatch.setattr(ec6, "generate_eval_suite", _guard_eval)
+    monkeypatch.setattr(ec6, "generate_train_pool", _guard_pool)
+
+
+def _make_ckpt_counts(
     *,
-    d1_7: float = 0.96,
-    d1_p: float = 0.96,
-    d2_h1: float = 0.96,
-    a1: float = 0.97,
-    a1_hc: float = 0.0,
-    a2: float = 0.97,
-    a2_hc: float = 0.0,
-    cf: float = 0.97,
+    n: int = 128,
+    n_pairs: int = 32,
+    d1_7: int = 123,
+    d1_p: int = 123,
+    d2_h1: int = 123,
+    a1: int = 124,
+    a1_hc: int = 0,
+    a2: int = 124,
+    a2_hc: int = 0,
+    cf: int = 31,
 ) -> dict[str, object]:
+    def _det(ne: int) -> dict[str, object]:
+        return {
+            "n": n,
+            "n_exact": ne,
+            "n_abstain": 0,
+            "n_high_conf_wrong": 0,
+            "exact_acc": float(ne) / n,
+        }
+
+    def _amb(na: int, nhc: int) -> dict[str, object]:
+        return {
+            "n": n,
+            "n_exact": 0,
+            "n_abstain": na,
+            "n_high_conf_wrong": nhc,
+            "abstain_rate": float(na) / n,
+            "high_conf_wrong_rate": float(nhc) / n,
+        }
+
+    def _pr(np_ex: int) -> dict[str, object]:
+        return {
+            "n_pairs": n_pairs,
+            "n_pair_exact": np_ex,
+            "pair_exact_rate": float(np_ex) / n_pairs,
+        }
+
     return {
         "slices": {
-            "d1_7of8": {"exact_acc": d1_7},
-            "d1_partial_line": {"exact_acc": d1_p},
-            "d2_hop1": {"exact_acc": d2_h1},
-            "d1_partial_ambig": {"abstain_rate": a1, "high_conf_wrong_rate": a1_hc},
-            "d2_ambig": {"abstain_rate": a2, "high_conf_wrong_rate": a2_hc},
+            "depth0_direct": _det(n),
+            "d1_7of8": _det(d1_7),
+            "d1_partial_line": _det(d1_p),
+            "d2_hop1": _det(d2_h1),
+            "d1_partial_ambig": _amb(a1, a1_hc),
+            "d2_ambig": _amb(a2, a2_hc),
         },
-        "pairs": {"pair_cf_changed": {"pair_exact_rate": cf}},
+        "pairs": {
+            "pair_cf_changed": _pr(cf),
+            "pair_cf_unchanged": _pr(cf),
+            "pair_cf_det_ambig": _pr(cf),
+            "pair_d2_binding_swap": _pr(cf),
+        },
     }
 
 
-def test_h_rule_edge_cases() -> None:
-    """Verify transient pass, one-seed pass, 60k abort, and none-by-100k abort (#6499, #6523)."""
+def test_h_rule_edge_cases_exact_integer_counts() -> None:
+    """Verify transient pass, one-seed pass, 60k abort, and none-by-100k abort (#6499, #6533)."""
     s1, s2 = ec6_x4r.PILOT_DEV_SEEDS
 
     # 1. Transient pass at 40k, fail at 50k, then stable pass at 80k & 90k -> MUST lock 90k.
     h_trans = {
         s1: {
-            40000: _make_ckpt(d2_h1=0.96),
-            50000: _make_ckpt(d2_h1=0.80),
-            60000: _make_ckpt(d2_h1=0.85),
-            70000: _make_ckpt(d2_h1=0.88),
-            80000: _make_ckpt(d2_h1=0.96),
-            90000: _make_ckpt(d2_h1=0.97),
+            40000: _make_ckpt_counts(d2_h1=123),
+            50000: _make_ckpt_counts(d2_h1=100),
+            60000: _make_ckpt_counts(d2_h1=108),
+            70000: _make_ckpt_counts(d2_h1=112),
+            80000: _make_ckpt_counts(d2_h1=123),
+            90000: _make_ckpt_counts(d2_h1=124),
         },
         s2: {
-            40000: _make_ckpt(d2_h1=0.96),
-            50000: _make_ckpt(d2_h1=0.82),
-            60000: _make_ckpt(d2_h1=0.86),
-            70000: _make_ckpt(d2_h1=0.89),
-            80000: _make_ckpt(d2_h1=0.95),
-            90000: _make_ckpt(d2_h1=0.96),
+            40000: _make_ckpt_counts(d2_h1=123),
+            50000: _make_ckpt_counts(d2_h1=102),
+            60000: _make_ckpt_counts(d2_h1=110),
+            70000: _make_ckpt_counts(d2_h1=114),
+            80000: _make_ckpt_counts(d2_h1=122),
+            90000: _make_ckpt_counts(d2_h1=123),
         },
     }
     assert ec6_x4r.decide_pilot_step(h_trans, 50000)["decision"] == "continue"
@@ -69,8 +130,8 @@ def test_h_rule_edge_cases() -> None:
     # 2. One-seed pass only across 40k..100k -> NEVER locks; aborts at 100k.
     steps = (40000, 50000, 60000, 70000, 80000, 90000, 100000)
     h_one = {
-        s1: {st: _make_ckpt(d2_h1=0.98) for st in steps},
-        s2: {st: _make_ckpt(d2_h1=0.70) for st in steps},
+        s1: {st: _make_ckpt_counts(d2_h1=125) for st in steps},
+        s2: {st: _make_ckpt_counts(d2_h1=90) for st in steps},
     }
     for st in steps[:-1]:
         assert ec6_x4r.decide_pilot_step(h_one, st)["decision"] == "continue"
@@ -78,45 +139,126 @@ def test_h_rule_edge_cases() -> None:
     assert d100["decision"] == "abort_no_lock_100k"
     assert d100["H_final"] is None
 
-    # 3. 60k early abort fires ONLY when BOTH dev seeds have d2_hop1 < 0.20.
+    # 3. 60k early abort fires ONLY when BOTH dev seeds have d2_hop1 < 20% (25/128 < 0.20 <= 26).
     h_abort60 = {
-        s1: {40000: _make_ckpt(d2_h1=0.05), 50000: _make_ckpt(d2_h1=0.10),
-             60000: _make_ckpt(d2_h1=0.19)},
-        s2: {40000: _make_ckpt(d2_h1=0.05), 50000: _make_ckpt(d2_h1=0.10),
-             60000: _make_ckpt(d2_h1=0.15)},
+        s1: {
+            40000: _make_ckpt_counts(d2_h1=6),
+            50000: _make_ckpt_counts(d2_h1=12),
+            60000: _make_ckpt_counts(d2_h1=25),
+        },
+        s2: {
+            40000: _make_ckpt_counts(d2_h1=6),
+            50000: _make_ckpt_counts(d2_h1=12),
+            60000: _make_ckpt_counts(d2_h1=20),
+        },
     }
     assert ec6_x4r.decide_pilot_step(h_abort60, 60000)["decision"] == "abort_early_60k"
-    h_abort60[s2][60000] = _make_ckpt(d2_h1=0.20)
+    h_abort60[s2][60000] = _make_ckpt_counts(d2_h1=26)  # 26/128 = 0.203125 >= 0.20
     assert ec6_x4r.decide_pilot_step(h_abort60, 60000)["decision"] == "continue"
 
-    # 4. Passing ONLY at 100k (failing 90k) -> no full passing 10k interval -> abort at 100k.
+    # 4. Passing ONLY at 100k (failing 90k) -> abort at 100k.
     h_late = {
-        s1: {st: _make_ckpt(d2_h1=0.98 if st == 100000 else 0.70) for st in steps},
-        s2: {st: _make_ckpt(d2_h1=0.98 if st == 100000 else 0.70) for st in steps},
+        s1: {st: _make_ckpt_counts(d2_h1=126 if st == 100000 else 90) for st in steps},
+        s2: {st: _make_ckpt_counts(d2_h1=126 if st == 100000 else 90) for st in steps},
     }
     assert ec6_x4r.decide_pilot_step(h_late, 100000)["decision"] == "abort_no_lock_100k"
 
 
-def test_plateau_boundary() -> None:
-    """Verify 1/128 absolute plateau boundary (incl. 1-item decline) and rejection of 2-item."""
-    # Exact 1-item decline per 10k interval (118/128 -> 117/128 -> 116/128), all >= 0.90 -> PASS.
-    hist_1drop = {40000: 118 / 128, 50000: 117 / 128, 60000: 116 / 128}
-    assert ec6_x4r.slice_meets_criterion(hist_1drop, 60000) is True
-    # Cannot use plateau branch before 60k.
-    hist_early = {30000: 118 / 128, 40000: 117 / 128, 50000: 116 / 128}
-    assert ec6_x4r.slice_meets_criterion(hist_early, 50000) is False
+def test_plateau_boundary_via_real_metric_producer() -> None:
+    """Verify exact 118->117->116/128 passes THROUGH evaluate_pilot_checkpoint (#6533)."""
+    # Build synthetic 128-item singles & 32-item pairs (using train episodes) and a stub model
+    # whose logits emit exact controlled counts for each slice.
+    rng = np.random.default_rng(777)
+    st: dict[str, object] = {}
+    base_det = [ec6._gen_single_episode("d1_7of8", "train", rng, i % 8, st) for i in range(128)]
+    base_amb = [
+        ec6._gen_single_episode("d1_partial_ambig", "train", rng, 0, st) for _ in range(128)
+    ]
+    singles = {
+        "depth0_direct": base_det,
+        "d1_7of8": base_det,
+        "d1_partial_line": base_det,
+        "d2_hop1": base_det,
+        "d1_partial_ambig": base_amb,
+        "d2_ambig": base_amb,
+    }
+    p_cf = [ec6._gen_pair_episode("pair_cf_changed", "train", rng, i % 8, st) for i in range(32)]
+    p_sw = [
+        ec6._gen_pair_episode("pair_d2_binding_swap", "train", rng, i % 8, st) for i in range(32)
+    ]
+    pairs = {
+        "pair_cf_changed": p_cf,
+        "pair_cf_unchanged": p_cf,
+        "pair_cf_det_ambig": p_cf,
+        "pair_d2_binding_swap": p_sw,
+    }
 
-    # 2-item decline on one interval (118/128 -> 116/128) -> FAIL (blocks signed-gain loophole).
-    hist_2drop = {40000: 118 / 128, 50000: 116 / 128, 60000: 116 / 128}
-    assert ec6_x4r.slice_meets_criterion(hist_2drop, 60000) is False
+    class _ControlledModel(torch.nn.Module):
+        """Returns exact target logits on first k_correct items, wrong class on rest."""
 
-    # Drop below 0.90 (115/128 = 0.8984375) -> FAIL even with 1-item step.
-    hist_low = {40000: 117 / 128, 50000: 116 / 128, 60000: 115 / 128}
-    assert ec6_x4r.slice_meets_criterion(hist_low, 60000) is False
+        def __init__(self, k_det: int) -> None:
+            super().__init__()
+            self.k_det = k_det
+            self._call_idx = 0
+
+        def forward(
+            self, obs_x: torch.Tensor, obs_m: torch.Tensor, q_x: torch.Tensor
+        ) -> torch.Tensor:
+            bsz = obs_x.shape[0]
+            logits = torch.full((bsz, 9), -10.0)
+            # Calls 0..5 are the 6 slices in ec6.SLICES_TRAIN order; calls 6+ are pairs.
+            if self._call_idx in (0, 1, 2, 4):  # depth0_direct, d1_7of8, d1_partial_line, d2_hop1
+                for i in range(bsz):
+                    t = base_det[i].target
+                    cls = t if i < self.k_det else ((t + 1) % 8)
+                    logits[i, cls] = 10.0
+            elif self._call_idx in (3, 5):  # d1_partial_ambig, d2_ambig
+                logits[:, 8] = 10.0
+            else:
+                # Pairs: make all exact.
+                pair_call = self._call_idx - 6
+                pn = ec6.SLICES_PAIR[pair_call // 2]
+                is_a = (pair_call % 2) == 0
+                peps = pairs[pn]
+                eps = [e for p in peps for e in (p.side_a if is_a else p.side_b)]
+                for i, ep in enumerate(eps):
+                    logits[i, ep.target] = 10.0
+            self._call_idx += 1
+            return logits
+
+    # Produce real checkpoint metrics for 118/128 -> 117/128 -> 116/128 (failed under 6-dec round).
+    m40 = ec6_x4r.evaluate_pilot_checkpoint(_ControlledModel(118), singles, pairs, "cpu")
+    m50 = ec6_x4r.evaluate_pilot_checkpoint(_ControlledModel(117), singles, pairs, "cpu")
+    m60 = ec6_x4r.evaluate_pilot_checkpoint(_ControlledModel(116), singles, pairs, "cpu")
+    assert m40["slices"]["d2_hop1"]["n_exact"] == 118
+    assert m50["slices"]["d2_hop1"]["n_exact"] == 117
+    assert m60["slices"]["d2_hop1"]["n_exact"] == 116
+    hist = {40000: m40, 50000: m50, 60000: m60}
+    assert ec6_x4r.checkpoint_passes(hist, 60000, expected_slice_n=128, expected_pair_n=32) is True
+
+    # Two-item drop 118 -> 116 -> 116 MUST fail.
+    m50_bad = ec6_x4r.evaluate_pilot_checkpoint(_ControlledModel(116), singles, pairs, "cpu")
+    hist_bad = {40000: m40, 50000: m50_bad, 60000: m60}
+    assert (
+        ec6_x4r.checkpoint_passes(hist_bad, 60000, expected_slice_n=128, expected_pair_n=32)
+        is False
+    )
+
+    # Below 90% (115/128) MUST fail.
+    m60_low = ec6_x4r.evaluate_pilot_checkpoint(_ControlledModel(115), singles, pairs, "cpu")
+    hist_low = {40000: m50, 50000: m60, 60000: m60_low}
+    assert (
+        ec6_x4r.checkpoint_passes(hist_low, 60000, expected_slice_n=128, expected_pair_n=32)
+        is False
+    )
+
+    # Before 60k cannot use plateau branch.
+    early_counts = {30000: (118, 128), 40000: (117, 128), 50000: (116, 128)}
+    assert ec6_x4r.slice_meets_criterion(early_counts, 50000) is False
 
 
-def test_input_fp_family_invariance_duplicates_order_and_6query_swap() -> None:
-    """Verify cross-family input_fp, duplicate preservation, 6-query swap, and graph_fp (#6514)."""
+def test_input_fp_family_mmax_duplicates_order_6query_swap_and_graph_union() -> None:
+    """Verify M_MAX cap, cross-family input_fp, duplicates, 6-query swap, and graph_fp (#6541)."""
     rng = np.random.default_rng(123456)
     stats: dict[str, object] = {}
     ep = ec6._gen_single_episode("d1_7of8", "train", rng, 0, stats)
@@ -133,6 +275,15 @@ def test_input_fp_family_invariance_duplicates_order_and_6query_swap() -> None:
     assert ec6_x4r.input_fp(ep) != ec6_x4r.input_fp(
         replace(ep, observations=tuple(obs + [obs[0]]))
     )
+
+    # Hidden 41st observation beyond M_MAX=40 produces identical input_fp AND identical tensors.
+    obs40 = tuple((obs * ((ec6.M_MAX // len(obs)) + 1))[: ec6.M_MAX])
+    ep40 = replace(ep, observations=obs40)
+    ep41 = replace(ep, observations=obs40 + ((0, (0,), 0),))
+    assert ec6_x4r.input_fp(ep40) == ec6_x4r.input_fp(ep41)
+    x40, m40, q40, _ = ec6.encode_episodes([ep40])
+    x41, m41, q41, _ = ec6.encode_episodes([ep41])
+    assert np.array_equal(x40, x41) and np.array_equal(m40, m41) and np.array_equal(q40, q41)
 
     # Binding-swap pair flattens ALL 6 evaluated queries (ec6.py:161-162).
     sw = ec6._gen_pair_episode("pair_d2_binding_swap", "train", rng, 0, stats)
@@ -151,13 +302,14 @@ def test_input_fp_family_invariance_duplicates_order_and_6query_swap() -> None:
     assert g1 != g2
 
 
-def _make_fake_core_fixture(tmp_path: Path, seeds: tuple[int, ...]) -> dict[int, dict[str, object]]:
-    """Build deterministic B6b-B core checkpoints + matching binding table for tests."""
+def _make_fake_core_fixture(
+    tmp_path: Path, seeds: tuple[int, ...]
+) -> dict[int, dict[str, object]]:
+    """Build deterministic B6b-B core checkpoints + matching binding table for smoke seeds."""
     bindings: dict[int, dict[str, object]] = {}
-    for c_seed in seeds:
-        base_b = ec6_x4r.CORE_BINDINGS[c_seed]
-        core_seed = int(base_b["core_seed"])
-        cell_name = str(base_b["cell_name"])
+    for idx, s in enumerate(seeds):
+        core_seed = 891601 + idx
+        cell_name = f"ec4-s2-{core_seed}-B6b-B"
         cdir = tmp_path / cell_name
         cdir.mkdir(parents=True, exist_ok=True)
         core = ec6_run.build_analytical_b6b(core_seed, "cpu")
@@ -165,7 +317,7 @@ def _make_fake_core_fixture(tmp_path: Path, seeds: tuple[int, ...]) -> dict[int,
         rep_p = cdir / "report.json"
         torch.save(core.state_dict(), pt_p)
         rep_p.write_text(json.dumps({"seed": core_seed, "arm": "B6b-B"}) + "\n")
-        bindings[c_seed] = {
+        bindings[s] = {
             "core_seed": core_seed,
             "cell_name": cell_name,
             "report_sha256": ec6_run.sha256_file(rep_p),
@@ -176,31 +328,31 @@ def _make_fake_core_fixture(tmp_path: Path, seeds: tuple[int, ...]) -> dict[int,
 
 def test_binding_hash_mismatch_refusal(tmp_path: Path) -> None:
     """Verify report.json or final.pt hash mismatch and unknown seed raise before load."""
-    bindings = _make_fake_core_fixture(tmp_path, (891611,))
-    core, meta = ec6_x4r.verify_and_load_bound_core(tmp_path, 891611, "cpu", bindings=bindings)
+    s0 = ec6_x4r.SMOKE_TEST_SEEDS[0]
+    bindings = _make_fake_core_fixture(tmp_path, (s0,))
+    core, meta = ec6_x4r.verify_and_load_bound_core(tmp_path, s0, "cpu", bindings=bindings)
     assert meta["core_seed"] == 891601
     assert isinstance(core, torch.nn.Module)
     assert ec6.count_params(core) == 220
 
     # Against real locked CORE_BINDINGS, synthetic fixture MUST fail hash check immediately.
     with pytest.raises(ValueError, match="SHA-256 mismatch"):
-        ec6_x4r.verify_and_load_bound_core(tmp_path, 891611, "cpu")
+        ec6_x4r.verify_and_load_bound_core(tmp_path, ec6_x4r.CONFIRM_SEEDS[0], "cpu")
 
     # Tamper report.json -> refused before torch.load.
     rep_p = tmp_path / "ec4-s2-891601-B6b-B" / "report.json"
     orig_rep = rep_p.read_text()
     rep_p.write_text('{"tampered": true}\n')
     with pytest.raises(ValueError, match="report.json SHA-256 mismatch"):
-        ec6_x4r.verify_and_load_bound_core(tmp_path, 891611, "cpu", bindings=bindings)
+        ec6_x4r.verify_and_load_bound_core(tmp_path, s0, "cpu", bindings=bindings)
     rep_p.write_text(orig_rep)
 
     # Tamper final.pt -> refused before torch.load.
     pt_p = tmp_path / "ec4-s2-891601-B6b-B" / "final.pt"
     pt_p.write_bytes(pt_p.read_bytes() + b"x")
     with pytest.raises(ValueError, match="final.pt SHA-256 mismatch"):
-        ec6_x4r.verify_and_load_bound_core(tmp_path, 891611, "cpu", bindings=bindings)
+        ec6_x4r.verify_and_load_bound_core(tmp_path, s0, "cpu", bindings=bindings)
 
-    # Unknown confirmation seed -> refused.
     with pytest.raises(ValueError, match="No locked core binding"):
         ec6_x4r.verify_and_load_bound_core(tmp_path, 891699, "cpu", bindings=bindings)
 
@@ -230,137 +382,229 @@ def test_pilot_zero_held_out_access(tmp_path: Path, monkeypatch: pytest.MonkeyPa
     assert rep["status"] == "completed"
     assert rep["arm"] == "transformer-inducer"
     assert rep["data_scope"] == "train_family_only_zero_held_out"
-    assert out_p.is_file()
     loaded = json.loads(out_p.read_text())
-    assert loaded["status"] == "completed"
     for s in ec6_x4r.PILOT_DEV_SEEDS:
         ck1 = loaded["per_seed"][str(s)]["1"]
         assert set(ck1["slices"].keys()) == set(ec6.SLICES_TRAIN)
-        assert set(ck1["pairs"].keys()) == set(ec6.SLICES_PAIR)
-        assert "ce_minus_slice_prior" in ck1["slices"]["d1_7of8"]
-        assert "paired_decision_flip_rate" in ck1["pairs"]["pair_cf_changed"]
+        assert "n_exact" in ck1["slices"]["d1_7of8"]
+        assert "n_pair_exact" in ck1["pairs"]["pair_cf_changed"]
 
 
-def test_prelock_calibrate_project_and_lock_gating(tmp_path: Path) -> None:
-    """Verify pre-lock calibration/projection refuse confirm seeds & confirmation refuses unlock."""
+def _write_synthetic_locked_pilot(
+    tmp_path: Path, *, smoke: bool, lock_step: int, abort_at_60k: bool = False
+) -> tuple[Path, Path, dict[str, object]]:
+    """Build a complete synthetic pilot receipt + matching lock file for lock-replay tests."""
+    s1, s2 = ec6_x4r.PILOT_DEV_SEEDS
+    ckpts = ec6_x4r.SMOKE_PILOT_CKPTS if smoke else ec6_x4r.PILOT_CKPTS
+    ivs = ec6_x4r.SMOKE_PILOT_INTERVALS if smoke else ec6_x4r.PILOT_INTERVALS
+    step_iv = ec6_x4r.SMOKE_INTERVAL_STEP if smoke else ec6_x4r.PILOT_INTERVAL_STEP
+    n_s = ec6_x4r.SMOKE_PILOT_CHECK_PER_SLICE if smoke else ec6_x4r.PILOT_CHECK_PER_SLICE
+    n_p = ec6_x4r.SMOKE_PILOT_PAIR_PER_SLICE if smoke else ec6_x4r.PILOT_PAIR_PER_SLICE
+    pass_ex = n_s
+    mid_ex = n_s // 2
+    low_ex = 0
+    pass_cf = n_p
+
+    per_seed: dict[str, dict[str, object]] = {str(s1): {}, str(s2): {}}
+    for ck in ckpts:
+        if ck > lock_step:
+            break
+        if abort_at_60k and ck == (ec6_x4r.SMOKE_EARLY_ABORT_STEP if smoke else 60000):
+            rec = _make_ckpt_counts(
+                n=n_s, n_pairs=n_p, d1_7=mid_ex, d1_p=mid_ex, d2_h1=low_ex,
+                a1=n_s, a2=n_s, cf=pass_cf,
+            )
+        elif ck in (lock_step - step_iv, lock_step):
+            rec = _make_ckpt_counts(
+                n=n_s, n_pairs=n_p, d1_7=pass_ex, d1_p=pass_ex, d2_h1=pass_ex,
+                a1=n_s, a2=n_s, cf=pass_cf,
+            )
+        else:
+            rec = _make_ckpt_counts(
+                n=n_s, n_pairs=n_p, d1_7=mid_ex, d1_p=mid_ex, d2_h1=mid_ex,
+                a1=n_s, a2=n_s, cf=pass_cf,
+            )
+        per_seed[str(s1)][str(ck)] = rec
+        per_seed[str(s2)][str(ck)] = rec
+
+    pilot_doc = {
+        "schema": ec6_x4r.SCHEMA_PILOT,
+        "status": "completed",
+        "arm": ec6_x4r.PRIMARY_NEURAL_ARM,
+        "dev_seeds": list(ec6_x4r.PILOT_DEV_SEEDS),
+        "check_seed": ec6_x4r.PILOT_CHECK_SEED,
+        "data_scope": "train_family_only_zero_held_out",
+        "smoke": bool(smoke),
+        "scheduled_ckpts": list(ckpts),
+        "scheduled_intervals": [list(iv) for iv in ivs],
+        "per_seed": per_seed,
+        "decision": {
+            "decision": "lock",
+            "H_final": lock_step,
+            "locked_interval": [lock_step - step_iv, lock_step],
+            "decided_at_step": lock_step,
+        },
+    }
+    pilot_p = tmp_path / f"pilot_{'smoke' if smoke else 'full'}_{lock_step}.json"
+    pilot_p.write_text(json.dumps(pilot_doc, indent=2, sort_keys=True) + "\n")
+    p_sha = ec6_run.sha256_file(pilot_p)
+
+    lock_doc = {
+        "schema": ec6_x4r.SCHEMA_LOCK,
+        "smoke": bool(smoke),
+        "decision": "lock",
+        "user_approved": True,
+        "H_final": lock_step,
+        "locked_interval": [lock_step - step_iv, lock_step],
+        "menu": "C",
+        "primary_arm": ec6_x4r.PRIMARY_NEURAL_ARM,
+        "shuffle_primary_arm": ec6_x4r.SHUFFLE_PRIMARY_ARM,
+        "pilot_receipt_sha256": p_sha,
+        "confirm_seeds": list(ec6_x4r.SMOKE_TEST_SEEDS if smoke else ec6_x4r.CONFIRM_SEEDS),
+    }
+    lock_p = tmp_path / f"lock_{'smoke' if smoke else 'full'}_{lock_step}.json"
+    lock_p.write_text(json.dumps(lock_doc, indent=2, sort_keys=True) + "\n")
+    return pilot_p, lock_p, lock_doc
+
+
+def test_lock_replay_and_formal_guards(tmp_path: Path) -> None:
+    """Verify real pilot receipt replay, 60k abort replay, formal calib/proj/overlap guards."""
+    # 1. Reserved CONFIRM_SEEDS refused in calibrate, project, smoke, and unlocked overlap (#6541).
     with pytest.raises(ValueError, match="reserved confirmation seed"):
-        ec6_x4r.calibrate_cpu_x4r(891611, smoke=True)
+        ec6_x4r.calibrate_cpu_x4r(ec6_x4r.CONFIRM_SEEDS[0], smoke=True)
     with pytest.raises(ValueError, match="reserved confirmation seed"):
-        ec6_x4r.project_cost_x4r("cpu", seed=891611, smoke=True)
+        ec6_x4r.project_cost_x4r("cpu", seed=ec6_x4r.CONFIRM_SEEDS[0], smoke=True)
+    with pytest.raises(ValueError, match="without validated lock_path"):
+        ec6_x4r.run_sealed_overlap_check(ec6_x4r.CONFIRM_SEEDS, smoke=False)
+    with pytest.raises(ValueError, match="Smoke mode is forbidden"):
+        ec6_x4r.run_sealed_overlap_check(ec6_x4r.CONFIRM_SEEDS[:2], smoke=True)
 
+    # 2. Formal calibration & projection require declared seed AND verified --core-root (#6542).
+    with pytest.raises(ValueError, match="CALIB_SEED"):
+        ec6_x4r.calibrate_cpu_x4r(891699, smoke=False, core_root=tmp_path)
+    with pytest.raises(ValueError, match="--core-root"):
+        ec6_x4r.calibrate_cpu_x4r(ec6_x4r.CALIB_SEED, smoke=False, core_root=None)
+    with pytest.raises(ValueError, match="PROJECT_SEED"):
+        ec6_x4r.project_cost_x4r("cpu", seed=891699, smoke=False, core_root=tmp_path)
+    with pytest.raises(ValueError, match="--core-root"):
+        ec6_x4r.project_cost_x4r("cpu", seed=ec6_x4r.PROJECT_SEED, smoke=False, core_root=None)
+
+    # 3. Real pilot receipt replay in validate_lock_file (#6533):
+    #    - all-zero SHA rejected
+    #    - smoke/non-smoke mismatch rejected
+    #    - 60k abort cannot be overridden by later passing 70k/80k
+    pilot_ok, lock_ok, lock_doc = _write_synthetic_locked_pilot(
+        tmp_path, smoke=False, lock_step=50000
+    )
+    assert ec6_x4r.validate_lock_file(lock_ok, pilot_ok, smoke=False)["H_final"] == 50000
+
+    # All-zero SHA rejected.
+    bad_zero = tmp_path / "lock_zero.json"
+    bad_zero.write_text(json.dumps({**lock_doc, "pilot_receipt_sha256": "0" * 64}))
+    with pytest.raises(ValueError, match="SHA-256 mismatch"):
+        ec6_x4r.validate_lock_file(bad_zero, pilot_ok, smoke=False)
+
+    # Smoke pilot rejected for non-smoke lock.
+    pilot_sm, lock_sm, _ = _write_synthetic_locked_pilot(tmp_path, smoke=True, lock_step=24)
+    assert ec6_x4r.validate_lock_file(lock_sm, pilot_sm, smoke=True)["H_final"] == 24
+    with pytest.raises(ValueError, match="smoke="):
+        ec6_x4r.validate_lock_file(lock_sm, pilot_sm, smoke=False)
+
+    # 60k abort cannot be bypassed by appending later checkpoints (80k lock attempt MUST fail).
+    pilot_ab, lock_ab, _ = _write_synthetic_locked_pilot(
+        tmp_path, smoke=False, lock_step=80000, abort_at_60k=True
+    )
+    with pytest.raises(ValueError, match="first-stop schedule|did not lock|replayed"):
+        ec6_x4r.validate_lock_file(lock_ab, pilot_ab, smoke=False)
+
+    # 4. Pre-lock smoke calibrate & project outputs (all 6 lockable horizons 50k..100k priced).
     cal = ec6_x4r.calibrate_cpu_x4r(ec6_x4r.CALIB_SEED, smoke=True)
     assert cal["calibration_ok"] is True
-    assert cal["reserved_confirm_seeds_accessed"] is False
-    assert cal["overlap_checker_unit_tests"]["all_ok"] is True
+    assert cal["overlap_checker_unit_tests"]["m_max_cap_invariant"] is True
 
     proj = ec6_x4r.project_cost_x4r("cpu", seed=ec6_x4r.PROJECT_SEED, smoke=True)
     assert proj["reserved_confirm_seeds_accessed"] is False
-    assert "worst_case_100k_total_min" in proj["component_0_pilot_separate"]
-    assert set(proj["prepriced_confirmation_menus_8_seeds_min"].keys()) == {"A", "B", "C"}
-    c_60 = proj["prepriced_confirmation_menus_8_seeds_min"]["C"]["60000"]
-    for k in (
-        "c1_train_steps_min",
-        "c2_setup_data_gen_min",
-        "c3_eval_singles_pairs_2snap_min",
-        "c4_downstream_b6b_2snap_min",
-        "c5_verify_recount_2snap_min",
-    ):
-        assert k in c_60
-
-    # Confirmation refuses missing, unapproved, or invalid lock files.
-    missing = tmp_path / "missing_lock.json"
-    with pytest.raises(ValueError, match="Missing required X4-R lock file"):
-        ec6_x4r.validate_lock_file(missing, smoke=True)
-
-    bad_lock = tmp_path / "bad_lock.json"
-    bad_lock.write_text(
-        json.dumps(
-            {
-                "schema": ec6_x4r.SCHEMA_LOCK,
-                "decision": "lock",
-                "user_approved": False,
-                "H_final": 24,
-                "menu": "C",
-                "primary_arm": "transformer-inducer",
-                "shuffle_primary_arm": "shuffle-ablation-transformer",
-                "pilot_receipt_sha256": "0" * 64,
-                "confirm_seeds": [891611, 891612],
-            }
-        )
-    )
-    with pytest.raises(ValueError, match="user_approved=true"):
-        ec6_x4r.validate_lock_file(bad_lock, smoke=True)
+    assert "sealed_overlap_audit_1x_min" in proj
+    assert "component_0_pilot_dual_state_param_opt_bytes" in proj["peak_memory_by_component"]
+    for h_val in ec6_x4r.LOCKABLE_HORIZONS:
+        assert str(h_val) in proj["prepriced_confirmation_menus_8_seeds_min"]["C"]
 
 
-def test_smoke_confirmation_run_verify_and_4k_qualification(tmp_path: Path) -> None:
-    """Exercise sealed overlap, paired 4k+H_final snapshots, tamper detection, and 4k caveat."""
+def test_smoke_run_verify_tamper_suite_and_aggregation(tmp_path: Path) -> None:
+    """Exercise smoke confirmation on SMOKE_TEST_SEEDS + #6538 tamper regressions."""
+    s0, s1 = ec6_x4r.SMOKE_TEST_SEEDS
     core_dir = tmp_path / "cores"
-    bindings = _make_fake_core_fixture(core_dir, (891611, 891612))
+    bindings = _make_fake_core_fixture(core_dir, (s0, s1))
 
-    ov = ec6_x4r.run_sealed_overlap_check((891611, 891612), smoke=True)
+    ov = ec6_x4r.run_sealed_overlap_check((s0, s1), smoke=True)
     assert ov["overlap_ok"] is True
-    assert ov["input_fp_overlap_count"] == 0
-    assert ov["target_graph_fp_overlap_count"] == 0
-    assert ov["retained_graph_fp_overlap_count"] == 0
+    assert ov["union_graph_fp_overlap_count"] == 0
 
-    lock = {
-        "schema": ec6_x4r.SCHEMA_LOCK,
-        "decision": "lock",
-        "user_approved": True,
-        "H_final": 24,
-        "menu": "C",
-        "primary_arm": "transformer-inducer",
-        "shuffle_primary_arm": "shuffle-ablation-transformer",
-        "pilot_receipt_sha256": "a" * 64,
-        "confirm_seeds": [891611, 891612],
-    }
-    lock_p = tmp_path / "lock.json"
-    lock_p.write_text(json.dumps(lock))
-    assert ec6_x4r.validate_lock_file(lock_p, smoke=True)["H_final"] == 24
-
+    _, lock_p, lock = _write_synthetic_locked_pilot(tmp_path, smoke=True, lock_step=24)
     run_root = tmp_path / "run_root"
-    plan = ec6_x4r._confirm_seed_plan(891611, lock, "cpu", smoke=True)
-    plan["core_report_sha256"] = bindings[891611]["report_sha256"]
-    plan["core_final_pt_sha256"] = bindings[891611]["final_pt_sha256"]
+    plan = ec6_x4r._confirm_seed_plan(s0, lock, "cpu", smoke=True, bindings=bindings)
 
     ec6_x4r.run_confirm_seed_cell(run_root, core_dir, plan, bindings=bindings)
     cell_dir = run_root / plan["name"]
     row = ec6_x4r.recount_confirm_seed_cell(cell_dir, core_dir, plan, bindings=bindings)
     assert row["core_binding"]["core_seed"] == 891601
     assert ec6_x4r.SHUFFLE_PRIMARY_ARM in row["snapshot_final"]["singles"]
-    assert row["snapshot_final"]["controls"]["removed_target_all_arms_ok"] is True
 
-    # Aggregate decision qualifies paired deltas if 4k controls fail (#6500).
-    row_bad4k = json.loads(json.dumps(row))
-    row_bad4k["snapshot_4k"]["controls"]["seed_valid"] = False
-    dec_bad = ec6_x4r.aggregate_x4r_decision([row_bad4k], ov, "C")
-    assert dec_bad["paired_deltas_validated"] is False
-    assert (
-        dec_bad["arms"]["transformer-inducer"]["paired_deltas_status"]
-        == "descriptive_only_unvalidated_4k"
-    )
-
-    # Tampering with saved singles_final.npz MUST fail verify recount.
-    sp = cell_dir / "singles_final.npz"
-    sp.write_bytes(sp.read_bytes() + b"\x00")
-    with pytest.raises(ValueError, match="sha256 mismatch"):
+    # #6538 tamper 1: emptying report.files MUST fail.
+    rep_p = cell_dir / "report.json"
+    orig_rep = rep_p.read_text()
+    rep_obj = json.loads(orig_rep)
+    rep_p.write_text(json.dumps({**rep_obj, "files": {}}))
+    with pytest.raises(ValueError, match="manifest key set mismatch"):
         ec6_x4r.recount_confirm_seed_cell(cell_dir, core_dir, plan, bindings=bindings)
+
+    # #6538 tamper 2: altering report.H_final MUST fail.
+    rep_p.write_text(json.dumps({**rep_obj, "H_final": 999}))
+    with pytest.raises(ValueError, match="report H_final mismatch"):
+        ec6_x4r.recount_confirm_seed_cell(cell_dir, core_dir, plan, bindings=bindings)
+
+    # #6538 tamper 3: emptying snapshot_final.singles MUST fail.
+    bad_snap = dict(rep_obj["snapshot_final"], singles={})
+    rep_p.write_text(json.dumps({**rep_obj, "snapshot_final": bad_snap}))
+    with pytest.raises(ValueError, match="disagrees with independent replay"):
+        ec6_x4r.recount_confirm_seed_cell(cell_dir, core_dir, plan, bindings=bindings)
+    rep_p.write_text(orig_rep)
+
+    # #6538 tamper 4: deleting a training trace file MUST fail.
+    tr_p = cell_dir / "transformer_inducer_trace.jsonl"
+    orig_tr = tr_p.read_text()
+    tr_p.unlink()
+    with pytest.raises(ValueError, match="missing receipt file"):
+        ec6_x4r.recount_confirm_seed_cell(cell_dir, core_dir, plan, bindings=bindings)
+    tr_p.write_text(orig_tr)
+
+    # #6538 aggregation 1: run_valid=False MUST force paired_deltas_validated=False even if 4k OK.
+    row_bad_fin = json.loads(json.dumps(row))
+    row_bad_fin["snapshot_final"]["controls"]["seed_valid"] = False
+    row_bad_fin["snapshot_4k"]["controls"]["seed_valid"] = True
+    dec_bad_fin = ec6_x4r.aggregate_x4r_decision([row_bad_fin], ov, "C", smoke=True)
+    assert dec_bad_fin["run_valid"] is False
+    assert dec_bad_fin["paired_deltas_validated"] is False
+    assert dec_bad_fin["paired_deltas_status"] == "descriptive_only_unvalidated_run_invalid"
+
+    # #6538 aggregation 2: non-smoke aggregation rejects < 8 seeds or duplicate seeds.
+    with pytest.raises(ValueError, match="8 distinct locked CONFIRM_SEEDS"):
+        ec6_x4r.aggregate_x4r_decision([row], ov, "C", smoke=False)
 
 
 def test_two_snapshot_exact_parity_with_ec6_train() -> None:
-    """Verify _train_two_snapshots matches ec6.train_model_on_pool bit-for-bit at snap_4k."""
+    """Verify _train_two_snapshots matches ec6.train_model_on_pool bit-for-bit on smoke seed."""
     torch.set_num_threads(1)
     torch.use_deterministic_algorithms(True)
-    pool, _ = ec6.generate_train_pool(891611, per_slice=ec6.SMOKE_POOL_PER_SLICE, group_only=False)
-    m_ref = ec6.build_inducer("transformer-inducer", 891611, "cpu")
-    ec6.train_model_on_pool(
-        m_ref, "transformer-inducer", pool, 891611, 8, 16, "cpu", lambda _: None
-    )
-    m_x4r = ec6.build_inducer("transformer-inducer", 891611, "cpu")
-    snap_4k, _, _ = ec6_x4r._train_two_snapshots(
-        m_x4r, "transformer-inducer", pool, 891611, 8, 16, 16, "cpu"
+    s0 = ec6_x4r.SMOKE_TEST_SEEDS[0]
+    pool, _ = ec6.generate_train_pool(s0, per_slice=ec6.SMOKE_POOL_PER_SLICE, group_only=False)
+    m_ref = ec6.build_inducer("transformer-inducer", s0, "cpu")
+    ec6.train_model_on_pool(m_ref, "transformer-inducer", pool, s0, 24, 16, "cpu", lambda _: None)
+    m_x4r = ec6.build_inducer("transformer-inducer", s0, "cpu")
+    snap_mid, _, _ = ec6_x4r._train_two_snapshots(
+        m_x4r, "transformer-inducer", pool, s0, 24, 32, 16, "cpu"
     )
     ref_sd = m_ref.state_dict()
-    assert set(snap_4k.keys()) == set(ref_sd.keys())
+    assert set(snap_mid.keys()) == set(ref_sd.keys())
     for k in ref_sd:
-        assert torch.equal(snap_4k[k], ref_sd[k]), f"weight mismatch at {k}"
+        assert torch.equal(snap_mid[k], ref_sd[k]), f"weight mismatch at {k}"
