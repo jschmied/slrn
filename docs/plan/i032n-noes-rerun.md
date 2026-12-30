@@ -34,3 +34,14 @@ early-stopped traces (a determinism check, reported, not a gate).
 - If no rerun cell qualifies at `x12k`, the 1k stop is recorded as harmless for these cells.
 - No tuning, no new arms or seeds, no held-out data. Cost: about 8 x 55 s (`s3k`) and 8 x 230 s
   (`x12k`) on GB10, about 40 GPU-min with evaluation.
+
+## Amendment (12-30 ~23:30, codex #6666, before results are read into the record)
+
+- Trace parity is claimed only with complete evidence: the original cell's plan matches seed and arm,
+  it stopped on the 1k plateau at the early-stop step, its report lies in the verified 64-cell I-032
+  Stage 1 manifest (`c3e837e5...`), and both traces log exactly the expected steps through the stop.
+  Otherwise the cell is reported `incomplete`; a real mismatch stays descriptive.
+- Counts: at `s3k`, combined per arm = the I-032 cells of these arms that were not early-stopped
+  (B0-B 0/1, B6r-B 1/1, B1-Urand-B 1/2) plus the rerun cells, each out of 4. `x12k` is reported
+  rerun-only. Both endpoints are reported; the I-032 verdict is preserved.
+- `run` refuses a non-empty root (no silent resume).

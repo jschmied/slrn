@@ -19,3 +19,41 @@ def test_smoke_run_and_verify(tmp_path):
     rep = ec4_noes.verify(tmp_path, "s3k", "cpu", smoke=True, orig_root=None)
     assert rep["cells"][0]["steps_completed"] > 0
     json.dumps(rep)
+
+
+def test_run_rejects_reused_root(tmp_path):
+    (tmp_path / "leftover").mkdir()
+    with pytest.raises(FileExistsError):
+        ec4_noes.run(tmp_path, "s3k", "cpu", smoke=True)
+
+
+def _orig(tmp_path, steps, stop=1000, reason="early_stopped_plateau_1k"):
+    d = tmp_path / "orig"
+    d.mkdir()
+    plan = {"seed": 891502, "arm": "B0-B", "early_stop_enabled": True, "early_stop_step": stop,
+            "run_steps": 3000, "schedule_steps": 12000}
+    (d / "plan.json").write_text(json.dumps(plan))
+    (d / "report.json").write_text(json.dumps({"stop_reason": reason, "steps_completed": stop}))
+    (d / "trace.jsonl").write_text("".join(json.dumps({"step": s, "x": s}) + "\n" for s in steps))
+    return d
+
+
+def test_prefix_parity_claims_only_complete_evidence(tmp_path):
+    from slrn import ec4
+
+    want = ec4.expected_trace_steps(1000, 3000, 1000, 12000)
+    orig = _orig(tmp_path, want)
+    new = tmp_path / "new.jsonl"
+    rows = want + [1051, 1101]
+    new.write_text("".join(json.dumps({"step": s, "x": s}) + "\n" for s in rows))
+    ok = ec4_noes._prefix_parity(new, orig, 891502, "B0-B", True)
+    assert ok["status"] == "identical" and ok["orig_rows"] == 40
+    assert ec4_noes._prefix_parity(new, orig, 891502, "B0-B", False)["status"] == "incomplete"
+    assert ec4_noes._prefix_parity(new, orig, 891503, "B0-B", True)["status"] == "incomplete"
+    for keep in (0, 1, 39):
+        short = tmp_path / f"short{keep}.jsonl"
+        short.write_text("".join(json.dumps({"step": s, "x": s}) + "\n" for s in want[:keep]))
+        assert ec4_noes._prefix_parity(short, orig, 891502, "B0-B", True)["status"] == "incomplete"
+    bad = tmp_path / "bad.jsonl"
+    bad.write_text("".join(json.dumps({"step": s, "x": s + (s == 501)}) + "\n" for s in rows))
+    assert ec4_noes._prefix_parity(bad, orig, 891502, "B0-B", True)["status"] == "mismatch"
