@@ -57,4 +57,10 @@ strict with exact no-op on every panel through 256, both reps). Outcomes:
   product-conditioned sampling); named as the open difference, not resolved here;
 - `gen` reported the same way (stage A's `his-adj4` passed in the stage A harness; M7 `gen` decayed with length).
 
+Amendment (12-30 ~23:00, before any stage B run; codex #6669): `gen` is dropped from stage B. At 47x the
+schedule M7's `gen` alphabet puts 1.69M training words at length 12 into a space of 4^12 = 16.8M, and M7's panel
+builder (rejects a whole 3,840-word panel on any overlap, 100 tries) fails before training: CPU preflight of the
+8f439a4 protocol raised `overlap` for `gen` and built `full` in 5 s. M7's disjointness rule is kept unchanged;
+a `gen` variant would need a new panel rule and is not part of this study. Stage B is `full`, reps 1 and 2.
+
 No held-out data or reserved seeds of any registered study are touched. Cost: about 1-2 GPU hours.
