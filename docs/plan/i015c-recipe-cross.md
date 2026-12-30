@@ -5,6 +5,11 @@ that the rotation construction, dimension and readout norm are not what separate
 that the reference's reflection construction inside M7's harness passes the full alphabet in 1 of 2 reps only. The
 two setups still differ in eight ways at once. This study flips each one alone.
 
+Correction (2026-12-30 ~22:45, codex #6712; registration text above kept): "passes the full alphabet in 1
+of 2 reps" holds for M7's individual-accuracy threshold only. Under M7's per-rep gate (individual and
+strict) `PS6x8` passes 0 of 2 reps: rep 1 passes strict only at length 24 and has 1,884/1,920 strict
+pairs at lengths 32 and 64 against 1,901 required.
+
 ## Switches (`slrn/i015c.py`)
 
 | switch | reference value (`his`) | M7 value (`m7`) |
@@ -39,7 +44,7 @@ alphabet); M7's twin panels, strict pairing and exact no-op test (stage B).
 - If no single switch is sufficient: stage A2 flips every pair of necessary switches from `m7` (at most 6 pairs,
   same seeds and rule), and if none passes, all necessary switches together.
 
-## Stage A outcome (runs 12-30 19:33-21:2x, 48e9b8c, before stage B was written)
+## Stage A outcome (runs 12-30 19:33-20:32, 48e9b8c, before stage B was written)
 
 Anchors reproduced (`his` 3/3 at 100 %, `m7` 0/3 at chance). Necessary (`his-<s>` <= 1/3): `alphabet`, `budget`.
 Sufficient (`m7-<s>` >= 2/3): `alphabet` (3/3, M7's own budget and optimizer) and `budget` (3/3, M7's 119-letter

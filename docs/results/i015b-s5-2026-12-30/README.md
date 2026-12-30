@@ -30,8 +30,11 @@ Accuracy (individual) per length; reps 1 / 2:
 | full | PS6x8 | 192 B | 99.1-99.6 % at 8-512 | 1.4-2.0 % |
 | gen | SO4 | 48 B | 0.48 at 12, 0.010 at 512 | 0.46 at 12, 0.010 at 512 |
 | gen | PS6x2 | 48 B | 0.59 at 12, 0.010 at 512 | 0.97 at 12, 0.46 at 512 |
-| gen | PS6x8 | 192 B | 0.94 at 12, 0.11 at 512 | 1.00 at 12, 0.65 at 512 |
+| gen | PS6x8 | 192 B | 0.93 at 12, 0.11 at 512 | 1.00 at 12, 0.65 at 512 |
 
-No arm meets M7's retention rule in both reps. `report.json` records M7's constant `state_bytes: 48` for
+The table shows individual accuracy. M7's per-rep gate also needs strict twin pairs: `PS6x8` full rep 1
+passes the individual threshold at every length but the strict one only at length 24 (1,884/1,920 strict
+pairs at 32 and 64 vs 1,901 required, with 3,804/3,840 individual hits), so it passes the gate in 0 of 2
+reps. No arm meets M7's retention rule in either rep. `report.json` records M7's constant `state_bytes: 48` for
 every arm; the true sizes are above (`m7_spinor` verify recomputes them). I-015's verdict is unchanged.
 Follow-up: I-015c.
