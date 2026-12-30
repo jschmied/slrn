@@ -1,0 +1,559 @@
+{
+  "bench_steps": 500,
+  "code_hashes": {
+    "ec7_models.py": "f4ebdde14dd9922c786f80057ae0e437db770823a3158bac4e5d0384a1f57ffa",
+    "ec7_preflight.py": "0034af79afd37b1ca4c4c51eb9c1a31215e33fe69d5f1bcc43e6edcd2c81b40e",
+    "ec7_run.py": "43f5db45b7357dcd308f84aea922f08c0a76f08245ad2fc043db7c665e495476"
+  },
+  "deferred_non_gating_panels": [
+    "T0_order8_diagnostic",
+    "T1_grid_only_stress_test",
+    "T2_Q8_to_SU2_bridge",
+    "matched_width_ablations"
+  ],
+  "device": "cuda",
+  "elapsed_s": 355.19,
+  "eval_bench_n": 2048,
+  "per_cap_continuous": {
+    "C_large": {
+      "eval_min": 1.89,
+      "t1_eval_s_per_2048": {
+        "D-best": 0.1507,
+        "D-hybrid": 0.1277,
+        "L-bil": 0.1838,
+        "L-bil-n": 0.1856,
+        "L-mat-n": 0.313,
+        "L-orth": 0.4933,
+        "R": 0.175,
+        "R-q": 0.1666,
+        "U": 0.1662
+      },
+      "t1_ms_per_step": {
+        "D-best": 8.3174,
+        "D-hybrid": 7.9601,
+        "L-bil": 8.7324,
+        "L-bil-n": 9.7363,
+        "L-mat-n": 18.5542,
+        "L-orth": 11.8111,
+        "R": 7.3099,
+        "R-q": 9.8631,
+        "U": 6.0229
+      },
+      "t2_eval_s_per_2048": {
+        "D-best": 0.5292,
+        "D-hybrid": 0.5044,
+        "L-bil": 0.6232,
+        "L-bil-n": 0.6502,
+        "L-mat-n": 0.8055,
+        "L-orth": 0.9847,
+        "R": 0.7452,
+        "R-q": 0.6707,
+        "U": 0.6203
+      },
+      "t2_memory_breakdown": {
+        "D-best": {
+          "cuda_baseline_bytes": 491520,
+          "optimizer_state_bytes": 254652,
+          "param_bytes": 127296,
+          "peak_cuda_delta_bytes": 35329536,
+          "peak_cuda_scratch_bytes": 34947588,
+          "peak_cuda_total_bytes": 35821056
+        },
+        "D-hybrid": {
+          "cuda_baseline_bytes": 382976,
+          "optimizer_state_bytes": 82012,
+          "param_bytes": 40976,
+          "peak_cuda_delta_bytes": 34295296,
+          "peak_cuda_scratch_bytes": 34172308,
+          "peak_cuda_total_bytes": 34678272
+        },
+        "L-bil": {
+          "cuda_baseline_bytes": 508928,
+          "optimizer_state_bytes": 249928,
+          "param_bytes": 124944,
+          "peak_cuda_delta_bytes": 34768384,
+          "peak_cuda_scratch_bytes": 34393512,
+          "peak_cuda_total_bytes": 35277312
+        },
+        "L-bil-n": {
+          "cuda_baseline_bytes": 545792,
+          "optimizer_state_bytes": 249928,
+          "param_bytes": 124944,
+          "peak_cuda_delta_bytes": 34805248,
+          "peak_cuda_scratch_bytes": 34430376,
+          "peak_cuda_total_bytes": 35351040
+        },
+        "L-mat-n": {
+          "cuda_baseline_bytes": 529408,
+          "optimizer_state_bytes": 236224,
+          "param_bytes": 118096,
+          "peak_cuda_delta_bytes": 35503616,
+          "peak_cuda_scratch_bytes": 35149296,
+          "peak_cuda_total_bytes": 36033024
+        },
+        "L-orth": {
+          "cuda_baseline_bytes": 470016,
+          "optimizer_state_bytes": 192640,
+          "param_bytes": 96304,
+          "peak_cuda_delta_bytes": 36636160,
+          "peak_cuda_scratch_bytes": 36347216,
+          "peak_cuda_total_bytes": 37106176
+        },
+        "R": {
+          "cuda_baseline_bytes": 285696,
+          "optimizer_state_bytes": 215088,
+          "param_bytes": 107532,
+          "peak_cuda_delta_bytes": 34893312,
+          "peak_cuda_scratch_bytes": 34570692,
+          "peak_cuda_total_bytes": 35179008
+        },
+        "R-q": {
+          "cuda_baseline_bytes": 468992,
+          "optimizer_state_bytes": 215088,
+          "param_bytes": 107532,
+          "peak_cuda_delta_bytes": 34893312,
+          "peak_cuda_scratch_bytes": 34570692,
+          "peak_cuda_total_bytes": 35362304
+        },
+        "U": {
+          "cuda_baseline_bytes": 302080,
+          "optimizer_state_bytes": 173776,
+          "param_bytes": 86864,
+          "peak_cuda_delta_bytes": 34707456,
+          "peak_cuda_scratch_bytes": 34446816,
+          "peak_cuda_total_bytes": 35009536
+        }
+      },
+      "t2_ms_per_step": {
+        "D-best": 8.9071,
+        "D-hybrid": 7.9407,
+        "L-bil": 8.3856,
+        "L-bil-n": 10.7357,
+        "L-mat-n": 18.4349,
+        "L-orth": 12.1797,
+        "R": 13.234,
+        "R-q": 17.1522,
+        "U": 6.4337
+      },
+      "total_min": 642.0,
+      "train_min": 639.04,
+      "verify_replay_min": 1.08
+    },
+    "C_mid": {
+      "eval_min": 1.81,
+      "t1_eval_s_per_2048": {
+        "D-best": 0.1492,
+        "D-hybrid": 0.133,
+        "L-bil": 0.1795,
+        "L-bil-n": 0.1847,
+        "L-mat-n": 0.3043,
+        "L-orth": 0.3654,
+        "R": 0.1683,
+        "R-q": 0.1678,
+        "U": 0.1665
+      },
+      "t1_ms_per_step": {
+        "D-best": 8.7696,
+        "D-hybrid": 9.1082,
+        "L-bil": 7.0235,
+        "L-bil-n": 7.1712,
+        "L-mat-n": 19.47,
+        "L-orth": 12.2531,
+        "R": 6.6746,
+        "R-q": 8.1521,
+        "U": 5.4411
+      },
+      "t2_eval_s_per_2048": {
+        "D-best": 0.5513,
+        "D-hybrid": 0.5084,
+        "L-bil": 0.6404,
+        "L-bil-n": 0.6512,
+        "L-mat-n": 0.7843,
+        "L-orth": 0.8437,
+        "R": 0.7122,
+        "R-q": 0.6382,
+        "U": 0.6277
+      },
+      "t2_memory_breakdown": {
+        "D-best": {
+          "cuda_baseline_bytes": 74752,
+          "optimizer_state_bytes": 29820,
+          "param_bytes": 14880,
+          "peak_cuda_delta_bytes": 34136576,
+          "peak_cuda_scratch_bytes": 34091876,
+          "peak_cuda_total_bytes": 34211328
+        },
+        "D-hybrid": {
+          "cuda_baseline_bytes": 82944,
+          "optimizer_state_bytes": 22108,
+          "param_bytes": 11024,
+          "peak_cuda_delta_bytes": 33909760,
+          "peak_cuda_scratch_bytes": 33876628,
+          "peak_cuda_total_bytes": 33992704
+        },
+        "L-bil": {
+          "cuda_baseline_bytes": 82944,
+          "optimizer_state_bytes": 29672,
+          "param_bytes": 14816,
+          "peak_cuda_delta_bytes": 33863680,
+          "peak_cuda_scratch_bytes": 33819192,
+          "peak_cuda_total_bytes": 33946624
+        },
+        "L-bil-n": {
+          "cuda_baseline_bytes": 86016,
+          "optimizer_state_bytes": 29672,
+          "param_bytes": 14816,
+          "peak_cuda_delta_bytes": 33890304,
+          "peak_cuda_scratch_bytes": 33845816,
+          "peak_cuda_total_bytes": 33976320
+        },
+        "L-mat-n": {
+          "cuda_baseline_bytes": 81920,
+          "optimizer_state_bytes": 27264,
+          "param_bytes": 13616,
+          "peak_cuda_delta_bytes": 34261504,
+          "peak_cuda_scratch_bytes": 34220624,
+          "peak_cuda_total_bytes": 34343424
+        },
+        "L-orth": {
+          "cuda_baseline_bytes": 68608,
+          "optimizer_state_bytes": 17248,
+          "param_bytes": 8608,
+          "peak_cuda_delta_bytes": 34352640,
+          "peak_cuda_scratch_bytes": 34326784,
+          "peak_cuda_total_bytes": 34421248
+        },
+        "R": {
+          "cuda_baseline_bytes": 58368,
+          "optimizer_state_bytes": 28720,
+          "param_bytes": 14348,
+          "peak_cuda_delta_bytes": 33973760,
+          "peak_cuda_scratch_bytes": 33930692,
+          "peak_cuda_total_bytes": 34032128
+        },
+        "R-q": {
+          "cuda_baseline_bytes": 77824,
+          "optimizer_state_bytes": 28720,
+          "param_bytes": 14348,
+          "peak_cuda_delta_bytes": 33973760,
+          "peak_cuda_scratch_bytes": 33930692,
+          "peak_cuda_total_bytes": 34051584
+        },
+        "U": {
+          "cuda_baseline_bytes": 78848,
+          "optimizer_state_bytes": 27408,
+          "param_bytes": 13680,
+          "peak_cuda_delta_bytes": 33965568,
+          "peak_cuda_scratch_bytes": 33924480,
+          "peak_cuda_total_bytes": 34044416
+        }
+      },
+      "t2_ms_per_step": {
+        "D-best": 8.28,
+        "D-hybrid": 8.6769,
+        "L-bil": 9.0896,
+        "L-bil-n": 7.883,
+        "L-mat-n": 19.815,
+        "L-orth": 12.3002,
+        "R": 12.208,
+        "R-q": 15.5411,
+        "U": 10.2309
+      },
+      "total_min": 629.81,
+      "train_min": 626.96,
+      "verify_replay_min": 1.04
+    },
+    "C_small": {
+      "eval_min": 1.8,
+      "t1_eval_s_per_2048": {
+        "D-best": 0.1396,
+        "D-hybrid": 0.1263,
+        "L-bil": 0.1736,
+        "L-bil-n": 0.1842,
+        "L-mat-n": 0.305,
+        "L-orth": 0.3267,
+        "R": 0.1991,
+        "R-q": 0.1667,
+        "U": 0.1657
+      },
+      "t1_ms_per_step": {
+        "D-best": 7.5128,
+        "D-hybrid": 7.7669,
+        "L-bil": 7.6399,
+        "L-bil-n": 7.7626,
+        "L-mat-n": 19.2919,
+        "L-orth": 11.8967,
+        "R": 8.035,
+        "R-q": 8.1667,
+        "U": 5.9901
+      },
+      "t2_eval_s_per_2048": {
+        "D-best": 0.5209,
+        "D-hybrid": 0.5164,
+        "L-bil": 0.6401,
+        "L-bil-n": 0.6465,
+        "L-mat-n": 0.7755,
+        "L-orth": 0.7979,
+        "R": 0.7503,
+        "R-q": 0.6357,
+        "U": 0.6245
+      },
+      "t2_memory_breakdown": {
+        "D-best": {
+          "cuda_baseline_bytes": 24576,
+          "optimizer_state_bytes": 4124,
+          "param_bytes": 2032,
+          "peak_cuda_delta_bytes": 33744896,
+          "peak_cuda_scratch_bytes": 33738740,
+          "peak_cuda_total_bytes": 33769472
+        },
+        "D-hybrid": {
+          "cuda_baseline_bytes": 31744,
+          "optimizer_state_bytes": 3388,
+          "param_bytes": 1664,
+          "peak_cuda_delta_bytes": 33714176,
+          "peak_cuda_scratch_bytes": 33709124,
+          "peak_cuda_total_bytes": 33745920
+        },
+        "L-bil": {
+          "cuda_baseline_bytes": 20480,
+          "optimizer_state_bytes": 3560,
+          "param_bytes": 1760,
+          "peak_cuda_delta_bytes": 33667072,
+          "peak_cuda_scratch_bytes": 33661752,
+          "peak_cuda_total_bytes": 33687552
+        },
+        "L-bil-n": {
+          "cuda_baseline_bytes": 24576,
+          "optimizer_state_bytes": 3560,
+          "param_bytes": 1760,
+          "peak_cuda_delta_bytes": 33687040,
+          "peak_cuda_scratch_bytes": 33681720,
+          "peak_cuda_total_bytes": 33711616
+        },
+        "L-mat-n": {
+          "cuda_baseline_bytes": 21504,
+          "optimizer_state_bytes": 3040,
+          "param_bytes": 1504,
+          "peak_cuda_delta_bytes": 33901056,
+          "peak_cuda_scratch_bytes": 33896512,
+          "peak_cuda_total_bytes": 33922560
+        },
+        "L-orth": {
+          "cuda_baseline_bytes": 18432,
+          "optimizer_state_bytes": 2320,
+          "param_bytes": 1144,
+          "peak_cuda_delta_bytes": 33805824,
+          "peak_cuda_scratch_bytes": 33802360,
+          "peak_cuda_total_bytes": 33824256
+        },
+        "R": {
+          "cuda_baseline_bytes": 8192,
+          "optimizer_state_bytes": 3792,
+          "param_bytes": 1884,
+          "peak_cuda_delta_bytes": 33741824,
+          "peak_cuda_scratch_bytes": 33736148,
+          "peak_cuda_total_bytes": 33750016
+        },
+        "R-q": {
+          "cuda_baseline_bytes": 16384,
+          "optimizer_state_bytes": 3792,
+          "param_bytes": 1884,
+          "peak_cuda_delta_bytes": 33741824,
+          "peak_cuda_scratch_bytes": 33736148,
+          "peak_cuda_total_bytes": 33758208
+        },
+        "U": {
+          "cuda_baseline_bytes": 29696,
+          "optimizer_state_bytes": 3776,
+          "param_bytes": 1864,
+          "peak_cuda_delta_bytes": 33712640,
+          "peak_cuda_scratch_bytes": 33707000,
+          "peak_cuda_total_bytes": 33742336
+        }
+      },
+      "t2_ms_per_step": {
+        "D-best": 7.9289,
+        "D-hybrid": 7.7346,
+        "L-bil": 7.2198,
+        "L-bil-n": 8.5432,
+        "L-mat-n": 19.6068,
+        "L-orth": 12.6444,
+        "R": 16.2002,
+        "R-q": 15.3351,
+        "U": 6.2614
+      },
+      "total_min": 621.28,
+      "train_min": 618.46,
+      "verify_replay_min": 1.03
+    }
+  },
+  "per_cap_t3_v3": {
+    "C_large": {
+      "eval_min": 0.43,
+      "t3_eval_3depth_s_per_2048": {
+        "D-best": 0.021,
+        "R": 0.0199,
+        "R-q": 0.0262,
+        "U": 0.0213
+      },
+      "t3_memory_breakdown": {
+        "D-best": {
+          "cuda_baseline_bytes": 393216,
+          "optimizer_state_bytes": 47924,
+          "param_bytes": 23932,
+          "peak_cuda_delta_bytes": 34080768,
+          "peak_cuda_scratch_bytes": 34008912,
+          "peak_cuda_total_bytes": 34473984
+        },
+        "R": {
+          "cuda_baseline_bytes": 595968,
+          "optimizer_state_bytes": 231192,
+          "param_bytes": 115568,
+          "peak_cuda_delta_bytes": 34939904,
+          "peak_cuda_scratch_bytes": 34593144,
+          "peak_cuda_total_bytes": 35535872
+        },
+        "R-q": {
+          "cuda_baseline_bytes": 413696,
+          "optimizer_state_bytes": 231192,
+          "param_bytes": 115568,
+          "peak_cuda_delta_bytes": 34939904,
+          "peak_cuda_scratch_bytes": 34593144,
+          "peak_cuda_total_bytes": 35353600
+        },
+        "U": {
+          "cuda_baseline_bytes": 595968,
+          "optimizer_state_bytes": 126960,
+          "param_bytes": 63452,
+          "peak_cuda_delta_bytes": 34436608,
+          "peak_cuda_scratch_bytes": 34246196,
+          "peak_cuda_total_bytes": 35032576
+        }
+      },
+      "t3_z512_ms_per_step": {
+        "D-best": 6.3714,
+        "R": 6.543,
+        "R-q": 7.357,
+        "U": 5.4907
+      },
+      "total_min": 2053.49,
+      "train_min": 2052.77,
+      "verify_replay_min": 0.29
+    },
+    "C_mid": {
+      "eval_min": 0.59,
+      "t3_eval_3depth_s_per_2048": {
+        "D-best": 0.0455,
+        "R": 0.0194,
+        "R-q": 0.0268,
+        "U": 0.0223
+      },
+      "t3_memory_breakdown": {
+        "D-best": {
+          "cuda_baseline_bytes": 82944,
+          "optimizer_state_bytes": 16228,
+          "param_bytes": 8084,
+          "peak_cuda_delta_bytes": 33861632,
+          "peak_cuda_scratch_bytes": 33837320,
+          "peak_cuda_total_bytes": 33944576
+        },
+        "R": {
+          "cuda_baseline_bytes": 110592,
+          "optimizer_state_bytes": 30392,
+          "param_bytes": 15168,
+          "peak_cuda_delta_bytes": 33983488,
+          "peak_cuda_scratch_bytes": 33937928,
+          "peak_cuda_total_bytes": 34094080
+        },
+        "R-q": {
+          "cuda_baseline_bytes": 94208,
+          "optimizer_state_bytes": 30392,
+          "param_bytes": 15168,
+          "peak_cuda_delta_bytes": 33983488,
+          "peak_cuda_scratch_bytes": 33937928,
+          "peak_cuda_total_bytes": 34077696
+        },
+        "U": {
+          "cuda_baseline_bytes": 110592,
+          "optimizer_state_bytes": 26992,
+          "param_bytes": 13468,
+          "peak_cuda_delta_bytes": 33929216,
+          "peak_cuda_scratch_bytes": 33888756,
+          "peak_cuda_total_bytes": 34039808
+        }
+      },
+      "t3_z512_ms_per_step": {
+        "D-best": 11.7181,
+        "R": 12.0255,
+        "R-q": 12.1387,
+        "U": 7.9962
+      },
+      "total_min": 3426.79,
+      "train_min": 3425.81,
+      "verify_replay_min": 0.39
+    },
+    "C_small": {
+      "eval_min": 0.42,
+      "t3_eval_3depth_s_per_2048": {
+        "D-best": 0.024,
+        "R": 0.0202,
+        "R-q": 0.0268,
+        "U": 0.0205
+      },
+      "t3_memory_breakdown": {
+        "D-best": {
+          "cuda_baseline_bytes": 26624,
+          "optimizer_state_bytes": 4004,
+          "param_bytes": 1972,
+          "peak_cuda_delta_bytes": 33719808,
+          "peak_cuda_scratch_bytes": 33713832,
+          "peak_cuda_total_bytes": 33746432
+        },
+        "R": {
+          "cuda_baseline_bytes": 40960,
+          "optimizer_state_bytes": 3480,
+          "param_bytes": 1712,
+          "peak_cuda_delta_bytes": 33722368,
+          "peak_cuda_scratch_bytes": 33717176,
+          "peak_cuda_total_bytes": 33763328
+        },
+        "R-q": {
+          "cuda_baseline_bytes": 41984,
+          "optimizer_state_bytes": 3480,
+          "param_bytes": 1712,
+          "peak_cuda_delta_bytes": 33722368,
+          "peak_cuda_scratch_bytes": 33717176,
+          "peak_cuda_total_bytes": 33764352
+        },
+        "U": {
+          "cuda_baseline_bytes": 40960,
+          "optimizer_state_bytes": 3392,
+          "param_bytes": 1668,
+          "peak_cuda_delta_bytes": 33723904,
+          "peak_cuda_scratch_bytes": 33718844,
+          "peak_cuda_total_bytes": 33764864
+        }
+      },
+      "t3_z512_ms_per_step": {
+        "D-best": 6.3506,
+        "R": 6.5084,
+        "R-q": 7.359,
+        "U": 5.6114
+      },
+      "total_min": 1935.96,
+      "train_min": 1935.26,
+      "verify_replay_min": 0.28
+    }
+  },
+  "projected_minutes": {
+    "stage1_primary_cmid_t1_t2_total_min": 629.81,
+    "stage2_secondary_caps_t1_t2_total_min": 1263.28,
+    "stage3_t3_v3_all3caps_total_min": 7416.24,
+    "stage3_t3_v3_cmid_total_min": 3426.79,
+    "total_all_stages_incl_eval_verify_min": 9309.33
+  },
+  "projection_scope": "Measured per-cap using representative a3 arch per arm (not always maximum-byte, e.g. C_mid T2 D-best a2=15,824 B vs a3=14,880 B) on T1_SO2, T2_SU2 (all 9 arms), and T3_Z512 (all 4 T3 arms: D-best/R-q/U at b=9, R at b=32), including training (10,000 steps x 20 runs/cell) and in-memory evaluation scaled by actual bench N (eval_bench_n for T1/T2, t3_eval_bench_n for T3). verify_replay_min is extrapolated from in-memory evaluation timings and excludes checkpoint disk I/O and SHA-256 hashing overhead; CUDA replay verification should run on the producing backend first (`verify --device cuda`). Deferred non-gating panels are excluded.",
+  "schema": "slrn.ec7.project.v2",
+  "t3_eval_bench_n": 2048
+}

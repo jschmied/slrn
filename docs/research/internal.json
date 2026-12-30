@@ -510,7 +510,8 @@
     "status": "protocol-merged",
     "summary": "Locked pre-registration for X5 (Geometry Discriminator, #6319, #6323-#6330, #6342; prior art S-027): splits the question into three independent verdicts with locked model-byte caps (2 KB / 16 KB primary / 128 KB), per-stream persistent-bit caps (64 / 128 primary / 256 bits), equal 6-config validation-only tuning grids (val seeds 891791-92), 8 fresh deciding seeds (891701-08), explicit geometric coverage preflight (SO(2) 171 / SU(2) 842,092 / SO(3) 3,368,211 outputs at 1 deg 95%, necessary-only), and exact Win/Tie/Loss/Inconclusive rules with 95% paired-t CIs. V1 tests built-in group product (R, R-q) vs eligible multi-index hard-discrete (D-best) and unconstrained GRU (U) on disjoint unseen-op deep (d=16,64) SO(2) and separate SU(2)/SO(3) composition with raw-vector lift covering -1, zero-vector 180 deg failure rule, and observable drift-vs-restart error decomposition. V2 tests free learned-law updates (L-bil, L-bil-n, L-mat-n, L-orth) independently of V1 via g-then-h vs offline-composed hg through unseen suffixes k in {0,1,4,16} and 4 control sets plus paired comparison against U. V3 sweeps persistent bits b in {2..64} on Z_8/Z_64/Z_512 against the exact log2 n pigeonhole bound with >=99.0% exactness floor and bypass check. T0 order-8 tables and Q8->SU(2) bridge are separate diagnostics. Exact composition is ceiling only; all compared arms are learned. CPU calibration and coverage preflight first; not yet run.",
     "paths": [
-      "docs/exp-ec7.md"
+      "docs/exp-ec7.md",
+      "docs/results/ec7-x5-prelock-2026-12-30/README.md"
     ]
   }
 ]
