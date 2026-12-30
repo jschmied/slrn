@@ -1,11 +1,11 @@
 """I-015b: which ingredient of the passing S5 spinor tracker matters? One-factor ablations.
 
-Provenance: ``gen``, ``pack``, ``PureSpinorS5``, ``eval_s5``, the training loop and ``gen_s5_adversarial`` are copied
-verbatim (names kept) from AndrewPawlowski's answer to our spinor challenge,
-https://gist.github.com/AndrewPawlowski/7f4e0c21f727e66e00394c17efd5977d (revision
-72adab3134966b0619b6f805b9ea897e681289f3, files solve_s5_spinor.py and fuzz_verify.py), used with the author's
-submission to the challenge (user go 2026-12-30). Only the ablation subclasses, CLI and JSON report are ours.
-Registration: docs/plan/i015b-s5-ablation.md.
+Provenance: ``gen``, ``pack``, ``PureSpinorS5``, ``eval_s5``, the training loop and
+``gen_s5_adversarial`` are copied verbatim (names kept) from AndrewPawlowski's answer to our spinor
+challenge, https://gist.github.com/AndrewPawlowski/7f4e0c21f727e66e00394c17efd5977d (revision
+72adab3134966b0619b6f805b9ea897e681289f3, files solve_s5_spinor.py and fuzz_verify.py), used with
+the author's submission to the challenge (user go 2026-12-30). Only the ablation subclasses, CLI and
+JSON report are ours. Registration: docs/plan/i015b-s5-ablation.md.
 """
 
 from __future__ import annotations
@@ -83,7 +83,9 @@ class PureSpinorS5(nn.Module):
 
     def forward_train(self, pairs, q):
         R_all = self.token_rotations()
-        R2 = torch.matmul(R_all.unsqueeze(0), R_all.unsqueeze(1)).reshape(121, self.heads, self.dim, self.dim)
+        R2 = torch.matmul(R_all.unsqueeze(0), R_all.unsqueeze(1)).reshape(
+            121, self.heads, self.dim, self.dim
+        )
         B = pairs.size(0)
         h = self.init_state().unsqueeze(0).expand(B, -1, -1).unsqueeze(-1)
         for t in range(pairs.size(1)):
@@ -145,7 +147,10 @@ def gen_s5_cycles(n, L, seed):
 
 # ---- ours: one-factor ablations ---------------------------------------------------------------
 class ExpSpinor(PureSpinorS5):
-    """Rotation by matrix_exp of a learned skew matrix instead of a product of reflections."""
+    """Rotation by matrix_exp of a learned skew matrix instead of a product of reflections.
+
+    A ~ N(0, 1), so rotations start far from identity (M7 starts near identity; I-015c varies that).
+    """
 
     def __init__(self, heads=8, dim=6, n_refl=4):
         super().__init__(heads, dim, n_refl)

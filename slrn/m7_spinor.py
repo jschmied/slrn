@@ -1,16 +1,20 @@
-"""I-015b part 2: rerun the M7 S5 endpoint test with the passing tracker's rotation parameterisation.
+"""I-015b part 2: rerun the M7 S5 endpoint test with the passing tracker's rotation
+parameterisation.
 
-The rotation construction (each token = product of 4 learned reflections in R^6, per head, random init) follows
-AndrewPawlowski's PureSpinorS5, https://gist.github.com/AndrewPawlowski/7f4e0c21f727e66e00394c17efd5977d
-(revision 72adab3134966b0619b6f805b9ea897e681289f3, solve_s5_spinor.py), used with the author's submission to our
-challenge (user go 2026-12-30). Data, training recipe, panels, scoring and the SO4 reference are M7's, unchanged
-(slrn/m7.py, slrn/m7_run.py). Arms: PS6x2 keeps M7's 12-coordinate state (2 heads x 6); PS6x8 uses the reference's
-48 coordinates (8 heads x 6). The cosine head is M7's (fixed-norm rows, scale 4), as in the reference.
+The rotation construction (each token = product of 4 learned reflections in R^6, per head, random
+init) follows AndrewPawlowski's PureSpinorS5,
+https://gist.github.com/AndrewPawlowski/7f4e0c21f727e66e00394c17efd5977d (revision
+72adab3134966b0619b6f805b9ea897e681289f3, solve_s5_spinor.py), used with the author's submission to
+our challenge (user go 2026-12-30). Data, training recipe, panels, scoring and the SO4 reference are
+M7's, unchanged (slrn/m7.py, slrn/m7_run.py). Arms: PS6x2 keeps M7's 12-coordinate state (2 heads x
+6); PS6x8 uses the reference's 48 coordinates (8 heads x 6). The cosine head is M7's (fixed-norm
+rows, scale 4), as in the reference.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
 
 import torch
@@ -78,17 +82,30 @@ def tracker(arm, book, seed):
     return SpinorTracker(arm, book, seed) if arm in SPINOR_ARMS else m7.Tracker(arm, book, seed)
 
 
+def state_bytes(arm):
+    """True float32 state size; m7_run's report.json records M7's constant 48 for every arm."""
+    return 4 * DIM * SPINOR_ARMS[arm] if arm in SPINOR_ARMS else 48
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("alphabet", choices=m7.ALPHABETS)
+    ap.add_argument("task", choices=(*m7.ALPHABETS, "verify"))
     ap.add_argument("out", type=Path)
     ap.add_argument("--rep", type=int, choices=(0, 1, 2), default=0)
     ap.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
+    ap.add_argument("--hash", help="report.json sha256 (verify)")
     a = ap.parse_args()
     m7_run.ARMS = ARMS
     m7_run.Tracker = tracker
     m7_run.score = score
-    m7_run.run(a.out, m7_run.protocol(a.alphabet, a.rep, a.device))
+    if a.task == "verify":
+        if not a.hash:
+            ap.error("--hash required")
+        p, r = m7_run.verify(a.out, a.hash)
+        print("verified", p["alphabet"], p["rep"], {k: state_bytes(k) for k in r["arms"]})
+        return
+    m7_run.run(a.out, m7_run.protocol(a.task, a.rep, a.device))
+    (a.out / "state_bytes.json").write_text(json.dumps({k: state_bytes(k) for k in ARMS}) + "\n")
 
 
 if __name__ == "__main__":

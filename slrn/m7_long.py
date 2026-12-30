@@ -1,8 +1,10 @@
-"""I-015c stage B: M7 unchanged except for 47x its training schedule (the sufficient switch found in stage A).
+"""I-015c stage B: M7 unchanged except for 47x its training schedule (the sufficient switch found in
+stage A).
 
-Every arm, data draw, panel, score, the replay verifier and the retention rule are M7's (slrn/m7_run.py). Only the
-step list changes: the warm-up and main cycles are each repeated 47 times (0.30M -> 14.1M sequences), so the cosine
-learning-rate schedule stretches with it. Registration: docs/plan/i015c-recipe-cross.md, stage B.
+Every arm, data draw, panel, score, the replay verifier and the retention rule are M7's
+(slrn/m7_run.py). Only the step list changes: the warm-up and main cycles are each repeated 47 times
+(0.30M -> 14.1M sequences), so the cosine learning-rate schedule stretches with it. Registration:
+docs/plan/i015c-recipe-cross.md, stage B.
 """
 
 from __future__ import annotations

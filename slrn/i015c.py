@@ -1,11 +1,13 @@
 """I-015c: why the external S5 spinor tracker passes and M7 does not. One harness, eight switches.
 
-Each switch takes either the value of the passing reference (AndrewPawlowski's PureSpinorS5 recipe, see
-slrn/i015b.py for provenance) or the value M7 used (slrn/m7.py, slrn/m7_run.py, slrn/c3_fit.py). Cells flip one
-switch at a time away from each anchor. Registration: docs/plan/i015c-recipe-cross.md.
+Each switch takes either the value of the passing reference (AndrewPawlowski's PureSpinorS5 recipe,
+see slrn/i015b.py for provenance) or the value M7 used (slrn/m7.py, slrn/m7_run.py, slrn/c3_fit.py).
+Cells flip one switch at a time away from each anchor. Registration:
+docs/plan/i015c-recipe-cross.md.
 
-The reflection construction, the per-head learned start, the fixed-norm per-query readout, the pair-token trick and
-the reference training loop follow the verbatim code in slrn/i015b.py; everything else here is ours.
+The reflection construction, the per-head learned start, the fixed-norm per-query readout, the
+pair-token trick and the reference training loop follow the verbatim code in slrn/i015b.py;
+everything else here is ours.
 """
 
 from __future__ import annotations
@@ -34,15 +36,20 @@ def transposition(i, j):
 
 
 ALPHABETS = {
-    "transp10": np.array([transposition(i, j) for i, j in SWAPS]),  # reference: all 10 swaps, its order
+    # reference: all 10 swaps, in its order
+    "transp10": np.array([transposition(i, j) for i, j in SWAPS]),
     "full119": PERMS[1:],  # M7 "full": every non-identity permutation
     "adj4": np.array([transposition(i, i + 1) for i in range(4)]),  # M7 "gen": adjacent swaps
 }
 
-HIS = dict(alphabet="transp10", target="query5", scale=8.0, heads=8, construct="refl", start="learned",
-           budget="h", optim="h")
-M7 = dict(alphabet="full119", target="perm120", scale=4.0, heads=2, construct="exp_nearid", start="fixed",
-          budget="m", optim="m")
+HIS = dict(
+    alphabet="transp10", target="query5", scale=8.0, heads=8, construct="refl", start="learned",
+    budget="h", optim="h",
+)
+M7 = dict(
+    alphabet="full119", target="perm120", scale=4.0, heads=2, construct="exp_nearid",
+    start="fixed", budget="m", optim="m",
+)
 FACTORS = tuple(HIS)
 EVAL_LENGTHS = (32, 128, 512, 2048)
 PASS_LENGTHS = (128, 512, 2048)
@@ -59,7 +66,7 @@ def cells():
 
 # ---- data ---------------------------------------------------------------------------------------
 def final_perm(toks, alphabet):
-    """Apply the tokens left to right as perm[k] <- perm[sigma[k]] (the reference's swap of entries i, j).
+    """Apply the tokens left to right as perm[k] <- perm[sigma[k]] (the reference's swap of i, j).
 
     Token id len(alphabet) is padding (identity). Returns (B, 5) final permutations.
     """
@@ -110,7 +117,8 @@ class Tracker(nn.Module):
         if start == "learned":
             self.h0 = nn.Parameter(torch.randn(heads, dim))  # reference: normalised per head
         elif start == "fixed":
-            self.register_buffer("h0", F.normalize(torch.randn(width), dim=0).view(heads, dim))  # M7
+            h0 = F.normalize(torch.randn(width), dim=0).view(heads, dim)  # M7
+            self.register_buffer("h0", h0)
         else:
             raise ValueError(start)
         self.start = start
@@ -167,11 +175,12 @@ SCALE_UP = 47  # 14.0M / 0.3M sequences: the reference's budget over M7's
 
 
 def train_his(model, cfg, device, seed, smoke):
-    """Reference loop: fixed set of lengths 1-32, Adam 3e-2, cosine to 1e-4 per epoch, batch 2048."""
+    """Reference loop: fixed set of lengths 1-32, Adam 3e-2, cosine to 1e-4/epoch, batch 2048."""
     n_train, epochs = (200_000, 70) if cfg["budget"] == "h" else (150_000, 2)
     if smoke:
         n_train, epochs = 2_000, 2
-    toks, q, y = batch(np.random.default_rng(1), ALPHABETS[cfg["alphabet"]], n_train, 1, 32, cfg["target"])
+    alphabet = ALPHABETS[cfg["alphabet"]]
+    toks, q, y = batch(np.random.default_rng(1), alphabet, n_train, 1, 32, cfg["target"])
     toks, q, y = (torch.as_tensor(a, device=device) for a in (toks, q, y))
     opt = torch.optim.Adam(model.parameters(), lr=3e-2)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=epochs, eta_min=1e-4)
@@ -193,7 +202,7 @@ def train_his(model, cfg, device, seed, smoke):
 
 
 def train_m7(model, cfg, device, seed, smoke):
-    """M7 loop: fresh batches of 240 at one length each, warm-up 1-4 then 8-32, AdamW, M7 cosine, clip 1."""
+    """M7 loop: fresh batches of 240 at one length, warm-up 1-4 then 8-32, AdamW, clip 1."""
     up = SCALE_UP if cfg["budget"] == "h" else 1
     sched = list(WARM * (WARM_CYCLES * up) + LENGTHS * (MAIN_CYCLES * up))
     if smoke:
@@ -225,7 +234,8 @@ def evaluate(model, cfg, device, smoke):
     n_test = 200 if smoke else 10_000
     acc = {}
     for length in ((16, 32) if smoke else EVAL_LENGTHS):
-        toks, q, y = batch(np.random.default_rng(100 + length), alphabet, n_test, length, length, cfg["target"])
+        rng = np.random.default_rng(100 + length)
+        toks, q, y = batch(rng, alphabet, n_test, length, length, cfg["target"])
         hit = 0
         for i in range(0, n_test, 2500):
             t, qq, yy = (torch.as_tensor(a[i:i + 2500], device=device) for a in (toks, q, y))
@@ -238,15 +248,20 @@ def evaluate(model, cfg, device, smoke):
 
 def run_cell(name, cfg, seed, device, smoke):
     torch.manual_seed(seed)
-    model = Tracker(len(ALPHABETS[cfg["alphabet"]]), cfg["heads"], cfg["construct"], cfg["start"], cfg["target"],
-                    cfg["scale"]).to(device)
+    k = len(ALPHABETS[cfg["alphabet"]])
+    model = Tracker(
+        k, cfg["heads"], cfg["construct"], cfg["start"], cfg["target"], cfg["scale"]
+    ).to(device)
     t0 = time.perf_counter()
     losses, seen = (train_his if cfg["optim"] == "h" else train_m7)(model, cfg, device, seed, smoke)
     train_s = time.perf_counter() - t0
     acc, orth = evaluate(model, cfg, device, smoke)
     lengths = ("32",) if smoke else tuple(str(n) for n in PASS_LENGTHS)
     return {
-        "cell": name, "cfg": cfg, "seed": seed, "params": sum(p.numel() for p in model.parameters()),
+        "cell": name,
+        "cfg": cfg,
+        "seed": seed,
+        "params": sum(p.numel() for p in model.parameters()),
         "sequences_seen": seen, "train_s": round(train_s, 1), "final_loss": losses[-1],
         "loss_curve": losses[:: max(1, len(losses) // 14)], "acc": acc, "orth_err": orth,
         "pass": all(acc[n] >= 99.0 for n in lengths),
@@ -271,8 +286,8 @@ def main():
     for c in a.cells:
         for s in a.seeds:
             rows.append(run_cell(c, table[c], s, a.device, a.smoke))
-            print(json.dumps({k: rows[-1][k] for k in ("cell", "seed", "train_s", "final_loss", "acc", "pass")}),
-                  flush=True)
+            keys = ("cell", "seed", "train_s", "final_loss", "acc", "pass")
+            print(json.dumps({k: rows[-1][k] for k in keys}), flush=True)
     a.out.write_text(json.dumps({"schema": "slrn.i015c.v1", "rows": rows}, indent=2) + "\n")
 
 

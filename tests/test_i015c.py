@@ -52,7 +52,8 @@ def test_m7_long_changes_only_the_schedule(tmp_path):
 
     for alphabet in m7_run.ALPHABETS:
         base, long = m7_run.protocol(alphabet, 1, "cpu"), m7_long.protocol(alphabet, 1, "cpu")
-        assert len(long["steps"]) == 47 * len(base["steps"]) and sorted(set(long["steps"])) == sorted(set(base["steps"]))
+        assert len(long["steps"]) == 47 * len(base["steps"])
+        assert set(long["steps"]) == set(base["steps"])
         assert {k: v for k, v in long.items() if k not in ("steps", "budget_scale")} == {
             k: v for k, v in base.items() if k != "steps"
         }
