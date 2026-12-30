@@ -33,6 +33,7 @@
 - [I-009](DASHBOARD.md#i-009) Track B real orthogonal, quaternion and SO(4) lanes —  mixed
 - [I-010](DASHBOARD.md#i-010) Track B tied latent iterations and STOP identity —  mixed
 - [I-015](DASHBOARD.md#i-015) M7 S5 tracking —  inconclusive
+- [I-015b](DASHBOARD.md#i-015b) S5 external spinor tracker: one-factor ablations and M7 rerun with its reflection construction —  completed
 - [I-016](DASHBOARD.md#i-016) M7b head interference and lanes —  scoped-pass
 - [I-018](DASHBOARD.md#i-018) M8b learned selective operations —  scoped-pass
 - [I-021](DASHBOARD.md#i-021) E1a-3 autonomous routing —  completed
@@ -167,6 +168,8 @@
 - [I-013](DASHBOARD.md#i-013) M5 symplectic freedom —  closed-negative
 - [I-014](DASHBOARD.md#i-014) M6 curvature —  inconclusive
 - [I-015](DASHBOARD.md#i-015) M7 S5 tracking —  inconclusive
+- [I-015b](DASHBOARD.md#i-015b) S5 external spinor tracker: one-factor ablations and M7 rerun with its reflection construction —  completed
+- [I-015c](DASHBOARD.md#i-015c) S5: eight-switch cross between the passing recipe and M7 (stage A proxy, stage B M7 at 47x) —  open
 - [I-016](DASHBOARD.md#i-016) M7b head interference and lanes —  scoped-pass
 - [I-019](DASHBOARD.md#i-019) M9 / M3 component performance —  scoped-pass
 - [I-020](DASHBOARD.md#i-020) Priority A coherence capital —  closed-negative
@@ -267,8 +270,10 @@
 
 **Internal evidence**
 
+- [I-015c](DASHBOARD.md#i-015c) S5: eight-switch cross between the passing recipe and M7 (stage A proxy, stage B M7 at 47x) —  open
 - [I-020](DASHBOARD.md#i-020) Priority A coherence capital —  closed-negative
 - [I-027](DASHBOARD.md#i-027) E-A matched classical executors under factorized supervision —  closed-negative
+- [I-027a](DASHBOARD.md#i-027a) Budget audit of the classical controls (CPU, no training) —  completed
 - [I-029](DASHBOARD.md#i-029) E-B step 2 answer-only selector controls —  scoped-pass
 - [I-032](DASHBOARD.md#i-032) Exp E-C Phase B convergence recipe transfer and architectural 2x2 on the I-030 core —  scoped-pass
 - [I-033](DASHBOARD.md#i-033) Exp E-C Phase C (X1) goal-conditioned first-hitting semantic HALT on frozen cores —  scoped-pass

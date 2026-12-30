@@ -198,7 +198,7 @@
       "representation"
     ],
     "status": "inconclusive",
-    "summary": "Task floor missed, so curvature hypothesis not tested meaningfully.",
+    "summary": "Task floor missed, so curvature hypothesis not tested meaningfully. Ran on the same 1,250-update schedule as M7; uninformative without a learnable ID baseline (reopen only for a live choice).",
     "paths": [
       "docs/m6.md"
     ]
@@ -211,9 +211,37 @@
       "routing"
     ],
     "status": "inconclusive",
-    "summary": "No learned tracker promoted; keep analytic and explicit group controls.",
+    "summary": "No learned tracker promoted under M7's 1,250-update recipe; keep analytic and explicit group controls. SO4/SO4bit cannot represent S5 as an exact homomorphism (docs/m7.md), at any budget; O4/HH4/O5/SO5 are budget-suspect after I-015c stage A and are re-tested at 47x in I-015c stage B. Verdict unchanged until stage B reports.",
     "paths": [
       "docs/m7.md"
+    ]
+  },
+  {
+    "id": "I-015b",
+    "title": "S5 external spinor tracker: one-factor ablations and M7 rerun with its reflection construction",
+    "tracks": [
+      "dynamics",
+      "routing"
+    ],
+    "status": "completed",
+    "summary": "External SO(6) 8-head reflection tracker (AndrewPawlowski gist, used with permission) reproduced 3/3 at 128/512/2,048. Ablations at its recipe: matrix_exp construction, 5D and free readout all pass 3/3; 1 head passes the official lengths with loss stuck at 0.6 and ~60 % coherent-cycle fuzz, so those lengths do not separate it. In M7's harness no arm meets the retention rule: PS6x8 full rep 1 reaches >= 99 % individual but strict only at L24, rep 2 1.7 %; PS6x2 at chance; gen decays with length. I-015 unchanged.",
+    "paths": [
+      "docs/plan/i015b-s5-ablation.md",
+      "docs/results/i015b-s5-2026-12-30/README.md"
+    ]
+  },
+  {
+    "id": "I-015c",
+    "title": "S5: eight-switch cross between the passing recipe and M7 (stage A proxy, stage B M7 at 47x)",
+    "tracks": [
+      "dynamics",
+      "learning"
+    ],
+    "status": "open",
+    "summary": "Stage A (proxy of M7, 3 seeds): from M7's anchor, the reference's 10-transposition alphabet alone or 47x the training budget alone flips 0/3 to 3/3; target, readout scale, width (2 vs 8 heads), construction, start state and optimizer alone do not. From the reference, M7's 119-letter alphabet or M7's budget alone breaks it. The reference loop at 47x stays at chance on 119 letters while M7's loop passes, so the training loop interacts with alphabet size. Proxy limits: no no-op letter, farther-from-identity init, no twin panels. Stage B (M7 unchanged at 47x, full alphabet, reps 1-2, strict gate) registered at 3b0cb05; gen dropped (panel disjointness infeasible at 47x). Lesson pending stage B: a single fixed short budget can make a learnable task look unlearnable.",
+    "paths": [
+      "docs/plan/i015c-recipe-cross.md",
+      "docs/results/i015c-stageA-2026-12-30/README.md"
     ]
   },
   {
@@ -390,6 +418,18 @@
     ]
   },
   {
+    "id": "I-027a",
+    "title": "Budget audit of the classical controls (CPU, no training)",
+    "tracks": [
+      "learning"
+    ],
+    "status": "completed",
+    "summary": "Late-window training-loss audit of I-027 E-A (80 cells), I-032 Stage 2 gru-cayley-B (8) and I-033 GRU-sem (8), every report bound to its published receipt. Of 17 E-A high-loss cells with lower late means, only one had four successively lower block means; saturation and gains from longer training remain unknown under cosine decay. Width-12 GRU/LSTM-B fitted and failed d3 transfer. No ladder: I-027 stays scoped to the tested 12k recipes; a matched 1x/4x comparison only if an executor choice or a beyond-budget claim needs it.",
+    "paths": [
+      "docs/results/budget-audit-2026-12-30/README.md"
+    ]
+  },
+  {
     "id": "I-029",
     "title": "E-B step 2 answer-only selector controls",
     "tracks": [
@@ -491,7 +531,7 @@
       "representation"
     ],
     "status": "closed-negative",
-    "summary": "RFC #134 Phase D / X4 (Breakthrough G3, e70b768, 8 fresh seeds 891601-891608, B6b-B, 4,000 steps, run==audit 7157d8b4, SHA256SUMS b8a83b04, calib b28025fc, project 1d70b261 [43.79 min run / 47.72 min run+verify projected on GB10]; prior art S-026): run_valid=true across all 8 seeds and all 13 controls (exact-solver 8/8 Stage A & B at 100.0%; observed-only 0.0%; missing-symbol isolated to d1_7of8 100.0%; one-round-join isolated to d2_hop1 100.0%; endpoint-copy/prefix-coverage 0.0%; op-overlap-copy & value-blind-skeleton balanced_det_acc=0.50 and twin_pair_exact=0.0 on matched twins; per-stratum-majority max 12.50%; query-only-prior max 0.0% det / 13.89% forced; structure-cue-audit cv_balanced_det_acc=0.50, leak ctrl 1.0, max 2.26% det), yet all five learned neural inducers (set-inducer, set-inducer-group-only, transformer-inducer, gru-inducer, flat-mlp-inducer; 16k-26k params, zero solver modules) passed Stage A and B on 0/8 seeds per learned arm at the registered 4k budget, remaining abstain-dominated across unseen Q8, Z4xZ2, and 52 loops (mean det commit <=1.69% on D1; 0.00% on d2_hop1..4 except flat-mlp-inducer d2_hop3 2/1,536 [0.13%, 1 right]; downstream frozen B6b-B with_induced_target 0.03%-0.85% [0-10/384] with 99.15%-99.97% explicit missing-cell abstentions, 0 retained regressions, swapped first_use_diverged 100.0%). Separate post-run train-family-only CPU diagnostic (a4c3dba, seed 891601, 2,875.41s, diag_ok=true, sha256 cbc3a13c) verified 16/16 pool digests and all 12 tested wiring snapshots passed (0.0 masked-pad logit/grad drift; yet 0/32 matched-pair argmax flips post-4k; historical trace_acc differed from replayed abstain_share on 71/440 rows incl. 6/40 at 4k), showed 2b->2c joint augmentation (relabel_episode = state/op relabeling + rng.shuffle(obs)) at fixed prior collapsed all 4 arms to 0.3320 unrelabeled-256 / 0.3281 fresh (0.0% fresh commits) while d1_7of8 plain CE alone hit 510/512 (99.61%) at 4k and 512/512 at 28k (loss 0.00079) and 40k (loss 0.00027), and showed exact CPU continuation (4k->40k, transformer-inducer, NOT historical GB10 weights) stayed abstain-dominated through 20k (94.34% abstain, det <=0.0145) before climbing at 28k (acc 0.5273, det 0.4302) and 40k (acc 0.6777, det 201/344=58.43%, d1_7of8 55/88=62.50%, d1_partial_line+d2_hop1 jointly 58-146/168, tn_abstain 146/168=86.90%, ce-check_set_marginal -1.1777). Inverse-prior reweight (20k) matched plain CE's aggregate forced 74/344 while dropping abstentions 161->12/168. Diagnostic does not alter I-034's 0/8-pass 4k closed-negative verdict and leaves held-out Stage A/B generalization, Stage B (d2_hop2..4), and cross-seed/cross-arm convergence unproven.",
+    "summary": "RFC #134 Phase D / X4 (Breakthrough G3, e70b768, 8 fresh seeds 891601-891608, B6b-B, 4,000 steps, run==audit 7157d8b4, SHA256SUMS b8a83b04, calib b28025fc, project 1d70b261 [43.79 min run / 47.72 min run+verify projected on GB10]; prior art S-026): run_valid=true across all 8 seeds and all 13 controls (exact-solver 8/8 Stage A & B at 100.0%; observed-only 0.0%; missing-symbol isolated to d1_7of8 100.0%; one-round-join isolated to d2_hop1 100.0%; endpoint-copy/prefix-coverage 0.0%; op-overlap-copy & value-blind-skeleton balanced_det_acc=0.50 and twin_pair_exact=0.0 on matched twins; per-stratum-majority max 12.50%; query-only-prior max 0.0% det / 13.89% forced; structure-cue-audit cv_balanced_det_acc=0.50, leak ctrl 1.0, max 2.26% det), yet all five learned neural inducers (set-inducer, set-inducer-group-only, transformer-inducer, gru-inducer, flat-mlp-inducer; 16k-26k params, zero solver modules) passed Stage A and B on 0/8 seeds per learned arm at the registered 4k budget, remaining abstain-dominated across unseen Q8, Z4xZ2, and 52 loops (mean det commit <=1.69% on D1; 0.00% on d2_hop1..4 except flat-mlp-inducer d2_hop3 2/1,536 [0.13%, 1 right]; downstream frozen B6b-B with_induced_target 0.03%-0.85% [0-10/384] with 99.15%-99.97% explicit missing-cell abstentions, 0 retained regressions, swapped first_use_diverged 100.0%). Separate post-run train-family-only CPU diagnostic (a4c3dba, seed 891601, 2,875.41s, diag_ok=true, sha256 cbc3a13c) verified 16/16 pool digests and all 12 tested wiring snapshots passed (0.0 masked-pad logit/grad drift; yet 0/32 matched-pair argmax flips post-4k; historical trace_acc differed from replayed abstain_share on 71/440 rows incl. 6/40 at 4k), showed 2b->2c joint augmentation (relabel_episode = state/op relabeling + rng.shuffle(obs)) at fixed prior collapsed all 4 arms to 0.3320 unrelabeled-256 / 0.3281 fresh (0.0% fresh commits) while d1_7of8 plain CE alone hit 510/512 (99.61%) at 4k and 512/512 at 28k (loss 0.00079) and 40k (loss 0.00027), and showed exact CPU continuation (4k->40k, transformer-inducer, NOT historical GB10 weights) stayed abstain-dominated through 20k (94.34% abstain, det <=0.0145) before climbing at 28k (acc 0.5273, det 0.4302) and 40k (acc 0.6777, det 201/344=58.43%, d1_7of8 55/88=62.50%, d1_partial_line+d2_hop1 jointly 58-146/168, tn_abstain 146/168=86.90%, ce-check_set_marginal -1.1777). Inverse-prior reweight (20k) matched plain CE's aggregate forced 74/344 while dropping abstentions 161->12/168. Diagnostic does not alter I-034's 0/8-pass 4k closed-negative verdict and leaves held-out Stage A/B generalization, Stage B (d2_hop2..4), and cross-seed/cross-arm convergence unproven. Scope note (2026-12-30): the 4k negative is budget-bound (I-034b pilot seed 891692 d2_hop1 forced 0.28 at 40k, 1.00 by 70k on train families).",
     "paths": [
       "docs/exp-ec6.md",
       "docs/ec6-diag.md",
