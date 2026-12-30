@@ -23,7 +23,7 @@ so that loading a different memory changes what the frozen core computes ([RFC #
 Everything is small and controlled: synthetic data, one GPU, pass/fail rules registered before each run, strong
 classical controls, and negative results kept.
 
-## Current status (2026-12-29)
+## Current status (2026-12-30)
 
 | Status | Finding |
 | --- | --- |

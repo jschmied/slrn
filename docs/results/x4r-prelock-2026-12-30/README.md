@@ -10,6 +10,9 @@ Plan: `docs/plan/x4r-i034b-plan.md`.
 
 Pre-priced confirmation menus (8 seeds, run plus standalone verify): A 267–510 min, B 163–304 min, C 115–208 min.
 
-Seed notes: 891611/12 are retired (drawn by tests of the first runner bundle); the confirmation block is 891621–28,
+Seed notes: 891611/12 are retired (drawn by tests of the first runner bundle), as are 321001/02; the confirmation block is 891621–28,
 whose I-032 Stage-2 cores are 891601–08. Smoke seeds 891681/82. No pilot or confirmation run has started; each
 needs its own approval.
+
+`calibrate-891693-2623097.json` (schema `calib.v1`) carries no `code_hashes` field; its runner commit 2623097 is
+attested by the run log and the file name.
