@@ -41,8 +41,8 @@ from commit `a4c3dba` (`ec6-i034-diag`).
     max seed det acc `0.0%` (forced value acc `13.89%`), and
     `structure-cue-audit` `cv_balanced_det_acc = 0.50` with positive leak
     control `1.0` and max seed det acc `2.26%`.
-- **Registered Stage A and Stage B gates FAILED on ALL FIVE learned neural
-  arms at the registered `4,000`-step budget (`0/8` Stage A, `0/8` Stage B):**
+- **Registered Stage A and Stage B gates NOT met at the registered
+  `4,000`-step budget (`passed Stage A and B on 0/8 seeds per learned arm`):**
   - `set-inducer` (`22,857p`, primary): **`0/8` Stage A, `0/8` Stage B**.
   - `set-inducer-group-only` (`22,857p`): **`0/8` Stage A, `0/8` Stage B**.
   - `transformer-inducer` (`21,001p`): **`0/8` Stage A, `0/8` Stage B**.
@@ -51,18 +51,18 @@ from commit `a4c3dba` (`ec6-i034-diag`).
 - **Failure signature at `4,000` steps:** All five learned neural arms
   remained overwhelmingly in the abstain regime across unseen algebras (`Q8`,
   `Z4xZ2`, `52` loops): mean determined commit rates stayed `<= 1.69%` on `D1`
-  and `0.00%` on `d2_hop1..4` (except `0.13%` on `flat-mlp-inducer` `d2_hop3`),
-  leaving paired counterfactuals near `0%` and downstream frozen `B6b-B`
-  execution at `0.03%–0.85%` (`0–10/384` joint exact; `99.15%–99.97%` explicit
-  missing-cell abstentions; `0` retained regressions).
+  and `0.00%` on `d2_hop1..4` except `flat-mlp-inducer` `d2_hop3` (`2/1,536` =
+  `0.13%`, `1` right), leaving paired counterfactuals near `0%` and downstream
+  frozen `B6b-B` execution at `0.03%–0.85%` (`0–10/384` joint exact;
+  `99.15%–99.97%` explicit missing-cell abstentions; `0` retained regressions).
 - **Separate post-run CPU diagnostic (`a4c3dba`, train-family-only, seed
-  `891601`):** Ruled out masking/padding wiring bugs (`12/12` wiring snapshots
-  passed) and showed that the single `transformer-inducer` CPU trajectory
-  stayed abstain-dominated through `20k` steps before climbing to `0.6777`
-  overall / `201/344` (`58.43%`) determined exact at `40k` on train families
-  (still rising, while `d1_7of8` plain CE alone hit `510/512 = 99.61%` at
-  `4k`). This does **not** alter `I-034`'s registered `0/8` `closed-negative`
-  verdict and does not establish held-out Stage A/B generalization, cross-arm
+  `891601`):** All `12` tested wiring snapshots passed (`wiring_invariants_ok
+  = true`), and the single `transformer-inducer` CPU trajectory stayed
+  abstain-dominated through `20k` steps before climbing to `0.6777` overall /
+  `201/344` (`58.43%`) determined exact at `40k` on train families (still
+  rising, while `d1_7of8` plain CE alone hit `510/512 = 99.61%` at `4k`). This
+  does **not** alter `I-034`'s registered `0/8`-pass `closed-negative` verdict
+  and does not establish held-out Stage A/B generalization, cross-arm
   consistency, or convergence beyond `40k`.
 
 ## 18-arm GB10 results (`e70b768`, 8 seeds x 3 unseen families)
@@ -152,7 +152,7 @@ train_only_episode_sampling`, `capability_verdict_claimed = false`,
    - **3a (`d1_7of8`-only plain CE, `40k` steps):** Reaches `510/512`
      (`99.61%`, loss `0.0118`) at step `4,000` (vs `0/88` on `d1_7of8` inside
      the mixed `4k` run), `511/512` (`99.80%`) at `16k–20k`, and `512/512`
-     (`100.0%`, loss `0.00027`) at `28k` and `40k`.
+     (`100.0%`) at `28k` (loss `0.00079`) and `40k` (loss `0.00027`).
    - **3b (Exact CPU continuation `4k -> 40k` of the unchanged mixed plain-CE
      recipe — continuing the CPU `part1b` model, NOT historical GB10 weights):**
      Remains abstain-dominated through step `20,000` (`abstain_pred_rate =
