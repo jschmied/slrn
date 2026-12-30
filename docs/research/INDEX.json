@@ -859,7 +859,8 @@
         "S-004",
         "S-019",
         "S-025",
-        "S-026"
+        "S-026",
+        "S-028"
       ],
       "status": "candidate",
       "title": "Nullspace-protected online edits and key lifting",
@@ -867,7 +868,7 @@
         "memory",
         "learning"
       ],
-      "updated": "2026-12-29",
+      "updated": "2026-12-30",
       "file": "ideas/r-012.md"
     },
     {
@@ -1363,7 +1364,8 @@
         "S-019",
         "S-020",
         "S-025",
-        "S-026"
+        "S-026",
+        "S-028"
       ],
       "status": "conditional",
       "title": "Discover problem representations that make reasoning cheaper (BSD / ATG-inspired X2 follow-up)",
@@ -1374,8 +1376,43 @@
         "routing",
         "efficiency"
       ],
-      "updated": "2026-12-29",
+      "updated": "2026-12-30",
       "file": "ideas/r-030.md"
+    },
+    {
+      "id": "R-031",
+      "internal": [
+        "I-018",
+        "I-024",
+        "I-026",
+        "I-028",
+        "I-030",
+        "I-031",
+        "I-032",
+        "I-033",
+        "I-034",
+        "I-034c",
+        "I-035"
+      ],
+      "priority": "P2",
+      "sources": [
+        "S-004",
+        "S-019",
+        "S-025",
+        "S-026",
+        "S-027",
+        "S-028"
+      ],
+      "status": "conditional",
+      "title": "Functional-subspace protected writes for rule adaptation and geometry discrimination",
+      "tracks": [
+        "memory",
+        "learning",
+        "representation",
+        "efficiency"
+      ],
+      "updated": "2026-12-30",
+      "file": "ideas/r-031.md"
     }
   ],
   "sources": [
@@ -1730,6 +1767,19 @@
         "efficiency"
       ],
       "file": "sources/s-027.md"
+    },
+    {
+      "as_of": "2026-12-30",
+      "evidence": "E2",
+      "id": "S-028",
+      "title": "High-mode spectral writes and null-space editing prior art",
+      "tracks": [
+        "memory",
+        "learning",
+        "representation",
+        "efficiency"
+      ],
+      "file": "sources/s-028.md"
     }
   ],
   "history": [
@@ -3494,6 +3544,11 @@
     },
     {
       "source": "R-012",
+      "target": "S-028",
+      "relation": "sources"
+    },
+    {
+      "source": "R-012",
       "target": "I-003",
       "relation": "internal"
     },
@@ -4444,6 +4499,11 @@
     },
     {
       "source": "R-030",
+      "target": "S-028",
+      "relation": "sources"
+    },
+    {
+      "source": "R-030",
       "target": "I-009",
       "relation": "internal"
     },
@@ -4520,6 +4580,91 @@
     {
       "source": "R-030",
       "target": "I-034c",
+      "relation": "internal"
+    },
+    {
+      "source": "R-031",
+      "target": "S-004",
+      "relation": "sources"
+    },
+    {
+      "source": "R-031",
+      "target": "S-019",
+      "relation": "sources"
+    },
+    {
+      "source": "R-031",
+      "target": "S-025",
+      "relation": "sources"
+    },
+    {
+      "source": "R-031",
+      "target": "S-026",
+      "relation": "sources"
+    },
+    {
+      "source": "R-031",
+      "target": "S-027",
+      "relation": "sources"
+    },
+    {
+      "source": "R-031",
+      "target": "S-028",
+      "relation": "sources"
+    },
+    {
+      "source": "R-031",
+      "target": "I-018",
+      "relation": "internal"
+    },
+    {
+      "source": "R-031",
+      "target": "I-024",
+      "relation": "internal"
+    },
+    {
+      "source": "R-031",
+      "target": "I-026",
+      "relation": "internal"
+    },
+    {
+      "source": "R-031",
+      "target": "I-028",
+      "relation": "internal"
+    },
+    {
+      "source": "R-031",
+      "target": "I-030",
+      "relation": "internal"
+    },
+    {
+      "source": "R-031",
+      "target": "I-031",
+      "relation": "internal"
+    },
+    {
+      "source": "R-031",
+      "target": "I-032",
+      "relation": "internal"
+    },
+    {
+      "source": "R-031",
+      "target": "I-033",
+      "relation": "internal"
+    },
+    {
+      "source": "R-031",
+      "target": "I-034",
+      "relation": "internal"
+    },
+    {
+      "source": "R-031",
+      "target": "I-034c",
+      "relation": "internal"
+    },
+    {
+      "source": "R-031",
+      "target": "I-035",
       "relation": "internal"
     }
   ]
