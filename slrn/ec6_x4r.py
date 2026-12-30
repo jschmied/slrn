@@ -28,6 +28,7 @@ from pathlib import Path
 import sys
 import tempfile
 from time import perf_counter
+import tracemalloc
 from typing import Any
 
 import numpy as np
@@ -105,6 +106,76 @@ PILOT_CHECK_PER_SLICE = 128
 SMOKE_PILOT_CHECK_PER_SLICE = 16
 PILOT_PAIR_PER_SLICE = 32
 SMOKE_PILOT_PAIR_PER_SLICE = 4
+CALIB_POOL_PER_SLICE = 120
+
+PILOT_FROZEN_RECIPE: dict[str, Any] = {
+    "optimizer": "AdamW",
+    "lr": 3e-3,
+    "weight_decay": 1e-4,
+    "grad_clip": 1.0,
+    "relabel_episode": True,
+    "loss": "plain_cross_entropy",
+    "batch_size_full": ec6.BATCH_SIZE,
+    "batch_size_smoke": 16,
+    "pool_per_slice_full": ec6.TRAIN_POOL_PER_SLICE,
+    "pool_per_slice_smoke": ec6.SMOKE_POOL_PER_SLICE,
+}
+
+PILOT_RECEIPT_KEYS = frozenset(
+    {
+        "schema",
+        "status",
+        "arm",
+        "dev_seeds",
+        "check_seed",
+        "data_scope",
+        "device",
+        "smoke",
+        "pool_digests",
+        "scheduled_ckpts",
+        "scheduled_intervals",
+        "recipe",
+        "code_hashes",
+        "per_seed",
+        "decision",
+        "elapsed_s",
+    }
+)
+PILOT_SLICE_KEYS = frozenset(
+    {
+        "n",
+        "n_exact",
+        "n_forced_8way_exact",
+        "n_committed",
+        "n_high_conf_commit",
+        "n_abstain",
+        "n_fp_commit",
+        "n_high_conf_wrong",
+        "exact_acc",
+        "forced_8way_value_acc",
+        "commit_rate",
+        "high_conf_commit_frac",
+        "abstain_rate",
+        "fp_commit_rate",
+        "high_conf_wrong_rate",
+        "ce_loss",
+        "slice_prior_ce",
+        "ce_minus_slice_prior",
+    }
+)
+PILOT_PAIR_KEYS = frozenset(
+    {
+        "n_pairs",
+        "n_pair_exact",
+        "n_flips",
+        "n_swap_exact",
+        "n_untouched_exact",
+        "pair_exact_rate",
+        "paired_decision_flip_rate",
+        "swap_exact_rate",
+        "untouched_inv_rate",
+    }
+)
 
 I032_STAGE1_MANIFEST_SHA256 = (
     "c3e837e5df6d48606114db4342fe8a0053cf1e8487253e1d6ca57ab92c79961a"
@@ -679,10 +750,102 @@ def decide_pilot_step(
     }
 
 
+def _validate_pilot_slice_record(sn: str, srec: Any, exp_sn: int) -> None:
+    """Enforce exact producer schema, count partition identities, and derived rates (#6548)."""
+    if not isinstance(srec, dict) or set(srec.keys()) != PILOT_SLICE_KEYS:
+        raise ValueError(f"Pilot slice {sn!r} schema keys mismatch")
+    n_ex, n_tot = _extract_exact_counts(srec, "n_exact", "n", expected_den=exp_sn)
+    n_fex, _ = _extract_exact_counts(srec, "n_forced_8way_exact", "n", expected_den=exp_sn)
+    n_comm, _ = _extract_exact_counts(srec, "n_committed", "n", expected_den=exp_sn)
+    n_hc, _ = _extract_exact_counts(srec, "n_high_conf_commit", "n", expected_den=exp_sn)
+    n_ab, _ = _extract_exact_counts(srec, "n_abstain", "n", expected_den=exp_sn)
+    n_fp, _ = _extract_exact_counts(srec, "n_fp_commit", "n", expected_den=exp_sn)
+    n_hcw, _ = _extract_exact_counts(srec, "n_high_conf_wrong", "n", expected_den=exp_sn)
+
+    if n_comm + n_ab != n_tot:
+        raise ValueError(f"Pilot slice {sn!r}: n_committed({n_comm})+n_abstain({n_ab}) != {n_tot}")
+    if n_hc > n_comm:
+        raise ValueError(f"Pilot slice {sn!r}: n_high_conf_commit({n_hc}) > n_committed({n_comm})")
+    is_amb = sn in ec6.SLICES_AMBIG
+    if not is_amb:
+        if n_ex > n_comm:
+            raise ValueError(f"Pilot slice {sn!r}: n_exact({n_ex}) > n_committed({n_comm})")
+        if n_ex > n_fex:
+            raise ValueError(f"Pilot slice {sn!r}: n_exact({n_ex}) > n_forced_8way_exact({n_fex})")
+        if n_fp != 0 or n_hcw != 0:
+            raise ValueError(f"Pilot det slice {sn!r} must have n_fp_commit==n_high_conf_wrong==0")
+    else:
+        if n_ex != 0 or n_fex != 0:
+            raise ValueError(f"Pilot ambig slice {sn!r} must have n_exact==n_forced_8way_exact==0")
+        if n_fp != n_comm or n_hcw != n_hc:
+            raise ValueError(f"Pilot ambig slice {sn!r} fp/hc_wrong counts disagree with commits")
+
+    rate_checks = (
+        ("exact_acc", n_ex),
+        ("forced_8way_value_acc", n_fex),
+        ("commit_rate", n_comm),
+        ("high_conf_commit_frac", n_hc),
+        ("abstain_rate", n_ab),
+        ("fp_commit_rate", n_fp),
+        ("high_conf_wrong_rate", n_hcw),
+    )
+    for rkey, cnt in rate_checks:
+        rv = srec[rkey]
+        if not isinstance(rv, (int, float)) or isinstance(rv, bool) or not math.isfinite(float(rv)):
+            raise ValueError(f"Pilot slice {sn!r} invalid rate {rkey}={rv!r}")
+        if abs(float(rv) - (float(cnt) / n_tot)) > 1e-12:
+            raise ValueError(
+                f"Pilot slice {sn!r} rate {rkey}={rv} != {cnt}/{n_tot}"
+            )
+    for lkey in ("ce_loss", "slice_prior_ce", "ce_minus_slice_prior"):
+        lv = srec[lkey]
+        if not isinstance(lv, (int, float)) or isinstance(lv, bool) or not math.isfinite(float(lv)):
+            raise ValueError(f"Pilot slice {sn!r} invalid loss field {lkey}={lv!r}")
+    if float(srec["ce_loss"]) < 0.0 or float(srec["slice_prior_ce"]) < 0.0:
+        raise ValueError(f"Pilot slice {sn!r} negative CE loss")
+    if (
+        abs(
+            float(srec["ce_minus_slice_prior"])
+            - (float(srec["ce_loss"]) - float(srec["slice_prior_ce"]))
+        )
+        > 1e-9
+    ):
+        raise ValueError(f"Pilot slice {sn!r} ce_minus_slice_prior identity mismatch")
+
+
+def _validate_pilot_pair_record(pn: str, prec: Any, exp_pn: int) -> None:
+    """Enforce exact producer pair schema, count identities, and derived rates (#6548)."""
+    if not isinstance(prec, dict) or set(prec.keys()) != PILOT_PAIR_KEYS:
+        raise ValueError(f"Pilot pair {pn!r} schema keys mismatch")
+    n_pe, n_pt = _extract_exact_counts(prec, "n_pair_exact", "n_pairs", expected_den=exp_pn)
+    n_fl, _ = _extract_exact_counts(prec, "n_flips", "n_pairs", expected_den=exp_pn)
+    n_sw, _ = _extract_exact_counts(prec, "n_swap_exact", "n_pairs", expected_den=exp_pn)
+    n_un, _ = _extract_exact_counts(prec, "n_untouched_exact", "n_pairs", expected_den=exp_pn)
+    if pn == "pair_d2_binding_swap":
+        if n_pe > min(n_sw, n_un):
+            raise ValueError(
+                f"Pilot pair {pn!r}: n_pair_exact({n_pe}) > min(swap={n_sw}, untouched={n_un})"
+            )
+    else:
+        if n_sw != 0 or n_un != 0:
+            raise ValueError(f"Pilot non-swap pair {pn!r} must have n_swap_exact==n_untouched==0")
+    for rkey, cnt in (
+        ("pair_exact_rate", n_pe),
+        ("paired_decision_flip_rate", n_fl),
+        ("swap_exact_rate", n_sw),
+        ("untouched_inv_rate", n_un),
+    ):
+        rv = prec[rkey]
+        if not isinstance(rv, (int, float)) or isinstance(rv, bool) or not math.isfinite(float(rv)):
+            raise ValueError(f"Pilot pair {pn!r} invalid rate {rkey}={rv!r}")
+        if abs(float(rv) - (float(cnt) / n_pt)) > 1e-12:
+            raise ValueError(f"Pilot pair {pn!r} rate {rkey}={rv} != {cnt}/{n_pt}")
+
+
 def replay_and_verify_pilot_receipt(
     pilot_path: Path, *, expected_sha256: str, smoke: bool = False
 ) -> dict[str, Any]:
-    """Verify completed pilot receipt hash, frozen settings, counts, and in-order replay."""
+    """Verify completed pilot receipt schema, code/pool/recipe hashes, counts, and replay."""
     if not pilot_path.is_file():
         raise ValueError(f"Missing pilot receipt file: {pilot_path}")
     actual_sha = ec6_run.sha256_file(pilot_path)
@@ -691,6 +854,8 @@ def replay_and_verify_pilot_receipt(
             f"Pilot receipt SHA-256 mismatch: {actual_sha} != {expected_sha256}"
         )
     pilot = _load_json_strict(pilot_path)
+    if set(pilot.keys()) != PILOT_RECEIPT_KEYS:
+        raise ValueError(f"Pilot receipt top-level schema keys mismatch: {sorted(pilot.keys())}")
     if pilot.get("schema") != SCHEMA_PILOT:
         raise ValueError(f"Pilot schema mismatch: {pilot.get('schema')!r}")
     if pilot.get("status") != "completed":
@@ -699,6 +864,13 @@ def replay_and_verify_pilot_receipt(
         raise ValueError(
             f"Pilot receipt smoke={pilot.get('smoke')!r} mismatches requested smoke={bool(smoke)!r}"
         )
+    if pilot.get("device") not in ("cpu", "cuda"):
+        raise ValueError(f"Pilot device invalid: {pilot.get('device')!r}")
+    el = pilot.get("elapsed_s")
+    if not isinstance(el, (int, float)) or isinstance(el, bool) or not math.isfinite(float(el)):
+        raise ValueError(f"Pilot elapsed_s invalid: {el!r}")
+    if float(el) < 0.0:
+        raise ValueError(f"Pilot elapsed_s negative: {el!r}")
     if pilot.get("arm") != PRIMARY_NEURAL_ARM:
         raise ValueError(f"Pilot arm must be {PRIMARY_NEURAL_ARM!r}, got {pilot.get('arm')!r}")
     if pilot.get("dev_seeds") != list(PILOT_DEV_SEEDS):
@@ -707,6 +879,19 @@ def replay_and_verify_pilot_receipt(
         raise ValueError(f"Pilot check_seed mismatch: {pilot.get('check_seed')!r}")
     if pilot.get("data_scope") != "train_family_only_zero_held_out":
         raise ValueError(f"Pilot data_scope mismatch: {pilot.get('data_scope')!r}")
+    if pilot.get("recipe") != PILOT_FROZEN_RECIPE:
+        raise ValueError(f"Pilot frozen recipe mismatch: {pilot.get('recipe')!r}")
+    if pilot.get("code_hashes") != _code_hashes():
+        raise ValueError("Pilot code_hashes do not match current frozen runner sources (#6548)")
+
+    # Independently recompute and verify dev-seed pool_digests (#6548).
+    pool_ps = ec6.SMOKE_POOL_PER_SLICE if smoke else ec6.TRAIN_POOL_PER_SLICE
+    exp_digests = {
+        str(s): ec6.digest_pool(ec6.generate_train_pool(s, per_slice=pool_ps, group_only=False)[0])
+        for s in PILOT_DEV_SEEDS
+    }
+    if pilot.get("pool_digests") != exp_digests:
+        raise ValueError("Pilot pool_digests do not match independently regenerated dev pools")
 
     exp_ckpts = list(SMOKE_PILOT_CKPTS if smoke else PILOT_CKPTS)
     exp_intervals = SMOKE_PILOT_INTERVALS if smoke else PILOT_INTERVALS
@@ -741,15 +926,16 @@ def replay_and_verify_pilot_receipt(
                     f"Pilot receipt missing checkpoint {ck} for dev seed {s} before stop"
                 )
             rec = s_dict[ck_s]
-            # Validate required slice & pair integer counts at every checkpoint.
+            if not isinstance(rec, dict) or set(rec.keys()) != {"slices", "pairs"}:
+                raise ValueError(f"Pilot checkpoint {ck} seed {s} must have exact slices/pairs")
+            if set(rec["slices"].keys()) != set(ec6.SLICES_TRAIN):
+                raise ValueError(f"Pilot checkpoint {ck} seed {s} slice keys mismatch")
+            if set(rec["pairs"].keys()) != set(ec6.SLICES_PAIR):
+                raise ValueError(f"Pilot checkpoint {ck} seed {s} pair keys mismatch")
             for sn in ec6.SLICES_TRAIN:
-                srec = rec["slices"][sn]
-                _extract_exact_counts(srec, "n_exact", "n", expected_den=exp_sn)
-                _extract_exact_counts(srec, "n_abstain", "n", expected_den=exp_sn)
-                _extract_exact_counts(srec, "n_high_conf_wrong", "n", expected_den=exp_sn)
+                _validate_pilot_slice_record(sn, rec["slices"][sn], exp_sn)
             for pn in ec6.SLICES_PAIR:
-                prec = rec["pairs"][pn]
-                _extract_exact_counts(prec, "n_pair_exact", "n_pairs", expected_den=exp_pn)
+                _validate_pilot_pair_record(pn, rec["pairs"][pn], exp_pn)
             history[s][ck] = rec
         expected_recorded_steps.append(ck_s)
         dec = decide_pilot_step(
@@ -818,6 +1004,10 @@ def validate_lock_file(
         raise ValueError(f"Lock primary_arm must be {PRIMARY_NEURAL_ARM!r}")
     if lock.get("shuffle_primary_arm") != SHUFFLE_PRIMARY_ARM:
         raise ValueError(f"Lock shuffle_primary_arm must be {SHUFFLE_PRIMARY_ARM!r}")
+    if lock.get("recipe") != PILOT_FROZEN_RECIPE:
+        raise ValueError("Lock recipe does not match PILOT_FROZEN_RECIPE (#6548)")
+    if lock.get("code_hashes") != _code_hashes():
+        raise ValueError("Lock code_hashes do not match current frozen runner sources (#6548)")
     p_sha = lock.get("pilot_receipt_sha256")
     if not _is_64hex(p_sha):
         raise ValueError("Lock pilot_receipt_sha256 must be a 64-char hex string")
@@ -913,7 +1103,8 @@ def run_sealed_overlap_check(
 
     non_confirm_blocks: dict[str, tuple[set[str], set[str], set[str]]] = {}
 
-    # 1. Historical block: I-034 eval suites, graphs, full pools + ec6_diag 891699/891700 + 3a/4.
+    # 1. Historical block: I-034 eval suites, graphs, full pools + historical smoke/120 draws
+    #    (ec6_run.py:1272,1613) + ec6_diag 891699/891700 + Part 3a/4 (#6547).
     h_in: set[str] = set()
     h_tg: set[str] = set()
     h_rg: set[str] = set()
@@ -928,6 +1119,25 @@ def run_sealed_overlap_check(
         pg, _ = ec6.generate_train_pool(s, per_slice=pool_ps_full, group_only=True)
         h_in.update(input_fp(e) for e in pf)
         h_in.update(input_fp(e) for e in pg)
+    if not smoke:
+        # Historical smoke draws on 891601/02 (ec6_run.py:1613) & 120/slice calibration on 891601.
+        for s in HISTORICAL_RUN_SEEDS[:2]:
+            in_sm, tg_sm, rg_sm = _extract_suite_fingerprints(s, smoke=True)
+            h_in.update(in_sm)
+            h_tg.update(tg_sm)
+            h_rg.update(rg_sm)
+            pf_sm, _ = ec6.generate_train_pool(
+                s, per_slice=ec6.SMOKE_POOL_PER_SLICE, group_only=False
+            )
+            pg_sm, _ = ec6.generate_train_pool(
+                s, per_slice=ec6.SMOKE_POOL_PER_SLICE, group_only=True
+            )
+            h_in.update(input_fp(e) for e in pf_sm)
+            h_in.update(input_fp(e) for e in pg_sm)
+        pf_cal_h, _ = ec6.generate_train_pool(
+            HISTORICAL_RUN_SEEDS[0], per_slice=CALIB_POOL_PER_SLICE, group_only=False
+        )
+        h_in.update(input_fp(e) for e in pf_cal_h)
     d1_eps, _, _ = ec6_diag._build_fresh_train_check(
         HISTORICAL_DIAG_SEEDS[0], smoke=smoke, slice_only=None
     )
@@ -938,7 +1148,6 @@ def run_sealed_overlap_check(
     h_in.update(input_fp(e) for e in d2_eps)
     h_in.update(_collect_diag_part3a_and_part4_fps(smoke=smoke))
     if not smoke:
-        # Also cover smoke diag draws on 891699/891700 & Part 3a/4.
         d1_s, _, _ = ec6_diag._build_fresh_train_check(
             HISTORICAL_DIAG_SEEDS[0], smoke=True, slice_only=None
         )
@@ -961,7 +1170,9 @@ def run_sealed_overlap_check(
         r_tg.update(tg_s)
         r_rg.update(rg_s)
         pf_s, _ = ec6.generate_train_pool(s, per_slice=ec6.SMOKE_POOL_PER_SLICE, group_only=False)
+        pg_s, _ = ec6.generate_train_pool(s, per_slice=ec6.SMOKE_POOL_PER_SLICE, group_only=True)
         r_in.update(input_fp(e) for e in pf_s)
+        r_in.update(input_fp(e) for e in pg_s)
     non_confirm_blocks["retired_and_smoke"] = (r_in, r_tg, r_rg)
 
     # 3. Pilot block: actual full AND smoke dev train pools + pilot check suites (#6541).
@@ -980,10 +1191,10 @@ def run_sealed_overlap_check(
                 p_in.update(flatten_pair_input_fps(pair))
     non_confirm_blocks["pilot"] = (p_in, set(), set())
 
-    # 4. Calibration & Projection blocks: BOTH smoke AND full sizes (#6532, #6541).
-    for bname, bseed, inc_grp in (
-        ("calibration", CALIB_SEED, False),
-        ("projection", PROJECT_SEED, True),
+    # 4. Calibration (incl. exact 120/slice draw in ec6_run.py:1272) & Projection blocks (#6547).
+    for bname, bseed, inc_grp, extra_sizes in (
+        ("calibration", CALIB_SEED, False, () if smoke else (CALIB_POOL_PER_SLICE,)),
+        ("projection", PROJECT_SEED, True, ()),
     ):
         b_in: set[str] = set()
         b_tg: set[str] = set()
@@ -999,6 +1210,9 @@ def run_sealed_overlap_check(
             if inc_grp:
                 pg, _ = ec6.generate_train_pool(bseed, per_slice=pps, group_only=True)
                 b_in.update(input_fp(e) for e in pg)
+        for pps_ex in extra_sizes:
+            pf_ex, _ = ec6.generate_train_pool(bseed, per_slice=pps_ex, group_only=False)
+            b_in.update(input_fp(e) for e in pf_ex)
         non_confirm_blocks[bname] = (b_in, b_tg, b_rg)
 
     per_block: dict[str, dict[str, int]] = {}
@@ -1290,6 +1504,7 @@ def run_pilot(
         "pool_digests": pool_digests,
         "scheduled_ckpts": list(ckpts),
         "scheduled_intervals": [list(iv) for iv in intervals],
+        "recipe": dict(PILOT_FROZEN_RECIPE),
         "code_hashes": _code_hashes(),
         "per_seed": {str(s): {} for s in PILOT_DEV_SEEDS},
         "decision": {"decision": "in_progress", "H_final": None, "locked_interval": None},
@@ -1480,6 +1695,156 @@ def _predict_arm_x4r(
     )
 
 
+def _evaluate_snapshot_split_timings(
+    suite: dict[str, Any],
+    models: dict[str, torch.nn.Module],
+    pool_full: list[ec6.Episode],
+    core: torch.nn.Module,
+    seed: int,
+    menu: str,
+    device: str,
+    snap_tag: str,
+) -> tuple[dict[str, Any], float, int, float, int]:
+    """Run snapshot eval measuring C3 (eval) and C4 (downstream) time & peak CUDA separately."""
+    ma = menu_arms(menu)
+    singles_arrs: dict[str, np.ndarray] = {}
+    pairs_arrs: dict[str, np.ndarray] = {}
+    singles_metrics: dict[str, dict[str, dict[str, Any]]] = {
+        a: {f: {} for f in ec6.FAMILIES_TEST} for a in ma["all_eval"]
+    }
+    pairs_metrics: dict[str, dict[str, dict[str, Any]]] = {
+        a: {f: {} for f in ec6.FAMILIES_TEST} for a in ma["all_eval"]
+    }
+    snap_off = 0 if snap_tag == "4k" else 10007
+    shuffle_rng = np.random.default_rng(seed * 211 + 706281 + snap_off)
+
+    c3_peak = 0
+    if device == "cuda":
+        torch.cuda.synchronize()
+        base_m = torch.cuda.memory_allocated()
+        torch.cuda.reset_peak_memory_stats()
+    t_c3 = perf_counter()
+    for fam in ec6.FAMILIES_TEST:
+        for sn in ec6.SLICES_DET + ec6.SLICES_AMBIG:
+            eps = suite["singles"][(fam, sn)]
+            tgts = np.array([e.target for e in eps], dtype=np.int64)
+            supp = ec6.compute_support_sizes(eps)
+            singles_arrs[f"gt__{fam}__{sn}__targets"] = tgts
+            singles_arrs[f"gt__{fam}__{sn}__support_size"] = supp
+            is_amb = sn in ec6.SLICES_AMBIG
+            for arm in ma["all_eval"]:
+                preds, confs, ab_p = _predict_arm_x4r(
+                    arm, eps, models, pool_full, device, shuffle_rng=shuffle_rng, slice_name=sn
+                )
+                singles_arrs[f"{arm}__{fam}__{sn}__preds"] = preds
+                singles_arrs[f"{arm}__{fam}__{sn}__confs"] = confs
+                singles_arrs[f"{arm}__{fam}__{sn}__abstain_probs"] = ab_p
+                sc = ec6.score_single_predictions(preds, confs, tgts, is_ambiguous=is_amb)
+                if arm == "structure-cue-audit":
+                    bin_det = ec6.predict_structure_cue_binary_det(models[arm], eps, device)
+                    singles_arrs[f"{arm}__{fam}__{sn}__bin_det"] = bin_det
+                if arm == "query-only-prior" and not is_amb:
+                    fv = ec6.predict_query_prior_forced_val(models[arm], eps, device)
+                    singles_arrs[f"{arm}__{fam}__{sn}__forced_val"] = fv
+                    sc["forced_commit_value_acc"] = float(np.mean(fv == tgts))
+                singles_metrics[arm][fam][sn] = sc
+
+        for pn in ec6.SLICES_PAIR:
+            peps = suite["pairs"][(fam, pn)]
+            ea = [e for p in peps for e in p.side_a]
+            eb = [e for p in peps for e in p.side_b]
+            pairs_arrs[f"gt__{fam}__{pn}__ta"] = np.array([e.target for e in ea], dtype=np.int64)
+            pairs_arrs[f"gt__{fam}__{pn}__tb"] = np.array([e.target for e in eb], dtype=np.int64)
+            for arm in ma["all_eval"]:
+                pa, _, _ = _predict_arm_x4r(
+                    arm, ea, models, pool_full, device, shuffle_rng=shuffle_rng, slice_name=pn
+                )
+                pb, _, _ = _predict_arm_x4r(
+                    arm, eb, models, pool_full, device, shuffle_rng=shuffle_rng, slice_name=pn
+                )
+                pairs_arrs[f"{arm}__{fam}__{pn}__pa"] = pa
+                pairs_arrs[f"{arm}__{fam}__{pn}__pb"] = pb
+                pairs_metrics[arm][fam][pn] = _score_pair_eps(pa, pb, peps, pn)
+    if device == "cuda":
+        torch.cuda.synchronize()
+        c3_peak = max(0, int(torch.cuda.max_memory_allocated() - base_m))
+    c3_s = perf_counter() - t_c3
+
+    c4_peak = 0
+    if device == "cuda":
+        torch.cuda.synchronize()
+        base_m = torch.cuda.memory_allocated()
+        torch.cuda.reset_peak_memory_stats()
+    t_c4 = perf_counter()
+    ds_eps = ec6_run._downstream_episodes(suite)
+    ds_metrics: dict[str, Any] = {}
+    ds_arrs: dict[str, np.ndarray] = {}
+    for arm in ma["downstream"]:
+        p_ds = np.concatenate(
+            [
+                singles_arrs[f"{arm}__{fam}__{sn}__preds"]
+                for fam in ec6.FAMILIES_TEST
+                for sn in ("d1_partial_line", "d2_hop1")
+            ]
+        )
+        dsm, raw = ec6.evaluate_downstream_masked(core, ds_eps, p_ds, seed, device)
+        ds_metrics[arm] = dsm
+        if "gt__tgt_answer" not in ds_arrs:
+            ds_arrs["gt__tgt_answer"] = raw["ds_tgt"].answer_gt
+            ds_arrs["gt__tgt_lengths"] = raw["ds_tgt"].lengths
+            ds_arrs["gt__tgt_route"] = raw["ds_tgt"].route_gt
+            ds_arrs["gt__ret_answer"] = raw["ds_ret"].answer_gt
+            ds_arrs["gt__ret_lengths"] = raw["ds_ret"].lengths
+            ds_arrs["gt__ret_route"] = raw["ds_ret"].route_gt
+        for rtag in ec6_run.DS_ROLLOUT_TAGS:
+            for k in ec6_run.DS_ROLLOUT_FIELDS:
+                ds_arrs[f"{arm}__{rtag}__{k}"] = raw[rtag][k]
+    if device == "cuda":
+        torch.cuda.synchronize()
+        c4_peak = max(0, int(torch.cuda.max_memory_allocated() - base_m))
+    c4_s = perf_counter() - t_c4
+
+    struct_audit = ec6_run._score_structure_cue_det_audit(singles_arrs, suite)
+    op_overlap_audit = ec6_run._score_op_overlap_audit(singles_arrs, suite)
+    value_blind_audit = ec6_run._score_value_blind_audit(singles_arrs, suite)
+    gates = {
+        arm: ec6_run._score_arm_seed_gates(
+            arm, singles_metrics[arm], pairs_metrics[arm], ds_metrics.get(arm)
+        )
+        for arm in ma["all_eval"]
+    }
+    ctrl = ec6_run._evaluate_seed_controls(
+        singles_metrics,
+        pairs_metrics,
+        ds_metrics["exact-solver"],
+        struct_audit,
+        op_overlap_audit,
+        value_blind_audit,
+    )
+    removed_target_all_arms_ok = all(
+        ds_metrics[arm]["removed_target"]["explicit_missing_rate"] == 1.0
+        and ds_metrics[arm]["removed_target"]["joint_rate"] == 0.0
+        for arm in ma["downstream"]
+    )
+    ctrl["removed_target_all_arms_ok"] = removed_target_all_arms_ok
+    ctrl["seed_valid"] = bool(ctrl["seed_valid"] and removed_target_all_arms_ok)
+
+    res = {
+        "singles": singles_metrics,
+        "pairs": pairs_metrics,
+        "downstream": ds_metrics,
+        "structure_cue_det_audit": struct_audit,
+        "op_overlap_audit": op_overlap_audit,
+        "value_blind_audit": value_blind_audit,
+        "gates": gates,
+        "controls": ctrl,
+        "singles_arrs": singles_arrs,
+        "pairs_arrs": pairs_arrs,
+        "downstream_arrs": ds_arrs,
+    }
+    return res, c3_s, c3_peak, c4_s, c4_peak
+
+
 def project_cost_x4r(
     device: str,
     *,
@@ -1489,10 +1854,11 @@ def project_cost_x4r(
     core_root: Path | None = None,
     smoke: bool = False,
 ) -> dict[str, Any]:
-    """Itemized 5+1 component cost projection (#6541, #6542).
+    """Itemized 5+1 component cost projection (#6541, #6542, #6550).
 
-    Formal mode requires declared seed 891694, verified I-032 891601 core, and real
-    400/slice pools (group_only=True for set-inducer-group-only).
+    Formal mode measures full-size non-reserved eval batches, real 400/slice pools, verified
+    I-032 891601 core, actual recount_confirm_seed_cell on a temp projection fixture (with
+    full NPZ arrays & traces), host setup peak memory, and per-component CUDA peaks.
     """
     if seed in CONFIRM_SEED_SET:
         raise ValueError(f"Refusing pre-lock projection on reserved confirmation seed {seed}")
@@ -1514,24 +1880,27 @@ def project_cost_x4r(
     batch_size = 16 if smoke else ec6.BATCH_SIZE
     pool_ps = ec6.SMOKE_POOL_PER_SLICE if smoke else ec6.TRAIN_POOL_PER_SLICE
     pool_scale = float(ec6.TRAIN_POOL_PER_SLICE) / float(pool_ps)
+    eval_scale = 4.0 if smoke else 1.0
+    pilot_eval_scale = (
+        float(PILOT_CHECK_PER_SLICE) / float(SMOKE_PILOT_CHECK_PER_SLICE) if smoke else 1.0
+    )
 
-    # Load real verified 891601 B6b-B core in formal mode (or analytical in smoke).
-    if core_root is not None:
-        core_dev, _ = verify_and_load_bound_core(core_root, CONFIRM_SEEDS[0], device)
-        core_cpu, _ = verify_and_load_bound_core(core_root, CONFIRM_SEEDS[0], "cpu")
-        core_kind = "verified-I032-891601-B6b-B"
+    # Component 2: Setup & data generation (measure host memory via tracemalloc + CUDA peak).
+    c2_cuda_peak = 0
+    if device == "cuda":
+        torch.cuda.synchronize()
+        base_m = torch.cuda.memory_allocated()
+        torch.cuda.reset_peak_memory_stats()
+    was_tracing = tracemalloc.is_tracing()
+    if was_tracing:
+        tracemalloc.reset_peak()
     else:
-        core_dev = ec6_run.build_analytical_b6b(891601, device)
-        core_cpu = ec6_run.build_analytical_b6b(891601, "cpu")
-        core_kind = "analytical-smoke-only"
-
-    # Cold isotopy table bank initialization (1x).
+        tracemalloc.start()
     ec6.isotopy_split_tables.cache_clear()
     t0 = perf_counter()
     ec6.isotopy_split_tables()
     cold_bank_s = perf_counter() - t0
 
-    # Real 400/slice (or smoke 24/slice) pool generation: BOTH full and group_only (#6542).
     t0 = perf_counter()
     pool_full, _ = ec6.generate_train_pool(seed, per_slice=pool_ps, group_only=False)
     pool_full_1_s = (perf_counter() - t0) * pool_scale
@@ -1539,9 +1908,16 @@ def project_cost_x4r(
     pool_grp, _ = ec6.generate_train_pool(seed, per_slice=pool_ps, group_only=True)
     pool_grp_1_s = (perf_counter() - t0) * pool_scale
 
+    # Full-size non-reserved eval suite in formal mode (smoke=False); smoke suite only in smoke.
     t0 = perf_counter()
-    suite_s = ec6.generate_eval_suite(seed, smoke=True)
-    eval_suite_1_full_s = (perf_counter() - t0) * 4.0
+    suite_eval = ec6.generate_eval_suite(seed, smoke=smoke)
+    eval_suite_1_full_s = (perf_counter() - t0) * eval_scale
+    _, c2_host_peak_bytes = tracemalloc.get_traced_memory()
+    if not was_tracing:
+        tracemalloc.stop()
+    if device == "cuda":
+        torch.cuda.synchronize()
+        c2_cuda_peak = max(0, int(torch.cuda.max_memory_allocated() - base_m))
 
     # Component 1: per-arm training ms/step + peak CUDA delta on real pool & group_only pool.
     arm_ms_per_step: dict[str, float] = {}
@@ -1554,12 +1930,10 @@ def project_cost_x4r(
         arm_peak_cuda_delta_bytes[arm] = pk
         models[arm] = m
 
-    # Component 0: Pilot (transformer-inducer, BOTH dev seed states resident simultaneously).
+    # Component 0: Pilot (dual dev-seed states + FULL-SIZE pilot check eval in formal mode, #6550).
     t0 = perf_counter()
-    p_singles_s, p_pairs_s = build_pilot_check_suite(PILOT_CHECK_SEED, smoke=True)
-    pilot_check_gen_s = (perf_counter() - t0) * (
-        PILOT_CHECK_PER_SLICE / SMOKE_PILOT_CHECK_PER_SLICE
-    )
+    p_singles, p_pairs = build_pilot_check_suite(PILOT_CHECK_SEED, smoke=smoke)
+    pilot_check_gen_s = (perf_counter() - t0) * pilot_eval_scale
     pm1 = ec6.build_inducer(PRIMARY_NEURAL_ARM, PILOT_DEV_SEEDS[0], device)
     pm2 = ec6.build_inducer(PRIMARY_NEURAL_ARM, PILOT_DEV_SEEDS[1], device)
     po1 = torch.optim.AdamW(pm1.parameters(), lr=3e-3, weight_decay=1e-4)
@@ -1569,7 +1943,6 @@ def project_cost_x4r(
         torch.cuda.synchronize()
         base_m = torch.cuda.memory_allocated()
         torch.cuda.reset_peak_memory_stats()
-    # One lockstep step on both resident dev-seed states to measure real dual-state peak memory.
     rng_p = np.random.default_rng(seed * 41 + 99)
     for pm, po in ((pm1, po1), (pm2, po2)):
         idxs = rng_p.integers(0, len(pool_full), size=batch_size)
@@ -1587,18 +1960,15 @@ def project_cost_x4r(
         po.step()
     if device == "cuda":
         torch.cuda.synchronize()
+    t0 = perf_counter()
+    evaluate_pilot_checkpoint(pm1, p_singles, p_pairs, device)
+    if device == "cuda":
+        torch.cuda.synchronize()
+        # Peak spans BOTH dual-state training step AND full-size pilot check eval (#6550).
         pilot_peak_cuda_bytes = max(0, int(torch.cuda.max_memory_allocated() - base_m))
+    pilot_eval_1ckpt_s = (perf_counter() - t0) * pilot_eval_scale
     pilot_dual_state_param_opt_bytes = 2 * 3 * _model_param_bytes(pm1)
 
-    if device == "cuda":
-        torch.cuda.synchronize()
-    t0 = perf_counter()
-    evaluate_pilot_checkpoint(pm1, p_singles_s, p_pairs_s, device)
-    if device == "cuda":
-        torch.cuda.synchronize()
-    pilot_eval_1ckpt_s = (perf_counter() - t0) * (
-        PILOT_CHECK_PER_SLICE / SMOKE_PILOT_CHECK_PER_SLICE
-    )
     pilot_train_10k_2seeds_min = (
         2.0 * (arm_ms_per_step[PRIMARY_NEURAL_ARM] / 1000.0) * 10000.0 / 60.0
     )
@@ -1612,137 +1982,193 @@ def project_cost_x4r(
     t0 = perf_counter()
     run_sealed_overlap_check(SMOKE_TEST_SEEDS, smoke=True)
     ov_smoke_s = perf_counter() - t0
-    # Full overlap covers ~4x larger suites & ~4x more seeds -> scale conservatively by 16x.
     sealed_overlap_1x_min = (ov_smoke_s * 16.0) / 60.0
 
-    # Components 3, 4, 5 (actual neural + det + downstream replay + actual disk/SHA-256 checks).
-    ds_eps = ec6_run._downstream_episodes(suite_s)
-    shuf_rng = np.random.default_rng(seed * 211 + 706281)
+    # Components 3, 4, and 5 (REAL temp fixture + REAL recount_confirm_seed_cell, #6550).
     menu_setup_8_min: dict[str, float] = {}
     menu_eval_2snap_8_min: dict[str, float] = {}
     menu_ds_2snap_8_min: dict[str, float] = {}
     menu_verify_2snap_8_min: dict[str, float] = {}
+    c5_arrays_per_snapshot: dict[str, int] = {}
     peak_mem_by_component: dict[str, Any] = {
-        "component_0_pilot_dual_state_cuda_delta_bytes": pilot_peak_cuda_bytes,
+        "component_0_pilot_dual_state_and_eval_cuda_delta_bytes": pilot_peak_cuda_bytes,
         "component_0_pilot_dual_state_param_opt_bytes": pilot_dual_state_param_opt_bytes,
         "component_1_train_peak_cuda_delta_bytes": arm_peak_cuda_delta_bytes,
+        "component_2_setup_peak_host_bytes": int(c2_host_peak_bytes),
+        "component_2_setup_peak_cuda_delta_bytes": c2_cuda_peak,
         "component_3_eval_peak_cuda_delta_bytes": {},
         "component_4_downstream_peak_cuda_delta_bytes": {},
-        "component_5_verify_peak_cuda_delta_bytes": {},
+        "component_5_verify_measured_recount_peak_cuda_delta_bytes": {},
     }
 
-    for m_key in ("A", "B", "C"):
-        ma = menu_arms(m_key)
-        has_grp = "set-inducer-group-only" in ma["neural"]
-        menu_setup_8_min[m_key] = (
-            cold_bank_s
-            + 8.0 * (pool_full_1_s + (pool_grp_1_s if has_grp else 0.0) + eval_suite_1_full_s)
-        ) / 60.0
+    snap_4k_ref = SMOKE_PAIRED_BASELINE_STEP if smoke else PAIRED_BASELINE_STEP
+    h_ref = 24 if smoke else 50000
+    ref_trace_lines = [
+        json.dumps({"step": st, "loss": 1.5, "acc": 0.5}, sort_keys=True)
+        for st in _expected_trace_steps(snap_4k_ref, h_ref)
+    ]
+    ref_trace_text = "\n".join(ref_trace_lines) + "\n"
+    snap_fields = (
+        "singles",
+        "pairs",
+        "downstream",
+        "structure_cue_det_audit",
+        "op_overlap_audit",
+        "value_blind_audit",
+        "gates",
+        "controls",
+    )
 
-        # Component 3: evaluation (singles + pairs) + peak CUDA delta.
-        if device == "cuda":
-            torch.cuda.synchronize()
-            base_m = torch.cuda.memory_allocated()
-            torch.cuda.reset_peak_memory_stats()
-        t0 = perf_counter()
-        s_preds_cache: dict[str, np.ndarray] = {}
-        for fam in ec6.FAMILIES_TEST:
-            for sn in ec6.SLICES_DET + ec6.SLICES_AMBIG:
-                eps = suite_s["singles"][(fam, sn)]
-                ec6.compute_support_sizes(eps)
-                for arm in ma["all_eval"]:
-                    pr, _, _ = _predict_arm_x4r(
-                        arm, eps, models, pool_full, device,
-                        shuffle_rng=shuf_rng, slice_name=sn,
-                    )
-                    if sn in ("d1_partial_line", "d2_hop1"):
-                        s_preds_cache[f"{arm}__{fam}__{sn}"] = pr
-            for pn in ec6.SLICES_PAIR:
-                peps = suite_s["pairs"][(fam, pn)]
-                ea = [e for p in peps for e in p.side_a]
-                eb = [e for p in peps for e in p.side_b]
-                for arm in ma["all_eval"]:
-                    _predict_arm_x4r(
-                        arm, ea, models, pool_full, device, shuffle_rng=shuf_rng, slice_name=pn
-                    )
-                    _predict_arm_x4r(
-                        arm, eb, models, pool_full, device, shuffle_rng=shuf_rng, slice_name=pn
-                    )
-        if device == "cuda":
-            torch.cuda.synchronize()
+    with tempfile.TemporaryDirectory() as td:
+        td_p = Path(td)
+        if core_root is not None:
+            active_core_root = core_root
+            proj_bindings = {seed: dict(CORE_BINDINGS[CONFIRM_SEEDS[0]])}
+            core_dev, core_meta = verify_and_load_bound_core(
+                active_core_root, seed, device, bindings=proj_bindings
+            )
+            core_kind = "verified-I032-891601-B6b-B"
+        else:
+            active_core_root = td_p / "smoke_cores"
+            cdir = active_core_root / "ec4-s2-891601-B6b-B"
+            cdir.mkdir(parents=True, exist_ok=True)
+            ana = ec6_run.build_analytical_b6b(891601, "cpu")
+            torch.save(ana.state_dict(), cdir / "final.pt")
+            (cdir / "report.json").write_text(json.dumps({"seed": 891601, "arm": "B6b-B"}) + "\n")
+            proj_bindings = {
+                seed: {
+                    "core_seed": 891601,
+                    "cell_name": "ec4-s2-891601-B6b-B",
+                    "report_sha256": ec6_run.sha256_file(cdir / "report.json"),
+                    "final_pt_sha256": ec6_run.sha256_file(cdir / "final.pt"),
+                }
+            }
+            core_dev, core_meta = verify_and_load_bound_core(
+                active_core_root, seed, device, bindings=proj_bindings
+            )
+            core_kind = "analytical-smoke-only"
+
+        pool_full_dig = ec6.digest_pool(pool_full)
+        pool_grp_dig = ec6.digest_pool(pool_grp)
+        suite_dig = ec6_run._digest_eval_suite(suite_eval)
+
+        for m_key in ("A", "B", "C"):
+            ma = menu_arms(m_key)
+            has_grp = "set-inducer-group-only" in ma["neural"]
+            menu_setup_8_min[m_key] = (
+                cold_bank_s
+                + 8.0 * (pool_full_1_s + (pool_grp_1_s if has_grp else 0.0) + eval_suite_1_full_s)
+            ) / 60.0
+
+            # Measure BOTH 4k & final snapshots directly on full-size (formal) or smoke suite.
+            s4k_res, c3_4k_s, c3_4k_pk, c4_4k_s, c4_4k_pk = _evaluate_snapshot_split_timings(
+                suite_eval, models, pool_full, core_dev, seed, m_key, device, "4k"
+            )
+            sfn_res, c3_fn_s, c3_fn_pk, c4_fn_s, c4_fn_pk = _evaluate_snapshot_split_timings(
+                suite_eval, models, pool_full, core_dev, seed, m_key, device, "final"
+            )
+            c3_2snap_s = (c3_4k_s + c3_fn_s) * eval_scale
+            c4_2snap_s = (c4_4k_s + c4_fn_s) * eval_scale
+            menu_eval_2snap_8_min[m_key] = (8.0 * c3_2snap_s) / 60.0
+            menu_ds_2snap_8_min[m_key] = (8.0 * c4_2snap_s) / 60.0
             peak_mem_by_component["component_3_eval_peak_cuda_delta_bytes"][m_key] = max(
-                0, int(torch.cuda.max_memory_allocated() - base_m)
+                c3_4k_pk, c3_fn_pk
             )
-        else:
-            peak_mem_by_component["component_3_eval_peak_cuda_delta_bytes"][m_key] = 0
-        eval_1snap_s = (perf_counter() - t0) * 4.0
-        menu_eval_2snap_8_min[m_key] = (8.0 * 2.0 * eval_1snap_s) / 60.0
-
-        # Component 4: downstream frozen B6b-B exec reusing saved slice preds + peak CUDA delta.
-        if device == "cuda":
-            torch.cuda.synchronize()
-            base_m = torch.cuda.memory_allocated()
-            torch.cuda.reset_peak_memory_stats()
-        t0 = perf_counter()
-        for arm in ma["downstream"]:
-            p_ds = np.concatenate(
-                [
-                    s_preds_cache[f"{arm}__{fam}__{sn}"]
-                    for fam in ec6.FAMILIES_TEST
-                    for sn in ("d1_partial_line", "d2_hop1")
-                ]
-            )
-            ec6.evaluate_downstream_masked(core_dev, ds_eps, p_ds, seed, device)
-        if device == "cuda":
-            torch.cuda.synchronize()
             peak_mem_by_component["component_4_downstream_peak_cuda_delta_bytes"][m_key] = max(
-                0, int(torch.cuda.max_memory_allocated() - base_m)
+                c4_4k_pk, c4_fn_pk
             )
-        else:
-            peak_mem_by_component["component_4_downstream_peak_cuda_delta_bytes"][m_key] = 0
-        ds_1snap_s = (perf_counter() - t0) * 4.0
-        menu_ds_2snap_8_min[m_key] = (8.0 * 2.0 * ds_1snap_s) / 60.0
+            c5_arrays_per_snapshot[m_key] = (
+                len(sfn_res["singles_arrs"])
+                + len(sfn_res["pairs_arrs"])
+                + len(sfn_res["downstream_arrs"])
+            )
 
-        # Component 5: ACTUAL recount work (save/reload/SHA256 + full neural+det+downstream).
-        if device == "cuda":
-            torch.cuda.synchronize()
-            base_m = torch.cuda.memory_allocated()
-            torch.cuda.reset_peak_memory_stats()
-        t_io = perf_counter()
-        with tempfile.TemporaryDirectory() as td:
-            td_p = Path(td)
+            # Write REAL temp fixture & time ACTUAL recount_confirm_seed_cell (#6550).
+            cell_dir = td_p / f"fixture_{m_key}" / f"ec6-x4r-{seed}-{PRIMARY_CORE_ARM}"
+            cell_dir.mkdir(parents=True, exist_ok=True)
+            b = proj_bindings[seed]
+            proj_plan = {
+                "name": f"ec6-x4r-{seed}-{PRIMARY_CORE_ARM}",
+                "seed": int(seed),
+                "core_seed": int(b["core_seed"]),
+                "core_arm": PRIMARY_CORE_ARM,
+                "core_cell_name": b["cell_name"],
+                "core_report_sha256": b["report_sha256"],
+                "core_final_pt_sha256": b["final_pt_sha256"],
+                "menu": m_key,
+                "paired_baseline_step": snap_4k_ref,
+                "H_final": h_ref,
+                "pilot_receipt_sha256": "0" * 64,
+                "device": device,
+                "smoke": bool(smoke),
+                "pool_per_slice": pool_ps,
+                "batch_size": batch_size,
+                "code_hashes": _code_hashes(),
+            }
+            (cell_dir / "plan.json").write_text(
+                json.dumps(proj_plan, indent=2, sort_keys=True) + "\n"
+            )
+            files: dict[str, str] = {}
+            pcounts = {"frozen_core": ec6.count_params(core_dev)}
             for arm in ma["trainable"]:
                 slug = ec6_run._arm_slug(arm)
-                pt_f = td_p / f"{slug}.pt"
-                torch.save(models[arm].state_dict(), pt_f)
-                ec6_run.sha256_file(pt_f)
-                st_re = torch.load(pt_f, map_location=device, weights_only=True)
-                m_re = ec6.build_inducer(arm, seed, device)
-                m_re.load_state_dict(st_re, strict=True)
-            npz_f = td_p / "sample.npz"
-            np.savez_compressed(npz_f, **s_preds_cache)
-            ec6_run.sha256_file(npz_f)
-            _ = np.load(npz_f)
-        io_1snap_s = perf_counter() - t_io
-        # Replay executes full eval_1snap_s (neural+det+shuffle) + ds_1snap_s + I/O + data regen.
-        if device == "cuda":
-            torch.cuda.synchronize()
-            peak_mem_by_component["component_5_verify_peak_cuda_delta_bytes"][m_key] = max(
-                peak_mem_by_component["component_3_eval_peak_cuda_delta_bytes"][m_key],
-                peak_mem_by_component["component_4_downstream_peak_cuda_delta_bytes"][m_key],
-                max(0, int(torch.cuda.max_memory_allocated() - base_m)),
+                pcounts[arm] = ec6.count_params(models[arm])
+                sd = {k: v.detach().cpu().clone() for k, v in models[arm].state_dict().items()}
+                p4k = cell_dir / f"{slug}_4k.pt"
+                pfn = cell_dir / f"{slug}_final.pt"
+                trp = cell_dir / f"{slug}_trace.jsonl"
+                torch.save(sd, p4k)
+                torch.save(sd, pfn)
+                trp.write_text(ref_trace_text)
+                files[p4k.name] = ec6_run.sha256_file(p4k)
+                files[pfn.name] = ec6_run.sha256_file(pfn)
+                files[trp.name] = ec6_run.sha256_file(trp)
+            for tag, res in (("4k", s4k_res), ("final", sfn_res)):
+                sp = cell_dir / f"singles_{tag}.npz"
+                pp = cell_dir / f"pairs_{tag}.npz"
+                dp = cell_dir / f"downstream_{tag}.npz"
+                np.savez_compressed(sp, **res["singles_arrs"])
+                np.savez_compressed(pp, **res["pairs_arrs"])
+                np.savez_compressed(dp, **res["downstream_arrs"])
+                files[sp.name] = ec6_run.sha256_file(sp)
+                files[pp.name] = ec6_run.sha256_file(pp)
+                files[dp.name] = ec6_run.sha256_file(dp)
+            rep_doc = {
+                "schema": SCHEMA_REPORT,
+                "name": proj_plan["name"],
+                "seed": int(seed),
+                "core_binding": core_meta,
+                "menu": m_key,
+                "paired_baseline_step": snap_4k_ref,
+                "H_final": h_ref,
+                "train_pool_digest": pool_full_dig,
+                "train_pool_group_only_digest": pool_grp_dig if has_grp else None,
+                "eval_suite_digest": suite_dig,
+                "param_counts": pcounts,
+                "files": files,
+                "snapshot_4k": {k: s4k_res[k] for k in snap_fields},
+                "snapshot_final": {k: sfn_res[k] for k in snap_fields},
+            }
+            (cell_dir / "report.json").write_text(
+                json.dumps(rep_doc, indent=2, sort_keys=True) + "\n"
             )
-        else:
-            peak_mem_by_component["component_5_verify_peak_cuda_delta_bytes"][m_key] = 0
-        verify_1seed_s = (
-            pool_full_1_s
-            + (pool_grp_1_s if has_grp else 0.0)
-            + eval_suite_1_full_s
-            + 2.0 * (eval_1snap_s + ds_1snap_s + io_1snap_s)
-        )
-        menu_verify_2snap_8_min[m_key] = (8.0 * verify_1seed_s) / 60.0
 
-    # Price EVERY lockable horizon 50k..100k in 10k steps (#6542).
+            c5_pk = 0
+            if device == "cuda":
+                torch.cuda.synchronize()
+                base_m = torch.cuda.memory_allocated()
+                torch.cuda.reset_peak_memory_stats()
+            t_c5 = perf_counter()
+            recount_confirm_seed_cell(cell_dir, active_core_root, proj_plan, bindings=proj_bindings)
+            if device == "cuda":
+                torch.cuda.synchronize()
+                c5_pk = max(0, int(torch.cuda.max_memory_allocated() - base_m))
+            c5_1seed_s = (perf_counter() - t_c5) * eval_scale
+            menu_verify_2snap_8_min[m_key] = (8.0 * c5_1seed_s) / 60.0
+            peak_mem_by_component["component_5_verify_measured_recount_peak_cuda_delta_bytes"][
+                m_key
+            ] = c5_pk
+
     horizons = list(LOCKABLE_HORIZONS)
     if horizon is not None and int(horizon) not in horizons:
         horizons.append(int(horizon))
@@ -1773,23 +2199,37 @@ def project_cost_x4r(
                 ),
             }
 
+    basis_tag = "smoke_scaled" if smoke else "measured_full_size"
     return {
         "schema": SCHEMA_PROJECT,
         "device": device,
         "projection_seed": int(seed),
         "bench_steps": int(steps),
         "pool_per_slice_benched": int(pool_ps),
+        "eval_suite_size_benched": "smoke" if smoke else "full",
         "core_kind": core_kind,
         "smoke": bool(smoke),
         "reserved_confirm_seeds_accessed": False,
         "reporting_only_no_cap": True,
         "cold_table_bank_s": round(cold_bank_s, 3),
         "sealed_overlap_audit_1x_min": round(sealed_overlap_1x_min, 2),
+        "c5_arrays_per_snapshot": c5_arrays_per_snapshot,
+        "measurement_basis": {
+            "c0_pilot_setup": basis_tag,
+            "c0_pilot_train": "scaled_from_measured_ms_per_step",
+            "c0_pilot_eval": basis_tag,
+            "c1_train_steps": "scaled_from_measured_ms_per_step",
+            "c2_setup_data_gen": f"{basis_tag}_1seed_x8",
+            "c3_eval_singles_pairs_2snap": f"{basis_tag}_2snap_1seed_x8",
+            "c4_downstream_b6b_2snap": f"{basis_tag}_2snap_1seed_x8",
+            "c5_verify_recount_2snap": f"actual_recount_{basis_tag}_2snap_1seed_x8",
+            "sealed_overlap_audit_1x": "scaled_from_disjoint_surrogate_smoke_x16",
+        },
         "component_0_pilot_separate": {
             "arm": PRIMARY_NEURAL_ARM,
             "n_dev_seeds": len(PILOT_DEV_SEEDS),
             "ms_per_step": arm_ms_per_step[PRIMARY_NEURAL_ARM],
-            "dual_state_peak_cuda_delta_bytes": pilot_peak_cuda_bytes,
+            "dual_state_and_eval_peak_cuda_delta_bytes": pilot_peak_cuda_bytes,
             "dual_state_param_opt_bytes": pilot_dual_state_param_opt_bytes,
             "setup_min": round(pilot_setup_min, 2),
             "train_per_10k_2seeds_min": round(pilot_train_10k_2seeds_min, 2),
@@ -1802,12 +2242,12 @@ def project_cost_x4r(
         "projection_notes": {
             "pilot_separate": (
                 "Component 0 (pilot) is transformer-inducer only on 2 dev seeds up to 100k "
-                "steps + 12 train-family check evals, with dual dev-seed states measured."
+                "steps + 12 train-family check evals; peak CUDA spans dual dev states + eval."
             ),
             "confirmation_snapshots": (
-                "Components 3, 4, and 5 cover BOTH paired 4k and H_final snapshots (2x8 seeds). "
-                "C5 includes actual checkpoint reload, neural+det+downstream replay, and SHA-256 "
-                "I/O. Sealed overlap audit (1x in run, 1x in verify) timed on disjoint surrogate."
+                "Components 3, 4, and 5 directly measure BOTH 4k and H_final snapshots on "
+                "non-reserved seed 891694; C5 directly runs recount_confirm_seed_cell on a "
+                "representative temp fixture with all NPZ arrays & traces."
             ),
             "excluded_overhead": (
                 "Excludes one-time I-032 Stage 1/2 manifest verification per CLI invocation."

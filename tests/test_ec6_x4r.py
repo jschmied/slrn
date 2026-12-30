@@ -15,7 +15,7 @@ import numpy as np
 import pytest
 import torch
 
-from slrn import ec6, ec6_run, ec6_x4r
+from slrn import ec6, ec6_diag, ec6_run, ec6_x4r
 
 
 @pytest.fixture(autouse=True)
@@ -57,26 +57,60 @@ def _make_ckpt_counts(
         return {
             "n": n,
             "n_exact": ne,
+            "n_forced_8way_exact": ne,
+            "n_committed": n,
+            "n_high_conf_commit": ne,
             "n_abstain": 0,
+            "n_fp_commit": 0,
             "n_high_conf_wrong": 0,
             "exact_acc": float(ne) / n,
+            "forced_8way_value_acc": float(ne) / n,
+            "commit_rate": 1.0,
+            "high_conf_commit_frac": float(ne) / n,
+            "abstain_rate": 0.0,
+            "fp_commit_rate": 0.0,
+            "high_conf_wrong_rate": 0.0,
+            "ce_loss": 0.25,
+            "slice_prior_ce": 2.0,
+            "ce_minus_slice_prior": -1.75,
         }
 
     def _amb(na: int, nhc: int) -> dict[str, object]:
+        n_comm = n - na
         return {
             "n": n,
             "n_exact": 0,
+            "n_forced_8way_exact": 0,
+            "n_committed": n_comm,
+            "n_high_conf_commit": nhc,
             "n_abstain": na,
+            "n_fp_commit": n_comm,
             "n_high_conf_wrong": nhc,
+            "exact_acc": 0.0,
+            "forced_8way_value_acc": 0.0,
+            "commit_rate": float(n_comm) / n,
+            "high_conf_commit_frac": float(nhc) / n,
             "abstain_rate": float(na) / n,
+            "fp_commit_rate": float(n_comm) / n,
             "high_conf_wrong_rate": float(nhc) / n,
+            "ce_loss": 0.25,
+            "slice_prior_ce": 0.0,
+            "ce_minus_slice_prior": 0.25,
         }
 
-    def _pr(np_ex: int) -> dict[str, object]:
+    def _pr(np_ex: int, *, swap: bool = False) -> dict[str, object]:
+        n_sw = np_ex if swap else 0
+        n_un = np_ex if swap else 0
         return {
             "n_pairs": n_pairs,
             "n_pair_exact": np_ex,
+            "n_flips": np_ex,
+            "n_swap_exact": n_sw,
+            "n_untouched_exact": n_un,
             "pair_exact_rate": float(np_ex) / n_pairs,
+            "paired_decision_flip_rate": float(np_ex) / n_pairs,
+            "swap_exact_rate": float(n_sw) / n_pairs,
+            "untouched_inv_rate": float(n_un) / n_pairs,
         }
 
     return {
@@ -92,7 +126,7 @@ def _make_ckpt_counts(
             "pair_cf_changed": _pr(cf),
             "pair_cf_unchanged": _pr(cf),
             "pair_cf_det_ambig": _pr(cf),
-            "pair_d2_binding_swap": _pr(cf),
+            "pair_d2_binding_swap": _pr(cf, swap=True),
         },
     }
 
@@ -382,16 +416,41 @@ def test_pilot_zero_held_out_access(tmp_path: Path, monkeypatch: pytest.MonkeyPa
     assert rep["status"] == "completed"
     assert rep["arm"] == "transformer-inducer"
     assert rep["data_scope"] == "train_family_only_zero_held_out"
+    assert rep["recipe"] == ec6_x4r.PILOT_FROZEN_RECIPE
+    # Real produced pilot receipt MUST pass strict schema/hash/pool/replay verification (#6548).
+    replayed = ec6_x4r.replay_and_verify_pilot_receipt(
+        out_p, expected_sha256=ec6_run.sha256_file(out_p), smoke=True
+    )
+    assert replayed["replayed_decision"] == rep["decision"]
     loaded = json.loads(out_p.read_text())
     for s in ec6_x4r.PILOT_DEV_SEEDS:
         ck1 = loaded["per_seed"][str(s)]["1"]
         assert set(ck1["slices"].keys()) == set(ec6.SLICES_TRAIN)
-        assert "n_exact" in ck1["slices"]["d1_7of8"]
-        assert "n_pair_exact" in ck1["pairs"]["pair_cf_changed"]
+        assert set(ck1["slices"]["d1_7of8"].keys()) == ec6_x4r.PILOT_SLICE_KEYS
+        assert set(ck1["pairs"]["pair_cf_changed"].keys()) == ec6_x4r.PILOT_PAIR_KEYS
+
+
+_CACHED_PILOT_POOL_DIGESTS: dict[bool, dict[str, str]] = {}
+
+
+def _dev_pool_digests(smoke: bool) -> dict[str, str]:
+    """Compute real dev-seed pool digests (train-family seeds 891691-891692 only)."""
+    if smoke not in _CACHED_PILOT_POOL_DIGESTS:
+        pps = ec6.SMOKE_POOL_PER_SLICE if smoke else ec6.TRAIN_POOL_PER_SLICE
+        _CACHED_PILOT_POOL_DIGESTS[smoke] = {
+            str(s): ec6.digest_pool(ec6.generate_train_pool(s, per_slice=pps, group_only=False)[0])
+            for s in ec6_x4r.PILOT_DEV_SEEDS
+        }
+    return dict(_CACHED_PILOT_POOL_DIGESTS[smoke])
 
 
 def _write_synthetic_locked_pilot(
-    tmp_path: Path, *, smoke: bool, lock_step: int, abort_at_60k: bool = False
+    tmp_path: Path,
+    *,
+    smoke: bool,
+    lock_step: int,
+    abort_at_60k: bool = False,
+    pool_digests: dict[str, str] | None = None,
 ) -> tuple[Path, Path, dict[str, object]]:
     """Build a complete synthetic pilot receipt + matching lock file for lock-replay tests."""
     s1, s2 = ec6_x4r.PILOT_DEV_SEEDS
@@ -427,6 +486,7 @@ def _write_synthetic_locked_pilot(
         per_seed[str(s1)][str(ck)] = rec
         per_seed[str(s2)][str(ck)] = rec
 
+    digs = dict(pool_digests) if pool_digests is not None else _dev_pool_digests(smoke)
     pilot_doc = {
         "schema": ec6_x4r.SCHEMA_PILOT,
         "status": "completed",
@@ -434,9 +494,13 @@ def _write_synthetic_locked_pilot(
         "dev_seeds": list(ec6_x4r.PILOT_DEV_SEEDS),
         "check_seed": ec6_x4r.PILOT_CHECK_SEED,
         "data_scope": "train_family_only_zero_held_out",
+        "device": "cpu",
         "smoke": bool(smoke),
+        "pool_digests": digs,
         "scheduled_ckpts": list(ckpts),
         "scheduled_intervals": [list(iv) for iv in ivs],
+        "recipe": dict(ec6_x4r.PILOT_FROZEN_RECIPE),
+        "code_hashes": ec6_x4r._code_hashes(),
         "per_seed": per_seed,
         "decision": {
             "decision": "lock",
@@ -444,6 +508,7 @@ def _write_synthetic_locked_pilot(
             "locked_interval": [lock_step - step_iv, lock_step],
             "decided_at_step": lock_step,
         },
+        "elapsed_s": 1.25,
     }
     pilot_p = tmp_path / f"pilot_{'smoke' if smoke else 'full'}_{lock_step}.json"
     pilot_p.write_text(json.dumps(pilot_doc, indent=2, sort_keys=True) + "\n")
@@ -459,6 +524,8 @@ def _write_synthetic_locked_pilot(
         "menu": "C",
         "primary_arm": ec6_x4r.PRIMARY_NEURAL_ARM,
         "shuffle_primary_arm": ec6_x4r.SHUFFLE_PRIMARY_ARM,
+        "recipe": dict(ec6_x4r.PILOT_FROZEN_RECIPE),
+        "code_hashes": ec6_x4r._code_hashes(),
         "pilot_receipt_sha256": p_sha,
         "confirm_seeds": list(ec6_x4r.SMOKE_TEST_SEEDS if smoke else ec6_x4r.CONFIRM_SEEDS),
     }
@@ -525,9 +592,218 @@ def test_lock_replay_and_formal_guards(tmp_path: Path) -> None:
     proj = ec6_x4r.project_cost_x4r("cpu", seed=ec6_x4r.PROJECT_SEED, smoke=True)
     assert proj["reserved_confirm_seeds_accessed"] is False
     assert "sealed_overlap_audit_1x_min" in proj
-    assert "component_0_pilot_dual_state_param_opt_bytes" in proj["peak_memory_by_component"]
+    assert proj["c5_arrays_per_snapshot"]["C"] >= 1500
+    pm = proj["peak_memory_by_component"]
+    assert "component_0_pilot_dual_state_and_eval_cuda_delta_bytes" in pm
+    assert "component_0_pilot_dual_state_param_opt_bytes" in pm
+    assert pm["component_2_setup_peak_host_bytes"] > 0
+    assert "component_5_verify_measured_recount_peak_cuda_delta_bytes" in pm
+    assert set(proj["measurement_basis"].keys()) >= {
+        "c0_pilot_setup",
+        "c1_train_steps",
+        "c2_setup_data_gen",
+        "c3_eval_singles_pairs_2snap",
+        "c4_downstream_b6b_2snap",
+        "c5_verify_recount_2snap",
+        "sealed_overlap_audit_1x",
+    }
     for h_val in ec6_x4r.LOCKABLE_HORIZONS:
         assert str(h_val) in proj["prepriced_confirmation_menus_8_seeds_min"]["C"]
+
+
+def test_pilot_receipt_schema_hash_and_count_identity_rejections(tmp_path: Path) -> None:
+    """Verify #6548 schema, code_hashes, pool_digests, recipe, and count-identity checks."""
+    pilot_p, lock_p, lock_doc = _write_synthetic_locked_pilot(
+        tmp_path, smoke=True, lock_step=24
+    )
+    base_pilot = json.loads(pilot_p.read_text())
+
+    def _check_reject(
+        tag: str,
+        *,
+        pilot_mut: dict[str, object] | None = None,
+        lock_mut: dict[str, object] | None = None,
+        match: str,
+    ) -> None:
+        pp = tmp_path / f"p_{tag}.json"
+        lp = tmp_path / f"l_{tag}.json"
+        p_obj = pilot_mut if pilot_mut is not None else base_pilot
+        pp.write_text(json.dumps(p_obj, indent=2, sort_keys=True) + "\n")
+        l_obj = dict(lock_mut if lock_mut is not None else lock_doc)
+        l_obj["pilot_receipt_sha256"] = ec6_run.sha256_file(pp)
+        lp.write_text(json.dumps(l_obj, indent=2, sort_keys=True) + "\n")
+        with pytest.raises(ValueError, match=match):
+            ec6_x4r.validate_lock_file(lp, pp, smoke=True)
+
+    # 1. Missing top-level producer key (e.g. code_hashes omitted).
+    p_no_hash = dict(base_pilot)
+    p_no_hash.pop("code_hashes")
+    _check_reject("no_hash", pilot_mut=p_no_hash, match="top-level schema keys")
+
+    # 2. Tampered code_hashes (all-zero ec6_x4r.py hash).
+    p_bad_hash = json.loads(json.dumps(base_pilot))
+    p_bad_hash["code_hashes"]["ec6_x4r.py"] = "0" * 64
+    _check_reject("bad_hash", pilot_mut=p_bad_hash, match="code_hashes")
+
+    # 3. Tampered pool_digests.
+    p_bad_pool = json.loads(json.dumps(base_pilot))
+    p_bad_pool["pool_digests"][str(ec6_x4r.PILOT_DEV_SEEDS[0])] = "0" * 64
+    _check_reject("bad_pool", pilot_mut=p_bad_pool, match="pool_digests")
+
+    # 4. Tampered frozen recipe in pilot OR lock.
+    p_bad_rec = json.loads(json.dumps(base_pilot))
+    p_bad_rec["recipe"]["lr"] = 1e-2
+    _check_reject("bad_rec_pilot", pilot_mut=p_bad_rec, match="frozen recipe")
+
+    l_bad_rec = json.loads(json.dumps(lock_doc))
+    l_bad_rec["recipe"]["lr"] = 1e-2
+    _check_reject("bad_rec_lock", lock_mut=l_bad_rec, match="PILOT_FROZEN_RECIPE")
+
+    l_bad_hash = json.loads(json.dumps(lock_doc))
+    l_bad_hash["code_hashes"]["ec6_x4r.py"] = "0" * 64
+    _check_reject("bad_hash_lock", lock_mut=l_bad_hash, match="code_hashes")
+
+    # 5. Contradictory slice counts: n_exact=16 AND n_abstain=16 on n=16.
+    p_contra = json.loads(json.dumps(base_pilot))
+    s_rec = p_contra["per_seed"][str(ec6_x4r.PILOT_DEV_SEEDS[0])]["24"]["slices"]["d2_hop1"]
+    s_rec["n_abstain"] = 16
+    s_rec["abstain_rate"] = 1.0
+    _check_reject("contra_counts", pilot_mut=p_contra, match="n_committed")
+
+    # 6. Mismatched derived rate (exact_acc disagrees with n_exact / n).
+    p_bad_rate = json.loads(json.dumps(base_pilot))
+    s_rec2 = p_bad_rate["per_seed"][str(ec6_x4r.PILOT_DEV_SEEDS[0])]["24"]["slices"]["d2_hop1"]
+    s_rec2["exact_acc"] = 0.0
+    _check_reject("bad_rate", pilot_mut=p_bad_rate, match="rate exact_acc")
+
+    # 7. Contradictory pair counts: n_pair_exact > min(n_swap_exact, n_untouched_exact).
+    p_bad_pair = json.loads(json.dumps(base_pilot))
+    pr_rec = p_bad_pair["per_seed"][str(ec6_x4r.PILOT_DEV_SEEDS[0])]["24"]["pairs"][
+        "pair_d2_binding_swap"
+    ]
+    pr_rec["n_swap_exact"] = 0
+    pr_rec["swap_exact_rate"] = 0.0
+    _check_reject("bad_pair", pilot_mut=p_bad_pair, match="min\\(swap=")
+
+
+def test_formal_overlap_per_size_synthetic_collisions(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Verify #6547 formal overlap catches collisions unique to every non-confirm size/role.
+
+    Uses 100% synthetic stubbed generators — ZERO real draws on reserved CONFIRM_SEEDS.
+    """
+    state: dict[str, str | None] = {"collide": None}
+
+    ep_ids: dict[str, int] = {}
+    gr_ids: dict[str, int] = {}
+
+    base_tbl = tuple(tuple((i + j) % 8 for j in range(8)) for i in range(8))
+
+    def _mk_ep(tag: str) -> ec6.Episode:
+        # Mathematically injective tag -> Episode mapping so unrelated tags NEVER collide.
+        idx = ep_ids.setdefault(tag, len(ep_ids) + 1)
+        d0, d1, d2, d3 = idx % 8, (idx // 8) % 8, (idx // 64) % 8, (idx // 512) % 8
+        obs = ((d0, (d1, d2), d3),)
+        return ec6.Episode(
+            observations=obs,
+            q_s=(idx // 4096) % 8,
+            q_op=d0,
+            label="forced",
+            target=0,
+            family="train",
+            slice_name="d1_7of8",
+            proof_depth=1,
+            d1_only_forced=True,
+            base_table=base_tbl,
+        )
+
+    def _mk_graph_fp(tag: str) -> str:
+        idx = gr_ids.setdefault(tag, len(gr_ids) + 1)
+        nids = np.array([idx % 100, (idx // 100) % 100, 2, 3], dtype=np.int64)
+        oids = np.array([0, idx % 17, 1, 2], dtype=np.int64)
+        flds = np.zeros((4, 4), dtype=np.int64)
+        flds[0, 0] = idx
+        return ec6_x4r.graph_fp(nids, oids, flds, 0)
+
+    def _fake_extract_suite(seed: int, *, smoke: bool = False):
+        mode = "sm" if smoke else "full"
+        c = state["collide"]
+        in_tag = f"suite_{seed}_{mode}"
+        tg_tag = f"tg_{seed}_{mode}"
+        rg_tag = f"rg_{seed}_{mode}"
+        if c == "hist_891601_smoke_suite" and seed == 891601 and smoke:
+            in_tag = f"suite_{ec6_x4r.CONFIRM_SEEDS[0]}_full"
+        elif c == "proj_891694_smoke_suite" and seed == ec6_x4r.PROJECT_SEED and smoke:
+            in_tag = f"suite_{ec6_x4r.CONFIRM_SEEDS[0]}_full"
+        elif c == "cross_role_graph" and seed == 891601 and not smoke:
+            # Put confirmation target graph into historical RETAINED graph set!
+            rg_tag = f"tg_{ec6_x4r.CONFIRM_SEEDS[0]}_full"
+        ep = _mk_ep(in_tag)
+        return {ec6_x4r.input_fp(ep)}, {_mk_graph_fp(tg_tag)}, {_mk_graph_fp(rg_tag)}
+
+    def _fake_pool(seed: int, per_slice: int = 400, *, group_only: bool = False):
+        c = state["collide"]
+        tag = f"pool_{seed}_{per_slice}_{int(group_only)}"
+        if c == "calib_120" and seed == ec6_x4r.CALIB_SEED and per_slice == 120 and not group_only:
+            tag = f"suite_{ec6_x4r.CONFIRM_SEEDS[0]}_full"
+        elif c == "hist_891601_24" and seed == 891601 and per_slice == 24 and not group_only:
+            tag = f"suite_{ec6_x4r.CONFIRM_SEEDS[0]}_full"
+        elif c == "hist_891601_120" and seed == 891601 and per_slice == 120 and not group_only:
+            tag = f"suite_{ec6_x4r.CONFIRM_SEEDS[0]}_full"
+        return [_mk_ep(tag)], {}
+
+    def _fake_fresh(seed: int, *, smoke: bool = False, slice_only: str | None = None):
+        return [_mk_ep(f"diag_{seed}_{int(smoke)}_{slice_only}")], [], {}
+
+    def _fake_part34(*, smoke: bool = False):
+        return {ec6_x4r.input_fp(_mk_ep(f"p34_{int(smoke)}"))}
+
+    def _fake_pilot_check(seed: int, *, smoke: bool = False):
+        ep = _mk_ep(f"pchk_{seed}_{int(smoke)}")
+        return {"d1_7of8": [ep]}, {}
+
+    monkeypatch.setattr(ec6_x4r, "_extract_suite_fingerprints", _fake_extract_suite)
+    monkeypatch.setattr(ec6, "generate_train_pool", _fake_pool)
+    monkeypatch.setattr(ec6_diag, "_build_fresh_train_check", _fake_fresh)
+    monkeypatch.setattr(ec6_x4r, "_collect_diag_part3a_and_part4_fps", _fake_part34)
+    monkeypatch.setattr(ec6_x4r, "build_pilot_check_suite", _fake_pilot_check)
+
+    # Build a valid non-smoke pilot + lock matching our synthetic dev pools.
+    fake_digs = {
+        str(s): ec6.digest_pool(_fake_pool(s, per_slice=ec6.TRAIN_POOL_PER_SLICE)[0])
+        for s in ec6_x4r.PILOT_DEV_SEEDS
+    }
+    pilot_p, lock_p, _ = _write_synthetic_locked_pilot(
+        tmp_path, smoke=False, lock_step=50000, pool_digests=fake_digs
+    )
+
+    # Baseline clean: overlap_ok=True.
+    ov0 = ec6_x4r.run_sealed_overlap_check(
+        ec6_x4r.CONFIRM_SEEDS, smoke=False, lock_path=lock_p, pilot_receipt_path=pilot_p
+    )
+    assert ov0["overlap_ok"] is True
+
+    # Each injected size/role collision MUST flip overlap_ok=False!
+    for case in (
+        "calib_120",
+        "hist_891601_smoke_suite",
+        "hist_891601_24",
+        "hist_891601_120",
+        "proj_891694_smoke_suite",
+        "cross_role_graph",
+    ):
+        state["collide"] = case
+        ov = ec6_x4r.run_sealed_overlap_check(
+            ec6_x4r.CONFIRM_SEEDS, smoke=False, lock_path=lock_p, pilot_receipt_path=pilot_p
+        )
+        assert ov["overlap_ok"] is False, f"Missed injected formal overlap case: {case}"
+        if case == "cross_role_graph":
+            assert ov["union_graph_fp_overlap_count"] > 0
+            assert ov["target_graph_fp_overlap_count"] == 0
+            assert ov["retained_graph_fp_overlap_count"] == 0
+        else:
+            assert ov["input_fp_overlap_count"] > 0
 
 
 def test_smoke_run_verify_tamper_suite_and_aggregation(tmp_path: Path) -> None:
