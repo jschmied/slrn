@@ -398,7 +398,7 @@ Run CPU exact calibration first (`calibrate-cpu`, optionally passing
 `--core-root "$S2_ROOT"` for real frozen `B6b-B` calibration; exits non-zero
 on failure), then `project --device cuda` on GB10 to report itemized cost
 lines (`cold_table_bank_s` separate from scaled pool/eval, representative full
-16-arm eval + 7-arm downstream + both updated recounts; reporting-only, no
+18-arm eval + 7-arm downstream + both updated recounts; reporting-only, no
 compute cap).
 
 ```sh

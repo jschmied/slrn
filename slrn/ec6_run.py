@@ -1464,7 +1464,7 @@ def project_cost(device, steps=12, core_arm=PRIMARY_CORE_ARM):
         models[arm] = m
     base_8_min = 8.0 * base_1seed_s / 60.0
 
-    # 4. Representative full eval across all 16 singles/pairs arms + |V| support + 7 downstream!
+    # 4. Representative full eval across all 18 singles/pairs arms + |V| support + 7 downstream!
     core_dev = build_analytical_b6b(891601, device)
     ds_eps = _downstream_episodes(suite_s)
     shuf_rng = np.random.default_rng(891601 * 211 + 706281)

@@ -47,7 +47,7 @@
 - [I-031](DASHBOARD.md#i-031) Exp E-C Phase 1 Stage 3 evaluation-only generator cartridges and data-dependent HALT on frozen I-028 cores —  mixed
 - [I-032](DASHBOARD.md#i-032) Exp E-C Phase B convergence recipe transfer and architectural 2x2 on the I-030 core —  scoped-pass
 - [I-033](DASHBOARD.md#i-033) Exp E-C Phase C (X1) goal-conditioned first-hitting semantic HALT on frozen cores —  scoped-pass
-- [I-034](DASHBOARD.md#i-034) Exp E-C Phase D (X4) rule induction of unobserved order-8 transitions into frozen B6b-B cores —  protocol-merged
+- [I-034](DASHBOARD.md#i-034) Exp E-C Phase D (X4) rule induction of unobserved order-8 transitions into frozen B6b-B cores —  closed-negative
 
 **External sources**
 
@@ -108,7 +108,7 @@
 - [I-031](DASHBOARD.md#i-031) Exp E-C Phase 1 Stage 3 evaluation-only generator cartridges and data-dependent HALT on frozen I-028 cores —  mixed
 - [I-032](DASHBOARD.md#i-032) Exp E-C Phase B convergence recipe transfer and architectural 2x2 on the I-030 core —  scoped-pass
 - [I-033](DASHBOARD.md#i-033) Exp E-C Phase C (X1) goal-conditioned first-hitting semantic HALT on frozen cores —  scoped-pass
-- [I-034](DASHBOARD.md#i-034) Exp E-C Phase D (X4) rule induction of unobserved order-8 transitions into frozen B6b-B cores —  protocol-merged
+- [I-034](DASHBOARD.md#i-034) Exp E-C Phase D (X4) rule induction of unobserved order-8 transitions into frozen B6b-B cores —  closed-negative
 
 **External sources**
 
@@ -209,7 +209,7 @@
 - [I-013](DASHBOARD.md#i-013) M5 symplectic freedom —  closed-negative
 - [I-014](DASHBOARD.md#i-014) M6 curvature —  inconclusive
 - [I-020](DASHBOARD.md#i-020) Priority A coherence capital —  closed-negative
-- [I-034](DASHBOARD.md#i-034) Exp E-C Phase D (X4) rule induction of unobserved order-8 transitions into frozen B6b-B cores —  protocol-merged
+- [I-034](DASHBOARD.md#i-034) Exp E-C Phase D (X4) rule induction of unobserved order-8 transitions into frozen B6b-B cores —  closed-negative
 
 **External sources**
 
@@ -250,7 +250,7 @@
 - [I-029](DASHBOARD.md#i-029) E-B step 2 answer-only selector controls —  scoped-pass
 - [I-032](DASHBOARD.md#i-032) Exp E-C Phase B convergence recipe transfer and architectural 2x2 on the I-030 core —  scoped-pass
 - [I-033](DASHBOARD.md#i-033) Exp E-C Phase C (X1) goal-conditioned first-hitting semantic HALT on frozen cores —  scoped-pass
-- [I-034](DASHBOARD.md#i-034) Exp E-C Phase D (X4) rule induction of unobserved order-8 transitions into frozen B6b-B cores —  protocol-merged
+- [I-034](DASHBOARD.md#i-034) Exp E-C Phase D (X4) rule induction of unobserved order-8 transitions into frozen B6b-B cores —  closed-negative
 
 **External sources**
 

@@ -223,13 +223,17 @@ def test_part1_exact_rng_parity_and_smoke_end_to_end(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="--trace-root"):
         ec6_diag.run_all_diagnostics(smoke=False)
 
-    # CLI exits non-zero when diag_ok=False while retaining the written report (#6377).
+    # CLI exits non-zero when diag_ok=False while retaining the written report (#6377, #6445).
     out_p = tmp_path / "fail_report.json"
     orig_fn = ec6_diag.run_all_diagnostics
+
+    def _fake_fail(**kw: object) -> dict[str, object]:
+        bad_rep: dict[str, object] = {"diag_ok": False, "schema": "test"}
+        ec6_diag._write_report_atomic(kw.get("out_path"), bad_rep)  # type: ignore[arg-type]
+        return bad_rep
+
     try:
-        ec6_diag.run_all_diagnostics = (  # type: ignore[assignment]
-            lambda **kw: {"diag_ok": False, "schema": "test"}
-        )
+        ec6_diag.run_all_diagnostics = _fake_fail  # type: ignore[assignment]
         with pytest.raises(SystemExit) as exc:
             ec6_diag.main(["--smoke", "--out", str(out_p)])
         assert exc.value.code == 1
@@ -259,8 +263,9 @@ def test_partial_report_checkpointing_and_stderr_progress(
             )
 
     monkeypatch.setattr(ec6_diag, "_write_report_atomic", _spy_write)
-    rep = ec6_diag.run_all_diagnostics(smoke=True, out_path=out_p)
+    ec6_diag.main(["--smoke", "--out", str(out_p)])
     err = capsys.readouterr().err
+    rep = json.loads(out_p.read_text())
 
     assert rep["status"] == "completed"
     assert rep["completed_parts"] == [
@@ -270,7 +275,8 @@ def test_partial_report_checkpointing_and_stderr_progress(
         "part3_curves",
     ]
     assert not out_p.with_name(out_p.name + ".tmp").exists()
-    # Expect 7 atomic flushes: part1, part2, part4, part3a, part3b, part3c, final completed.
+    # Expect exactly 7 atomic flushes via main() (no redundant 8th write, #6445):
+    # part1, part2, part4, part3a, part3b, part3c, final completed.
     assert len(flushes) == 7
     assert flushes[0] == ("in_progress", ["part1_replay"], False)
     assert flushes[1] == ("in_progress", ["part1_replay", "part2_overfit"], False)

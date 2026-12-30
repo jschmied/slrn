@@ -1173,9 +1173,7 @@ def main(argv: list[str] | None = None) -> None:
         replay_only=args.replay_only,
         out_path=args.out,
     )
-    if args.out is not None:
-        _write_report_atomic(args.out, rep)
-    else:
+    if args.out is None:
         print(json.dumps(rep, indent=2, sort_keys=True))
     if not rep["diag_ok"]:
         raise SystemExit(1)
