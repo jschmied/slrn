@@ -8,7 +8,7 @@ from slrn import budget_audit as ba
 
 def rows(f, lr_end=0.001):
     out = []
-    for s in list(range(1, 12000, 50)) + [12000]:
+    for s in [x for x in range(1, 12001) if (x - 1) % 50 == 0] + [12000]:
         lr = lr_end + (0.02 - lr_end) * 0.5 * (1 + math.cos(math.pi * s / 12000))
         noise = 0.01 * ((s // 50) % 3 - 1)
         out.append({"step": s, "loss": f(s) + noise, "lr": lr, "teacher": 0.0})
@@ -17,12 +17,15 @@ def rows(f, lr_end=0.001):
 
 def test_direction_is_separate_from_level():
     d = ba.direction(rows(lambda s: 2.0 - s / 12000), "loss")
-    assert (d["level"], d["trend"]) == ("high", "lower_late") and len(d["last_window_blocks"]) == 4
+    assert (d["level"], d["trend"]) == ("high", "lower_late")
+    assert d["block_rows"] == [12, 12, 12, 13]
     assert ba.direction(rows(lambda s: 1.5), "loss")["trend"] == "no_clear_change"
     assert ba.direction(rows(lambda s: 0.01 + s / 2e5), "loss")["trend"] == "higher_late"
     assert ba.direction(rows(lambda s: 0.02), "loss")["level"] == "low"
     step = [{"step": s, "loss": 2.0 if s <= 9600 else 1.0} for s in range(50, 12001, 50)]
-    assert ba.direction(step, "loss")["z_heuristic"] == math.inf  # constant windows, falling 2 -> 1
+    d = ba.direction(step, "loss")  # constant windows, falling 2 -> 1
+    assert d["z_heuristic"] is None and d["z_undefined_constant_windows"]
+    assert d["trend"] == "lower_late"
 
 
 def test_report_must_be_the_published_receipt(tmp_path):

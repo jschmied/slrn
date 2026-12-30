@@ -43,7 +43,7 @@ def published(repo: Path) -> dict[str, dict[str, dict]]:
             ea[row["name"]] = {"report_sha256": row["report_sha256"]}
     with open(res / "ea-executors-2026-12-28/gates.csv") as f:
         for row in csv.DictReader(f):
-            if row["suite"] == "novel":
+            if row["suite"] == "novel" and row["store"] == "slot":
                 ea[row["name"]]["gate"] = {
                     "passed": row["passed"] == "True", "d2": int(row["d2"]), "d3": int(row["d3"])
                 }
@@ -71,20 +71,41 @@ def direction(rows: list[dict], key: str) -> dict:
 
     (ma, sa), (mb, sb) = stat(a), stat(b)
     se = math.sqrt(sa**2 + sb**2)
-    z = (ma - mb) / se if se else (math.copysign(math.inf, ma - mb) if ma != mb else 0.0)
-    k = len(b) // 4
-    blocks = [sum(b[i * k:(i + 1) * k]) / k for i in range(4)] if k else []
-    if z > 2 and (ma - mb) > 0.05 * ma:
+    z = (ma - mb) / se if se else None  # undefined for two constant windows
+    signal = z if z is not None else (math.copysign(3.0, ma - mb) if ma != mb else 0.0)
+    # Four 600-step intervals of the last window, by step (not by sample count).
+    edges = [0.8 * STEPS + i * 0.05 * STEPS for i in range(5)]
+    blocks, counts = [], []
+    for lo, hi in zip(edges, edges[1:]):
+        xs = [r[key] for r in rows if lo < r["step"] <= hi]
+        blocks.append(sum(xs) / len(xs))
+        counts.append(len(xs))
+    if abs(sum(m * n for m, n in zip(blocks, counts)) / sum(counts) - mb) > 1e-9 * max(1.0, mb):
+        raise ValueError("block means do not recompose the last-window mean")
+    if signal > 2 and (ma - mb) > 0.05 * ma:
         trend = "lower_late"
-    elif z < -2 and (mb - ma) > 0.05 * ma:
+    elif signal < -2 and (mb - ma) > 0.05 * ma:
         trend = "higher_late"
     else:
         trend = "no_clear_change"
     return {
         "prev_mean": ma, "last_mean": mb, "rows": [len(a), len(b)], "z_heuristic": z,
-        "last_window_blocks": blocks, "trend": trend,
-        "level": "low" if mb < LOW_LOSS else "high",
+        "z_undefined_constant_windows": z is None, "last_window_blocks": blocks,
+        "block_rows": counts,
+        "blocks_successively_lower": all(x > y for x, y in zip(blocks, blocks[1:])),
+        "trend": trend, "level": "low" if mb < LOW_LOSS else "high",
     }
+
+
+def expected_steps(kind: str) -> list[int]:
+    """Exact logged steps per study (E-A and I-033 runners; I-032 = ec4.expected_trace_steps)."""
+    if kind == "ea":
+        return [s for s in range(1, STEPS + 1) if (s - 1) % 50 == 0] + [STEPS]
+    if kind == "ec5":
+        return [1] + list(range(200, STEPS + 1, 200))
+    from slrn import ec4
+
+    return ec4.expected_trace_steps(STEPS, STEPS, 1000, STEPS)
 
 
 def audit_cell(kind: str, cell: Path, pub: dict) -> dict:
@@ -97,9 +118,8 @@ def audit_cell(kind: str, cell: Path, pub: dict) -> dict:
     if out["trace_sha256"] != report["files"][TRACE[kind]]:
         raise ValueError(f"{cell.name}: trace differs from the report's file hash")
     rows = [json.loads(ln) for ln in trace.read_text().splitlines() if ln.strip()]
-    steps = [r["step"] for r in rows]
-    if steps[-1] != STEPS or steps != sorted(set(steps)):
-        raise ValueError(f"{cell.name}: trace cadence does not end at {STEPS}")
+    if [r["step"] for r in rows] != expected_steps(kind):
+        raise ValueError(f"{cell.name}: trace steps differ from the study's logging cadence")
     vals = [v for r in rows for v in r.values() if isinstance(v, float)]
     if not all(math.isfinite(v) for v in vals):
         raise ValueError(f"{cell.name}: non-finite trace field")
@@ -123,7 +143,7 @@ def main() -> None:
     a = ap.parse_args()
     pub = published(a.repo)
     want = {"ea": 80, "s2": 8, "ec5": 8}
-    rep = {"schema": "slrn.budget_audit.v2", "groups": {}}
+    rep = {"schema": "slrn.budget_audit.v3", "groups": {}}
     for kind, root in (("ea", a.ea), ("s2", a.s2), ("ec5", a.ec5)):
         found = sorted(d for d in root.glob(CELL_GLOB[kind]) if d.is_dir())
         names = {d.name for d in found}
