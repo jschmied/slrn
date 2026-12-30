@@ -772,6 +772,11 @@ def _validate_pilot_slice_record(sn: str, srec: Any, exp_sn: int) -> None:
             raise ValueError(f"Pilot slice {sn!r}: n_exact({n_ex}) > n_committed({n_comm})")
         if n_ex > n_fex:
             raise ValueError(f"Pilot slice {sn!r}: n_exact({n_ex}) > n_forced_8way_exact({n_fex})")
+        if n_fex > n_ex + n_ab:
+            raise ValueError(
+                f"Pilot slice {sn!r}: n_forced_8way_exact({n_fex}) > "
+                f"n_exact({n_ex})+n_abstain({n_ab})"
+            )
         if n_fp != 0 or n_hcw != 0:
             raise ValueError(f"Pilot det slice {sn!r} must have n_fp_commit==n_high_conf_wrong==0")
     else:
@@ -822,13 +827,32 @@ def _validate_pilot_pair_record(pn: str, prec: Any, exp_pn: int) -> None:
     n_sw, _ = _extract_exact_counts(prec, "n_swap_exact", "n_pairs", expected_den=exp_pn)
     n_un, _ = _extract_exact_counts(prec, "n_untouched_exact", "n_pairs", expected_den=exp_pn)
     if pn == "pair_d2_binding_swap":
+        if n_sw > n_fl:
+            raise ValueError(
+                f"Pilot pair {pn!r}: n_swap_exact({n_sw}) > n_flips({n_fl})"
+            )
         if n_pe > min(n_sw, n_un):
             raise ValueError(
                 f"Pilot pair {pn!r}: n_pair_exact({n_pe}) > min(swap={n_sw}, untouched={n_un})"
             )
+        if n_pe < n_sw + n_un - n_pt:
+            raise ValueError(
+                f"Pilot pair {pn!r}: n_pair_exact({n_pe}) < "
+                f"n_swap_exact({n_sw})+n_untouched_exact({n_un})-n_pairs({n_pt})"
+            )
     else:
         if n_sw != 0 or n_un != 0:
             raise ValueError(f"Pilot non-swap pair {pn!r} must have n_swap_exact==n_untouched==0")
+        if pn in ("pair_cf_changed", "pair_cf_det_ambig"):
+            if n_pe > n_fl:
+                raise ValueError(
+                    f"Pilot pair {pn!r}: n_pair_exact({n_pe}) > n_flips({n_fl})"
+                )
+        elif pn == "pair_cf_unchanged":
+            if n_pe + n_fl > n_pt:
+                raise ValueError(
+                    f"Pilot pair {pn!r}: n_pair_exact({n_pe})+n_flips({n_fl}) > n_pairs({n_pt})"
+                )
     for rkey, cnt in (
         ("pair_exact_rate", n_pe),
         ("paired_decision_flip_rate", n_fl),
@@ -1885,17 +1909,13 @@ def project_cost_x4r(
         float(PILOT_CHECK_PER_SLICE) / float(SMOKE_PILOT_CHECK_PER_SLICE) if smoke else 1.0
     )
 
-    # Component 2: Setup & data generation (measure host memory via tracemalloc + CUDA peak).
+    # Component 2: Setup & data generation — measure UNTRACED elapsed wall-clock + CUDA peak
+    # first (#6559), then run a separate tracemalloc pass on the same draws for host peak bytes.
     c2_cuda_peak = 0
     if device == "cuda":
         torch.cuda.synchronize()
         base_m = torch.cuda.memory_allocated()
         torch.cuda.reset_peak_memory_stats()
-    was_tracing = tracemalloc.is_tracing()
-    if was_tracing:
-        tracemalloc.reset_peak()
-    else:
-        tracemalloc.start()
     ec6.isotopy_split_tables.cache_clear()
     t0 = perf_counter()
     ec6.isotopy_split_tables()
@@ -1912,12 +1932,24 @@ def project_cost_x4r(
     t0 = perf_counter()
     suite_eval = ec6.generate_eval_suite(seed, smoke=smoke)
     eval_suite_1_full_s = (perf_counter() - t0) * eval_scale
-    _, c2_host_peak_bytes = tracemalloc.get_traced_memory()
-    if not was_tracing:
-        tracemalloc.stop()
     if device == "cuda":
         torch.cuda.synchronize()
         c2_cuda_peak = max(0, int(torch.cuda.max_memory_allocated() - base_m))
+
+    # Separate tracemalloc memory pass on the exact same non-reserved seed (never timed, #6559).
+    was_tracing = tracemalloc.is_tracing()
+    if was_tracing:
+        tracemalloc.reset_peak()
+    else:
+        tracemalloc.start()
+    ec6.isotopy_split_tables.cache_clear()
+    ec6.isotopy_split_tables()
+    ec6.generate_train_pool(seed, per_slice=pool_ps, group_only=False)
+    ec6.generate_train_pool(seed, per_slice=pool_ps, group_only=True)
+    ec6.generate_eval_suite(seed, smoke=smoke)
+    _, c2_host_peak_bytes = tracemalloc.get_traced_memory()
+    if not was_tracing:
+        tracemalloc.stop()
 
     # Component 1: per-arm training ms/step + peak CUDA delta on real pool & group_only pool.
     arm_ms_per_step: dict[str, float] = {}
@@ -2215,11 +2247,12 @@ def project_cost_x4r(
         "sealed_overlap_audit_1x_min": round(sealed_overlap_1x_min, 2),
         "c5_arrays_per_snapshot": c5_arrays_per_snapshot,
         "measurement_basis": {
-            "c0_pilot_setup": basis_tag,
+            "c0_pilot_setup": f"untraced_{basis_tag}",
             "c0_pilot_train": "scaled_from_measured_ms_per_step",
             "c0_pilot_eval": basis_tag,
             "c1_train_steps": "scaled_from_measured_ms_per_step",
-            "c2_setup_data_gen": f"{basis_tag}_1seed_x8",
+            "c2_setup_data_gen": f"untraced_{basis_tag}_1seed_x8",
+            "c2_setup_host_peak_memory": f"separate_tracemalloc_pass_{basis_tag}",
             "c3_eval_singles_pairs_2snap": f"{basis_tag}_2snap_1seed_x8",
             "c4_downstream_b6b_2snap": f"{basis_tag}_2snap_1seed_x8",
             "c5_verify_recount_2snap": f"actual_recount_{basis_tag}_2snap_1seed_x8",

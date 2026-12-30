@@ -98,17 +98,18 @@ def _make_ckpt_counts(
             "ce_minus_slice_prior": 0.25,
         }
 
-    def _pr(np_ex: int, *, swap: bool = False) -> dict[str, object]:
+    def _pr(np_ex: int, *, swap: bool = False, unchanged: bool = False) -> dict[str, object]:
         n_sw = np_ex if swap else 0
         n_un = np_ex if swap else 0
+        n_fl = (n_pairs - np_ex) if unchanged else np_ex
         return {
             "n_pairs": n_pairs,
             "n_pair_exact": np_ex,
-            "n_flips": np_ex,
+            "n_flips": n_fl,
             "n_swap_exact": n_sw,
             "n_untouched_exact": n_un,
             "pair_exact_rate": float(np_ex) / n_pairs,
-            "paired_decision_flip_rate": float(np_ex) / n_pairs,
+            "paired_decision_flip_rate": float(n_fl) / n_pairs,
             "swap_exact_rate": float(n_sw) / n_pairs,
             "untouched_inv_rate": float(n_un) / n_pairs,
         }
@@ -124,7 +125,7 @@ def _make_ckpt_counts(
         },
         "pairs": {
             "pair_cf_changed": _pr(cf),
-            "pair_cf_unchanged": _pr(cf),
+            "pair_cf_unchanged": _pr(cf, unchanged=True),
             "pair_cf_det_ambig": _pr(cf),
             "pair_d2_binding_swap": _pr(cf, swap=True),
         },
@@ -684,6 +685,60 @@ def test_pilot_receipt_schema_hash_and_count_identity_rejections(tmp_path: Path)
     pr_rec["n_swap_exact"] = 0
     pr_rec["swap_exact_rate"] = 0.0
     _check_reject("bad_pair", pilot_mut=p_bad_pair, match="min\\(swap=")
+
+    # 8. #6557: pair_cf_changed / pair_cf_det_ambig with exact>0 & zero flips (consistent rates!).
+    for pn_cf in ("pair_cf_changed", "pair_cf_det_ambig"):
+        p_no_flip = json.loads(json.dumps(base_pilot))
+        pr_cf = p_no_flip["per_seed"][str(ec6_x4r.PILOT_DEV_SEEDS[0])]["24"]["pairs"][pn_cf]
+        pr_cf["n_flips"] = 0
+        pr_cf["paired_decision_flip_rate"] = 0.0
+        _check_reject(f"no_flip_{pn_cf}", pilot_mut=p_no_flip, match="n_flips")
+
+    # 9. #6557: pair_cf_unchanged with exact=n_pairs AND flips=n_pairs (consistent rates!).
+    p_unch_flip = json.loads(json.dumps(base_pilot))
+    pr_un = p_unch_flip["per_seed"][str(ec6_x4r.PILOT_DEV_SEEDS[0])]["24"]["pairs"][
+        "pair_cf_unchanged"
+    ]
+    pr_un["n_flips"] = pr_un["n_pairs"]
+    pr_un["paired_decision_flip_rate"] = 1.0
+    _check_reject("unch_flip", pilot_mut=p_unch_flip, match="n_pair_exact.*n_flips")
+
+    # 10. #6558: deterministic n_forced_8way_exact > n_exact + n_abstain (consistent rates!).
+    p_fex = json.loads(json.dumps(base_pilot))
+    s_fex = p_fex["per_seed"][str(ec6_x4r.PILOT_DEV_SEEDS[0])]["16"]["slices"]["d2_hop1"]
+    s_fex["n_exact"] = 8
+    s_fex["exact_acc"] = 8.0 / s_fex["n"]
+    s_fex["n_abstain"] = 0
+    s_fex["abstain_rate"] = 0.0
+    s_fex["n_committed"] = s_fex["n"]
+    s_fex["commit_rate"] = 1.0
+    s_fex["n_forced_8way_exact"] = 12
+    s_fex["forced_8way_value_acc"] = 12.0 / s_fex["n"]
+    _check_reject("fex_bound", pilot_mut=p_fex, match="n_forced_8way_exact")
+
+    # 11. #6558: binding swap n_swap_exact > n_flips (consistent rates!).
+    p_sw_fl = json.loads(json.dumps(base_pilot))
+    pr_sw1 = p_sw_fl["per_seed"][str(ec6_x4r.PILOT_DEV_SEEDS[0])]["24"]["pairs"][
+        "pair_d2_binding_swap"
+    ]
+    pr_sw1["n_flips"] = 0
+    pr_sw1["paired_decision_flip_rate"] = 0.0
+    _check_reject("sw_gt_flips", pilot_mut=p_sw_fl, match="n_swap_exact.*n_flips")
+
+    # 12. #6558: binding swap intersection bound n_pair_exact < n_swap_exact + n_untouched - n.
+    p_sw_int = json.loads(json.dumps(base_pilot))
+    pr_sw2 = p_sw_int["per_seed"][str(ec6_x4r.PILOT_DEV_SEEDS[0])]["16"]["pairs"][
+        "pair_d2_binding_swap"
+    ]
+    pr_sw2["n_swap_exact"] = pr_sw2["n_pairs"]
+    pr_sw2["swap_exact_rate"] = 1.0
+    pr_sw2["n_untouched_exact"] = pr_sw2["n_pairs"]
+    pr_sw2["untouched_inv_rate"] = 1.0
+    pr_sw2["n_flips"] = pr_sw2["n_pairs"]
+    pr_sw2["paired_decision_flip_rate"] = 1.0
+    pr_sw2["n_pair_exact"] = 0
+    pr_sw2["pair_exact_rate"] = 0.0
+    _check_reject("sw_inter", pilot_mut=p_sw_int, match="n_swap_exact.*n_untouched_exact")
 
 
 def test_formal_overlap_per_size_synthetic_collisions(
