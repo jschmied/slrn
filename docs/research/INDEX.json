@@ -508,6 +508,21 @@
         "docs/ec6-diag.md",
         "docs/results/ec6-x4-2026-12-29/README.md"
       ]
+    },
+    {
+      "id": "I-035",
+      "title": "Exp E-C Phase E (X5) geometry discriminator: built-in product, learned law, and persistent-bit compression",
+      "tracks": [
+        "dynamics",
+        "representation",
+        "learning",
+        "efficiency"
+      ],
+      "status": "protocol-merged",
+      "summary": "Locked pre-registration for X5 (Geometry Discriminator, #6319, #6323-#6330, #6342; prior art S-027): splits the question into three independent verdicts with locked model-byte caps (2 KB / 16 KB primary / 128 KB), per-stream persistent-bit caps (64 / 128 primary / 256 bits), equal 6-config validation-only tuning grids (val seeds 891791-92), 8 fresh deciding seeds (891701-08), explicit geometric coverage preflight (SO(2) 171 / SU(2) 842,092 / SO(3) 3,368,211 outputs at 1 deg 95%, necessary-only), and exact Win/Tie/Loss/Inconclusive rules with 95% paired-t CIs. V1 tests built-in group product (R, R-q) vs eligible multi-index hard-discrete (D-best) and unconstrained GRU (U) on disjoint unseen-op deep (d=16,64) SO(2) and separate SU(2)/SO(3) composition with raw-vector lift covering -1, zero-vector 180 deg failure rule, and observable drift-vs-restart error decomposition. V2 tests free learned-law updates (L-bil, L-bil-n, L-mat-n, L-orth) independently of V1 via g-then-h vs offline-composed hg through unseen suffixes k in {0,1,4,16} and 4 control sets plus paired comparison against U. V3 sweeps persistent bits b in {2..64} on Z_8/Z_64/Z_512 against the exact log2 n pigeonhole bound with >=99.0% exactness floor and bypass check. T0 order-8 tables and Q8->SU(2) bridge are separate diagnostics. Exact composition is ceiling only; all compared arms are learned. CPU calibration and coverage preflight first; not yet run.",
+      "paths": [
+        "docs/exp-ec7.md"
+      ]
     }
   ],
   "ideas": [
@@ -630,12 +645,14 @@
       "internal": [
         "I-009",
         "I-015",
-        "I-016"
+        "I-016",
+        "I-035"
       ],
       "priority": "P1",
       "sources": [
         "S-004",
-        "S-016"
+        "S-016",
+        "S-027"
       ],
       "status": "candidate",
       "title": "Hard group reflections and determinant parity",
@@ -643,7 +660,7 @@
         "dynamics",
         "routing"
       ],
-      "updated": "2026-12-27",
+      "updated": "2026-12-29",
       "file": "ideas/r-005.md"
     },
     {
@@ -823,14 +840,16 @@
     {
       "id": "R-013",
       "internal": [
-        "I-019"
+        "I-019",
+        "I-035"
       ],
       "priority": "P2",
       "sources": [
         "S-004",
         "S-005",
         "S-011",
-        "S-020"
+        "S-020",
+        "S-027"
       ],
       "status": "candidate",
       "title": "Quantization-aware sphere vs scalar cap and Hadamard mixing",
@@ -838,7 +857,7 @@
         "efficiency",
         "dynamics"
       ],
-      "updated": "2026-12-28",
+      "updated": "2026-12-29",
       "file": "ideas/r-013.md"
     },
     {
@@ -922,7 +941,8 @@
         "I-020",
         "I-031",
         "I-032",
-        "I-033"
+        "I-033",
+        "I-035"
       ],
       "priority": "P2",
       "sources": [
@@ -930,7 +950,8 @@
         "S-016",
         "S-018",
         "S-020",
-        "S-025"
+        "S-025",
+        "S-027"
       ],
       "status": "candidate",
       "title": "Latent representation learning with intervention sufficiency",
@@ -939,7 +960,7 @@
         "language",
         "learning"
       ],
-      "updated": "2026-12-28",
+      "updated": "2026-12-29",
       "file": "ideas/r-017.md"
     },
     {
@@ -1095,7 +1116,8 @@
         "I-014",
         "I-015",
         "I-019",
-        "I-031"
+        "I-031",
+        "I-035"
       ],
       "priority": "P2",
       "sources": [
@@ -1105,7 +1127,8 @@
         "S-015",
         "S-018",
         "S-020",
-        "S-024"
+        "S-024",
+        "S-027"
       ],
       "status": "conditional",
       "title": "LLG/Cayley vs conventional dynamical integrators",
@@ -1113,7 +1136,7 @@
         "dynamics",
         "routing"
       ],
-      "updated": "2026-12-28",
+      "updated": "2026-12-29",
       "file": "ideas/r-024.md"
     },
     {
@@ -1657,6 +1680,19 @@
         "routing"
       ],
       "file": "sources/s-026.md"
+    },
+    {
+      "as_of": "2026-12-29",
+      "evidence": "E2",
+      "id": "S-027",
+      "title": "Continuous-group state tracking, group-law layers and modular representation prior art (X5)",
+      "tracks": [
+        "dynamics",
+        "representation",
+        "learning",
+        "efficiency"
+      ],
+      "file": "sources/s-027.md"
     }
   ],
   "history": [
@@ -3146,6 +3182,11 @@
     },
     {
       "source": "R-005",
+      "target": "S-027",
+      "relation": "sources"
+    },
+    {
+      "source": "R-005",
       "target": "I-009",
       "relation": "internal"
     },
@@ -3157,6 +3198,11 @@
     {
       "source": "R-005",
       "target": "I-016",
+      "relation": "internal"
+    },
+    {
+      "source": "R-005",
+      "target": "I-035",
       "relation": "internal"
     },
     {
@@ -3466,7 +3512,17 @@
     },
     {
       "source": "R-013",
+      "target": "S-027",
+      "relation": "sources"
+    },
+    {
+      "source": "R-013",
       "target": "I-019",
+      "relation": "internal"
+    },
+    {
+      "source": "R-013",
+      "target": "I-035",
       "relation": "internal"
     },
     {
@@ -3616,6 +3672,11 @@
     },
     {
       "source": "R-017",
+      "target": "S-027",
+      "relation": "sources"
+    },
+    {
+      "source": "R-017",
       "target": "I-006",
       "relation": "internal"
     },
@@ -3637,6 +3698,11 @@
     {
       "source": "R-017",
       "target": "I-033",
+      "relation": "internal"
+    },
+    {
+      "source": "R-017",
+      "target": "I-035",
       "relation": "internal"
     },
     {
@@ -3896,6 +3962,11 @@
     },
     {
       "source": "R-024",
+      "target": "S-027",
+      "relation": "sources"
+    },
+    {
+      "source": "R-024",
       "target": "I-009",
       "relation": "internal"
     },
@@ -3927,6 +3998,11 @@
     {
       "source": "R-024",
       "target": "I-031",
+      "relation": "internal"
+    },
+    {
+      "source": "R-024",
+      "target": "I-035",
       "relation": "internal"
     },
     {

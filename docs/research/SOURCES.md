@@ -32,3 +32,4 @@ Levels describe the evidence available, not universal endorsement. See [definiti
 | [S-024](sources/s-024.md) | Spinor-Muon — on-manifold unitary/orthogonal PEFT and optimizer | E2 | 2026-12-28 |
 | [S-025](sources/s-025.md) | BSD, arithmetic tensor geometry and learned representation discovery | E2 | 2026-12-28 |
 | [S-026](sources/s-026.md) | In-Context Algebra, certified identifiability and neural constraint/executor prior art | E2 | 2026-12-29 |
+| [S-027](sources/s-027.md) | Continuous-group state tracking, group-law layers and modular representation prior art (X5) | E2 | 2026-12-29 |

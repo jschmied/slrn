@@ -171,6 +171,7 @@
 - [I-031](DASHBOARD.md#i-031) Exp E-C Phase 1 Stage 3 evaluation-only generator cartridges and data-dependent HALT on frozen I-028 cores —  mixed
 - [I-032](DASHBOARD.md#i-032) Exp E-C Phase B convergence recipe transfer and architectural 2x2 on the I-030 core —  scoped-pass
 - [I-033](DASHBOARD.md#i-033) Exp E-C Phase C (X1) goal-conditioned first-hitting semantic HALT on frozen cores —  scoped-pass
+- [I-035](DASHBOARD.md#i-035) Exp E-C Phase E (X5) geometry discriminator: built-in product, learned law, and persistent-bit compression —  protocol-merged
 
 **External sources**
 
@@ -187,6 +188,7 @@
 - [S-020](sources/s-020.md) CerebroCortex-RS — spinor-TRM, latent alignment and cognitive memory —  E2
 - [S-021](sources/s-021.md) S-BIC — spherical byte induction cache (unverified diagram) —  E0
 - [S-024](sources/s-024.md) Spinor-Muon — on-manifold unitary/orthogonal PEFT and optimizer —  E2
+- [S-027](sources/s-027.md) Continuous-group state tracking, group-law layers and modular representation prior art (X5) —  E2
 
 ## Latent representations and positional structure
 
@@ -210,6 +212,7 @@
 - [I-014](DASHBOARD.md#i-014) M6 curvature —  inconclusive
 - [I-020](DASHBOARD.md#i-020) Priority A coherence capital —  closed-negative
 - [I-034](DASHBOARD.md#i-034) Exp E-C Phase D (X4) rule induction of unobserved order-8 transitions into frozen B6b-B cores —  closed-negative
+- [I-035](DASHBOARD.md#i-035) Exp E-C Phase E (X5) geometry discriminator: built-in product, learned law, and persistent-bit compression —  protocol-merged
 
 **External sources**
 
@@ -226,6 +229,7 @@
 - [S-021](sources/s-021.md) S-BIC — spherical byte induction cache (unverified diagram) —  E0
 - [S-025](sources/s-025.md) BSD, arithmetic tensor geometry and learned representation discovery —  E2
 - [S-026](sources/s-026.md) In-Context Algebra, certified identifiability and neural constraint/executor prior art —  E2
+- [S-027](sources/s-027.md) Continuous-group state tracking, group-law layers and modular representation prior art (X5) —  E2
 
 ## Learning, adaptation and optimization
 
@@ -251,6 +255,7 @@
 - [I-032](DASHBOARD.md#i-032) Exp E-C Phase B convergence recipe transfer and architectural 2x2 on the I-030 core —  scoped-pass
 - [I-033](DASHBOARD.md#i-033) Exp E-C Phase C (X1) goal-conditioned first-hitting semantic HALT on frozen cores —  scoped-pass
 - [I-034](DASHBOARD.md#i-034) Exp E-C Phase D (X4) rule induction of unobserved order-8 transitions into frozen B6b-B cores —  closed-negative
+- [I-035](DASHBOARD.md#i-035) Exp E-C Phase E (X5) geometry discriminator: built-in product, learned law, and persistent-bit compression —  protocol-merged
 
 **External sources**
 
@@ -273,6 +278,7 @@
 - [S-024](sources/s-024.md) Spinor-Muon — on-manifold unitary/orthogonal PEFT and optimizer —  E2
 - [S-025](sources/s-025.md) BSD, arithmetic tensor geometry and learned representation discovery —  E2
 - [S-026](sources/s-026.md) In-Context Algebra, certified identifiability and neural constraint/executor prior art —  E2
+- [S-027](sources/s-027.md) Continuous-group state tracking, group-law layers and modular representation prior art (X5) —  E2
 
 ## Compression, quantization and execution
 
@@ -300,6 +306,7 @@
 - [I-019](DASHBOARD.md#i-019) M9 / M3 component performance —  scoped-pass
 - [I-024](DASHBOARD.md#i-024) Exp 4 E1 record capacity and cost (PR #130) —  mixed
 - [I-026](DASHBOARD.md#i-026) Exp 6 noisy op lookup at K=40 vs explicit and slot controls —  closed-negative
+- [I-035](DASHBOARD.md#i-035) Exp E-C Phase E (X5) geometry discriminator: built-in product, learned law, and persistent-bit compression —  protocol-merged
 
 **External sources**
 
@@ -321,6 +328,7 @@
 - [S-023](sources/s-023.md) BIRD — iterative reward design and objective search —  E2
 - [S-024](sources/s-024.md) Spinor-Muon — on-manifold unitary/orthogonal PEFT and optimizer —  E2
 - [S-025](sources/s-025.md) BSD, arithmetic tensor geometry and learned representation discovery —  E2
+- [S-027](sources/s-027.md) Continuous-group state tracking, group-law layers and modular representation prior art (X5) —  E2
 
 ## Language modeling and downstream capability
 
