@@ -60,7 +60,7 @@ def load_records(repo):
             for ref in r[field]:
                 need(ref in by_id and ref.startswith(prefix), f"{r['id']}: missing {ref}")
     for r in internal:
-        need(re.fullmatch(r"I-\d{3,}", r["id"]) and r["status"] in ISTATUS, f"Invalid internal record {r['id']}")
+        need(re.fullmatch(r"I-\d{3,}[a-z]?", r["id"]) and r["status"] in ISTATUS, f"Invalid internal record {r['id']}")
         need(r.get("summary") and r.get("paths"), f"Incomplete internal record {r['id']}")
         for p in r["paths"]:
             need(p.startswith("docs/") and ".." not in Path(p).parts and (repo / p).is_file(),

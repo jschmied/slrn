@@ -510,6 +510,20 @@
       ]
     },
     {
+      "id": "I-034c",
+      "title": "X4-R train-family binding and early learning diagnostics",
+      "tracks": [
+        "memory",
+        "learning",
+        "representation"
+      ],
+      "status": "open",
+      "summary": "Registered diagnostic for R-030 with R-011, R-012 and S-026. Regenerate the I-034b pilot and vary the presentation of certified evidence for untouched queries. Cross renaming with record order and isolate positional and value-loss interventions at fixed capacity. Train families only. The I-034 4k verdict and I-034b confirmation hold stand.",
+      "paths": [
+        "docs/exp-i034c.md"
+      ]
+    },
+    {
       "id": "I-035",
       "title": "Exp E-C Phase E (X5) geometry discriminator: built-in product, learned law, and persistent-bit compression",
       "tracks": [
@@ -784,7 +798,8 @@
         "I-031",
         "I-032",
         "I-033",
-        "I-034"
+        "I-034",
+        "I-034c"
       ],
       "priority": "P2",
       "sources": [
@@ -819,7 +834,8 @@
         "I-031",
         "I-032",
         "I-033",
-        "I-034"
+        "I-034",
+        "I-034c"
       ],
       "priority": "P2",
       "sources": [
@@ -1318,7 +1334,8 @@
         "I-031",
         "I-032",
         "I-033",
-        "I-034"
+        "I-034",
+        "I-034c"
       ],
       "priority": "P1",
       "sources": [
@@ -3422,6 +3439,11 @@
       "relation": "internal"
     },
     {
+      "source": "R-011",
+      "target": "I-034c",
+      "relation": "internal"
+    },
+    {
       "source": "R-012",
       "target": "S-003",
       "relation": "sources"
@@ -3489,6 +3511,11 @@
     {
       "source": "R-012",
       "target": "I-034",
+      "relation": "internal"
+    },
+    {
+      "source": "R-012",
+      "target": "I-034c",
       "relation": "internal"
     },
     {
@@ -4449,6 +4476,11 @@
     {
       "source": "R-030",
       "target": "I-034",
+      "relation": "internal"
+    },
+    {
+      "source": "R-030",
+      "target": "I-034c",
       "relation": "internal"
     }
   ]
