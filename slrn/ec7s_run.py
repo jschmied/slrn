@@ -321,15 +321,47 @@ def _load_and_check_ckpt_i035s(
         raise ValueError(f"Reload param count mismatch for {ckpt_path}")
     if mod.model_storage_bytes(model) != res_meta.model_bytes:
         raise ValueError(f"Reload byte count mismatch for {ckpt_path}")
-    state = torch.load(ckpt_path, map_location=device, weights_only=True)
-    if not isinstance(state, dict):
+    ref_sd = model.state_dict()
+    sd = torch.load(ckpt_path, map_location=device, weights_only=True)
+    if not isinstance(sd, dict):
         raise ValueError(f"Checkpoint {ckpt_path} did not deserialize to state_dict")
-    model.load_state_dict(state, strict=True)
-    has_nonfinite = any(not torch.isfinite(p).all() for p in model.parameters())
+    if set(sd.keys()) != set(ref_sd.keys()):
+        raise ValueError(f"Checkpoint state_dict keys mismatch in {ckpt_path}")
+    # Validate the serialized payload BEFORE load_state_dict, which silently casts dtypes (#6658).
+    raw_elems = 0
+    raw_bytes = 0
+    has_nonfinite = False
+    for k, ref_t in ref_sd.items():
+        ser_t = sd[k]
+        if not torch.is_tensor(ser_t):
+            raise ValueError(f"Checkpoint entry {k!r} is not a tensor in {ckpt_path}")
+        if ser_t.layout != torch.strided or ser_t.is_sparse:
+            raise ValueError(f"Checkpoint tensor {k!r} has non-strided layout in {ckpt_path}")
+        if tuple(ser_t.shape) != tuple(ref_t.shape):
+            raise ValueError(
+                f"Checkpoint tensor {k!r} shape {tuple(ser_t.shape)} != {tuple(ref_t.shape)}"
+            )
+        if ser_t.dtype != ref_t.dtype:
+            raise ValueError(
+                f"Checkpoint tensor {k!r} dtype {ser_t.dtype} != expected {ref_t.dtype}"
+            )
+        if not bool(torch.isfinite(ser_t).all().item()):
+            has_nonfinite = True
+        raw_elems += int(ser_t.numel())
+        raw_bytes += int(ser_t.numel() * ser_t.element_size())
     if expect_nonfinite_params and not has_nonfinite:
         raise ValueError(f"Checkpoint {ckpt_path} expected non-finite params but all are finite")
     if (not expect_nonfinite_params) and has_nonfinite:
         raise ValueError(f"Checkpoint {ckpt_path} contains unexpected non-finite parameters")
+    if raw_elems != res_meta.param_count:
+        raise ValueError(
+            f"Serialized checkpoint elem count {raw_elems} != expected {res_meta.param_count}"
+        )
+    if raw_bytes != res_meta.model_bytes:
+        raise ValueError(
+            f"Serialized checkpoint byte count {raw_bytes} != expected {res_meta.model_bytes}"
+        )
+    model.load_state_dict(sd, strict=True)
     model.eval()
     return model
 

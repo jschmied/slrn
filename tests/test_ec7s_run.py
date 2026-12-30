@@ -407,6 +407,27 @@ def test_smoke_project_run_verify_and_tamper_guards(tmp_path: Path) -> None:
     ck_p.write_bytes(orig_ck)
     m_path.write_text(orig_m)
 
+    # Tamper 5b: D-best_s128 checkpoint re-saved as float64 with checkpoint, cell and manifest
+    # hashes all refreshed -> rejected BEFORE load_state_dict can silently cast (#6658).
+    d_ck = out_dir / f"D-best_s128_seed{sm0}.pt"
+    d_js = out_dir / f"D-best_s128_seed{sm0}.json"
+    orig_dck, orig_djs = d_ck.read_bytes(), d_js.read_text()
+    sd64 = torch.load(d_ck, map_location="cpu", weights_only=True)
+    torch.save({k: v.to(torch.float64) for k, v in sd64.items()}, d_ck)
+    new_ck_sha = ec7._sha256_file(d_ck)
+    dj = json.loads(orig_djs)
+    dj["ckpt_sha256"] = new_ck_sha
+    d_js.write_text(json.dumps(dj, indent=2, sort_keys=True) + "\n")
+    m_obj64 = json.loads(orig_m)
+    m_obj64["file_sha256"][d_ck.name] = new_ck_sha
+    m_obj64["file_sha256"][d_js.name] = ec7._sha256_file(d_js)
+    m_path.write_text(json.dumps(m_obj64))
+    with pytest.raises(ValueError, match="dtype"):
+        ec7s.verify_i035s_screen(out_dir, device="cpu")
+    d_ck.write_bytes(orig_dck)
+    d_js.write_text(orig_djs)
+    m_path.write_text(orig_m)
+
     # Tamper 6: non-canonical V2 suffix key '00' in cell JSON (with updated sha) -> rejected!
     j_p = out_dir / f"R_a1_seed{sm0}.json"
     orig_j = j_p.read_text()
