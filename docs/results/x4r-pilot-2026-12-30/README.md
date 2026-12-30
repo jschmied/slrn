@@ -20,11 +20,11 @@ Forced 8-way value accuracy / abstain rate per check slice (128 items each):
 | 100k | 1.00 / 0.00 | 1.00 / 0.00 | 0.99 / 0.02 | 1.00 / 0.01 |
 
 At 100k both seeds abstain on 99–100 % of the ambiguous slices, `pair_cf_changed` is 32/32 on each, and the d2
-binding swap is 31/32 and 32/32. Forced and committed accuracy differ slightly on 891692 (50k: 122 vs 114 of 128;
+binding swap is 31/32 and 32/32. On 891692, `d2_hop1` forced accuracy and exact accuracy over all 128 items differ slightly (50k: 122 vs 114;
 100k: 128 vs 127).
 
 Reading: the abstain-dominated plateau seen in the X4 CPU diagnostic is a delay, not a dead end, on the train family;
-its length varies by seed (two-hop escape at about 12k–20k on 891691, 40k–50k on 891692). 891691 passes the lock
+its length varies by seed (`d2_hop1`, one join on a two-operation word, escapes at about 12k–20k on 891691, 40k–50k on 891692). 891691 passes the lock
 rule from 40k onward; 891692 is held back through 80k by `d1_partial_ambig` high-confidence errors (5 at 70k, 3 at
 80k, limit 1).
 
