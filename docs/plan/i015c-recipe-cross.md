@@ -1,0 +1,45 @@
+# I-015c: why the external S5 tracker passes and M7 does not
+
+Registered 2026-12-30 before any full run, after I-015b (results in the ledger, not yet reviewed). I-015b showed
+that the rotation construction, dimension and readout norm are not what separates the external pass from M7, and
+that the reference's reflection construction inside M7's harness passes the full alphabet in 1 of 2 reps only. The
+two setups still differ in eight ways at once. This study flips each one alone.
+
+## Switches (`slrn/i015c.py`)
+
+| switch | reference value (`his`) | M7 value (`m7`) |
+|---|---|---|
+| `alphabet` | the 10 transpositions | the 119 non-identity permutations (M7 `full`) |
+| `target` | entry at a queried position (5-way, per-query bias) | the whole endpoint permutation (120-way) |
+| `scale` | readout rows fixed at norm 8 | 4 (M7 `CosineHead`) |
+| `heads` | 8 x SO(6) (48 coordinates) | 2 x SO(6) (12 coordinates, M7's budget) |
+| `construct` | product of 4 reflections, random init | `matrix_exp` of a skew matrix, M7 near-identity init (mean square R - I = 0.01) |
+| `start` | learned, normalised per head | fixed random unit vector (M7) |
+| `budget` | 14.0M sequences seen | 0.30M (M7) |
+| `optim` | fixed set of lengths 1-32, Adam 3e-2, cosine to 1e-4 per epoch, batch 2048 | fresh batches of 240 at one length, warm-up 1-4 then 8-32, AdamW, M7 cosine, clip 1 |
+
+`budget` under each optimizer: reference loop 200k x 70 epochs vs 150k x 2; M7 loop its schedule x 47 vs x 1.
+
+Cells: the two anchors, `his-<s>` (reference with switch s set to M7's value) and `m7-<s>` (M7 with s set to the
+reference's), and `his-adj4` (reference on M7's `gen` alphabet): 19 cells, seeds 1-3, CUDA.
+
+Not varied, recorded here: block dimension 6 everywhere (M7 used 3 x SO(4); I-015b `dim5` shows dimension is not
+the limit); M7's product-conditioned sampling (with IID letters the endpoint is uniform already for the full
+alphabet); M7's twin panels, strict pairing and exact no-op test (stage B).
+
+## Evaluation and decision
+
+10,000 test words per length at 32, 128, 512, 2,048, test seed 100 + L (the reference's), stepwise rollout. Pass:
+>= 99 % at 128, 512 and 2,048 (the reference's rule); 32 is reported to separate fitting from length holding.
+
+- Switch s is **necessary** if `his-<s>` passes on at most 1 of 3 seeds.
+- Switch s is **sufficient** if `m7-<s>` passes on at least 2 of 3 seeds.
+- Anchors must reproduce: `his` 3/3 (else the harness is wrong and nothing is concluded), `m7` at most 1/3 (if it
+  passes, M7's harness differences in stage B are the cause).
+- If no single switch is sufficient: stage A2 flips every pair of necessary switches from `m7` (at most 6 pairs,
+  same seeds and rule), and if none passes, all necessary switches together.
+
+Stage B (registered after A, before it runs): apply the smallest sufficient set to M7's own harness
+(`slrn/m7_run.py`, both alphabets, reps 1 and 2, M7's retention rule unchanged).
+
+No held-out data or reserved seeds of any registered study are touched. Cost: about 1-2 GPU hours.
