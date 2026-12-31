@@ -49,7 +49,7 @@ Established on synthetic tasks: supervised autonomous routing (I-023), memory-ca
 
 ## Internal studies
 
-9 closed-negative, 11 completed, 4 inconclusive, 10 mixed, 1 open, 10 scoped-pass.
+9 closed-negative, 12 completed, 4 inconclusive, 10 mixed, 10 scoped-pass.
 
 ### I-001
 
@@ -373,11 +373,11 @@ Primary records: [exp-i034e.md](../../docs/exp-i034e.md) · [i034e-2026-12-31/RE
 
 ### I-034f
 
-**X4-R Stage B1 frozen layer and head localization** — `open`
+**X4-R Stage B1 frozen layer and head localization** — `completed`
 
-Proposed CPU diagnostic of the I-034c checkpoints. Test layer and head masks, grouped linear probes, endpoint matches, attention mass and filler interaction on train-family binding pairs. Only a consistent 100k screen across both seeds and sizes can suggest a future B2 hypothesis. No training or I-034b status change.
+Frozen CPU localization (panel 891825, 32 pairs, 0 exclusions, replay parity 0) on the I-034c 891691/891692 checkpoints, 100k primary: UNRESOLVED, no B2. The failure needs the query's layer-1 read of the word slots: a layer-1-only query-row mask restores the untouched query +31 of 32 (891691) and +24.5 / +23.75 (891692) at 13 / 20 records, while a layer-2-only mask gives 0 and +7.5 (MIXED); no single layer-2 head is implicated; controls quiet. In the 12-13 pairs with wrong commits, every wrong commit equals a word or anchor endpoint (union excess +0.36 to +0.37), below the registered 16-pair support. On 891691 the target is not linearly decodable after block 1 even at W0. Neither layer-2 B2 hypothesis is supported; a layer-1 follow-up needs its own design. Relay not excluded; I-034b hold stands.
 
-Primary records: [exp-i034f.md](../../docs/exp-i034f.md).
+Primary records: [exp-i034f.md](../../docs/exp-i034f.md) · [i034f-2026-12-31/README.md](../../docs/results/i034f-2026-12-31/README.md).
 
 ### I-035
 
