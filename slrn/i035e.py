@@ -10,7 +10,7 @@ from slrn.frozen_study import check
 from slrn.orth_validation import T2, fp, mv
 
 SMOKE_SEED = 891823
-FORMAL_SEED = None
+FORMAL_SEED = 891830
 DEPTHS = (1, 16, 64)
 AXES = ((0, 1, 2), (1, 2, 0), (2, 0, 1))
 
