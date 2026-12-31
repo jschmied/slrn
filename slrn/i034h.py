@@ -14,7 +14,7 @@ from slrn import i034f as f
 from slrn import i034g as g
 from slrn.frozen_study import check
 
-FORMAL_SEED = None
+FORMAL_SEED = 891832
 SMOKE_SEED = 891826
 G_REPORT = e.ROOT / "docs/results/i034g-2026-12-31/study.json"
 G_SHA = "e788891abb176600af9005cc4393f68b2005e0cc5ae1e2002db7a48644678acb"
