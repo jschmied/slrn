@@ -5,9 +5,9 @@ Registration: [docs/exp-i035c.md](../../exp-i035c.md); plan section C of
 panel 891829 at 15:02 under the exposure ledger (33 s). Inputs: the eight Stage 1 L-orth T1 checkpoints 891701–891708,
 pinned through I-035o; validation operations only (B_val), 512 sequences of 64 steps, a separate 512-turn plane panel.
 Planted controls (exact SO(2), 0.1 deg/step bias, plane mixing) recovered to at most 4.4e-13; the accounting identity
-closes to at most 3.1e-15. `study.json` is the full report; `SHA256SUMS` binds it. No training, no X5 verdict change.
+closes to at most 3.3e-15 native (4.2e-15 including the shadow). `study.json` is the full report; `SHA256SUMS` binds it. No training, no X5 verdict change.
 
-## Result: each learned step is accurate; the error builds up across the rollout
+## Result: re-encoded single steps are accurate; the error builds up across the rollout
 
 Decoded angular error, p95 in degrees (native fp16-rounded state unless marked):
 
@@ -25,26 +25,30 @@ Decoded angular error, p95 in degrees (native fp16-rounded state unless marked):
 The last four columns use the fp32 shadow and start from the encoded state projected onto the fitted frequency-1 plane:
 "init" then runs the learned steps, "project" projects back after every step, "ideal" applies the exact plane rotation.
 
-- **Single steps are accurate.** Re-encoding the true state and applying one learned step gives 0.06–0.36 deg p95 at every
-  depth, including on 891704. Longer uninterrupted windows grow monotonically on most seeds.
-- **Not rounding.** The fp32 shadow changes d64 p95 by 0.01–0.04 deg. In the accounting identity the rounding term decodes
-  to about 0.001 (median), against 0.05–1.45 for the transported learned-map defects.
-- **Large latent defects, mostly invisible to the decoder.** The per-step latent defect `Q e_{j-1} - e_j` has median norm
-  0.5–1.3 (states have norm about 2), yet decodes to 0.06–0.36 deg at restart. Transported through later steps, these
-  defects largely cancel (norm of the sum 0.9–2.6 against a sum of norms 31–86), and what remains becomes visible to the
-  decoder and drives the drift.
-- **The plane carries the rotation, but not all of the decoded content.** Projecting the initial state onto the plane
-  already costs 7–19 deg at d0 on the reliable seeds (40.5 on 891704). Once on the plane, the exact rotation adds nothing
-  over depth, and repeated projection adds 1.1–5.2 deg over 64 steps on the reliable seeds, against 5–35 deg growth for the full native rollout.
-  So most of the growth comes from content outside the fitted plane, but the projection comparison is confounded by its
-  d0 cost and does not by itself identify a fix.
-- **891704** has no usable plane (E 0.81, accumulated phase error over 600 deg) and fails by d16. **891703**'s plane fit is
-  flagged unreliable, so no plane reading is drawn for it.
+- **Single steps are accurate.** Re-encoding the true state and applying one learned step gives 0.06–0.36 deg p95 at d64
+  and 0.05–0.39 deg over all depths, including on 891704. At d64 the error grows with the uninterrupted window length
+  monotonically on 6 of 8 seeds.
+- **Not rounding.** The fp32 shadow changes d64 p95 by 0.012–0.037 deg. At d64 the transported learned-map terms of the
+  accounting identity dominate the decoded vector discrepancy from reconstruction (median 0.047–1.45), against 0.0009–0.0014
+  for the numerical term.
+- **Accurate restarts despite large latent defects.** The per-step latent defect `Q e_{j-1} - e_j` has median norm 0.51–1.33
+  at d64 (0.45–1.48 over all depths; states have norm about 2), yet restart angles stay at 0.05–0.39 deg. The restart angle
+  measures agreement after decoding and normalization, so it does not show that the defect itself is invisible to the
+  decoder. Transported through later steps, the local terms largely cancel (norm of the sum 0.9–2.6 against a sum of norms
+  31–86); angular contributions do not add, and no single remedy follows from this accounting.
+- **Plane contrasts are mixed.** Projecting the initial state onto the fitted plane already costs 7–19 deg at d0 on the six
+  reliable fits (40.5 on 891704). From there, the exact plane rotation changes d64 by -0.23 to +0.05 deg and repeated
+  projection by +1.1 to +5.2 deg, while the native rollout grows by 5.0 to 33.0 deg. Among the six reliable fits only
+  891701 and 891708 meet the material init-to-project criterion (+3.85 deg, CI 2.47–4.98; +4.48 deg, CI 3.33–6.28), and
+  project-to-ideal is material on 891702, 891705, 891706 and 891707. Neither "growth mostly outside the plane" nor an
+  in-plane phase bias is established or excluded.
+- **891704** has no usable plane (E 0.81; signed accumulated phase error p95 603 deg, median 573 deg) and fails by d16, at
+  178.5 deg p95 at d64. **891703**'s plane fit is flagged unreliable, so no plane reading is drawn for it.
 
 ## What this changes
 
-T1 drift is not one bad step, not fp16 state rounding, and not a systematic in-plane phase bias (accumulated phase error
-between -2.1 and +6.9 deg p95 at d64 on the seven seeds other than 891704). It is the accumulation of per-step latent defects that the
-decoder barely sees at the time but that later transitions expose. A remedy would have to keep the state on the encoder's
-image (for example a periodic re-encode, or a constraint on the complement), and any such change needs its own design. T1
-adoption stays open; the X5 verdict is unchanged.
+T1 drift is not one bad step and not fp16 state rounding: re-encoded single steps stay accurate while uninterrupted
+rollouts drift, and the transported learned-map terms dominate the accounting. The plane contrasts are mixed, so the
+mechanism within the state is not identified, and the accounting does not single out a remedy. Any change (for example a
+periodic re-encode, or a constraint on the state) needs its own design. T1 adoption stays open; the X5 verdict is
+unchanged.

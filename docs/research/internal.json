@@ -657,7 +657,7 @@
       "efficiency"
     ],
     "status": "completed",
-    "summary": "Frozen CPU drift diagnosis (panel 891829, B_val only, 8 T1 L-orth checkpoints, controls <= 4.4e-13, accounting closure <= 3.1e-15). Single learned steps are accurate (restart 0.06-0.36 deg p95 at every depth) while uninterrupted rollouts reach 5.0-34.9 deg at d64 (891704, no usable plane, 178 deg). Not rounding (fp32 shadow 0.01-0.04 deg). Per-step latent defects are large but mostly invisible to the decoder; transported through later steps they largely cancel, and the remainder drives the drift. Most growth comes from content outside the fitted plane, but projecting onto it costs 7-19 deg at d0. T1 adoption stays open; X5 verdict unchanged.",
+    "summary": "Frozen CPU drift diagnosis (panel 891829, B_val only, 8 T1 L-orth checkpoints, controls <= 4.4e-13, accounting closure <= 4.2e-15). Re-encoded single steps are accurate (restart 0.05-0.39 deg p95) while uninterrupted rollouts reach 5.0-34.9 deg at d64 (891704, no usable plane, 178.5 deg). Not rounding (fp32 shadow 0.012-0.037 deg); transported learned-map terms dominate the accounting and largely cancel. Plane contrasts are mixed (projection costs 7-19 deg at d0; init-to-project material on 2 of 6 reliable fits, project-to-ideal on 4), so the mechanism within the state is not identified. T1 adoption stays open; X5 verdict unchanged.",
     "paths": [
       "docs/exp-i035c.md",
       "docs/results/i035c-2026-12-31/README.md"
