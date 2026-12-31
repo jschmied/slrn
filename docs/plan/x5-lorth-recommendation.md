@@ -17,9 +17,9 @@ been resolved.
 |---|---|---|
 | Does L-orth compose on T2? | Absolute V2 target met on 8/8 seeds for both SU(2) and SO(3); law consistency vs R mean -0.43 deg (SU(2)) and -0.85 deg (SO(3)), L-orth lower, CI upper bound below 0 (descriptive only) | Stage 1 |
 | Is it the right structure, or only consistent? | 8/8 T2_SU2 seeds carry an O(4)-conjugated SU(2) left action on the sampled V_val families with correct decoding (d64 p95 2.0-3.4 deg) | I-035o |
-| T1 (SO(2))? | Absolute pass 4/8; 6/8 carry an approximate frequency-1 plane, correct at short depth only; 64-step error > 5 deg on 7/8 seeds, cause not isolated | Stage 1, I-035o |
-| Is there a competent unconstrained or discrete competitor? | No. U and D-best miss seen-d4 competence at Stage 1 and in every setting of the I-035t grid (best worst-seed SU(2) p95 134.2 / 126.0 deg; bar 25 deg) | Stage 1, I-035t |
-| Other learned laws? | No other L arm passed the Stage 1 absolute gate except L-bil (1 seed, SU(2)). At equal 128 bits, L-bil-n is close to R on SU(2) (k16 law-consistency margin 2.7 / 3.5 deg, < 5, unresolved), its map is near a left product, and its error concentrates at op angles near 2 pi | I-035s, I-035s-L |
+| T1 (SO(2))? | Absolute pass 4/8; 6/8 carry an approximate frequency-1 plane, correct at short depth; 64-step error > 5 deg on 7/8 seeds (891705 is the exception at 4.85 deg); it persists in fp32, which rules out fp16 precision alone; cause not isolated | Stage 1, I-035o |
+| Is there a competent unconstrained or discrete competitor? | No. On T2, U and D-best pass seen-d4 on 0/8 Stage 1 seeds (on T1, D-best 1/8, U 0/8), and no setting of the tested I-035t grid is competent (best worst-seed SU(2) p95 134.2 / 126.0 deg; bar 25 deg) | Stage 1, I-035t |
+| Other learned laws? | No other L arm passed the Stage 1 absolute gate except L-bil (1 seed, SU(2)). At equal 128 bits, the SU(2) k16 law-consistency gap between R and L-bil-n is 2.7 / 3.5 deg (< 5, unresolved) and SO(3) separates; L-bil-n failed the absolute composition target. Its map is near a left product, and its error concentrates at op angles near 2 pi (descriptive) | I-035s, I-035s-L |
 
 ## Why the paired V2 win was missed here (new reading of existing data)
 
@@ -47,18 +47,19 @@ and an ineligible outcome in advance, and states at which k the law comparison i
    produce one; a different recipe or architecture needs its own registration.
 2. **A matched learned-law comparison** against L-bil-n, a parameter-matched orthogonal arm, and a Cayley or Givens
    parameterization (steering Stage B), on fresh seeds with the eligibility rule above.
-3. **T1 drift explained** (steering Stage C, extrapolation): the 64-step error on T1_SO2 persists in fp32, so it is not a
-   precision artifact; a frozen diagnosis on the existing checkpoints comes first.
-4. **Inference cost** (steering Stage D): L-orth evaluates `exp(skew(MLP(op)))` per step. Measure whether a Cayley map or a
-   cached per-op matrix matches it, before any efficiency claim.
+3. **T1 drift explained** (steering Stage C, extrapolation): the 64-step error on T1_SO2 persists in fp32, which rules out
+   fp16 precision alone; a frozen diagnosis on the existing checkpoints comes first.
+4. **Inference cost** (steering Stage D): L-orth evaluates `exp(skew(MLP(op)))` per step. Timing alone cannot decide whether
+   the exponential is needed: a Cayley substitution changes the map and needs its own accuracy checks, and a per-op cache
+   must report build time, memory and misses on unseen operations alongside warm latency.
 
 ## Cost and information gain
 
 | step | cost | what it decides |
 |---|---|---|
 | T1 drift frozen diagnosis (existing 8 checkpoints, CPU) | < 1 CPU-h | whether T1 is a learned-map or rollout problem; gates T1 adoption |
-| Inference-cost micro-benchmark (exp vs Cayley vs cached) | minutes | whether matrix_exp is needed at inference |
-| Matched learned-law comparison (L-orth, L-bil-n, orthogonal, Cayley; 2 dev seeds, T2) | about 0.25 GPU-h at 10k updates, about 1 GPU-h at 40k (I-035s ran 8 fits at 10k in 14 min) | whether L-orth's T2 result is specific to its parameterization |
+| Inference-cost micro-benchmark (exp vs Cayley vs cached, with accuracy, cache build, memory and unseen-op misses) | minutes to an hour (estimate) | what matrix_exp costs at inference, and whether a cheaper map keeps accuracy |
+| Matched learned-law comparison (L-orth, L-bil-n, orthogonal, Cayley; 2 dev seeds, T2) | about 0.25 GPU-h at 10k updates, about 1 GPU-h at 40k (estimate: I-035s ran 8 fits at 10k in 14 min, without L-orth) | whether L-orth's T2 result is specific to its parameterization |
 | Competent-U recipe screen | unknown; needs design | precondition for any claim over unconstrained recurrence |
 
 The first two are cheap and frozen or near-frozen and go first. The third and fourth need registrations and codex review.
