@@ -95,7 +95,7 @@ def make(repo):
     dash = "# Research dashboard\n\n" + GENERATED
     dash += f"**{len(internal)}** curated internal study families · **{len(hist)}** history headings · **{len(ideas)}** hypothesis cards · **{len(sources)}** source cards.\n\n"
     dash += "History headings are not unique experiments or independent replications. See [atlas guidance](ATLAS.md).\n\n"
-    dash += "## Current frontier\n\nAutonomous routing is solved on synthetic D4/S3 graph tasks when op, branch and HALT get local supervision (I-023, 12/12 D4 seeds, replayed); answer-only training is a seed lottery (2/12). Open: an edge over explicit pointer/slot controls (Exp 6, I-026), answer-only learning, and anything beyond synthetic graphs. See [FRONTIER.md](FRONTIER.md) for the current top experiments.\n\n"
+    dash += "## Current frontier\n\nEstablished on synthetic tasks: supervised autonomous routing (I-023), memory-carried programs on D4 (I-028), forced-start transfer to unseen order-8 algebras (I-032) and zero-bit semantic HALT on exact trajectories (I-033). Open: rule induction (I-034 closed negative; X4-R diagnostics I-034c-e), the geometry discriminator (I-035 inconclusive; I-035o, I-035t), an edge over explicit slot controls, and anything beyond synthetic graphs. See [FRONTIER.md](FRONTIER.md) for current priorities.\n\n"
     dash += "## Hypotheses, by priority\n\n| ID | Mechanism | Priority | Status |\n|---|---|---|---|\n"
     dash += "\n".join(row(r) for r in sorted(ideas, key=lambda a:(a["priority"],a["id"]))) + "\n\n"
     dash += "## Internal studies\n\n" + ", ".join(f"{n} {s}" for s,n in sorted(counts.items())) + ".\n\n"

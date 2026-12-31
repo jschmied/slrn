@@ -8,7 +8,7 @@ History headings are not unique experiments or independent replications. See [at
 
 ## Current frontier
 
-Autonomous routing is solved on synthetic D4/S3 graph tasks when op, branch and HALT get local supervision (I-023, 12/12 D4 seeds, replayed); answer-only training is a seed lottery (2/12). Open: an edge over explicit pointer/slot controls (Exp 6, I-026), answer-only learning, and anything beyond synthetic graphs. See [FRONTIER.md](FRONTIER.md) for the current top experiments.
+Established on synthetic tasks: supervised autonomous routing (I-023), memory-carried programs on D4 (I-028), forced-start transfer to unseen order-8 algebras (I-032) and zero-bit semantic HALT on exact trajectories (I-033). Open: rule induction (I-034 closed negative; X4-R diagnostics I-034c-e), the geometry discriminator (I-035 inconclusive; I-035o, I-035t), an edge over explicit slot controls, and anything beyond synthetic graphs. See [FRONTIER.md](FRONTIER.md) for current priorities.
 
 ## Hypotheses, by priority
 
