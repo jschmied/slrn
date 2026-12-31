@@ -49,7 +49,7 @@ Established on synthetic tasks: supervised autonomous routing (I-023), memory-ca
 
 ## Internal studies
 
-9 closed-negative, 17 completed, 4 inconclusive, 11 mixed, 3 open, 10 scoped-pass.
+9 closed-negative, 19 completed, 4 inconclusive, 11 mixed, 11 scoped-pass.
 
 ### I-001
 
@@ -405,11 +405,11 @@ Primary records: [exp-i034h.md](../../docs/exp-i034h.md) · [i034h-2026-12-31/RE
 
 ### I-034i
 
-**X4-R endpoint, spacing and cross-layout exchanges** — `open`
+**X4-R endpoint, spacing and cross-layout exchanges** — `completed`
 
-Frozen I-034d diagnostic for layout dependence and matched versus rotated query transfer. Train families only. No B2 or change to the I-034b hold.
+Measured on 891836, 32 train-family pairs. With only the filler moving to 18/19/20, offq W3 scored 25/25.75/24.75 on 891815 and 31.25/0/31.25 on 891816. Translated patterns ending at 19 scored ≥30.25 on both. Fixed-span gap placement mattered on 891815. Neither layout pair passed joint query transfer across fits. Record-only swaps transferred most of the effect on 891815, query swaps on 891816. No B2 or change to the I-034b hold.
 
-Primary records: [exp-i034i.md](../../docs/exp-i034i.md).
+Primary records: [exp-i034i.md](../../docs/exp-i034i.md) · [i034i-2026-12-31/README.md](../../docs/results/i034i-2026-12-31/README.md).
 
 ### I-035
 
@@ -445,19 +445,19 @@ Primary records: [exp-i035e.md](../../docs/exp-i035e.md) · [i035e-2026-12-31/RE
 
 ### I-035f
 
-**T1 conditioning and isolated defect transport** — `open`
+**T1 conditioning and isolated defect transport** — `completed`
 
-Frozen validation diagnostic of numerical conditioning, readout sensitivity and cross-plane coupling on eight I-035c fits. Preserve T1 as an X5-G negative control.
+Measured on 891837, 512 T1 validation paths per fit. No step or prefix singular-value flags across eight fits. The first defect stayed near unit relative gain while its decoded transverse component increased. At d64, decoupling helped materially on 3/6 reliable planes, removing stretch on 0/6 and correcting phase on 2/6. Effects overlap. Keep T1 as an X5-G negative control. No adoption or verdict change.
 
-Primary records: [exp-i035f.md](../../docs/exp-i035f.md).
+Primary records: [exp-i035f.md](../../docs/exp-i035f.md) · [i035f-2026-12-31/README.md](../../docs/results/i035f-2026-12-31/README.md).
 
 ### I-035g
 
-**X5-G0 blind transition harness** — `open`
+**X5-G0 blind transition harness** — `scoped-pass`
 
-One synthetic CPU world tests positive coverage, abstention and independent truth versus teacher fidelity under two hidden gauges. Archived validation anchors only. A pass would support designing G1, with no law-discovery or efficiency verdict.
+Measured X5-G0 HARNESS_PASS on 891838, one synthetic world in two gauges. Five positive certificates, zero false certificates. A and C solved both gauges. B abstained in the condition-3 gauge. Biased copies failed truth and calibration-identical nonlinear dynamics broke fidelity. Releases only a G1 design for one nonorthogonal challenger. No induction or efficiency claim.
 
-Primary records: [exp-x5g0.md](../../docs/exp-x5g0.md).
+Primary records: [exp-x5g0.md](../../docs/exp-x5g0.md) · [x5g0-2026-12-31/README.md](../../docs/results/x5g0-2026-12-31/README.md).
 
 ### I-035d
 
