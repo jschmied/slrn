@@ -1,0 +1,138 @@
+"""I-035t tests on smoke seed 891818 only (never the fit or projection seeds)."""
+
+import numpy as np
+import pytest
+import torch
+
+from slrn import ec7_preflight as pre
+from slrn import ec7_run as ec7
+from slrn import i035t as t
+
+S = t.SMOKE_SEED
+
+
+@pytest.mark.parametrize("slot", t.ARMS)
+def test_aux_none_matches_train_ec7_arm_bitwise(slot):
+    e = t._entries()[slot]
+    ref, _ = ec7.train_ec7_arm(e["arm"], t.s.CAP, t.s.TASK, e["arch_id"], e["spec"], lr=1e-3,
+                               seed=S, steps=5, batch_size=32, device="cpu")
+    got, meta = t.train_arm(e, lr=1e-3, seed=S, steps=5, aux="none", batch_size=32)
+    assert meta["completed_steps"] == 5
+    for a, b in zip(ref.state_dict().values(), got.state_dict().values()):
+        assert torch.equal(a, b)
+
+
+def test_d0_changes_training_and_logs_aux():
+    e = t._entries()["U_a1"]
+    a, ma = t.train_arm(e, lr=1e-3, seed=S, steps=5, aux="none", batch_size=32)
+    b, mb = t.train_arm(e, lr=1e-3, seed=S, steps=5, aux="d0", batch_size=32)
+    assert ma["final_aux_loss"] is None and mb["final_aux_loss"] is not None
+    assert any(not torch.equal(x, y) for x, y in zip(a.state_dict().values(),
+                                                    b.state_dict().values()))
+
+
+def test_stop_after_is_a_prefix_of_the_full_schedule():
+    e = t._entries()["U_a1"]
+    a, _ = t.train_arm(e, lr=1e-3, seed=S, steps=40, aux="none", batch_size=32, stop_after=3)
+    b, _ = t.train_arm(e, lr=1e-3, seed=S, steps=40, aux="none", batch_size=32, stop_after=3)
+    c, _ = t.train_arm(e, lr=1e-3, seed=S, steps=10, aux="none", batch_size=32, stop_after=3)
+    assert all(torch.equal(x, y) for x, y in zip(a.state_dict().values(), b.state_dict().values()))
+    # different schedule length -> different warmup/cosine -> different prefix
+    assert any(not torch.equal(x, y) for x, y in zip(a.state_dict().values(),
+                                                    c.state_dict().values()))
+
+
+def test_readout_panel_registered_stream_val_only():
+    p = t.readout_panel(S)
+    q = t.readout_panel(S)
+    assert all(np.array_equal(p[k], q[k]) for k in p)
+    for k in ("q_suf", "g", "h", "q_suf2"):
+        assert np.all(pre.classify_t2_quat(p[k].reshape(-1, 4)) == 1)
+    assert p["q_start"].shape == (16, 4) and p["v_suf2"].shape == (512, 16, 3)
+    assert not np.array_equal(t.readout_panel(S + 1)["g"], p["g"])
+
+
+def _ev(p95, zv=0.0):
+    cell = {"p95_deg": p95, "zero_vec_rate": zv}
+    return {"grid": {"seen-op": {"d4": {"SU2": cell, "SO3": cell}}}}
+
+
+def test_fit_status_rules():
+    ok = {"nonfinite_train_loss": False, "nonfinite_params": False}
+    assert t.fit_status(ok, _ev(25.0), None)["competent"]
+    assert not t.fit_status(ok, _ev(25.0000001), None)["competent"]
+    assert not t.fit_status(ok, _ev(10.0, zv=1e-9), None)["competent"]
+    bad = t.fit_status({"nonfinite_params": True}, None, None)
+    assert not bad["valid"] and "nonfinite_params" in bad["reasons"]
+    assert not t.fit_status(ok, {**_ev(1.0), "nonfinite_detected": True}, None)["valid"]
+
+
+def _grid(p95_by_setting, seeds=(1, 2), drop=None, replay_bad=None):
+    status, replay = {}, {}
+    for slot, st, lr, aux in t.settings():
+        for sd in seeds:
+            n = t.cell_name(slot, st, lr, aux, sd)
+            if n == drop:
+                continue
+            p = p95_by_setting.get((slot, st, lr, aux, sd), 100.0)
+            status[n] = {"valid": True, "competent": p <= 25.0, "seen_d4_su2_p95": p}
+            replay[n] = n != replay_bad
+    return t.grid_outcome(status, seeds, replay)
+
+
+def test_grid_outcome_none_incomplete_and_selection():
+    assert _grid({})["U_a1"]["outcome"] == "NONE_COMPETENT_IN_GRID"
+    name = t.cell_name("U_a1", 10000, 1e-3, "none", 1)
+    assert _grid({}, drop=name)["U_a1"]["outcome"] == "INCOMPLETE"
+    assert _grid({}, drop=name)["D-best_s128"]["outcome"] == "NONE_COMPETENT_IN_GRID"
+    assert _grid({}, replay_bad=name)["U_a1"]["outcome"] == "INCOMPLETE"
+    # competent only if the same setting passes on both seeds
+    one = {("U_a1", 10000, 1e-3, "none", 1): 10.0}
+    assert _grid(one)["U_a1"]["outcome"] == "NONE_COMPETENT_IN_GRID"
+    two = {("U_a1", 40000, 1e-3, "d0", 1): 12.0, ("U_a1", 40000, 1e-3, "d0", 2): 20.0,
+           ("U_a1", 10000, 3e-3, "none", 1): 20.0, ("U_a1", 10000, 3e-3, "none", 2): 20.0,
+           ("U_a1", 10000, 1e-3, "none", 1): 20.0, ("U_a1", 10000, 1e-3, "none", 2): 19.0}
+    g = _grid(two)["U_a1"]
+    assert g["outcome"] == "COMPETENT" and len(g["competent"]) == 3
+    # ties on max-seed p95 (20.0) broken by fewer updates, then lower lr, then aux none
+    assert (g["selected"]["updates"], g["selected"]["lr"], g["selected"]["aux"]) == (
+        10000, 1e-3, "none")
+
+
+def test_ledger_rules(tmp_path):
+    log = tmp_path / "exp.md"
+    log.write_text("- RESERVED 891813 891814\n")
+    t.mark_drawn(log, t.FIT_SEEDS, tmp_path / "run")
+    with pytest.raises(ValueError, match="already drawn"):
+        t.mark_drawn(log, t.FIT_SEEDS, tmp_path / "loser")
+    assert not (tmp_path / "loser").exists() and log.read_text().count("DRAWN") == 2
+    log.write_text("- UNRESERVED 891813 891814\n")
+    with pytest.raises(ValueError, match="not reserved"):
+        t.check_exposure(log.read_text(), t.FIT_SEEDS, log)
+
+
+def test_formal_run_needs_ledger_before_any_training(tmp_path, monkeypatch):
+    def boom(*a, **k):
+        raise AssertionError("trained before ledger checks")
+
+    monkeypatch.setattr(t, "train_arm", boom)
+    with pytest.raises(ValueError, match="exposure log required"):
+        t.run(tmp_path / "r")
+    log = tmp_path / "exp.md"
+    log.write_text("- RESERVED 891813\n")
+    with pytest.raises(ValueError, match="not reserved"):
+        t.run(tmp_path / "r", exposure_log=log)
+    assert not (tmp_path / "r").exists() and "DRAWN" not in log.read_text()
+
+
+def test_smoke_run_verify_and_tamper(tmp_path):
+    root = tmp_path / "smoke"
+    rep = t.run(root, smoke=True)
+    assert len(rep["status"]) == 24
+    v = t.verify(root, smoke=True)
+    assert all(v["replay_ok"].values()) and len(v["replay_ok"]) == 24
+    assert set(v["outcome"]) == set(t.ARMS)
+    name = t.cell_name("U_a1", 10000, 1e-3, "d0", S) + ".json"
+    (root / name).write_bytes((root / name).read_bytes().replace(b'"d0"', b'"none"', 1))
+    with pytest.raises(ValueError, match="hash mismatch"):
+        t.verify(root, smoke=True)
