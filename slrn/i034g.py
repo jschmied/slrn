@@ -13,7 +13,7 @@ from slrn import i034e as e
 from slrn import i034f as f
 from slrn.frozen_study import check
 
-FORMAL_SEED = None
+FORMAL_SEED = 891827
 SMOKE_SEED = 891826
 HISTORY = e.ROOT / "docs/results/i034f-2026-12-31/study.json"
 HISTORY_SHA = "e9ba3c8ac7458616368f7e6505e42d450bad89877dc2537d2623c6c94aaae132"
