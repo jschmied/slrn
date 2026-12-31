@@ -8,7 +8,7 @@ History headings are not unique experiments or independent replications. See [at
 
 ## Current frontier
 
-Established on synthetic tasks: supervised autonomous routing (I-023), memory-carried programs on D4 (I-028), forced-start transfer to unseen order-8 algebras (I-032) and zero-bit semantic HALT on exact trajectories (I-033). Open: rule induction (I-034 closed negative; X4-R diagnostics I-034c-e), the geometry discriminator (I-035 inconclusive; I-035o, I-035t), an edge over explicit slot controls, and anything beyond synthetic graphs. See [FRONTIER.md](FRONTIER.md) for current priorities.
+Established on synthetic tasks: supervised autonomous routing (I-023), memory-carried programs on D4 (I-028), forced-start transfer to unseen order-8 algebras (I-032) and zero-bit semantic HALT on exact trajectories (I-033). Open: rule induction (I-034 closed negative; X4-R diagnostics I-034c-e), the geometry discriminator (I-035 inconclusive; I-035s, I-035o; I-035t running), an edge over explicit slot controls, and anything beyond synthetic graphs. See [FRONTIER.md](FRONTIER.md) for current priorities.
 
 ## Hypotheses, by priority
 
