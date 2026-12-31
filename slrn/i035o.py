@@ -395,6 +395,10 @@ def t2_operator(model: Any, p: dict[str, np.ndarray]) -> dict[str, Any]:
                  "h": resid(qh, left_matrix(_q_of(vh)), m, 2.0),
                  "composite": resid(qhg, left_matrix(_q_of(vhg)), m, 2.0)}
         fams[fam] = _fam(_rows(*parts.values()), **parts)
+        big = np.linalg.norm(vhg, axis=1) >= 6.0
+        fams[fam]["rare_ge6_composite"] = {
+            "n": int(big.sum()),
+            "p95": _p95(parts["composite"][big]) if big.sum() >= MIN_SUPPORT else None}
         law[fam] = _fam(np.linalg.norm(qhg - qh @ qg, axis=(1, 2)) / 2.0)
     f_, g_, h_ = (p[f"triple_{k}"] for k in ("f", "g", "h"))
     _, qhg = gen(model, pre.log_su2(pre.quat_mul(h_, g_)))
@@ -420,7 +424,7 @@ def t2_operator(model: Any, p: dict[str, np.ndarray]) -> dict[str, Any]:
             "generator_span_singular_values": [float(x) for x in
                                                np.linalg.svd(g.reshape(3, -1), compute_uv=False)],
             "linearity_heldout": lin, "bracket_resid": brk, "bracket_c": c,
-            "abs_c_minus_1": abs(abs(c) - 1.0),
+            "abs_abs_c_minus_1": abs(abs(c) - 1.0), "abs_c_minus_1": abs(c - 1.0),
             "solver": {k: v for k, v in sol.items() if k != "M"},
             "det_M": float(np.linalg.det(m)), "intertwiner": fams, "law": law,
             "su2L_fraction": float(np.median(4.0 * np.sum(cl ** 2, 1) / tot)),
@@ -441,9 +445,12 @@ def _state_pair_drift(model: Any, ps: np.ndarray, ops: np.ndarray) -> dict[str, 
 
 
 def _pair_distance(ya, yb, ps, su2: bool) -> dict[str, Any]:
+    zero = ((np.linalg.norm(ya, axis=-1) < pre.ZERO_VEC_EPS)
+            | (np.linalg.norm(yb, axis=-1) < pre.ZERO_VEC_EPS))
     d_true = pair_dist_deg(ps[:, 0], ps[:, 1], su2)
-    d_pred = pair_dist_deg(ya, yb, su2)
-    return {"n": int(ps.shape[0]), "p95_abs_err_deg": _p95(np.abs(d_pred - d_true)),
+    d_pred = np.where(zero, 180.0, pair_dist_deg(ya, yb, su2))  # zero output scored as worst
+    return {"n": int(ps.shape[0]), "zero_vec_rate": float(zero.mean()),
+            "p95_abs_err_deg": _p95(np.abs(d_pred - d_true)),
             "median_pred_deg": float(np.median(d_pred)),
             "median_true_deg": float(np.median(d_true))}
 
@@ -464,7 +471,7 @@ def t2_decoded(model: Any, p: dict[str, np.ndarray]) -> dict[str, Any]:
         y_seq = predict(model, s, np.stack([pre.log_su2(g), pre.log_su2(h)], 1))[0]
         y_cmp = predict(model, s, pre.log_su2(hg)[:, None])[0]
         out[fam] = {"seq": su2_err(truth, y_seq), "comp": su2_err(truth, y_cmp),
-                    "consistency": su2_err(_unit(y_seq), y_cmp)}
+                    "consistency": su2_err(y_seq, y_cmp)}
     f_, g_, h_ = (p[f"triple_{k}"] for k in ("f", "g", "h"))
     s = _cycle(st, f_.shape[0])
     truth = pre.quat_mul(h_, pre.quat_mul(g_, pre.quat_mul(f_, s)))
@@ -472,7 +479,7 @@ def t2_decoded(model: Any, p: dict[str, np.ndarray]) -> dict[str, Any]:
     y1 = predict(model, s, np.stack([pre.log_su2(f_), vhg], 1))[0]  # f, then hg
     y2 = predict(model, s, np.stack([vgf, pre.log_su2(h_)], 1))[0]  # gf, then h
     out["assoc_triple"] = {"seq": su2_err(truth, y1), "comp": su2_err(truth, y2),
-                           "consistency": su2_err(_unit(y1), y2)}
+                           "consistency": su2_err(y1, y2)}
     vd, qd = p["d64_v"], p["d64_q"]
     _, seen = predict(model, st, vd, steps=D64_STEPS)
     qt = st.copy()
@@ -516,7 +523,8 @@ def t1_operator(model: Any, p: dict[str, np.ndarray]) -> dict[str, Any]:
         fams[fam] = _fam(_rows(*parts.values()), **parts)
         pq = [m.T @ x @ m for x in (qg, qh, qc)]
         law[fam] = {"n": int(g.shape[0]),
-                    "p95_full": _p95(np.linalg.norm(qc - qh @ qg, axis=(1, 2)) / 2.0),
+                    "p95_full": _p95(np.linalg.norm(qc - qh @ qg, axis=(1, 2))
+                                     / math.sqrt(model.d)),
                     "p95_plane": _p95(np.linalg.norm(pq[2] - pq[1] @ pq[0], axis=(1, 2)) / r2)}
     # decoder use of the plane: init states and one-step states of held-out turns, pooled
     # (centred, so the bias counts once)
@@ -553,14 +561,14 @@ def t1_decoded(model: Any, p: dict[str, np.ndarray]) -> dict[str, Any]:
         y_seq = predict(model, s, np.stack([g, h], 1)[..., None])[0]
         y_cmp = predict(model, s, np.mod(g + h, 1.0)[:, None, None])[0]
         out[fam] = {"seq": so2_err(truth, y_seq), "comp": so2_err(truth, y_cmp),
-                    "consistency": so2_err(_unit(y_seq), y_cmp)}
+                    "consistency": so2_err(y_seq, y_cmp)}
     f_, g_, h_ = (p[f"triple_{k}"] for k in ("f", "g", "h"))
     s = _cycle(st, f_.shape[0])
     truth = pre.so2_rotate(s, f_ + g_ + h_)
     y1 = predict(model, s, np.stack([f_, np.mod(h_ + g_, 1.0)], 1)[..., None])[0]
     y2 = predict(model, s, np.stack([np.mod(g_ + f_, 1.0), h_], 1)[..., None])[0]
     out["assoc_triple"] = {"seq": so2_err(truth, y1), "comp": so2_err(truth, y2),
-                           "consistency": so2_err(_unit(y1), y2)}
+                           "consistency": so2_err(y1, y2)}
     td = p["d64_t"][..., None]
     y64, seen = predict(model, st, td, steps=D64_STEPS)
     out["d64"] = {str(k): so2_err(pre.so2_rotate(st, p["d64_t"][:, :k].sum(1)), seen[k])
@@ -571,7 +579,7 @@ def t1_decoded(model: Any, p: dict[str, np.ndarray]) -> dict[str, Any]:
     if getattr(model, "state_bits", 32) == 16:
         y32, _ = predict(model, st, td, fp32_shadow=True)
         out["fp32_shadow_d64"] = so2_err(pre.so2_rotate(st, p["d64_t"].sum(1)), y32)
-        out["fp16_vs_fp32_d64"] = so2_err(_unit(y32), y64)
+        out["fp16_vs_fp32_d64"] = so2_err(y32, y64)
     ps = p["pair_starts"]
     out["pair_distance_d64"] = _pair_distance(predict(model, ps[:, 0], td)[0],
                                               predict(model, ps[:, 1], td)[0], ps, False)

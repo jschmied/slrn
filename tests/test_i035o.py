@@ -229,3 +229,41 @@ def test_t1_tied_planes_are_unresolved_and_decoder_use_formula():
     pm[:2, :2] = np.eye(2)
     e = 1 - np.sum((c @ (np.eye(8) - pm) @ w.T) ** 2) / np.sum((c @ w.T) ** 2)
     assert abs(e) < 1e-12  # no credit for a decoder that cancels the plane (old ratio gave 4)
+
+
+def test_zero_output_is_not_normalised_away():
+    q = pre.sample_haar_su2(np.random.default_rng([S, 6]), (64,))
+    y = q.copy()
+    y[:8] = 1e-9
+    assert o.su2_err(q, y)["zero_vec"] > 0
+    ps = np.stack([q, q[::-1]], 1)
+    assert o._pair_distance(y, q[::-1], ps, True)["zero_vec_rate"] > 0
+
+
+def _stub_run(monkeypatch, tmp_path, selftest=True):
+    """Formal-path run with the panel seed swapped for the smoke seed and heavy parts stubbed:
+    the formal seed is never drawn in tests."""
+    drawn = []
+    monkeypatch.setattr(o, "PANEL_SEED", S)
+    monkeypatch.setattr(o, "pinned_inputs", lambda t: {"manifest_sha256": "x", "arms": {}})
+    monkeypatch.setattr(o, "solver_selftest", lambda: selftest)
+    monkeypatch.setattr(o, "build_panel_t2", lambda sd: drawn.append(sd) or {"a": np.zeros(1)})
+    monkeypatch.setattr(o, "build_panel_t1", lambda sd: drawn.append(sd) or {"a": np.zeros(1)})
+    monkeypatch.setattr(o, "run_controls", lambda p: {"c": {"pass": True}})
+    monkeypatch.setattr(o, "audit", lambda *a: {"cells": {}, "label_counts": {}})
+    return drawn
+
+
+def test_predraw_trap_and_concurrent_caller(monkeypatch, tmp_path):
+    log = tmp_path / "exp.md"
+    log.write_text(f"- RESERVED {S}\n")
+    drawn = _stub_run(monkeypatch, tmp_path, selftest=False)
+    with pytest.raises(RuntimeError, match="self-test"):
+        o.run(tmp_path / "a.json", exposure_log=log)
+    assert drawn == [] and "DRAWN" not in log.read_text() and not (tmp_path / "a.json").exists()
+    drawn = _stub_run(monkeypatch, tmp_path)
+    o.run(tmp_path / "b.json", exposure_log=log)
+    assert drawn == [S, S] and log.read_text().count("DRAWN") == 1
+    with pytest.raises(ValueError, match="already drawn"):
+        o.run(tmp_path / "c.json", exposure_log=log)  # a second caller sees the DRAWN line
+    assert drawn == [S, S]

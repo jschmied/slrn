@@ -40,7 +40,7 @@ read as unsupported. No threshold below was tuned on 891821.
 - Generator linearity: fit G_1..3 by least squares A(v) ~ sum v_i G_i on the fit half; held-out pooled residual
   sqrt(sum_i ||A(v_i) - sum_k v_ik G_k||_F^2 / sum_i max(||A(v_i)||_F^2, 1e-8)).
 - Brackets: one fitted scale c; residual sqrt(sum_{ij} ||[G_i, G_j] - c eps_ijk G_k||_F^2 / sum_{ij} max(||[G_i, G_j]||_F^2,
-  1e-8)); ||c| - 1| and the generator scale ||G_i||_F (1 for the exact left-quaternion generators G_i = L(e_i) / 2) reported
+  1e-8)); ||c| - 1| (and |c - 1|, which shows a sign flip) and the generator scale ||G_i||_F (1 for the exact left-quaternion generators G_i = L(e_i) / 2) reported
   beside it. A(0) reported as ||A(0)||_F. Singular values of the G span are descriptive only.
 - Orthogonality, det(Q) and pre-decode distance preservation follow from exp(skew) and are reported only as rounding checks.
 
@@ -67,7 +67,7 @@ intertwiner residual Q(v) M - M L(lift(v)) per family with the SU(2) sign retain
 axes u_k, Q(2 pi u_k) against -I and against each other (max and pairwise spread, no canonical log). Operator group law
 with composites encoded separately as inputs: |Q(hg) - Q(h) Q(g)| and |Q(hg) Q(f) - Q(h) Q(gf)| (rebracketing three
 matrices alone is automatic and not reported as evidence), each beside the decoded truth error of the same items. Rare
-|v| >= 6 rad items counted and reported separately; axis-dependent quantities suppressed where |cos(|v|/2)| > 0.999.
+|v| >= 6 rad items (val_single and the composites of every pair family) counted and reported separately; axis-dependent quantities suppressed where |cos(|v|/2)| > 0.999.
 Decoded: d = 0 reconstruction, one-step and composite truth error per held-out family, the triple family as [f, hg] and
 [gf, h] against hgf acting on the same starts (both gated), zero-vector rate, finiteness; d64:
 truth error at steps 1, 4, 16, 64, one-step restart vs full rollout, and matched start pairs under identical op suffixes
@@ -81,7 +81,7 @@ Shared invariant plane M (8 x 2) from the solver above; held-out plane residual;
 init and one-step states of the held-out turns
 s with decoder y = W s + b and P = M M^T, decoder use E = 1 - sum ||W (I - P)(s - s_bar)||^2 / sum ||W (s - s_bar)||^2
 (centred, so the bias counts once; E can be negative; a zero denominator is UNRESOLVED); geometric leakage
-||(I - P) Q(t) M||_F / sqrt(2) reported separately; the T1 operator law (full 8 x 8 and restricted to the plane) is
+||(I - P) Q(t) M||_F / sqrt(2) reported separately; the T1 operator law (full 8 x 8 with ||.||_F / sqrt(8), and restricted to the plane) is
 descriptive; the other conjugate pairs of A(t) and their frequencies described
 separately; fp16 path vs fp32 shadow drift through 64 steps. Inputs cover only the disconnected val bands, so a full-winding
 claim is marked unresolved.
