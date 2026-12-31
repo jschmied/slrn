@@ -1,0 +1,128 @@
+{
+  "calib_seed": 891783,
+  "calibration_ok": true,
+  "cap": "C_mid",
+  "code_hashes": {
+    "ec7_models.py": "f4ebdde14dd9922c786f80057ae0e437db770823a3158bac4e5d0384a1f57ffa",
+    "ec7_preflight.py": "0034af79afd37b1ca4c4c51eb9c1a31215e33fe69d5f1bcc43e6edcd2c81b40e",
+    "ec7_run.py": "43f5db45b7357dcd308f84aea922f08c0a76f08245ad2fc043db7c665e495476",
+    "ec7s_run.py": "d6ea2417502687e35464b289ad5bc40e7aef3a3edb67a894107619fcef948e57"
+  },
+  "elapsed_s": 0.599,
+  "eval_split": "val",
+  "packing_all_ok": true,
+  "packing_checks": {
+    "D-best_a2": {
+      "exact_rollout_match": true,
+      "init_roundtrips": 16,
+      "ok": true,
+      "packed_bytes_per_stream": 3,
+      "soft_state_rejected": true,
+      "step_roundtrips": 64
+    },
+    "D-best_s128": {
+      "exact_rollout_match": true,
+      "init_roundtrips": 16,
+      "ok": true,
+      "packed_bytes_per_stream": 16,
+      "soft_state_rejected": true,
+      "step_roundtrips": 64
+    }
+  },
+  "project_seed": 891784,
+  "reserved_screen_seeds_accessed": false,
+  "resource_checks": {
+    "D-best_a2": {
+      "arch_id": "a2",
+      "arm": "D-best",
+      "eligibility_status": "ELIGIBLE",
+      "estimated_init_macs": 1088,
+      "estimated_step_macs": 2414,
+      "model_bytes": 15824,
+      "param_count": 3956,
+      "parity_ok": true,
+      "persistent_bits": 24
+    },
+    "D-best_s128": {
+      "arch_id": "s128",
+      "arm": "D-best",
+      "eligibility_status": "ELIGIBLE",
+      "estimated_init_macs": 1056,
+      "estimated_step_macs": 2492,
+      "model_bytes": 15884,
+      "param_count": 3971,
+      "parity_ok": true,
+      "persistent_bits": 128
+    },
+    "L-bil-n_a1": {
+      "arch_id": "a1",
+      "arm": "L-bil-n",
+      "eligibility_status": "ELIGIBLE",
+      "estimated_init_macs": 16,
+      "estimated_step_macs": 1712,
+      "model_bytes": 7184,
+      "param_count": 1796,
+      "parity_ok": true,
+      "persistent_bits": 128
+    },
+    "R-q_a2": {
+      "arch_id": "a2",
+      "arm": "R-q",
+      "eligibility_status": "ELIGIBLE",
+      "estimated_init_macs": 0,
+      "estimated_step_macs": 2608,
+      "model_bytes": 10764,
+      "param_count": 2691,
+      "parity_ok": true,
+      "persistent_bits": 24
+    },
+    "R_a1": {
+      "arch_id": "a1",
+      "arm": "R",
+      "eligibility_status": "ELIGIBLE",
+      "estimated_init_macs": 0,
+      "estimated_step_macs": 1232,
+      "model_bytes": 5132,
+      "param_count": 1283,
+      "parity_ok": true,
+      "persistent_bits": 128
+    },
+    "U_a1": {
+      "arch_id": "a1",
+      "arm": "U",
+      "eligibility_status": "ELIGIBLE",
+      "estimated_init_macs": 16,
+      "estimated_step_macs": 1648,
+      "model_bytes": 7072,
+      "param_count": 1768,
+      "parity_ok": true,
+      "persistent_bits": 128
+    }
+  },
+  "resource_parity_all_ok": true,
+  "retired_exposed_seeds": [
+    891771,
+    891772
+  ],
+  "schema": "slrn.ec7s.calibrate_cpu.v1",
+  "screen_seeds": [
+    891775,
+    891776
+  ],
+  "seed_disjoint_from_i035_and_roles": true,
+  "smoke_seeds": [
+    891785,
+    891786
+  ],
+  "spec_hashes": {
+    "D-best_a2": "161deeca5ea42132708c4954e31e5a2ddec024757e8a1c8f05d7ee5845ce426e",
+    "D-best_s128": "f745568e303b1939ef2dd1d212b27cbf509109b50caf1d1d57df6ef345c8f747",
+    "L-bil-n_a1": "6183b4bf7cc12de9c196a287b9142a42e20b1573d6ad51bb2b026eb060f3e910",
+    "R-q_a2": "647cf3ac2d40dad01d797d8205874e19fa0f08ee2518fe9c4acd968c6839f74f",
+    "R_a1": "13ca8a1da4509f57b2bb71433beaabb5a58b69426f5d7b2e843f7ecd82a01d04",
+    "U_a1": "e3b768d82646f516074912f4d2e0c3774961606c6c9d5fcf8c137e76c1066624"
+  },
+  "task": "T2_SU2",
+  "v_val_ceiling_ok": true,
+  "v_val_ceiling_p95_su2_deg": 1.3627477544121423e-14
+}
