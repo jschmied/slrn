@@ -448,10 +448,12 @@ def _pair_distance(ya, yb, ps, su2: bool) -> dict[str, Any]:
     zero = ((np.linalg.norm(ya, axis=-1) < pre.ZERO_VEC_EPS)
             | (np.linalg.norm(yb, axis=-1) < pre.ZERO_VEC_EPS))
     d_true = pair_dist_deg(ps[:, 0], ps[:, 1], su2)
-    d_pred = np.where(zero, 180.0, pair_dist_deg(ya, yb, su2))  # zero output scored as worst
+    d_pred = pair_dist_deg(ya, yb, su2)
+    err = np.where(zero, 180.0, np.abs(d_pred - d_true))  # a zero output is the worst error
+    ok = ~zero
     return {"n": int(ps.shape[0]), "zero_vec_rate": float(zero.mean()),
-            "p95_abs_err_deg": _p95(np.abs(d_pred - d_true)),
-            "median_pred_deg": float(np.median(d_pred)),
+            "p95_abs_err_deg": _p95(err), "n_valid": int(ok.sum()),
+            "median_pred_deg_valid": float(np.median(d_pred[ok])) if ok.any() else None,
             "median_true_deg": float(np.median(d_true))}
 
 
@@ -690,6 +692,52 @@ def exact_t1() -> mod.BaseEC7Arm:
     return m.eval()
 
 
+CONTROL_KEYS = ("T2_exact", "T2_identity", "T2_negated", "T1_exact")
+T2_IDENTITY_VALUED = ("d0", "inverse")  # truth equals the start: the identity map is right there
+
+
+def _entries(task: str, dec: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    keys = T2_DECODED_KEYS if task == "T2_SU2" else T1_DECODED_KEYS
+    out = {"d0": dec["d0"], "val_single": dec["val_single"]}
+    for k in keys[2:]:
+        out[f"{k}.seq"], out[f"{k}.comp"] = dec[k]["seq"], dec[k]["comp"]
+    return out
+
+
+def control_expectation(kind: str, op: dict[str, Any], dec: dict[str, Any]) -> dict[str, Any]:
+    """Registered per-entry expectations for one control (separate from scientific thresholds)."""
+    task = "T1_SO2" if kind == "T1_exact" else "T2_SU2"
+    ceil = pre.TASK_CEILING_DEG[task]
+    ent = _entries(task, dec)
+    fin = {k: bool(v["finite"]) and v["zero_vec"] == 0.0 for k, v in ent.items()}
+    checks: dict[str, bool] = {"finite_nonzero": all(fin.values())}
+    if not checks["finite_nonzero"]:
+        return {"pass": False, "checks": checks}
+    ol = operator_label(task, op)
+    if kind in ("T2_exact", "T1_exact"):
+        checks["operator"] = ol == ("OPERATOR_MATCH" if task == "T2_SU2" else "PLANE_MATCH")
+        checks["every_entry_correct"] = all(v["p95_deg"] <= ceil for v in ent.values())
+    elif kind == "T2_negated":
+        checks["operator"] = ol == "OPERATOR_MATCH"
+        checks["every_entry_near_180"] = all(v["p95_deg"] >= 179.0 for v in ent.values())
+        checks["distances_preserved"] = dec["pair_distance_d64"]["p95_abs_err_deg"] < 0.5
+    else:  # T2_identity
+        checks["laws_hold"] = all(_finite(v["p95"]) and v["p95"] <= TOL
+                                  for v in op["law"].values())
+        checks["intertwiner_fails"] = op["intertwiner"]["val_single"]["p95"] > TOL
+        checks["operator"] = ol == "OPERATOR_MISS"
+        triv = {k for k in ent if k.split(".")[0] in T2_IDENTITY_VALUED}
+        checks["identity_valued_correct"] = all(ent[k]["p95_deg"] <= ceil for k in triv)
+        checks["nontrivial_fail"] = all(v["p95_deg"] > ceil for k, v in ent.items()
+                                        if k not in triv)
+    return {"pass": all(checks.values()), "checks": checks}
+
+
+def controls_pass(controls: dict[str, Any]) -> bool:
+    return set(controls) == set(CONTROL_KEYS) and all(c["pass"] is True
+                                                      for c in controls.values())
+
+
 def run_controls(panels: dict[str, dict[str, np.ndarray]]) -> dict[str, Any]:
     """The registered controls on the same panel; any failed expectation suppresses labels."""
     out: dict[str, Any] = {}
@@ -697,20 +745,12 @@ def run_controls(panels: dict[str, dict[str, np.ndarray]]) -> dict[str, Any]:
     for kind in ("exact", "identity", "negated"):
         m = exact_t2(kind)
         op, dec = t2_operator(m, p2), t2_decoded(m, p2)
-        ol, dl = operator_label("T2_SU2", op), decoded_label("T2_SU2", dec)
-        laws = all(_finite(v["p95"]) and v["p95"] <= TOL for v in op["law"].values())
-        expect = {"exact": ol == "OPERATOR_MATCH" and dl == "DECODED_CORRECT",
-                  "identity": laws and ol == "OPERATOR_MISS" and dl == "DECODED_MISS",
-                  "negated": (ol == "OPERATOR_MATCH" and dl == "DECODED_MISS"
-                              and dec["pair_distance_d64"]["p95_abs_err_deg"] < 0.5)}[kind]
-        out[f"T2_{kind}"] = {"operator_label": ol, "decoded_label": dl, "pass": bool(expect),
+        out[f"T2_{kind}"] = {**control_expectation(f"T2_{kind}", op, dec),
                              "operator": op, "decoded": dec}
     m = exact_t1()
     op, dec = t1_operator(m, p1), t1_decoded(m, p1)
-    ol, dl = operator_label("T1_SO2", op), decoded_label("T1_SO2", dec)
-    out["T1_exact"] = {"operator_label": ol, "decoded_label": dl,
-                       "pass": ol == "PLANE_MATCH" and dl == "DECODED_CORRECT",
-                       "operator": op, "decoded": dec}
+    out["T1_exact"] = {**control_expectation("T1_exact", op, dec), "operator": op,
+                       "decoded": dec}
     return out
 
 
@@ -787,9 +827,35 @@ def _exposure_ok(text: str, seed: int, log: Path) -> None:
         raise ValueError(f"seed {seed} was already drawn per {log}")
 
 
+LABEL_FIELDS = ("decoded_label", "operator_label", "label", "note")
+
+
+def label_cell(cell: dict[str, Any], v2_pass: bool | None, controls_ok: bool) -> dict[str, Any]:
+    """Attach labels and notes; with failed controls none are attached (raw metrics stay)."""
+    for k in LABEL_FIELDS:
+        cell.pop(k, None)
+    if not controls_ok:
+        cell["labels_suppressed"] = "controls failed"
+        return cell
+    task = cell["task"]
+    cell["decoded_label"] = decoded_label(task, cell["decoded"])
+    if "operator" in cell:
+        op = cell["operator"]
+        cell["operator_label"] = operator_label(task, op)
+        cell["label"] = combined(task, cell["operator_label"], cell["decoded_label"])
+        miss = "OPERATOR_MISS" if task == "T2_SU2" else "PLANE_MISS"
+        if v2_pass and cell["operator_label"] == miss:
+            fam = op["intertwiner"] if task == "T2_SU2" else op["plane"]
+            keys = T2_INTERTWINER_KEYS if task == "T2_SU2" else T1_PLANE_KEYS
+            what = "operator" if _families_ok(fam, keys) else "intertwiner"
+            cell["note"] = f"V2 pass / {what} threshold missed"
+    return cell
+
+
 def audit(pins: dict[str, Any], panels: dict[str, dict[str, np.ndarray]],
           controls_ok: bool = True) -> dict[str, Any]:
-    """Per-checkpoint records; scientific labels only when every control passed."""
+    """Per-checkpoint records; labels, notes and console verdicts only when every control
+    passed."""
     cells: dict[str, Any] = {}
     for task in TASKS:
         p = panels[task]
@@ -799,30 +865,22 @@ def audit(pins: dict[str, Any], panels: dict[str, dict[str, np.ndarray]],
             for i, sd in enumerate(FIT_SEEDS):
                 ck = a["checkpoints"][sd]
                 model = load(Path(ck["path"]), arm, task, a["arch_id"], a["spec"])
-                dec = (t2_decoded if task == "T2_SU2" else t1_decoded)(model, p)
-                cell: dict[str, Any] = {"task": task, "arm": arm, "seed": sd,
-                                        "ckpt_sha256": ck["sha256"], "decoded": dec,
-                                        "decoded_label": decoded_label(task, dec)}
+                cell: dict[str, Any] = {
+                    "task": task, "arm": arm, "seed": sd, "ckpt_sha256": ck["sha256"],
+                    "decoded": (t2_decoded if task == "T2_SU2" else t1_decoded)(model, p)}
                 if arm == "L-orth":
-                    op = (t2_operator if task == "T2_SU2" else t1_operator)(model, p)
-                    cell["operator"] = op
-                    cell["operator_label"] = operator_label(task, op)
-                    cell["label"] = (combined(task, cell["operator_label"], cell["decoded_label"])
-                                     if controls_ok else "SUPPRESSED (controls failed)")
+                    cell["operator"] = (t2_operator if task == "T2_SU2" else t1_operator)(model, p)
                     cell["stage1_v2_pass"] = v2[i]
-                    miss = "OPERATOR_MISS" if task == "T2_SU2" else "PLANE_MISS"
-                    if v2[i] and cell["operator_label"] == miss:
-                        fam = op["intertwiner"] if task == "T2_SU2" else op["plane"]
-                        keys = T2_INTERTWINER_KEYS if task == "T2_SU2" else T1_PLANE_KEYS
-                        what = "operator" if _families_ok(fam, keys) else "intertwiner"
-                        cell["note"] = f"V2 pass / {what} threshold missed"
+                label_cell(cell, v2[i] if arm == "L-orth" else None, controls_ok)
                 cells[f"{task}_{arm}_{sd}"] = cell
-                print(f"{task} {arm} {sd} {cell.get('label', cell['decoded_label'])}", flush=True)
+                shown = cell.get("label", cell.get("decoded_label", "SUPPRESSED"))
+                print(f"{task} {arm} {sd} {shown}", flush=True)
     counts: dict[str, dict[str, int]] = {}
-    for c in cells.values():
-        if c["arm"] == "L-orth":
-            counts.setdefault(c["task"], {}).setdefault(c["label"], 0)
-            counts[c["task"]][c["label"]] += 1
+    if controls_ok:
+        for c in cells.values():
+            if c["arm"] == "L-orth":
+                counts.setdefault(c["task"], {}).setdefault(c["label"], 0)
+                counts[c["task"]][c["label"]] += 1
     return {"cells": cells, "label_counts": counts}
 
 
@@ -856,7 +914,7 @@ def run(out: Path, *, exposure_log: Path | None = None, smoke: bool = False) -> 
     fps = {t: {k: hashlib.sha256(np.ascontiguousarray(v).tobytes()).hexdigest()
                for k, v in sorted(p.items())} for t, p in panels.items()}
     controls = run_controls(panels)
-    controls_ok = all(c["pass"] for c in controls.values())
+    controls_ok = controls_pass(controls)
     res = audit(pins, panels, controls_ok)
     rep = {"schema": SCHEMA, "mode": "smoke" if smoke else "formal", "seed": seed, "split": "val",
            "n": N, "n_start": N_START, "tol": TOL, "explained_min": EXPL_MIN,

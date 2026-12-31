@@ -182,8 +182,38 @@ def test_portable_guarded_load(tmp_path):
 def test_controls_on_a_panel_and_selftest(panels):
     assert o.solver_selftest()
     c = o.run_controls(panels)
-    assert all(v["pass"] for v in c.values()), {k: (v["operator_label"], v["decoded_label"])
-                                                 for k, v in c.items()}
+    assert o.controls_pass(c), {k: v["checks"] for k, v in c.items()}
+    assert not o.controls_pass({k: v for k, v in c.items() if k != "T1_exact"})
+
+
+def test_negated_control_checks_every_entry(panels):
+    p = panels["T2_SU2"]
+    neg, ex = o.exact_t2("negated"), o.exact_t2("exact")
+    op = o.t2_operator(neg, p)
+    mixed = o.t2_decoded(ex, p)  # exact decoder everywhere ...
+    mixed["d0"] = o.t2_decoded(neg, p)["d0"]  # ... except d0 (#6933)
+    assert not o.control_expectation("T2_negated", op, mixed)["pass"]
+    assert o.control_expectation("T2_negated", op, o.t2_decoded(neg, p))["pass"]
+
+
+def test_failed_controls_suppress_every_label(panels):
+    m = o.exact_t2("exact")
+    p = panels["T2_SU2"]
+    cell = {"task": "T2_SU2", "arm": "L-orth", "decoded": o.t2_decoded(m, p),
+            "operator": o.t2_operator(m, p)}
+    o.label_cell(cell, True, True)
+    assert cell["label"] == "REPRESENTATION_EVIDENCE"
+    o.label_cell(cell, True, False)
+    assert not set(o.LABEL_FIELDS) & set(cell) and cell["labels_suppressed"]
+    assert "decoded" in cell and "operator" in cell
+
+
+def test_pair_distance_zero_outputs_are_penalised():
+    q = pre.sample_haar_su2(np.random.default_rng([S, 7]), (64,))
+    ps = np.stack([q, -q], 1)  # antipodal starts
+    z = np.zeros_like(q)
+    d = o._pair_distance(z, z, ps, True)
+    assert d["zero_vec_rate"] == 1.0 and d["p95_abs_err_deg"] == 180.0 and d["n_valid"] == 0
 
 
 @pytest.mark.skipif(not o.LEDGER.exists(), reason="integration: needs the GB10 Stage 1 ledger")

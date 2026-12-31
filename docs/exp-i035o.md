@@ -71,7 +71,8 @@ matrices alone is automatic and not reported as evidence), each beside the decod
 Decoded: d = 0 reconstruction, one-step and composite truth error per held-out family, the triple family as [f, hg] and
 [gf, h] against hgf acting on the same starts (both gated), zero-vector rate, finiteness; d64:
 truth error at steps 1, 4, 16, 64, one-step restart vs full rollout, and matched start pairs under identical op suffixes
-(p95 absolute error of the decoded pair distance against the true pair distance; collapse shows as pair distance -> 0).
+(p95 absolute error of the decoded pair distance against the true pair distance, with a zero output counted as a
+180 deg error; collapse shows as pair distance -> 0).
 Descriptive: singular values of the generator span, det(Q) range, and pre-decode pair drift
 |s_a(t) - s_b(t)| / |s_a(0) - s_b(0)| - 1 at steps 1, 4, 16, 64.
 
@@ -92,7 +93,11 @@ Exact SU(2) oracle (Q = L, M = I, exact decoder) and an exact SO(2) plane must p
 pass the internal operator laws (Q(hg) = Q(h) Q(g) holds trivially) and fail the intertwiner and every nontrivial decoded-truth
 check. Negated exact decoder must pass every operator check, preserve decoded pair distances, and fail every absolute
 decoded-truth check (180 deg). R checkpoints for decoded truth, law and collapse. The four constructed controls run on the same panel with
-their metrics and pass flags saved; if any fails its expectation, every scientific label is suppressed. Before the ledger
+their metrics and pass flags saved. Control expectations are checked per entry (d0, val_single, each family's seq and
+comp, the triple): exact controls correct on every entry; negated decoder near 180 deg on every entry (p95 >= 179) with
+preserved pair distances; identity map correct on the identity-valued entries (d0, inverse) and failing every other entry,
+laws holding, intertwiner failing. All four records must be present and pass; otherwise every label, note and console
+verdict is suppressed and only raw metrics are written. Before the ledger
 lock, a solver self-test on known conjugated operators (smoke stream) must pass or nothing is drawn.
 
 ## Pre-locked per-seed reading (two separate parts, both reported)
