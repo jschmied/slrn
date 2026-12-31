@@ -630,6 +630,21 @@
     ]
   },
   {
+    "id": "I-034h",
+    "title": "Frozen X4-R access and query paths on I-034d",
+    "tracks": [
+      "memory",
+      "learning",
+      "representation"
+    ],
+    "status": "completed",
+    "summary": "Measured on panel 891833, 32 train-family pairs, four frozen I-034d checkpoints. Moving one filler from slot 14 to 20 with the same records raised offq W3 by 20.25 and 31 pairs. Spacing 13 core records over 20 slots gave 30.75 and 31.75 without fillers. Position, span and gaps remain confounded. Masking all seven appended fillers at the query collapsed both formats only on 891816-offq. No access or relay mask preserved all relevant successes (0/23). DESCRIPTIVE, no path nomination. I-034b hold stands.",
+    "paths": [
+      "docs/exp-i034h.md",
+      "docs/results/i034h-2026-12-31/README.md"
+    ]
+  },
+  {
     "id": "I-035",
     "title": "Exp E-C Phase E (X5) geometry discriminator: built-in product, learned law, and persistent-bit compression",
     "tracks": [
