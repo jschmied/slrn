@@ -1,11 +1,69 @@
 # Research frontier and cross-research synthesis
 
-As of 2026-12-28. The [history](HISTORY_INDEX.md) preserves earlier decisions.
+As of 2026-12-31. Sections dated 2026-12-28 and earlier are kept below as written; the [history](HISTORY_INDEX.md) preserves earlier decisions.
 
 Evidence classes used below: **[measured]** controlled SLRN result (E4, with record ID); **[guarantee]** mathematical
 property; **[reported]** external claim (E1-E3, source ID); **[speculation]** untested idea.
 
-## Where the evidence stands
+## Current priorities (owner steering 2026-12-31)
+
+1. **X4-R (I-034 follow-up, train families).** Stage A frozen diagnostics are done (I-034e). Next: a minimal Stage B design
+   informed by word-slot access sensitivity. Its first screen is a linear probe on frozen checkpoints (from #159), and
+   joint-mask interaction contrasts. Randomized-depth training enters at most as one matched control arm (from #158).
+2. **X5 L-orth.** The frozen audit is done (I-035o). The fixed-budget competence screen for U and D-best (I-035t, V_val
+   only) is running; a recommendation on L-orth as the primary core follows it.
+3. **X2-A** keeps its own protocol. Memory design rules carried in from #152 are listed below.
+
+Consistency is not correctness: cheap frozen diagnostics come before new training.
+
+## What changed since 2026-12-28
+
+**Rule induction (X4, X4-R).**
+- [measured, [I-034](../results/ec6-x4-2026-12-29/README.md)] Closed negative at the registered 4k budget: all five learned
+  inducers 0/8 with valid controls (exact solver 8/8). Not a proof of impossibility.
+- [measured, [X4-R pilot](../results/x4r-pilot-2026-12-30/README.md)] On train families, both dev seeds escape the abstain
+  plateau by 100k; the untouched d1 query in d2 binding-swap pairs stays unsolved (0/32, 6/32). Held-out generalization untested.
+- [measured, [I-034c](../results/i034c-2026-12-31/README.md)] The untouched-query failure is format sensitive: replacing three
+  two-op distractors with equivalent direct records restores it by 32 and 25.5 of 32 pairs at 13 records. The rewrite also changes direct
+  keys, so the mechanism is unresolved.
+- [measured, [I-034d](../results/i034d-2026-12-31/README.md)] Off-query two-op words in training do not restore it at 13
+  records (W3 gain +1.00 and 0.00 of 32, needed >= 8) and cost zero-word performance: NOT SUPPORTED.
+- [measured, [I-034e](../results/i034e-2026-12-31/README.md)] Frozen, paired: blocking the query token's direct attention to
+  the three word slots restores the untouched query at 100k (0 -> 32 and 6 -> 32 at 13 records; 0/7.5 -> 32 at 20). The W3
+  query-only anchor and filler controls stay within -1.75 to +0.25 across snapshots. Relay through other records is not
+  excluded; no causal label. Count and visible fillers still change together.
+
+**Geometry (X5).**
+- [measured, [I-035 Stage 1](../results/ec7-x5-stage1-2026-12-31/README.md)] Inconclusive on every view: no V1 competitor
+  reached eligibility; L-orth passes absolutely (4/8, 8/8, 8/8 in T1_SO2 / T2_SO3 / T2_SU2) but wins only 3, 2, 0 paired
+  comparisons (needs >= 7/8).
+- [measured, [I-035s](../results/ec7s-i035s-2026-12-31/README.md)] At equal 128-bit state, the built-in product composes on
+  both views; its SU(2) k16 law-consistency margin over the learned bilinear law is 2.7/3.5 deg (< 5, unresolved), SO(3)
+  separates. U and D-best missed seen-d4 competence, leaving all their comparisons unresolved. I-035t screens for competent
+  settings across update budgets, learning rates and d0 supervision.
+- [measured, [I-035o](../results/i035o-2026-12-31/README.md)] On T2_SU2 all 8/8 L-orth seeds carry an SU(2) left action on
+  the sampled V_val families with correct decoding (d64 p95 2.0-3.4 deg). On T1_SO2, 6/8 carry an approximate frequency-1
+  plane; short-depth evidence only (64-step error > 5 deg on 7/8 seeds, cause not isolated).
+
+**Other.**
+- [measured, [I-015c](../results/i015c-stageB-2026-12-31/README.md)] Parity-supplied O4 learns S5 endpoint tracking at 47x
+  M7's schedule (every panel 8-256); no unprivileged arm passed. Schedule and exposure change together.
+- [measured, [I-032n](../results/i032n-2026-12-31/README.md)] The Phase B 1k plateau stop was harmless for the stopped cells at
+  the 3k and 12k endpoints; the I-032 verdict is unchanged.
+
+**Design rules carried into open lines (from RFC triage).**
+- [guarantee, #152] Two order-8 XOR worlds have identical pairwise role counts but different ternary maps. Memory for rule
+  acquisition (X2-A) stores typed (state, action, successor) records, and only committed observations enter it; query labels
+  never do.
+- [guarantee, #159] State-only probes cannot separate identical states under the same query/context. A failed linear probe
+  leaves nonlinear decodability open.
+- [reported, #158] Numerical convergence is not semantic correctness. The author reports extra ticks cutting the equilibrium
+  residual 23.5x while fluent-text loss rose 42.5 %. Any HALT gate keeps a stable-wrong-attractor control.
+
+**RFC triage.** #146, #147, #151, #152, #158 and #159 are parked with no separate lines; see the
+[Atlas RFC table](ATLAS.md). #153 and #155 are catalogued as conditional ideas [R-031](ideas/r-031.md) and [R-032](ideas/r-032.md); #148-#150 and #157 are not yet triaged. No RFC authorizes a run.
+
+## Where the evidence stood on 2026-12-28
 
 1. **Answer-only D4 routing can transfer reliably under the tested selector prior.** [measured]
    I-023 scalar-B passed 12/12 with local supervision. Independent replay and fresh topology
@@ -54,7 +112,7 @@ Each line names the mechanism, where its pieces come from, and why the combinati
 - **Classical alternatives.** [measured] I-027 tests recurrent execution with the
   I-023 interface. General language modeling and other attention settings remain open.
 
-## Original priorities and subsequent measurements
+## Original priorities and subsequent measurements (2026-12-28)
 
 Scored 1-3 (3 = best) on expected information gain (IG), architectural consequence (Arch), how directly it settles a
 contradiction (Contra), cost (3 = cheapest) and falsifiability (Fals).

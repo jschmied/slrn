@@ -8,7 +8,7 @@ Levels describe the evidence available, not universal endorsement. See [definiti
 |---|---|---|---|
 | [S-001](sources/s-001.md) | Korobochka / cirnosad — spinor and cybernetic research | E1 | 2026-12-27 |
 | [S-002](sources/s-002.md) | MarsMV4 — learned Othello evaluator and search | E2 | 2026-12-27 |
-| [S-003](sources/s-003.md) | PB_AI — physics-inspired dynamics and memory | E1 | 2026-12-27 |
+| [S-003](sources/s-003.md) | PB_AI — physics-inspired dynamics and memory | E1 | 2026-12-31 |
 | [S-004](sources/s-004.md) | Max Roisch — recurrent memory, bounded cache and continual editing | E1 | 2026-12-27 |
 | [S-005](sources/s-005.md) | SpinorMind — hierarchy, product keys and quantized runtime | E2 | 2026-12-27 |
 | [S-006](sources/s-006.md) | HorizonKV — tiered KV storage and certified selection | E2 | 2026-12-27 |
