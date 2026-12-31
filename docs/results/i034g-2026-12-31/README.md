@@ -4,7 +4,7 @@ Registration: [docs/exp-i034g.md](../../exp-i034g.md); plan section A of
 [x4r-layer1-x5-cd.md](../../plan/x4r-layer1-x5-cd.md). Runner `slrn/i034g.py` at `8f4c7ea`, GB10 CPU, a single draw of
 panel 891827 at 15:01 under the exposure ledger (54 s). Inputs: the I-034c 100k checkpoints of seeds 891691 and 891692,
 pinned by sha256. 32 train-family binding pairs, 0 exclusions, four common orders at 13 and 20 records. Float64 audit:
-the archived baseline parity is at most 6.0e-14 and every other patch identity passed below 1e-6; fp32 forced, nine-class
+the archived baseline parity is below 6.1e-14 (maximum 6.04e-14) and every other patch identity passed below 1e-6; fp32 forced, nine-class
 and per-pair decisions are identical to the native model.
 `study.json` is the full report; `SHA256SUMS` binds it. No training, no I-034b status change.
 
@@ -49,8 +49,8 @@ and V alone reaches +0.5, changing S+R by +1.75 on 891692 at 13 records: small i
   head 1) and 6.25 % (891692 head 2) of W3 queries, far below the 75 % screen, so the precondition for a sparsemax arm
   fails and none follows. Amplification by a sparser read was not tested. On 891692 head 2 the best line still beats the
   best word in 47.7 % of rows.
-- **Linear probe (descriptive).** On 891691 the target is not linearly decodable from the post-block-1 query in either
-  format (11 to 23 %). On 891692 within-format linear decoding is lower from the W3 query (60 % / 73 %) than from the W0
+- **Linear probe (descriptive).** On 891691 the linear probe on the post-block-1 query reaches only 11 to 23 % in either
+  format, which does not rule out linear decodability. On 891692 within-format linear decoding is lower from the W3 query (60 % / 73 %) than from the W0
   query (100 % / 96.5 %). This does not establish destruction.
 
 ## The four readings
@@ -60,18 +60,18 @@ and V alone reaches +0.5, changing S+R by +1.75 on 891692 at 13 records: small i
 2. **Wrong encoded content: supported, jointly.** The W3 residual alone disrupts a correct W0 answer on both seeds (18 to 20
    pairs), but restoring only the residual rescues little (1.5 to 5.75).
 3. **Destroyed distinction: not established.** Within-format linear decoding of the target is lower with W3 on 891692;
-   on 891691 the probe is uninformative.
+   on 891691 the probe accuracy (11 to 23 %) is uninformative.
 4. **Interference that changes layer-2 selection: supported, jointly.** On 891691 the W3 query vector alone disrupts 29 of 31.5
    W0 pairs, and restoring it redirects layer-2 mass to the line records, but the answer needs the residual too.
 
 The swaps measure where the format effect is carried, not which wrong fact is encoded. The paths interact: rescue is
-synergistic (S x R +12.5 to +16.5). In disruption the paths overlap on 891691 (S 29, R 18 / 18.75, whole 31.5; negative
-interaction) and the effect is R-dominated on 891692. The two seeds differ in which single path dominates.
+synergistic (S x R +12.5 to +16.5). In disruption the paths overlap on 891691 (S 29 / 28.25, query vector alone 29.25 / 26.75, R 18 /
+18.75, whole 31.5; negative interaction) and the effect is R-dominated on 891692. The two seeds differ in which single path dominates.
 
 ## What this changes
 
 Both contributing paths start from the layer-1 query update produced by reading the word slots. On this evidence a
-layer-2-only remedy is not supported (restoring selection alone rescues at most 9.75 pairs), though the swaps do not prove
+layer-2-only remedy is not supported (the S patch alone rescues at most 9.75 pairs; the query vector alone at most 11.25), though the swaps do not prove
 that every layer-2 remedy must fail. The sparsemax precondition fails. The leading candidate is a mechanism acting on the
 layer-1 query update, for example a query-conditioned attenuation of interfering record reads, without gold distractor
 labels, fixed positions or head identities, and without suppressing composed records in general. That needs its own
