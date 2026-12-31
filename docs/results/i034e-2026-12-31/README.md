@@ -39,13 +39,13 @@ not inert: on 891692 the query-only anchor mask has 0.5 rescues and 0.25 harms, 
 harms (MIXED). Record count and visible filler content change jointly in F3a, so they are not separated here. F3a, F3b and F4
 (slots, positions) show no net gain on 891691, where W3 is at the floor, and changes of -1 to +1.5 of 32 on 891692.
 
-## Snapshot trajectory (descriptive, 13 records)
+## Snapshot trajectory (descriptive; word mask at 13 records)
 
 The query-only word-slot mask broadly follows W0 through training: 891691 W0 17.8 / 28.8 / 32 at 12k / 20k / 28k, the masked
 W3 17.2 / 28.2 / 30.2, the unmasked W3 at most 1.0 from 12k on. On 891692 it lags in places (24.25 vs W0 30.75 at 50k) and
-reaches 30.5 at 40k, 31.75-32 from 60k on, while the unmasked W3 stays at 0-6. The W3 query-only anchor and filler controls'
-net changes span -1.75 to +0.25 of 32 over all snapshots (the -1.75 is the 891691 filler control at 12k: 0.5 rescues, 2.25
-harms).
+reaches 30.5 at 40k, 31.75-32 from 60k on, while the unmasked W3 stays at 0-6.
+Across snapshots, W3 query-only controls (anchors at 13 records, fillers at 20) changed both-correct by -1.75 to +0.25 of 32 (the -1.75 is the 891691 filler control at 12k: 0.5 rescues, 2.25
+harms; at 100k alone the range is -0.25 to +0.25).
 
 ## Descriptive readouts at 100k
 
@@ -67,9 +67,9 @@ harms).
 
 On the 100k panel of the I-034c checkpoints, the untouched-query failure depends on the query token's direct attention to the
 two-operation word records: removing that access restores the answer on every pair, and the matched controls do not. Other
-records can still read the words, so a relay through them is not excluded; the rescue only shows that the direct path is enough
-to break the answer. Record count and visible fillers are not separated (they change together in F3a), and the other separated
-properties (placement, slot position, positions) give no net gain at the 891691 floor and at most 1.5 of 32 on 891692. The study
+records can still read the words, so a relay through them is not excluded; blocking direct query-to-word attention was enough to
+restore every pair on this panel. Record count and visible fillers are not separated (they change together in F3a),
+and the other separated properties (placement, slot position, positions) give no net gain at the 891691 floor and at most 1.5 of 32 on 891692. The study
 does not say why the words are read (selection, binding or readout), and it does not test the I-034d checkpoints, whose 13-vs-20
 record difference stays a separate observation. The result feeds the Stage B design (owner steering deliverable 3); no
 intervention is chosen here.
