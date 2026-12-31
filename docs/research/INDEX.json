@@ -1419,7 +1419,8 @@
         "I-032",
         "I-033",
         "I-034",
-        "I-034c"
+        "I-034c",
+        "I-034d"
       ],
       "priority": "P1",
       "sources": [
@@ -4720,6 +4721,11 @@
     {
       "source": "R-030",
       "target": "I-034c",
+      "relation": "internal"
+    },
+    {
+      "source": "R-030",
+      "target": "I-034d",
       "relation": "internal"
     },
     {
