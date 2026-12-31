@@ -563,7 +563,7 @@
       "representation"
     ],
     "status": "closed-negative",
-    "summary": "Train-family development test (seeds 891815/891816, panel 891817): replacing background directs in 200 of 400 rows per slice by fact-preserving off-query two-operation words did not restore the untouched 7-of-8 query at 13 records (W3 gain +1.00 and 0.00 of 32 vs >= 8) and cost zero-word performance there (W0 20.50 vs 32.00, 0.00 vs 30.25): NOT SUPPORTED. Descriptive: the offq models solve the 20-record binding contexts with or without words (W3 29.25 and 32.00) while the base models do not (0.00), a record-count dependence passed to I-034e F3.",
+    "summary": "Train-family development test (seeds 891815/891816, panel 891817): replacing background directs in 200 of 400 rows per slice by fact-preserving off-query two-operation words did not restore the untouched 7-of-8 query at 13 records (W3 gain +1.00 and 0.00 of 32 vs >= 8) and cost zero-word performance there (W0 20.50 vs 32.00, 0.00 vs 30.25): NOT SUPPORTED. Descriptive: the offq models solve the 20-record binding contexts with or without words (W3 29.25 and 32.00; base W3 0.00), a 13-vs-20 context difference (count, filler facts and slot permutation change together; training contexts have 14 or 20 records, never 13) passed to I-034e F3.",
     "paths": [
       "docs/exp-i034d.md",
       "docs/results/i034d-2026-12-31/README.md"

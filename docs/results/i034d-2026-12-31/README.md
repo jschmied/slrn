@@ -26,24 +26,28 @@ every guard.
 
 ## Descriptive
 
-- **Record count.** The offq models answer the binding contexts at 20 records, words or no words (29.25 and 32.00 of 32 at W3),
-  and fail them at 13 records even without words (891816 W0: 0 of 32, abstaining on all 128 queries per side; 891815 W0 20.50).
-  The base models show no such dependence: W3 is 0.00 at both sizes and W0 is 29-32 at both sizes. At 13 records, three words
-  still cost offq 891815 19.5 of its 20.5 pairs.
+- **13 vs 20 record contexts.** The offq models answer the 20-record binding contexts, with or without words (W3 29.25 and 32.00
+  of 32, common orders; raw orders with the fillers appended show the same jump, W3 1 -> 29 and 0 -> 32). They fail the 13-record
+  contexts even without words (891816 W0: 0 of 32, abstaining on all 128 queries per side; 891815 W0 20.50). The base models
+  are strong at W0 in both sizes (32.00 / 29-32) and at 0.00 for W3 in both. The 20-record contexts differ from the 13-record
+  ones by seven added filler facts and by a different slot permutation (`i034c_probe.py`), so record count alone is not
+  identified. [Verified on the 891818 smoke pool] Training episodes have 20 records (`d1_*`, `depth0_direct`) or 14 (`d2_*`);
+  13 never occurs. This is a hypothesis for I-034e F3, which separates count, filler content and placement.
 - **Side counts at 13 records, W3** (forced / abstain / wrong of 128 per side): base 891815 9-15 / 60 / 68; offq 891815 53-62 / 60 /
-  59-64; base 891816 8-17 / 126-128 / 0-2; offq 891816 5-11 / 60-61 / 67-68. The offq models' W3 errors at 13 records are mostly
-  wrong commits, not abstentions.
+  59-64; base 891816 8-17 / 126-128 / 0-2; offq 891816 5-11 / 60-61 / 67-68. Pooled over sides, the offq models' W3 errors at 13
+  records are slightly more wrong commits than abstentions (123 vs 120 and 135 vs 121).
 - **Singles at 100k** (original fresh panel, of 128): d1_7of8 exact base 128 / 125, offq 122 / 128; d2_hop1 forced/exact base 128/128
   and 38/1, offq 128/127 and 127/127. The base 891816 model had not acquired d2_hop1 at 100k; its offq twin had.
   Ambiguous abstentions d1_partial_ambig: base 128 / 123, offq 117 / 125.
 - **Offq-format singles** (in-distribution for offq only): d1_7of8 exact base 0 / 1 (they abstain on 128 / 127 of 128), offq 115 /
   128.
-- **Trajectory** (13-record W0 / W3, then 20-record W0 / W3, both-correct of 32), offq 891816: 2/0/8/6 at 80k, 2/0/24/24 at 90k,
-  0/0/32/32 at 100k. offq 891815 peaks at 50k (30/5/30/27). Base 891816 reaches W0 28-30 only from 90k.
+- **Trajectory** (common orders; 13-record W0 / W3, then 20-record W0 / W3, both-correct of 32): offq 891816 is
+  0 / 0 / 7.50 / 6 at 80k, 2.50 / 0 / 24.25 / 24.25 at 90k and 0 / 0 / 32 / 32 at 100k. offq 891815 reaches its highest 13-record W3
+  of 5 at both 50k and 80k, and its highest 20-record W3 of 29.25 at 100k. Base 891816 W0 (13 / 20) is 27.75 / 28.75 at 90k and
+  30.25 / 29 at 100k.
 
-**Reading.** In this setup, training on fact-preserving off-query words does not make 13-record binding contexts robust to the
-words, and it costs zero-word performance at 13 records. The same models solve the 20-record contexts almost perfectly, with or
-without words. The registered hypothesis (off-query words teach that a word is not evidence about the query) is not supported.
-The strong dependence on visible record count in the offq models is a new observation from two seeds. This run does not explain
-it. It goes to the frozen I-034e study (F3: record count, filler content and slot position separated) as a descriptive input.
-I-034d itself makes no further claim.
+**Reading.** In this setup, training on fact-preserving off-query words does not make the 13-record binding contexts robust to the
+words, and it costs zero-word performance there. The same models solve the 20-record contexts almost perfectly, with or without
+words. The registered hypothesis (off-query words teach that a word is not evidence about the query) is not supported. The 13 vs
+20 context difference is a new observation from two seeds. It is not explained here: count, filler content and slot placement
+change together. It goes to the frozen I-034e study (F3) as a descriptive input. I-034d itself makes no further claim.
