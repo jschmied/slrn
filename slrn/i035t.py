@@ -41,6 +41,13 @@ SCHEMA = "slrn.i035t.v1"
 REPLAY_STEPS = 20
 
 
+def setup(device: str) -> None:
+    torch.set_num_threads(1)
+    torch.use_deterministic_algorithms(True)
+    if device == "cuda":
+        torch.backends.cuda.matmul.allow_tf32 = False
+
+
 def _entries() -> dict[str, dict[str, Any]]:
     return {e["slot"]: e for e in s.get_primary_128b_specs() if e["slot"] in ARMS}
 
@@ -61,6 +68,14 @@ def refused_seeds() -> frozenset[int]:
 
 # ------------------------------------------------- training (copy of train_ec7_arm + d0)
 
+def state_digest(model: torch.nn.Module) -> str:
+    h = hashlib.sha256()
+    for k, v in model.state_dict().items():
+        h.update(k.encode())
+        h.update(v.detach().cpu().contiguous().numpy().tobytes())
+    return h.hexdigest()
+
+
 def train_arm(entry: dict[str, Any], *, lr: float, seed: int, steps: int, aux: str,
               device: str = "cpu", batch_size: int = ec7.BATCH_SIZE,
               stop_after: int | None = None) -> tuple[mod.BaseEC7Arm, dict[str, Any]]:
@@ -76,6 +91,8 @@ def train_arm(entry: dict[str, Any], *, lr: float, seed: int, steps: int, aux: s
     model = mod.build_ec7_model(arm, task, entry["spec"], seed=seed).to(device)
     if mod.model_param_count(model) != res.param_count:
         raise RuntimeError("parameter count parity failure")
+    if mod.model_storage_bytes(model) != res.model_bytes:
+        raise RuntimeError("byte count parity failure")
     opt = torch.optim.AdamW(model.parameters(), lr=float(lr), betas=(0.9, 0.999), eps=1e-8,
                             weight_decay=ec7.WEIGHT_DECAY)
     if steps < ec7.TRAIN_STEPS_FULL:
@@ -86,7 +103,8 @@ def train_arm(entry: dict[str, Any], *, lr: float, seed: int, steps: int, aux: s
     model.train()
     t0 = perf_counter()
     meta: dict[str, Any] = {"nonfinite_train_loss": False, "nonfinite_params": False,
-                            "nonfinite_step": None}
+                            "nonfinite_step": None, "prefix_digest": None,
+                            "prefix_steps": min(REPLAY_STEPS, steps)}
     final_main = final_aux = None
     completed = 0
     for step in range(1, (steps if stop_after is None else min(steps, stop_after)) + 1):
@@ -110,9 +128,12 @@ def train_arm(entry: dict[str, Any], *, lr: float, seed: int, steps: int, aux: s
         if not bad and aux == "d0":
             q0 = torch.from_numpy(np.concatenate([g[0] for g in groups])).to(dev)
             rec = model.decode_state(model.encode_init(q0))
-            aux_loss = ec7._chordal_loss(rec, q0)
-            if not torch.isfinite(aux_loss):
+            if not torch.isfinite(rec).all():
                 bad = True
+            else:
+                aux_loss = ec7._chordal_loss(rec, q0)
+                if not torch.isfinite(aux_loss):
+                    bad = True
         main_val = step_loss
         if not bad and aux_loss is not None:
             step_loss = step_loss + AUX_WEIGHT * aux_loss
@@ -128,6 +149,8 @@ def train_arm(entry: dict[str, Any], *, lr: float, seed: int, steps: int, aux: s
             break
         final_main = float(main_val.item())
         final_aux = None if aux_loss is None else float(aux_loss.item())
+        if step == min(REPLAY_STEPS, steps):
+            meta["prefix_digest"] = state_digest(model)
     model.eval()
     elapsed = perf_counter() - t0
     meta.update({
@@ -145,9 +168,9 @@ def train_arm(entry: dict[str, Any], *, lr: float, seed: int, steps: int, aux: s
 
 # ---------------------------------------------------------------- evaluation
 
-def readout_panel(seed: int) -> dict[str, np.ndarray]:
+def readout_panel(seed: int, tag: int = READOUT_TAG) -> dict[str, np.ndarray]:
     """I-035s-d Q1/Q2 layouts from the registered stream default_rng([seed, 9035]), V_val only."""
-    rng = np.random.default_rng([int(seed), READOUT_TAG])
+    rng = np.random.default_rng([int(seed), int(tag)])
     q_start = pre.sample_haar_su2(rng, (dg.N_START,))
     v_suf, q_suf = pre.sample_t2_ops(rng, "val", (dg.N_SUF, 16))
     _, g = pre.sample_t2_ops(rng, "val", (dg.N_SUF,))
@@ -177,6 +200,16 @@ def evaluate_cell(model: mod.BaseEC7Arm, entry: dict[str, Any], seed: int,
             "readout": readout(rmodel, panel, binary=entry["arm"] == "D-best")}
 
 
+def _max_v2_zero_vec(ev: dict[str, Any]) -> float:
+    zv = 0.0
+    for key in ("v2_SU2", "v2_SO3"):
+        for sub in s.V2_SUBSETS_T2:
+            for k in s.V2_SUFFIX_DEPTHS:
+                c = s._get_v2_cell(ev[key], sub, k)
+                zv = max(zv, float(c.get("zero_vec_seq", 0.0)), float(c.get("zero_vec_comp", 0.0)))
+    return zv
+
+
 def fit_status(meta: dict[str, Any], ev: dict[str, Any] | None,
                ddiag: dict[str, Any] | None) -> dict[str, Any]:
     """Validity and competence for one fit (SU(2) primary; unrounded)."""
@@ -185,6 +218,8 @@ def fit_status(meta: dict[str, Any], ev: dict[str, Any] | None,
         reasons.append("nonfinite_train_loss")
     if meta.get("nonfinite_params"):
         reasons.append("nonfinite_params")
+    if meta.get("completed_steps") != meta.get("steps"):
+        reasons.append("short_training")
     if ev is None:
         reasons.append("no_evaluation")
     elif ev.get("nonfinite_detected"):
@@ -197,6 +232,7 @@ def fit_status(meta: dict[str, Any], ev: dict[str, Any] | None,
     p95, zv = float(d4["SU2"]["p95_deg"]), float(d4["SU2"]["zero_vec_rate"])
     return {"valid": True, "reasons": [], "seen_d4_su2_p95": p95, "seen_d4_su2_zero_vec": zv,
             "seen_d4_so3_p95": float(d4["SO3"]["p95_deg"]),
+            "max_v2_zero_vec_rate": _max_v2_zero_vec(ev),
             "competent": bool(p95 <= s.SEEN_D4_COMPETENCE_MAX_DEG and zv == 0.0)}
 
 
@@ -207,14 +243,18 @@ def grid_outcome(status: dict[str, dict[str, Any]], seeds: tuple[int, ...],
     for slot in ARMS:
         names = {(st, lr, aux): [cell_name(slot, st, lr, aux, sd) for sd in seeds]
                  for (sl, st, lr, aux) in settings() if sl == slot}
-        complete = all(n in status and replay_ok.get(n, False)
-                       for ns in names.values() for n in ns)
+        bad = sorted(n for ns in names.values() for n in ns
+                     if n not in status or not replay_ok.get(n, False)
+                     or not status[n].get("valid", False))
         comp = [{"updates": st, "lr": lr, "aux": aux,
                  "max_seed_seen_d4_su2_p95": max(status[n]["seen_d4_su2_p95"] for n in ns)}
                 for (st, lr, aux), ns in names.items()
-                if complete and all(status[n]["competent"] for n in ns)]
-        if not complete:
-            out[slot] = {"outcome": "INCOMPLETE", "competent": []}
+                if not bad and all(status[n]["competent"] for n in ns)]
+        if bad:
+            out[slot] = {"outcome": "INCOMPLETE", "competent": [], "incomplete_cells": bad,
+                         "reasons": {n: (status[n]["reasons"] if n in status else ["missing"])
+                                     + ([] if replay_ok.get(n, False) else ["replay"])
+                                     for n in bad}}
         elif not comp:
             out[slot] = {"outcome": "NONE_COMPETENT_IN_GRID", "competent": []}
         else:
@@ -253,6 +293,15 @@ def mark_drawn(log: Path, seeds: tuple[int, ...], root: Path) -> None:
             fcntl.flock(fh, fcntl.LOCK_UN)
 
 
+REGISTRATION = Path(__file__).resolve().parents[1] / "docs/exp-i035t.md"
+SOURCES = ("i035t.py", "ec7_run.py", "ec7s_run.py", "ec7_models.py", "ec7_preflight.py",
+           "i035s_diag.py")
+
+
+def source_hashes() -> dict[str, str]:
+    return {f: _sha(Path(__file__).with_name(f)) for f in SOURCES}
+
+
 def _sha(p: Path) -> str:
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
@@ -265,6 +314,7 @@ def _dump(obj: Any) -> bytes:
 
 def run(root: Path, *, device: str = "cpu", smoke: bool = False,
         exposure_log: Path | None = None) -> dict[str, Any]:
+    setup(device)
     root = Path(root)
     seeds = (SMOKE_SEED,) if smoke else FIT_SEEDS
     if not smoke and set(seeds) & refused_seeds():
@@ -308,68 +358,92 @@ def run(root: Path, *, device: str = "cpu", smoke: bool = False,
             cj.write_bytes(_dump(doc))
             files[cj.name] = _sha(cj)
             print(f"{name} {status[name]}", flush=True)
-    report = {"schema": SCHEMA, "smoke": smoke, "device": device, "seeds": list(seeds),
-              "source_sha256": {f: _sha(Path(__file__).with_name(f))
-                                for f in ("i035t.py", "ec7_run.py", "ec7s_run.py",
-                                          "ec7_models.py", "ec7_preflight.py", "i035s_diag.py")},
-              "status": status}
+    report = {"schema": SCHEMA, "mode": "smoke" if smoke else "formal", "smoke": smoke,
+              "device": device, "seeds": list(seeds), "steps_of": {str(k): v for k, v in
+                                                                    steps_of.items()},
+              "batch_size": bsz, "n_eval": n_eval, "n_v2_ctrl": n_v2,
+              "eval_split": s.EVAL_SPLIT, "source_sha256": source_hashes(),
+              "registration_sha256": _sha(REGISTRATION), "status": status}
     (root / "report.json").write_bytes(_dump(report))
     files["report.json"] = _sha(root / "report.json")
     (root / "manifest.json").write_bytes(_dump(files))
     return report
 
 
+def expected_inventory(seeds: tuple[int, ...]) -> set[str]:
+    names = {cell_name(sl, st, lr, aux, sd) for sd in seeds for sl, st, lr, aux in settings()}
+    return {f"{n}{ext}" for n in names for ext in (".pt", ".json")} | {"report.json"}
+
+
 def verify(root: Path, *, device: str = "cpu", smoke: bool = False) -> dict[str, Any]:
-    """Re-hash every artifact, reload every checkpoint with explicit specs, check that each
-    cell's status follows from its saved evaluation, and replay training on CPU: the full
-    schedule for smoke (bitwise vs the saved checkpoint), else the first REPLAY_STEPS steps of
-    the cell's own schedule twice (bitwise determinism of init, batch stream and update)."""
+    """Every artifact against the manifest and the expected inventory; report mode, sources,
+    registration, budgets, batch, eval sizes and split; per cell identity, spec, budget,
+    checkpoint digest and guarded reload; re-evaluation of the saved checkpoint on the recorded
+    device (eval, D diagnostics, CPU readout and status must match the saved cell); and a
+    training-prefix replay compared with the digest recorded at that step during the run."""
+    setup(device)
     root = Path(root)
     files = json.loads((root / "manifest.json").read_text())
+    report = json.loads((root / "report.json").read_text())
+    seeds = (SMOKE_SEED,) if smoke else FIT_SEEDS
+    steps_of = {10000: 6, 40000: 12} if smoke else {u: u for u in UPDATES}
+    bsz = s.SMOKE_BATCH_SIZE if smoke else ec7.BATCH_SIZE
+    n_eval, n_v2 = (s.SMOKE_N_EVAL, s.SMOKE_N_V2_CTRL) if smoke else (s.N_EVAL_FULL,
+                                                                        s.N_V2_CTRL_FULL)
+    if set(files) != expected_inventory(seeds):
+        raise ValueError("unexpected inventory")
     for name, h in files.items():
         if _sha(root / name) != h:
             raise ValueError(f"hash mismatch {name}")
-    report = json.loads((root / "report.json").read_text())
-    seeds = tuple(report["seeds"])
-    if seeds != ((SMOKE_SEED,) if smoke else FIT_SEEDS):
-        raise ValueError("unexpected seeds")
+    expect = {"mode": "smoke" if smoke else "formal", "smoke": smoke, "device": device,
+              "seeds": list(seeds), "steps_of": {str(k): v for k, v in steps_of.items()},
+              "batch_size": bsz, "n_eval": n_eval, "n_v2_ctrl": n_v2,
+              "eval_split": s.EVAL_SPLIT, "source_sha256": source_hashes(),
+              "registration_sha256": _sha(REGISTRATION)}
+    for k, v in expect.items():
+        if report.get(k) != v:
+            raise ValueError(f"report field {k} mismatch")
     entries = _entries()
     replay_ok: dict[str, bool] = {}
     status: dict[str, dict[str, Any]] = {}
     for sd in seeds:
+        panel = readout_panel(sd)
         for slot, st, lr, aux in settings():
             name = cell_name(slot, st, lr, aux, sd)
-            if f"{name}.json" not in files or f"{name}.pt" not in files:
-                continue
             doc = json.loads((root / f"{name}.json").read_text())
-            if (doc["slot"], doc["seed"], doc["updates"], doc["lr"], doc["aux"]) != (
-                    slot, sd, st, lr, aux):
-                raise ValueError(f"{name}: cell identity mismatch")
-            if doc["status"] != fit_status(doc["train_meta"], doc.get("eval"),
-                                           doc.get("d_diagnostics")):
-                raise ValueError(f"{name}: status does not follow from the saved evaluation")
             e = entries[slot]
-            saved = mod.build_ec7_model(e["arm"], s.TASK, e["spec"], seed=s.PROJECT_SEED)
-            saved.load_state_dict(torch.load(root / f"{name}.pt", map_location="cpu",
-                                             weights_only=True), strict=True)
             tm = doc["train_meta"]
-            if smoke:
-                a, _ = train_arm(e, lr=lr, seed=sd, steps=tm["steps"], aux=aux,
-                                 batch_size=tm["batch_size"])
-                ref = saved
-            else:
-                a, _ = train_arm(e, lr=lr, seed=sd, steps=tm["steps"], aux=aux,
-                                 batch_size=tm["batch_size"], stop_after=REPLAY_STEPS)
-                ref, _ = train_arm(e, lr=lr, seed=sd, steps=tm["steps"], aux=aux,
-                                   batch_size=tm["batch_size"], stop_after=REPLAY_STEPS)
-            replay_ok[name] = all(torch.equal(x, y) for x, y in zip(
-                a.state_dict().values(), ref.state_dict().values()))
+            if ((doc["slot"], doc["seed"], doc["updates"], doc["lr"], doc["aux"], doc["spec"])
+                    != (slot, sd, st, lr, aux, e["spec"])
+                    or (tm["steps"], tm["batch_size"], tm["seed"], tm["aux"])
+                    != (steps_of[st], bsz, sd, aux)
+                    or doc["ckpt_sha256"] != files[f"{name}.pt"]):
+                raise ValueError(f"{name}: cell identity, budget or digest mismatch")
+            if doc["status"] != fit_status(tm, doc.get("eval"), doc.get("d_diagnostics")) \
+                    or report["status"].get(name) != doc["status"]:
+                raise ValueError(f"{name}: status does not follow from the saved evaluation")
+            saved = s._load_and_check_ckpt_i035s(
+                root / f"{name}.pt", e["arm"], e["arch_id"], e["spec"], device, init_seed=sd,
+                expect_nonfinite_params=bool(tm["nonfinite_params"]))
+            ok = True
+            if doc["status"]["valid"]:
+                res = evaluate_cell(saved, e, sd, panel, device=device, n_eval=n_eval,
+                                    n_v2=n_v2)
+                ok = all(json.loads(_dump(res[k])) == doc[k] for k in res)
+            _, rm = train_arm(e, lr=lr, seed=sd, steps=tm["steps"], aux=aux, device=device,
+                              batch_size=bsz, stop_after=tm["prefix_steps"])
+            ok = ok and tm["prefix_digest"] is not None and rm["prefix_digest"] == tm[
+                "prefix_digest"]
+            replay_ok[name] = bool(ok)
             status[name] = doc["status"]
-    return {"replay_ok": replay_ok, "outcome": grid_outcome(status, seeds, replay_ok)}
+    return {"mode": expect["mode"], "replay_ok": replay_ok,
+            "outcome": grid_outcome(status, seeds, replay_ok)}
 
 
 def project(device: str = "cpu", steps: int = 200) -> dict[str, Any]:
-    """Time `steps` updates per arm (aux none and d0) and one evaluation, projection seed only."""
+    """Time `steps` updates per arm (aux none and d0) and one evaluation, projection seed only.
+    Setup, I/O and verification are extra."""
+    setup(device)
     entries = _entries()
     out: dict[str, Any] = {"seed": PROJECT_SEED, "device": device, "arms": {}}
     total_min = 0.0

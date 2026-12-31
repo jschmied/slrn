@@ -49,25 +49,30 @@ def test_readout_panel_registered_stream_val_only():
     for k in ("q_suf", "g", "h", "q_suf2"):
         assert np.all(pre.classify_t2_quat(p[k].reshape(-1, 4)) == 1)
     assert p["q_start"].shape == (16, 4) and p["v_suf2"].shape == (512, 16, 3)
-    assert not np.array_equal(t.readout_panel(S + 1)["g"], p["g"])
+    assert not np.array_equal(t.readout_panel(S, tag=t.READOUT_TAG + 1)["g"], p["g"])
 
 
 def _ev(p95, zv=0.0):
     cell = {"p95_deg": p95, "zero_vec_rate": zv}
-    return {"grid": {"seen-op": {"d4": {"SU2": cell, "SO3": cell}}}}
+    v2 = {sub: {k: {"zero_vec_seq": 0.0, "zero_vec_comp": 0.0} for k in t.s.V2_SUFFIX_DEPTHS}
+          for sub in t.s.V2_SUBSETS_T2}
+    return {"grid": {"seen-op": {"d4": {"SU2": cell, "SO3": cell}}}, "v2_SU2": v2, "v2_SO3": v2}
 
 
 def test_fit_status_rules():
-    ok = {"nonfinite_train_loss": False, "nonfinite_params": False}
+    ok = {"nonfinite_train_loss": False, "nonfinite_params": False, "steps": 5,
+          "completed_steps": 5}
     assert t.fit_status(ok, _ev(25.0), None)["competent"]
     assert not t.fit_status(ok, _ev(25.0000001), None)["competent"]
     assert not t.fit_status(ok, _ev(10.0, zv=1e-9), None)["competent"]
     bad = t.fit_status({"nonfinite_params": True}, None, None)
     assert not bad["valid"] and "nonfinite_params" in bad["reasons"]
     assert not t.fit_status(ok, {**_ev(1.0), "nonfinite_detected": True}, None)["valid"]
+    short = t.fit_status({**ok, "completed_steps": 0}, _ev(1.0), None)
+    assert not short["valid"] and "short_training" in short["reasons"]
 
 
-def _grid(p95_by_setting, seeds=(1, 2), drop=None, replay_bad=None):
+def _grid(p95_by_setting, seeds=(1, 2), drop=None, replay_bad=None, invalid=None):
     status, replay = {}, {}
     for slot, st, lr, aux in t.settings():
         for sd in seeds:
@@ -75,7 +80,8 @@ def _grid(p95_by_setting, seeds=(1, 2), drop=None, replay_bad=None):
             if n == drop:
                 continue
             p = p95_by_setting.get((slot, st, lr, aux, sd), 100.0)
-            status[n] = {"valid": True, "competent": p <= 25.0, "seen_d4_su2_p95": p}
+            status[n] = {"valid": n != invalid, "competent": p <= 25.0 and n != invalid,
+                         "seen_d4_su2_p95": p, "reasons": [] if n != invalid else ["x"]}
             replay[n] = n != replay_bad
     return t.grid_outcome(status, seeds, replay)
 
@@ -86,6 +92,8 @@ def test_grid_outcome_none_incomplete_and_selection():
     assert _grid({}, drop=name)["U_a1"]["outcome"] == "INCOMPLETE"
     assert _grid({}, drop=name)["D-best_s128"]["outcome"] == "NONE_COMPETENT_IN_GRID"
     assert _grid({}, replay_bad=name)["U_a1"]["outcome"] == "INCOMPLETE"
+    inv = _grid({}, invalid=name)["U_a1"]
+    assert inv["outcome"] == "INCOMPLETE" and inv["incomplete_cells"] == [name]
     # competent only if the same setting passes on both seeds
     one = {("U_a1", 10000, 1e-3, "none", 1): 10.0}
     assert _grid(one)["U_a1"]["outcome"] == "NONE_COMPETENT_IN_GRID"
@@ -130,9 +138,41 @@ def test_smoke_run_verify_and_tamper(tmp_path):
     rep = t.run(root, smoke=True)
     assert len(rep["status"]) == 24
     v = t.verify(root, smoke=True)
+    assert v["mode"] == "smoke"
     assert all(v["replay_ok"].values()) and len(v["replay_ok"]) == 24
     assert set(v["outcome"]) == set(t.ARMS)
     name = t.cell_name("U_a1", 10000, 1e-3, "d0", S) + ".json"
     (root / name).write_bytes((root / name).read_bytes().replace(b'"d0"', b'"none"', 1))
     with pytest.raises(ValueError, match="hash mismatch"):
+        t.verify(root, smoke=True)
+
+
+def test_verify_rejects_untrained_checkpoint_with_consistent_hashes(tmp_path):
+    """A checkpoint that does not match its saved evaluation fails replay even if every hash and
+    the manifest were rewritten consistently."""
+    import json
+    root = tmp_path / "smoke"
+    t.run(root, smoke=True)
+    name = t.cell_name("U_a1", 10000, 1e-3, "none", S)
+    e = t._entries()["U_a1"]
+    fresh = t.mod.build_ec7_model(e["arm"], t.s.TASK, e["spec"], seed=S)
+    torch.save(fresh.state_dict(), root / f"{name}.pt")
+    doc = json.loads((root / f"{name}.json").read_text())
+    doc["ckpt_sha256"] = t._sha(root / f"{name}.pt")
+    (root / f"{name}.json").write_bytes(t._dump(doc))
+    man = json.loads((root / "manifest.json").read_text())
+    man[f"{name}.pt"] = t._sha(root / f"{name}.pt")
+    man[f"{name}.json"] = t._sha(root / f"{name}.json")
+    (root / "manifest.json").write_bytes(t._dump(man))
+    v = t.verify(root, smoke=True)
+    assert v["replay_ok"][name] is False
+    assert v["outcome"]["U_a1"]["outcome"] == "INCOMPLETE"
+
+
+def test_verify_rejects_missing_inventory(tmp_path):
+    root = tmp_path / "smoke"
+    t.run(root, smoke=True)
+    name = t.cell_name("D-best_s128", 40000, 3e-3, "d0", S)
+    (root / f"{name}.pt").unlink()
+    with pytest.raises((ValueError, FileNotFoundError)):
         t.verify(root, smoke=True)

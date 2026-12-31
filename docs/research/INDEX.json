@@ -610,7 +610,7 @@
         "efficiency"
       ],
       "status": "open",
-      "summary": "Development screen after I-035s and I-035s-d: U_a1 and D-best_s128 at their 128-bit specs over updates {10k, 40k} (independent cosine schedules) x lr {3e-4, 1e-3, 3e-3} x d=0 reconstruction aux {none, 0.25}, 48 fits on two shared fresh seeds (891813/891814), V_val only. A setting is competent if seen-d4 SU(2) p95 <= 25 deg, finite and zero-vector free on both seeds; otherwise NONE_COMPETENT_IN_GRID for this grid only. No I-035/I-035s verdict change; any paired comparison needs its own registration with a disjoint seed pair and refits of R and L-bil-n.",
+      "summary": "Development screen after I-035s and I-035s-d: U_a1 and D-best_s128 at their 128-bit specs over updates {10k, 40k} (independent cosine schedules) x lr {3e-4, 1e-3, 3e-3} x d=0 reconstruction aux {none, 0.25}, 48 fits on two shared fresh seeds (891813/891814), V_val only. A setting is competent if seen-d4 SU(2) p95 <= 25 deg, finite and zero-vector free on both seeds. Per arm, NONE_COMPETENT_IN_GRID only if all 24 of its fits completed validly with replay verified and none qualifies (this grid only); otherwise INCOMPLETE. No I-035/I-035s verdict change; any paired comparison needs its own registration with a disjoint seed pair and refits of R and L-bil-n.",
       "paths": [
         "docs/exp-i035t.md"
       ]
