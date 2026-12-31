@@ -626,6 +626,20 @@
       ]
     },
     {
+      "id": "I-034h",
+      "title": "Frozen X4-R access and query paths on I-034d",
+      "tracks": [
+        "memory",
+        "learning",
+        "representation"
+      ],
+      "status": "open",
+      "summary": "Draft comparing both I-034d arms at 13, 14 and 20 records, with matched filler and position contrasts, bidirectional query interventions and relevant-word guards. Pending review and one fresh seed.",
+      "paths": [
+        "docs/exp-i034h.md"
+      ]
+    },
+    {
       "id": "I-035",
       "title": "Exp E-C Phase E (X5) geometry discriminator: built-in product, learned law, and persistent-bit compression",
       "tracks": [
@@ -1534,7 +1548,8 @@
         "I-034d",
         "I-034e",
         "I-034f",
-        "I-034g"
+        "I-034g",
+        "I-034h"
       ],
       "priority": "P1",
       "sources": [
@@ -4875,6 +4890,11 @@
     {
       "source": "R-030",
       "target": "I-034g",
+      "relation": "internal"
+    },
+    {
+      "source": "R-030",
+      "target": "I-034h",
       "relation": "internal"
     },
     {
