@@ -37,7 +37,7 @@ The R controls decode correctly (d64 p95 1.5-2.2 deg).
 - **Six seeds** have an approximate invariant plane on the sampled families. Per seed, the worst held-out plane residual p95 is
   0.016-0.038 and decoder use E is 0.999-1.000. Their worst decoded family p95 (excluding d0) is 0.17-0.91 deg.
 - On these six: geometric leakage p95 is 0.012-0.036, the worst in-plane law p95 is 0.002-0.011, and the full 8 x 8 law is
-  0.68-1.11. The other conjugate pairs of A(t) have non-integer frequency ratios.
+  0.68-1.11. The sorted median frequency ratios of the other conjugate pairs of A(t) include non-integer values.
 - **891703** misses the plane bar (0.096; leakage 0.076; in-plane law 0.014). It still decodes correctly at short depth. Its
   Stage 1 V2 passed, so it is reported as "V2 pass / intertwiner threshold missed".
 - **891704** misses badly: plane 0.296, E 0.79, in-plane law 0.274.
