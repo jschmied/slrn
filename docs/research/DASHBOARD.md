@@ -375,7 +375,7 @@ Primary records: [exp-ec7s.md](../../docs/exp-ec7s.md) · [ec7s-i035s-2026-12-31
 
 **Frozen audit of the X5 Stage 1 L-orth checkpoints** — `completed`
 
-Frozen CPU audit (panel 891821, V_val; controls all pass) of the 16 Stage 1 L-orth checkpoints. T2_SU2: 8/8 seeds REPRESENTATION_EVIDENCE: an O(4)-conjugated SU(2) left action (held-out intertwiner p95 <= 0.014, operator law incl. associativity <= 0.017, bracket c = 1.000, su(2)_L share 1.000) with correct decoding (d64 p95 2.0-3.4 deg). T1_SO2: 6/8 carry a decoder-used frequency-1 plane (2 miss), but per-step leakage out of the plane compounds: 64-step truth p95 4.9-35 deg on those six (not fp16 rounding), so T1 evidence is short-depth only.
+Frozen CPU audit (panel 891821, V_val; controls all pass) of the 16 Stage 1 L-orth checkpoints. T2_SU2: 8/8 seeds REPRESENTATION_EVIDENCE: an O(4)-conjugated SU(2) left action on the sampled families (held-out intertwiner p95 <= 0.014, operator law incl. associativity <= 0.0173, bracket c = 1.000, su(2)_L share 1.000) with correct decoding (d64 p95 2.0-3.4 deg). T1_SO2: 6/8 carry an approximate decoder-used frequency-1 plane (2 miss), correct at short depth; 64-step truth exceeds 5 deg on 7/8 seeds (4.85-34.6 deg on the six), persisting in fp32, cause not isolated; T1 evidence is short-depth only.
 
 Primary records: [exp-i035o.md](../../docs/exp-i035o.md) · [i035o-2026-12-31/README.md](../../docs/results/i035o-2026-12-31/README.md).
 
