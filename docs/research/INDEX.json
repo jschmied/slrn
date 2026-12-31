@@ -698,10 +698,11 @@
         "representation",
         "efficiency"
       ],
-      "status": "open",
-      "summary": "Draft comparing the frozen T2 operation MLP and the I-035e compact map with two-factor exponentials, quaternion products and exact cache. Accuracy precedes GB10 timing on identical validation traces. Includes T1 diagnostics. Pending review and reservation.",
+      "status": "completed",
+      "summary": "Measured on 891835, validation only. T2 structured and quaternion execution preserved native accuracy and beat native in all 120 fit, batch and workload comparisons each. Structured fresh 64-step speedups were 1.86×, 1.79× and 1.75× for batches 1, 16 and 128. Compact maps missed native parity. T2 cache beat native only at cold B16/B128 and mixed B1. Full warm cache failed accuracy in both tasks. No stable warm break-even, custom kernel or X5 verdict change.",
       "paths": [
-        "docs/exp-i035d.md"
+        "docs/exp-i035d.md",
+        "docs/results/i035d-2026-12-31/README.md"
       ]
     },
     {
@@ -1091,7 +1092,9 @@
         "I-029",
         "I-031",
         "I-032",
-        "I-033"
+        "I-033",
+        "I-035e",
+        "I-035d"
       ],
       "priority": "P2",
       "sources": [
@@ -1109,7 +1112,7 @@
         "dynamics",
         "efficiency"
       ],
-      "updated": "2026-12-28",
+      "updated": "2026-12-31",
       "file": "ideas/r-014.md"
     },
     {
@@ -3262,8 +3265,15 @@
       "title": "2026-12-28 · I-029 · Answer-only controls recovered D4 transfer",
       "level": 2,
       "first_line": 4417,
-      "last_line": 4421,
+      "last_line": 4422,
       "date": "2026-12-28"
+    },
+    {
+      "title": "2026-12-31 · I-035d · Analytical T2 execution on GB10",
+      "level": 2,
+      "first_line": 4423,
+      "last_line": 4428,
+      "date": "2026-12-31"
     }
   ],
   "edges": [
@@ -3975,6 +3985,16 @@
     {
       "source": "R-014",
       "target": "I-033",
+      "relation": "internal"
+    },
+    {
+      "source": "R-014",
+      "target": "I-035e",
+      "relation": "internal"
+    },
+    {
+      "source": "R-014",
+      "target": "I-035d",
       "relation": "internal"
     },
     {

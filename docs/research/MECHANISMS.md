@@ -190,7 +190,7 @@
 - [I-035s](DASHBOARD.md#i-035s) Exp E-C Phase E-s (X5 equal-capacity screen): 128-bit four-way mechanism screen on T2_SU2 V_val —  completed
 - [I-035c](DASHBOARD.md#i-035c) Frozen T1 restart, trajectory and plane diagnostics —  completed
 - [I-035e](DASHBOARD.md#i-035e) Frozen T2 generator extraction and replacement —  completed
-- [I-035d](DASHBOARD.md#i-035d) Validation accuracy and cost of analytical latent execution —  open
+- [I-035d](DASHBOARD.md#i-035d) Validation accuracy and cost of analytical latent execution —  completed
 - [I-035o](DASHBOARD.md#i-035o) Frozen audit of the X5 Stage 1 L-orth checkpoints —  completed
 - [I-035t](DASHBOARD.md#i-035t) Fixed-budget competence screen for U_a1 and D-best_s128 (V_val) —  completed
 
@@ -245,7 +245,7 @@
 - [I-035s](DASHBOARD.md#i-035s) Exp E-C Phase E-s (X5 equal-capacity screen): 128-bit four-way mechanism screen on T2_SU2 V_val —  completed
 - [I-035c](DASHBOARD.md#i-035c) Frozen T1 restart, trajectory and plane diagnostics —  completed
 - [I-035e](DASHBOARD.md#i-035e) Frozen T2 generator extraction and replacement —  completed
-- [I-035d](DASHBOARD.md#i-035d) Validation accuracy and cost of analytical latent execution —  open
+- [I-035d](DASHBOARD.md#i-035d) Validation accuracy and cost of analytical latent execution —  completed
 - [I-035o](DASHBOARD.md#i-035o) Frozen audit of the X5 Stage 1 L-orth checkpoints —  completed
 - [I-035t](DASHBOARD.md#i-035t) Fixed-budget competence screen for U_a1 and D-best_s128 (V_val) —  completed
 
@@ -363,7 +363,7 @@
 - [I-035s](DASHBOARD.md#i-035s) Exp E-C Phase E-s (X5 equal-capacity screen): 128-bit four-way mechanism screen on T2_SU2 V_val —  completed
 - [I-035c](DASHBOARD.md#i-035c) Frozen T1 restart, trajectory and plane diagnostics —  completed
 - [I-035e](DASHBOARD.md#i-035e) Frozen T2 generator extraction and replacement —  completed
-- [I-035d](DASHBOARD.md#i-035d) Validation accuracy and cost of analytical latent execution —  open
+- [I-035d](DASHBOARD.md#i-035d) Validation accuracy and cost of analytical latent execution —  completed
 - [I-035o](DASHBOARD.md#i-035o) Frozen audit of the X5 Stage 1 L-orth checkpoints —  completed
 - [I-035t](DASHBOARD.md#i-035t) Fixed-budget competence screen for U_a1 and D-best_s128 (V_val) —  completed
 
