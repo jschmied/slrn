@@ -1,9 +1,10 @@
 """I-034d off-query word augmentation of the pilot train pool. No training or file IO.
 
-Selected rows of d1_7of8 and d1_partial_ambig are replaced by a fact-preserving transform of the same row: k background
-direct records (u, [b], y) are re-encoded as words (x, [a, b], y) anchored on a retained direct (x, [a], u), b != q_op.
-Query, label, target and record count are unchanged; the exact solver certifies the original outcome on the retained
-directs alone and with the words added. See docs/exp-i034d.md.
+Selected rows of d1_7of8 and d1_partial_ambig are replaced by a fact-preserving transform of the
+same row: k background direct records (u, [b], y) are re-encoded as words (x, [a, b], y) anchored
+on a retained direct (x, [a], u), b != q_op. Query, label, target and record count are unchanged;
+the exact solver certifies the original outcome on the retained directs alone and with the words
+added. See docs/exp-i034d.md.
 """
 
 from dataclasses import replace
@@ -61,13 +62,11 @@ def offq_transform(ep, rng, k):
     obs = list(ep.observations)
     protected = _protected(ep)
     background = [i for i, (x, ops, _) in enumerate(obs) if (x, ops) not in protected]
-    for _ in range(MAX_ATTEMPTS):
-        # removable: background records with at least one anchor candidate outside themselves
-        cand = {i: [j for j, (x2, o2, y2) in enumerate(obs) if j != i and y2 == obs[i][0]]
-                for i in background}
-        pool_i = [i for i in background if cand[i]]
-        if len(pool_i) < k:
-            break
+    # removable: background records with at least one anchor candidate other than themselves
+    cand = {i: [j for j, (_x, _o, y2) in enumerate(obs) if j != i and y2 == obs[i][0]]
+            for i in background}
+    pool_i = [i for i in background if cand[i]]
+    for _ in range(MAX_ATTEMPTS if len(pool_i) >= k else 0):
         drop = sorted(int(i) for i in rng.choice(pool_i, size=k, replace=False))
         dropped = set(drop)
         new = list(obs)
@@ -113,7 +112,7 @@ def offq_pool(pool, seed):
     return out
 
 
-def offq_singles(singles, seed=None, tag=TRANSFORM_TAG + 1):
+def offq_singles(singles, *, seed, tag=TRANSFORM_TAG + 1):
     """Offq-format check singles: every row transformed, k = 1 + i % 3."""
     res = {}
     for si, sn in enumerate(OFFQ_SLICES):

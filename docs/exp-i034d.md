@@ -63,7 +63,7 @@ d2_ambig) offq <= base + 2 of 128; d2_hop1 regression: offq below base by 13 or 
 regression shows a loss on relevant words; it does not by itself show that words are ignored. Baseline competence and
 ceiling (each seed): base d1_7of8 exact >= 116/128, W0(base) >= 26, W3(base) <= 24.
 
-**SUPPORTED** if 1-3 and every guard hold on both seeds. **NOT SUPPORTED** if 1 fails on both seeds and baseline competence
+**SUPPORTED** if 1-3, every guard and baseline competence and ceiling hold on both seeds. **NOT SUPPORTED** if 1 fails on both seeds and baseline competence
 and ceiling hold on both seeds. Otherwise **UNRESOLVED** (including adequate gain with a guard failure, and any baseline
 competence or ceiling failure). Descriptive: all 12 snapshots, 1/2-word cells, independent and raw orders, offq-format
 singles (in-distribution for offq only), depth0_direct and d1_partial_line, binding-pair changed queries (relevant words),
