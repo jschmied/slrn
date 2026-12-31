@@ -69,10 +69,10 @@ Start with available sealed artifacts and frozen diagnostics. Any fresh training
    continuous and repeated operations, cold and warm cache, precision, memory, FLOPs and launches. Only propose a fused kernel
    after functional parity/accuracy and profiling; compare actual amortized cost, not theoretical residency. Plain Cayley changes
    the rotation law and requires accuracy checks. Claim no advantage over competent baselines without fresh fair comparisons.
-   **Done (2026-12-31):** [I-035e](../results/i035e-2026-12-31/README.md): on all eight T2 seeds the generator lies almost
-   entirely in one commuting su(2) factor of so(4), A² = −r²I to 0.2 %, and the exact two-factor closed-form exponential
-   passes native parity (8/8). An 18-coefficient linear approximation of the 646-parameter operation MLP misses the
-   registered native-parity screen; separately, on V_val it lowers d64 SU(2) truth error from 2.0–3.4 to 0.5–0.7 deg.
+   **Done (2026-12-31):** [I-035e](../results/i035e-2026-12-31/README.md): across eight T2 fits, one of the two commuting
+   factors of so(4) dominates (0.08–0.12 % outside the recovered su(2)). The two-factor closed form with the MLP passes the
+   registered reproduction screen on all eight. The 18-coefficient approximation of the 646-parameter operation MLP
+   improves V_val truth accuracy (d64 SU(2) 2.0–3.4 to 0.5–0.7 deg) but misses native parity.
    [I-035c](../results/i035c-2026-12-31/README.md): re-encoded single T1 steps are accurate while rollouts drift; plane
    contrasts mixed. The cost study (D) follows, starting from the extracted path.
 
