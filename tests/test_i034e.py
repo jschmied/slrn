@@ -102,6 +102,52 @@ def test_common_orders_share_one_permutation_across_sizes(panel):
             assert k13 == k20
 
 
+def test_full_access_mask_matrix(panel, model):
+    masks = [c for c in e.CONTRASTS if c[0].startswith("mask_")]
+    assert len(masks) == 16
+    for _, ref, _, opt in masks:
+        for ep, slots in _rows(panel, ref):
+            b = e.option_block(opt, slots)
+            assert b.sum() == 3
+            if opt.startswith("fillers"):
+                assert np.flatnonzero(b).tolist() == [13, 14, 15]
+    ev = e.evaluate(model, panel)
+    assert all((ref, opt) in ev["res"] for _, ref, _, opt in masks)
+
+
+def _red(ok, forced):
+    side = {"forced": forced, "target_margin": 0.0}
+    return {"pairs": list(range(len(ok))), "ok": ok, "both_per_pair": np.mean(ok, 1).tolist(),
+            "A": side, "B": side}
+
+
+def test_rescues_and_harms_on_matched_draws():
+    ref = [[1, 1, 0, 0]] * 32
+    var = [[0, 0, 1, 1]] * 32
+    red = {"M0|None": _red(ref, 1.0), "M7|None": _red(ref, 1.0), "F6_B|None": _red(ref, 2.0),
+           "F6_A|None": _red(var, 2.0)}
+    c = e.contrasts(red)["F6_final_op"]
+    assert c["delta_both"] == 0 and c["rescues"] == 16 and c["harms"] == 16
+
+
+def test_side_counts_are_per_draw(panel, model):
+    red = e.reduce(panel, e.evaluate(model, panel))
+    r = red["M0|None"]
+    assert r["n_draws"] == 4 and r["A"]["n"] == len(panel["contexts"])
+    assert r["A"]["raw_draw_totals"]["n"] == 4 * len(panel["contexts"])
+
+
+def test_weighted_path_parity_is_checked(panel, model, monkeypatch):
+    real = e.replay
+
+    def bad(*a, **k):
+        z, att, st = real(*a, **k)
+        return (z + 1.0 if k.get("weights") else z), att, st
+    monkeypatch.setattr(e, "replay", bad)
+    with pytest.raises(ValueError, match="parity"):
+        e.evaluate(model, panel, weights=True)
+
+
 def test_classify_table():
     c = e.classify
     assert c(10, 5, 3, 1.0, 2.0, 10, 32) == "ASSOCIATED"

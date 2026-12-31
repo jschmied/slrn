@@ -98,7 +98,7 @@ moving up / down:
 | F4 slots | words in 11-13 | words in 1-3 (W3; W0 slot control alongside) |
 | F4 positions | W3 | W3 with pos_emb[:, 1:] zeroed (and W0) |
 | F6 final op | arm B (b_j) | arm A (q_op) |
-| mask (i) / (ii) | W3 unmasked | W3 word-slot mask; control mask read the same way |
+| access masks (16) | unmasked context | target slots (words at W3, rewritten directs at W0) or the matched control (anchors at 13, filler slots 14-16 at 20), each for all rows and query row only, at 13 and 20 records |
 
 **ASSOCIATED** if |Delta_both| >= 8 and both sides' forced deltas are nonzero with the sign of Delta_both. **SMALL OBSERVED
 EFFECT** if |Delta_both| <= 2 and |Delta_margin| < 0.1 x |margin(W3) - margin(W0)|. Otherwise **MIXED**. If the reference

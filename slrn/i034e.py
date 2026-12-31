@@ -349,12 +349,12 @@ CONTRASTS = (  # name, reference variant, variant, inference option
     ("F4_positions_W3", "M0", "M0", "zero_pos"),
     ("F4_positions_W0", "M7", "M7", "zero_pos"),
     ("F6_final_op", "F6_B", "F6_A", None),
-    ("mask_words_all", "M0", "M0", "words_all"),
-    ("mask_words_query", "M0", "M0", "words_query"),
-    ("mask_anchor_all", "M0", "M0", "anchors_all"),
-    ("mask_words_all_20", "F3vis_W3", "F3vis_W3", "words_all"),
-    ("mask_fillers_all_20", "F3vis_W3", "F3vis_W3", "fillers_all"),
-)
+) + tuple(  # access masks: word slots (W3) or rewritten slots (W0) vs the matched control
+    (f"mask_{tgt}_{scope}_{size}_{w}", ref, ref, f"{tgt}_{scope}")
+    for size, w, ref in ((13, "W3", "M0"), (13, "W0", "M7"), (20, "W3", "F3vis_W3"),
+                         (20, "W0", "F3vis_W0"))
+    for tgt in ("target", "anchors" if size == 13 else "fillers")
+    for scope in ("all", "query"))
 # Mask variants M<k> follow I-034c: bit set = word rewritten. M0 = three words (W3), M7 = none (W0).
 
 
@@ -394,10 +394,20 @@ def _slot_mask(slots, roles: set[str], first_n: int | None = None) -> np.ndarray
     return b
 
 
-OPTIONS = {
-    "words_all": ({"word"}, None, False), "words_query": ({"word"}, None, True),
-    "anchors_all": ({"anchor"}, None, False), "fillers_all": ({"filler"}, 3, False),
-}
+OPTIONS = {  # option -> (roles, first n, query only); every mask covers exactly 3 slots
+    f"{t}_{sc}": (roles, n, sc == "query")
+    for t, roles, n in (("target", {"word", "rewritten"}, None), ("anchors", {"anchor"}, None),
+                        ("fillers", {"filler"}, 3))
+    for sc in ("all", "query")}
+
+
+def option_block(opt: str, slots) -> np.ndarray:
+    roles, first_n, _ = OPTIONS[opt]
+    b = _slot_mask(slots, roles, first_n)
+    require(int(b.sum()) == 3, f"{opt}: mask covers {int(b.sum())} slots, not 3")
+    if opt.startswith("fillers"):
+        require(np.flatnonzero(b).tolist() == [13, 14, 15], "filler control not slots 14-16")
+    return b
 
 
 def evaluate(model, panel, *, weights: bool = False) -> dict[str, Any]:
@@ -420,18 +430,26 @@ def evaluate(model, panel, *, weights: bool = False) -> dict[str, Any]:
             continue
         x, m, q = (np.stack([r[k] for r in rows]) for k in range(3))
         if opt is None:
-            max_par = max(max_par, parity(model, x, m, q))
             z, att, st = replay(model, x, m, q, weights=weights)
+            require(np.isfinite(z).all(), "nonfinite logits")
+            with torch.no_grad():  # the scored logits themselves against the model
+                ref = model(*(torch.as_tensor(a) for a in (x, m, q))).numpy()
+            max_par = max(max_par, float(np.max(np.abs(z - ref))))
         elif opt == "zero_pos":
             z, att, st = replay(model, x, m, q, zero_pos=True)
         else:
-            roles, first_n, qo = OPTIONS[opt]
-            block = np.stack([_slot_mask(r[3], roles, first_n) for r in rows])
-            z, att, st = replay(model, x, m, q, block=block, query_only=qo)
+            block = np.stack([option_block(opt, r[3]) for r in rows])
+            z, att, st = replay(model, x, m, q, block=block, query_only=OPTIONS[opt][2])
         require(np.isfinite(z).all(), "nonfinite logits")
         roles_rows = [[ro for _, _, ro in r[3]] for r in rows]
         out[v, opt] = {"z": z, "meta": meta, "att": att, "states": st, "roles": roles_rows}
     require(max_par < PARITY_TOL, f"replay parity {max_par} >= {PARITY_TOL}")
+    for masked, ref in (("F3mask_W3", "M0"), ("F3mask_W0", "M7")):  # runtime parity control
+        a, b = out.get((masked, None)), out.get((ref, None))
+        if a is not None and b is not None:
+            ib = {mk: j for j, mk in enumerate(b["meta"])}
+            same = all(np.array_equal(a["z"][j], b["z"][ib[mk]]) for j, mk in enumerate(a["meta"]))
+            require(same, f"{masked} differs from {ref}")
     return {"res": out, "parity_max": max_par}
 
 
@@ -447,13 +465,20 @@ def reduce(panel, ev, order_prefix: str = "common") -> dict[str, Any]:
             continue
         idx = {mk: j for j, mk in enumerate(r["meta"])}
         zab = np.stack([[[r["z"][idx[pi, k, s]] for s in (0, 1)] for k in keys] for pi in pis])
-        bc = both_correct(zab, target[pis])
+        ok = (zab.argmax(-1) == target[pis][:, None, None]).all(-1)  # (pairs, draws)
         sides = {}
         for s, lab in ((0, "A"), (1, "B")):
             zz = zab[:, :, s].reshape(-1, 9)
-            sides[lab] = side_stats(zz, np.repeat(target[pis], len(keys)))
-        out[f"{v}|{opt}"] = {"n_pairs": len(pis), "pairs": pis, "both": float(bc.sum()),
-                             "both_per_pair": bc.tolist(), **sides}
+            st = side_stats(zz, np.repeat(target[pis], len(keys)))
+            st["raw_draw_totals"] = {k: st[k] for k in ("n", "exact", "forced", "abstain",
+                                                         "wrong_commit", "high_conf_wrong",
+                                                         "abstain_correct_top")}
+            for k in st["raw_draw_totals"]:  # per pair, averaged over draws
+                st[k] = st[k] / len(keys)
+            sides[lab] = st
+        out[f"{v}|{opt}"] = {"n_pairs": len(pis), "n_draws": len(keys), "pairs": pis,
+                             "both": float(ok.mean(1).sum()),
+                             "both_per_pair": ok.mean(1).tolist(), "ok": ok.tolist(), **sides}
     return out
 
 
@@ -469,8 +494,12 @@ def contrasts(red: dict[str, Any]) -> dict[str, Any]:
         common = sorted(set(a["pairs"]) & set(b["pairs"]))
         ia = [a["pairs"].index(p) for p in common]
         ib = [b["pairs"].index(p) for p in common]
-        pa = np.array(a["both_per_pair"])[ia]
-        pb = np.array(b["both_per_pair"])[ib]
+        oa = np.array(a["ok"], dtype=bool)[ia]
+        ob = np.array(b["ok"], dtype=bool)[ib]
+        require(oa.shape == ob.shape, "unmatched draws")
+        pa, pb = oa.mean(1), ob.mean(1)
+        rescues = float((ob & ~oa).mean(1).sum())  # on the same pair and draw
+        harms = float((oa & ~ob).mean(1).sum())
         d_both = float(pb.sum() - pa.sum())
         d_fa = b["A"]["forced"] - a["A"]["forced"]
         d_fb = b["B"]["forced"] - a["B"]["forced"]
@@ -480,6 +509,9 @@ def contrasts(red: dict[str, Any]) -> dict[str, Any]:
                      "var_both": float(pb.sum()), "delta_both": d_both,
                      "delta_forced_A": d_fa, "delta_forced_B": d_fb, "delta_margin": d_m,
                      "pairs_up": int((pb > pa).sum()), "pairs_down": int((pb < pa).sum()),
+                     "rescues": rescues, "harms": harms,
+                     "ref_at_floor": bool(pa.sum() == 0),
+                     "ref_at_ceiling": bool(pa.sum() == len(common)),
                      "label": classify(d_both, d_fa, d_fb, d_m, span / 2, float(pa.sum()),
                                        len(common))}
     return out
@@ -595,6 +627,7 @@ def run(out: Path, *, exposure_log: Path | None = None, smoke: bool = False,
             for blob in ("common", "independent", "raw"):
                 for r in cell[blob].values():
                     r.pop("pairs", None)
+                    r.pop("ok", None)
             result[f"{sd}/{st}"] = cell
             print(sd, st, {k: v["label"] for k, v in cell["contrasts"].items()}, flush=True)
     rep = {"schema": SCHEMA, "mode": "smoke" if smoke else "formal", "seed": seed,
