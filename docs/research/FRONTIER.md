@@ -51,25 +51,20 @@ Start with available sealed artifacts and frozen diagnostics. Any fresh training
    left action on sampled validation families, with 64-step p95 truth error 2.0–3.4 degrees. Seven of eight T1_SO2 seeds
    exceed 5 degrees at depth 64; drift persists in fp32. I-035 remains inconclusive, and [I-035t](../results/i035t-2026-12-31/README.md)
    excludes competence only in its tested U/D grid. Do not expand that grid without a distinct hypothesis.
-   **[Speculation / next candidate]** On all eight frozen T2 checkpoints, audit generator linearity/brackets, the recovered
-   basis, self/anti-self-dual components, residual outside the recovered subalgebra, and whether A(v)^2 is approximately
-   -r^2 I with r^2 = -tr(A^2)/4. Compare native matrix_exp, exact structured so(4) exponential, reduced SU(2) exponential
-   and quaternion multiplication in the recovered basis, distilled linear generators, and exact cached native operators
-   (with cache build/lookup/miss costs). [Mathematical guarantee] exp(A) = cos(r) I + sinc(r) A when A^2 = -r^2 I;
-   approximate generators need measured error and a stable r=0 limit. Exact known group law is a ceiling, not extracted discovery.
-   Keep the [L-orth recommendation](../plan/x5-lorth-recommendation.md) and [drift/cost design](../plan/x4r-layer1-x5-cd.md);
-   distinguish exact reproduction, approximate extraction and ground-truth replacement. Validate on separate fit/calibration
-   and evaluation operations, no test selection; preserve SU(2) sign, inverse, noncommutation and deep truth, including near 2pi.
-   Diagnose T1 drift separately. Time complete encode/execute/decode and isolated transition on GB10, batch 1/16/128,
-   continuous and repeated operations, cold and warm cache, precision, memory, FLOPs and launches. Only propose a fused kernel
-   after functional parity/accuracy and profiling; compare actual amortized cost, not theoretical residency. Plain Cayley changes
-   the rotation law and requires accuracy checks. Claim no advantage over competent baselines without fresh fair comparisons.
    **Done (2026-12-31):** [I-035e](../results/i035e-2026-12-31/README.md): across eight T2 fits, one of the two commuting
    factors of so(4) dominates (0.08–0.12 % outside the recovered su(2)). The two-factor closed form with the MLP passes the
    registered reproduction screen on all eight. The 18-coefficient approximation of the 646-parameter operation MLP
    improves V_val truth accuracy (d64 SU(2) 2.0–3.4 to 0.5–0.7 deg) but misses native parity.
    [I-035c](../results/i035c-2026-12-31/README.md): re-encoded single T1 steps are accurate while rollouts drift; plane
-   contrasts mixed. The cost study (D) follows, starting from the extracted path.
+   contrasts mixed.
+   **Measured, [I-035d](../results/i035d-2026-12-31/README.md).** Both faithful T2 paths passed parity
+   and beat native in 120/120 comparisons each. Structured fresh speedups on GB10 were 1.86×, 1.79×
+   and 1.75× for batches 1, 16 and 128 over 64 steps. [Compact approximations](ideas/r-014.md) missed
+   native parity. Cache beat native only on T2 cold B16/B128 and mixed B1. The warm accuracy failure
+   leaves stable break-even unmeasured. Keep T1 native on these traces.
+   **Open question.** The [cost study](../plan/x4r-layer1-x5-cd.md) profiled a single native step.
+   Measure a full structured rollout and isolate launch overhead before considering fusion. No kernel
+   or X5 verdict change. Keep the [L-orth recommendation](../plan/x5-lorth-recommendation.md) in scope.
 
 **Capability integration gate (proposal, not run).** Once these components work, compare a frozen pretrained LM with an internal SLRN
 side channel against the unchanged LM, standard retrieval/text or symbolic tools and a matched adapter on novel multi-step tasks.

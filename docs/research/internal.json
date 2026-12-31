@@ -710,6 +710,21 @@
     ]
   },
   {
+    "id": "I-035d",
+    "title": "Validation accuracy and cost of analytical latent execution",
+    "tracks": [
+      "dynamics",
+      "representation",
+      "efficiency"
+    ],
+    "status": "completed",
+    "summary": "Measured on 891835, validation only. T2 structured and quaternion execution preserved native accuracy and beat native in all 120 fit, batch and workload comparisons each. Structured fresh 64-step speedups were 1.86×, 1.79× and 1.75× for batches 1, 16 and 128. Compact maps missed native parity. T2 cache beat native only at cold B16/B128 and mixed B1. Full warm cache failed accuracy in both tasks. No stable warm break-even, custom kernel or X5 verdict change.",
+    "paths": [
+      "docs/exp-i035d.md",
+      "docs/results/i035d-2026-12-31/README.md"
+    ]
+  },
+  {
     "id": "I-035o",
     "title": "Frozen audit of the X5 Stage 1 L-orth checkpoints",
     "tracks": [

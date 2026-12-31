@@ -721,6 +721,21 @@
       ]
     },
     {
+      "id": "I-035d",
+      "title": "Validation accuracy and cost of analytical latent execution",
+      "tracks": [
+        "dynamics",
+        "representation",
+        "efficiency"
+      ],
+      "status": "completed",
+      "summary": "Measured on 891835, validation only. T2 structured and quaternion execution preserved native accuracy and beat native in all 120 fit, batch and workload comparisons each. Structured fresh 64-step speedups were 1.86×, 1.79× and 1.75× for batches 1, 16 and 128. Compact maps missed native parity. T2 cache beat native only at cold B16/B128 and mixed B1. Full warm cache failed accuracy in both tasks. No stable warm break-even, custom kernel or X5 verdict change.",
+      "paths": [
+        "docs/exp-i035d.md",
+        "docs/results/i035d-2026-12-31/README.md"
+      ]
+    },
+    {
       "id": "I-035o",
       "title": "Frozen audit of the X5 Stage 1 L-orth checkpoints",
       "tracks": [
@@ -879,7 +894,8 @@
         "I-035o",
         "I-035t",
         "I-035c",
-        "I-035e"
+        "I-035e",
+        "I-035d"
       ],
       "priority": "P1",
       "sources": [
@@ -1106,7 +1122,9 @@
         "I-029",
         "I-031",
         "I-032",
-        "I-033"
+        "I-033",
+        "I-035e",
+        "I-035d"
       ],
       "priority": "P2",
       "sources": [
@@ -1124,7 +1142,7 @@
         "dynamics",
         "efficiency"
       ],
-      "updated": "2026-12-28",
+      "updated": "2026-12-31",
       "file": "ideas/r-014.md"
     },
     {
@@ -3286,7 +3304,14 @@
       "title": "2026-12-31 · I-008s · Semantic selection missed the joint transfer gate",
       "level": 2,
       "first_line": 4423,
-      "last_line": 4428,
+      "last_line": 4429,
+      "date": "2026-12-31"
+    },
+    {
+      "title": "2026-12-31 · I-035d · Analytical T2 execution on GB10",
+      "level": 2,
+      "first_line": 4430,
+      "last_line": 4435,
       "date": "2026-12-31"
     }
   ],
@@ -3589,6 +3614,11 @@
     {
       "source": "R-005",
       "target": "I-035e",
+      "relation": "internal"
+    },
+    {
+      "source": "R-005",
+      "target": "I-035d",
       "relation": "internal"
     },
     {
@@ -3994,6 +4024,16 @@
     {
       "source": "R-014",
       "target": "I-033",
+      "relation": "internal"
+    },
+    {
+      "source": "R-014",
+      "target": "I-035e",
+      "relation": "internal"
+    },
+    {
+      "source": "R-014",
+      "target": "I-035d",
       "relation": "internal"
     },
     {

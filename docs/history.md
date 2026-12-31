@@ -4426,3 +4426,10 @@ Registration `c37d345` and runner `ea4f354` tested 80 fits. Both combined treatm
 The bitwise-matched epoch-1 bridge fell from 181/240 historical quartets to 152/240 on fresh nouns.
 Epoch 12 won semantic validation and scored 160/240 (+3.33 pp, paired 95% interval −0.83 to +7.92).
 The legacy verdict remained PARTIAL. Stop for review, no reroll or rescue.
+
+## 2026-12-31 · I-035d · Analytical T2 execution on GB10
+
+[Measured on validation traces](results/i035d-2026-12-31/README.md), seed 891835 at `86d534f`.
+The structured two-factor matrix exponential preserved native parity and reduced fresh 64-step
+latency by factors of 1.86, 1.79 and 1.75 at batches 1, 16 and 128. Compact approximations missed
+native parity. Warm cache failed the full accuracy screen. No new kernel or X5 verdict change.
