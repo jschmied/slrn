@@ -770,6 +770,20 @@
     ]
   },
   {
+    "id": "I-035i",
+    "title": "X5 paired action-feature replacement",
+    "tracks": [
+      "dynamics",
+      "representation",
+      "efficiency"
+    ],
+    "status": "open",
+    "summary": "Proposed validation-only replacement of the T2 operation MLP. Compare adapting the action features with a frozen-feature ridge fit and polynomial system identification on identical privileged latent probes. No architecture or transfer claim.",
+    "paths": [
+      "docs/exp-x5op.md"
+    ]
+  },
+  {
     "id": "I-035d",
     "title": "Validation accuracy and cost of analytical latent execution",
     "tracks": [
