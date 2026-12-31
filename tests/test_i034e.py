@@ -1,0 +1,148 @@
+"""I-034e tests on the smoke seed 891823 only; the panel seed 891822 is never drawn here."""
+
+import numpy as np
+import pytest
+import torch
+
+from slrn import ec6
+from slrn import ec6_solver as solver
+from slrn import i034c
+from slrn import i034e as e
+
+S = e.SMOKE_SEED
+
+
+@pytest.fixture(scope="module")
+def panel():
+    return e.build_panel(S, smoke=True)
+
+
+@pytest.fixture(scope="module")
+def model():
+    torch.manual_seed(S)
+    return i034c.create_model(S, "11", "cpu").eval()
+
+
+def _rows(panel, name, okey="common0"):
+    out = []
+    for c in panel["contexts"]:
+        for side, slots in enumerate(c["variants"][name][okey]):
+            out.append((c["sides"][side], slots))
+    return out
+
+
+def _enc(rows):
+    enc = [e.encode_slots(ep, slots) for ep, slots in rows]
+    return tuple(np.stack([r[k] for r in enc]) for k in range(3))
+
+
+def test_encode_slots_matches_ec6(panel):
+    from dataclasses import replace
+    for ep, slots in _rows(panel, "M0"):
+        recs = tuple(r for _, r, _ in slots)
+        x, m, q, _ = ec6.encode_episodes([replace(ep, observations=recs)])
+        x2, m2, q2 = e.encode_slots(ep, slots)
+        assert np.array_equal(x[0], x2) and np.array_equal(m[0], m2) and np.array_equal(q[0], q2)
+
+
+def test_replay_parity_and_masked_filler_parity(panel, model):
+    x, m, q = _enc(_rows(panel, "M0"))
+    assert e.parity(model, x, m, q) < e.PARITY_TOL
+    xm, mm, qm = _enc(_rows(panel, "F3mask_W3"))
+    z13 = e.replay(model, x, m, q)[0]
+    z20 = e.replay(model, xm, mm, qm)[0]
+    assert np.array_equal(z13, z20)  # masked appended fillers reproduce the 13-record logits
+
+
+def test_masks_change_what_they_should(panel, model):
+    rows = _rows(panel, "M0")
+    x, m, q = _enc(rows)
+    block = np.stack([e._slot_mask(s, {"word"}) for _, s in rows])
+    assert block.sum(1).tolist() == [3] * len(rows)
+    z0 = e.replay(model, x, m, q)[0]
+    za = e.replay(model, x, m, q, block=block)[0]
+    zq = e.replay(model, x, m, q, block=block, query_only=True)[0]
+    assert not np.allclose(z0, za) and not np.allclose(za, zq)
+    # blocking padding-only columns changes nothing
+    nob = np.zeros_like(block)
+    assert np.allclose(e.replay(model, x, m, q, block=nob)[0], z0, atol=1e-6)
+    zp = e.replay(model, x, m, q, zero_pos=True)[0]
+    assert not np.allclose(zp, z0)
+
+
+def test_variants_certified_and_constructed_as_registered(panel):
+    assert panel["contexts"] and not panel["excluded"]
+    for c in panel["contexts"]:
+        v = c["variants"]
+        for name in ("M0", "M7", "F3vis_W0", "F3gap_W3", "F4first_W3", "F5_3op", "line_only"):
+            assert name in v
+        for side, ep in enumerate(c["sides"]):
+            base = v["M7"]["common0"][side]
+            assert len(base) == 13 and sum(ro == "line" for _, _, ro in base) == 7
+            gap = v["F3gap_W3"]["common0"][side]
+            assert len(gap) == 20 and sum(r is not None for _, r, _ in gap) == 13
+            first = [ro for _, _, ro in v["F4first_W3"]["common0"][side]]
+            assert first[:3] == ["word"] * 3 and "word" not in first[3:]
+            three = [r for _, r, ro in v["F5_3op"]["common0"][side] if ro == "word3"]
+            assert len(three) == 3 and all(len(r[1]) == 3 for r in three)
+            if c["f6_eligible"]:
+                a, b = v["F6_A"]["common0"][side][-1][1], v["F6_B"]["common0"][side][-1][1]
+                assert a[1][1] == ep.q_op and b[1][1] != ep.q_op and a[0] == b[0]
+                assert a[1][0] == b[1][0]
+                for w in (a, b):  # redundant: the word's fact is implied by present directs
+                    obs = [r for _, r, _ in v["M7"]["common0"][side]]
+                    assert solver.satisfies_all_observations(ep.base_table, obs + [w])
+
+
+def test_common_orders_share_one_permutation_across_sizes(panel):
+    for c in panel["contexts"]:
+        for side in (0, 1):
+            k13 = [k for k, _, _ in c["variants"]["M0"]["common1"][side]]
+            k20 = [k for k, _, _ in c["variants"]["F3vis_W3"]["common1"][side]][:13]
+            assert k13 == k20
+
+
+def test_classify_table():
+    c = e.classify
+    assert c(10, 5, 3, 1.0, 2.0, 10, 32) == "ASSOCIATED"
+    assert c(-10, -5, -3, 1.0, 2.0, 20, 32) == "ASSOCIATED"
+    assert c(10, 5, 0, 1.0, 2.0, 10, 32) == "MIXED"  # one side's forced delta is zero
+    assert c(-20, 5, 3, 1.0, 2.0, 25, 32) == "MIXED"  # sign disagreement
+    assert c(1, 0, 0, 0.05, 2.0, 10, 32) == "SMALL OBSERVED EFFECT"
+    assert c(1, 0, 0, 0.5, 2.0, 10, 32) == "MIXED"
+    assert c(0, 0, 0, 0.0, 2.0, 0, 32) == "ONE-SIDED"
+    assert c(0, 0, 0, 0.0, 2.0, 32, 32) == "ONE-SIDED"
+    assert c(10, 5, 3, 1.0, 2.0, 10, 31) == "UNRESOLVED"
+
+
+def _stub(monkeypatch, selftest_paths=True):
+    drawn = []
+    monkeypatch.setattr(e, "PANEL_SEED", S)
+    monkeypatch.setattr(e, "pinned_paths", lambda: {})
+    monkeypatch.setattr(e, "pinned_fingerprints", lambda: set())
+    monkeypatch.setattr(e, "build_panel", lambda sd, smoke=False: drawn.append(sd) or
+                        {"contexts": [], "excluded": []})
+    return drawn
+
+
+def test_ledger_trap_and_concurrent_caller(monkeypatch, tmp_path):
+    log = tmp_path / "exp.md"
+    log.write_text(f"- RESERVED {S}\n")
+    drawn = _stub(monkeypatch)
+    e.run(tmp_path / "a.json", exposure_log=log, steps=())
+    assert drawn == [S] and log.read_text().count("DRAWN") == 1
+    with pytest.raises(ValueError, match="already drawn"):
+        e.run(tmp_path / "b.json", exposure_log=log, steps=())
+    assert drawn == [S]
+    with pytest.raises(ValueError, match="not reserved"):
+        e._exposure_ok("", S, log)
+
+
+@pytest.mark.skipif(not e.RUN.exists(), reason="integration: needs the GB10 I-034c ledger")
+def test_pins_and_real_parity(panel):
+    paths = e.pinned_paths()
+    assert len(paths) == 24
+    m = e.load_model(paths[891691, 100000][0])
+    x, mk, q = _enc(_rows(panel, "M0"))
+    assert e.parity(m, x, mk, q) < e.PARITY_TOL
+    assert len(e.pinned_fingerprints()) > 10000

@@ -48,7 +48,7 @@ from the anchor on that side.
   and W3.
 - **F5 count and depth.** Word count 0-3 via masks (I-034c). Three-operation words: each word (x, [a, b], y) becomes
   (x, [a, b, c], y') with c the smallest op != q_op not used by the word, y' = table[c][y] from each side's own base table,
-  intermediate anchors present as directs, both sides solver-certified; a word with no valid c is excluded and logged. They
+  no records added (the word's own anchor stays), both sides solver-certified; a word with no valid c is excluded and logged. They
   use input channels `obs_x[..., 2]` and `obs_x[..., 28:36]`, zero on every training episode: reported separately as
   **unseen input-channel OOD**, descriptive only, never pooled with seen-channel composition depth.
 - **F2 key overlap (descriptive stratification).** By field, on the fields that vary in these contexts: word start x == q_s,
