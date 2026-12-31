@@ -762,10 +762,11 @@
       "representation",
       "efficiency"
     ],
-    "status": "open",
-    "summary": "Proposed two-world development screen of a fixed extractor on rotation and affine teachers with unseen continuous actions. Affine state dependence is supplied. No discovery or promotion claim.",
+    "status": "scoped-pass",
+    "summary": "Measured I-035h COMPARISON_OPEN on two development worlds. C, untruncated C, joint affine and joint SVD passed all eight rotation and affine packets. Both full fits were faster at every horizon but larger. Direct rules and OMP passed all four affine packets and missed rotation fidelity. Affine state dependence was supplied. No extraction advantage, SLRN-specific capability or promotion established.",
     "paths": [
-      "docs/exp-x5g1.md"
+      "docs/exp-x5g1.md",
+      "docs/results/x5g1-2026-12-31/README.md"
     ]
   },
   {

@@ -49,7 +49,7 @@ Established on synthetic tasks: supervised autonomous routing (I-023), memory-ca
 
 ## Internal studies
 
-9 closed-negative, 19 completed, 4 inconclusive, 11 mixed, 1 open, 11 scoped-pass.
+9 closed-negative, 19 completed, 4 inconclusive, 11 mixed, 12 scoped-pass.
 
 ### I-001
 
@@ -461,11 +461,11 @@ Primary records: [exp-x5g0.md](../../docs/exp-x5g0.md) · [x5g0-2026-12-31/READM
 
 ### I-035h
 
-**X5-G1 paired affine compilation screen** — `open`
+**X5-G1 paired affine compilation screen** — `scoped-pass`
 
-Proposed two-world development screen of a fixed extractor on rotation and affine teachers with unseen continuous actions. Affine state dependence is supplied. No discovery or promotion claim.
+Measured I-035h COMPARISON_OPEN on two development worlds. C, untruncated C, joint affine and joint SVD passed all eight rotation and affine packets. Both full fits were faster at every horizon but larger. Direct rules and OMP passed all four affine packets and missed rotation fidelity. Affine state dependence was supplied. No extraction advantage, SLRN-specific capability or promotion established.
 
-Primary records: [exp-x5g1.md](../../docs/exp-x5g1.md).
+Primary records: [exp-x5g1.md](../../docs/exp-x5g1.md) · [x5g1-2026-12-31/README.md](../../docs/results/x5g1-2026-12-31/README.md).
 
 ### I-035d
 
