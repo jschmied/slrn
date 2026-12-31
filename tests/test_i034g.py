@@ -76,3 +76,20 @@ def test_screen(win, label):
     assert g.screen(view, donor, 891691) == label
     c["control_all"]["harms"] = 3
     assert g.screen(view, donor, 891691) == g.UNRESOLVED
+
+
+def test_decision_parity():
+    z = torch.zeros(2 * g.e.N_DRAW, 9)
+    z[:, 8] = 20
+    t = np.array([0])
+    assert g.logits(z, z + 1e-5, t) > 1e-6
+    with pytest.raises(ValueError, match="parity"):
+        g.logits(z.double(), z.double() + 1e-5, t)
+    w = z.clone()
+    w[0, 1] = 1e-7
+    with pytest.raises(ValueError, match="8-class"):
+        g.logits(z, w, t)
+    w = z.clone()
+    w[0, 8] = -1
+    with pytest.raises(ValueError, match="9-class"):
+        g.logits(z, w, t)

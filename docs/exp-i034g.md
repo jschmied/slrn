@@ -34,9 +34,17 @@ blocking with each relay block separately. Incoming retains query and self at th
 affected rows. Outgoing blocks other record rows from reading affected keys.
 
 Abort on nonfinite logits, nonzero blocked mass, attention sum error ≥1e-5,
-mismatched masked-filler inputs, or max absolute error ≥1e-6 for native replay,
+mismatched masked-filler inputs, or max absolute error ≥1e-6 in a separate float64 audit (double model copy,
+double floating inputs, boolean masks) for native forward and replay,
 same-input sham, update/state/all-head/SVR equivalence, full recovery,
 V/R/VR weight invariance or relay-only first query invariance.
+
+Use fp32 for all measurements. At every logit identity above require identical
+eight-class forced predictions, nine-class argmax and per-pair both-correct
+counts within fp32. Preserve the absolute bound for non-logit identities.
+Report baseline max absolute differences in fp32 and float64 separately.
+A trained-model smoke check showed fp32 summation differences above 1e-6 on
+logits near 20. The double audit tests the wiring independently of that rounding.
 
 ## Report and decision
 

@@ -1,6 +1,7 @@
 """I-034g paired query path interventions. See docs/exp-i034g.md."""
 
 import json
+from copy import deepcopy
 from itertools import combinations
 
 import numpy as np
@@ -24,6 +25,26 @@ def parity(x, y):
     err = float((x - y).abs().max())
     check(err < 1e-6, f"parity failed {err}")
     return err
+
+
+def logits(x, y, t):
+    if x.dtype == torch.float64:
+        return parity(x, y)
+    check(
+        x.shape == y.shape
+        and x.dtype == y.dtype == torch.float32
+        and torch.isfinite(x).all()
+        and torch.isfinite(y).all(),
+        "invalid logits",
+    )
+    for n in (8, 9):
+        check(torch.equal(x[:, :n].argmax(1), y[:, :n].argmax(1)), f"{n}-class decisions")
+
+    def both(z):
+        return e.both_correct(z.numpy().reshape(len(t), e.N_DRAW, 2, 9), t)
+
+    check(np.array_equal(both(x), both(y)), "paired decisions")
+    return float((x - y).abs().max())
 
 
 def qkv(layer, x):
@@ -198,7 +219,7 @@ def direction(model, base, donor, roles, t, sign, idx):
     data = {}
     layer = model.layers[0]
     ref, w0 = answer(model, base, base)
-    parity(ref, answer(model, base, base, "SVR")[0])
+    logits(ref, answer(model, base, base, "SVR")[0], t)
 
     def add(name, state):
         z, w = answer(model, base, donor, state=state)
@@ -214,17 +235,17 @@ def direction(model, base, donor, roles, t, sign, idx):
     swapped = finish(layer, base["h"] + replace_query(base["update"], donor["update"]))
     parity(state, swapped)
     whole = add("state", state)
-    parity(whole, add("update", swapped))
-    parity(whole, answer(model, base, donor, "SVR")[0])
+    logits(whole, add("update", swapped), t)
+    logits(whole, answer(model, base, donor, "SVR")[0], t)
     records = replace_query(donor["state"], base["state"])
     add("records", records)
-    parity(add("full", replace_query(records, donor["state"])), answer(model, donor, donor)[0])
+    logits(add("full", replace_query(records, donor["state"])), answer(model, donor, donor)[0], t)
     for h in [(i,) for i in f.HEADS] + [(2, 3), f.HEADS]:
         hs = base["heads"].clone()
         hs[:, list(h), 0] = donor["heads"][:, list(h), 0]
         z = add("head" + "".join(map(str, h)), finish(layer, base["h"] + project(layer, hs)))
         if h == f.HEADS:
-            parity(z, whole)
+            logits(z, whole, t)
     for name, target in (("slot", words), ("control", control)):
         jobs = {"all": (f.HEADS, "")}
         for h in f.HEADS:
@@ -328,14 +349,26 @@ def classify(dirs, sd):
 
 @torch.no_grad()
 def evaluate(model, panel, sd, size, idx):
+    audit = _evaluate(deepcopy(model).double(), panel, sd, size, idx)
+    result = _evaluate(model, panel, sd, size, idx)
+    result["fp32_max_abs"] = result["parity_max"]
+    result["parity_max"] = audit["parity_max"]
+    return result
+
+
+def _evaluate(model, panel, sd, size, idx):
     t = np.array([c["sides"][0].target for c in panel["contexts"]])
     saved = []
     errors = []
     for v in f.VIEWS[size]:
         inputs, meta, slots = f.batch(panel, v, True)
+        if model.pos_emb.dtype == torch.float64:
+            inputs = tuple(a.astype(float) if a.dtype.kind == "f" else a for a in inputs)
         base = first(model, inputs)
         z = answer(model, base, base)[0]
-        errors.append(parity(z, torch.from_numpy(f.replay(model, inputs)["z"])))
+        native = model(*map(torch.as_tensor, inputs))
+        replay = torch.from_numpy(e.replay(model, *inputs, weights=True)[0])
+        errors.extend([logits(z, native, t), logits(z, replay, t), logits(replay, native, t)])
         if size == 13:
             padded, keys, _ = f.batch(panel, "F3mask_" + ("W3" if v == "M0" else "W0"), True)
             check(
