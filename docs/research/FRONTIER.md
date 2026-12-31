@@ -46,7 +46,7 @@ Start with available sealed artifacts and frozen diagnostics. Any fresh training
    and gaps while preserving relevant evidence? The fixed-layout exchanges leave that question open.
    No B2 nomination or change to the I-034b hold.
 
-3. **P0 — X5 L-orth: recover the learned algebra and cheaper execution (I-035o / R-005 / R-014).**
+3. **P0 — X5: generalise learned-law extraction before kernel optimisation (I-035o/e/d / R-005 / R-014).**
    [Measured, frozen I-035o](../results/i035o-2026-12-31/README.md): all 8 T2_SU2 seeds carry a conjugated SU(2)
    left action on sampled validation families, with 64-step p95 truth error 2.0–3.4 degrees. Seven of eight T1_SO2 seeds
    exceed 5 degrees at depth 64; drift persists in fp32. I-035 remains inconclusive, and [I-035t](../results/i035t-2026-12-31/README.md)
@@ -62,9 +62,15 @@ Start with available sealed artifacts and frozen diagnostics. Any fresh training
    and 1.75× for batches 1, 16 and 128 over 64 steps. [Compact approximations](ideas/r-014.md) missed
    native parity. Cache beat native only on T2 cold B16/B128 and mixed B1. The warm accuracy failure
    leaves stable break-even unmeasured. Keep T1 native on these traces.
-   **Open question.** The [cost study](../plan/x4r-layer1-x5-cd.md) profiled a single native step.
-   Measure a full structured rollout and isolate launch overhead before considering fusion. No kernel
-   or X5 verdict change. Keep the [L-orth recommendation](../plan/x5-lorth-recommendation.md) in scope.
+   **Next decision (owner steering, 2026-12-31):** [X5-G / R-014](ideas/r-014.md#x5-g--generalisation-and-blind-structure-discovery-before-kernel-optimisation-e0-owner-steering-2026-12-31).
+   Test whether the extractor works beyond the supplied SU(2) family; a known-family formula or a closed-set
+   classifier is not blind law discovery. G0: frozen T2/T1 anchor plus CPU blind harness and negative/ambiguous controls.
+   G1: same frozen procedure on distinct nonorthogonal and noninvertible/conditional families, with independent teachers,
+   hidden families/gauges, direct system identification, symbolic, low-rank and native controls.
+   G2: require independent truth, composition and counterfactual correctness, calibrated abstention and total resource
+   accounting; only then consider X2/LLM transfer or further kernel optimisation. I-035d is sufficient as the current
+   execution reference; defer fusion/cache/precision tuning. Keep I-035 inconclusive and the L-orth candidate
+   [recommendation](../plan/x5-lorth-recommendation.md) scoped to T2. No run or budget authorized.
 
 **Capability integration gate (proposal, not run).** Once these components work, compare a frozen pretrained LM with an internal SLRN
 side channel against the unchanged LM, standard retrieval/text or symbolic tools and a matched adapter on novel multi-step tasks.

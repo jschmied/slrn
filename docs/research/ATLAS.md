@@ -108,6 +108,10 @@ changing its verdict. Require a materially different, falsifiable intervention f
 The eventual capability gate is an existing LLM with internal latent computation that improves end-to-end capability or cost against the
 unchanged LLM, ordinary retrieval/tools and matched learned adapters. Component gains are necessary diagnostics, not that gate.
 
+### X5 priority refinement — generalisation before kernel optimisation (2026-12-31)
+
+**Owner steering, documentation only.** [I-035e](../results/i035e-2026-12-31/README.md) extracted a compact approximate T2 operation map; [I-035d](../results/i035d-2026-12-31/README.md) measured faithful structured execution on GB10. Neither establishes extraction beyond the supplied SU(2) family. Prioritise [X5-G / R-014](ideas/r-014.md#x5-g--generalisation-and-blind-structure-discovery-before-kernel-optimisation-e0-owner-steering-2026-12-31): frozen blind harness, materially different teacher/operation families and independent truth/counterfactual tests against direct system identification, symbolic and low-rank baselines. **Defer custom kernel optimisation until generalisable extraction has evidence.** Do not alter the original X5 verdicts, reopen sealed panels, or authorize training/compute. The bridge and X4-R priorities are unchanged.
+
 ## Current capability review — 2026-12-28
 
 > **Status note (2026-12-28, post-review update):** The review below was added in `83605d1` and describes `main` at `19bb50d` (preserved verbatim). Subsequent merged evidence: `I-032` Stage 2 (G1 forced-start confirmation on 8 fresh seeds, `slot-factored`) was independently recounted and merged `scoped-pass` at `64fc6da` (`docs/results/ec4-phaseB-2026-12-28/README.md`), and `I-033` (Phase C / X1 semantic HALT readout on frozen `I-032` cores) is recorded as `scoped-pass` (`docs/results/ec5-x1-2026-12-28/README.md`, preserving the caveat that `H-sem == decoded-sym` is a `33p` similarity readout on an already exact near-simplex state code, not new multi-step search/recovery).
