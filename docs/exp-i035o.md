@@ -11,49 +11,92 @@ trajectories? "Consistency is not correctness": every law check is also scored a
 
 ## Inputs (pinned before the panel draw)
 
-The 16 Stage 1 deciding checkpoints (runner `1326e94`, seeds 891701-891708): `C_mid_T2_SU2_L-orth_*` (val_selected a1:
-d = 4, fp32, lr 3e-3) and `C_mid_T1_SO2_L-orth_*` (a3: d = 8, state_bits 16, i.e. fp16 STE state, lr 3e-3), bound to the
-Stage 1 manifests (`docs/results/ec7-x5-stage1-2026-12-31/manifest-t2su2.json`, `manifest-t1so2.json`), the
-`cont_C_mid_*.json` selections and code hashes, and reloaded with `ec7_run._load_and_check_ckpt`. Reference controls: the
-Stage 1 R checkpoints of the same seeds and an identity map (Q = I). Panel seed 891821 (V_val operations and derived probes
-only, tagged; no V_test sampling); smoke / tests 891823. Every check uses the real `init_enc`, `step_state` and `dec` path
-including biases and, for T1, the fp16 cast at init and every step; a T1 fp32 shadow is reported separately.
+The 16 Stage 1 deciding L-orth checkpoints (runner `1326e94`, seeds 891701-891708): `C_mid_T2_SU2_L-orth_*` (val_selected
+a1: d = 4, h_op = 64, fp32, lr 3e-3) and `C_mid_T1_SO2_L-orth_*` (a3: d = 8, state_bits 16, i.e. fp16 STE state, lr 3e-3),
+plus the 16 Stage 1 R checkpoints of the same seeds as controls. Before 891821 is drawn, `slrn/i035o.py` pins every
+checkpoint's sha256, spec and selection to the published Stage 1 manifests (`docs/results/ec7-x5-stage1-2026-12-31/
+manifest-t2su2.json` sha 45e6cc3a..., `manifest-t1so2.json` sha dbb46c86...) and `cont_C_mid_*.json`, and refuses on any
+mismatch. Checkpoints are reloaded through the same validation as `ec7_run._load_and_check_ckpt`, but built with the explicit
+init seed 891823 (weights are overwritten by the load; never the hard-coded 891701). Every check runs the real `init_enc`,
+`step_state` and `dec` path including biases and, for T1, the fp16 cast at init and every step; a T1 fp32 shadow (same
+weights, no cast) is reported separately. R has no continuous init_enc/dec or linear generator: it enters the decoded-truth,
+law and collapse checks only.
+
+Panel 891821 draws V_val operations (`sample_t2_ops(rng, "val")`, `sample_t1_ops(rng, "val")`) and derived probes from
+`default_rng([891821, tag])` with one fixed tag per family; no V_test sampling. Smoke and tests use 891823. Sizes per
+checkpoint: T2 val_single n = 512 (fit half = rows 0-255, held-out half = rows 256-511, by draw order), and n = 512 pairs or
+triples per held-out family: main (h, g), same_axis, neg_inverse (h, -h: hg = -1 in SU(2)), order_sensitive, inverse
+(h, h^-1), identity; T1 n = 512 turns from the val bands with the same halves; start states n = 256 per checkpoint. p95 is
+`np.quantile(x, 0.95)` (linear) on the per-item values. A family or bin with fewer than 32 items is reported with its n and
+read as unsupported. No threshold below was tuned on 891821.
+
+## Normalisations (fixed)
+
+- SU(2) law residuals in the 4-dim real representation: r = ||X - Y||_F / 2 per item (for pure left-quaternion factors
+  r = 0.05 is a 2.865 deg signed SU(2) error); T1 plane residuals: ||X - Y||_F / sqrt(2) (same angle meaning per plane).
+- Generator linearity: fit G_1..3 by least squares A(v) ~ sum v_i G_i on the fit half; held-out pooled residual
+  sqrt(sum_i ||A(v_i) - sum_k v_ik G_k||_F^2 / sum_i max(||A(v_i)||_F^2, 1e-8)).
+- Brackets: one fitted scale c; residual sqrt(sum_{ij} ||[G_i, G_j] - c eps_ijk G_k||_F^2 / sum_{ij} max(||[G_i, G_j]||_F^2,
+  1e-8)); |c - 1| and the generator scale (||G_i||_F / sqrt(2) relative to the left-quaternion generators) reported
+  beside it. A(0) reported as ||A(0)||_F. Singular values of the G span are descriptive only.
+- Orthogonality, det(Q) and pre-decode distance preservation follow from exp(skew) and are reported only as rounding checks.
+
+## Intertwiner solver (fixed, deterministic, fit half only)
+
+T2: minimise sum_i ||Q(v_i) M - M L(lift(v_i))||_F^2 over M in O(4) (reflections allowed, which also covers su(2)_R).
+Solution: stack K = [I kron Q_i - L_i^T kron I] over the fit half, take the right singular vector of the smallest singular
+value, reshape column-major to 4 x 4, project to O(4) by the polar factor of its SVD. If the two smallest singular values
+are within 1e-6 relative (a degenerate commutant, expected for an exact representation since right-quaternion multiples
+also intertwine), every unit vector in that space is an equally good M: the first is used and the degeneracy is reported.
+Tie rule: the fit-half objective only. T1: the same with an orthonormal 8 x 2 M and L_i replaced by R(2 pi t_i). Solver
+recovery is a unit test on known conjugated operators (random orthogonal M, with and without reflection, plus a rank-
+degenerate case and an exact oracle); a solver that fails its unit test blocks the run.
 
 ## T2_SU2 measurements (per checkpoint)
 
-- **Generators.** A(v) = skew(op_enc(v)) and Q(v) = exp(A(v)). A(0); generator scale; held-out linearity of v -> A(v)
-  (least-squares G_1..3 on the fit half, relative residual on the held-out half); bracket closure [G_i, G_j] vs
-  c eps_ijk G_k (one fitted scale c, relative residual); noncollapse (smallest singular value of the G span). Orthogonality and
-  det of Q follow from exp(skew) and are reported only as rounding checks.
-- **Intertwiner.** One orthogonal 4 x 4 M per checkpoint (reflections allowed) fitted by Procrustes on the fit half of
-  val_single operations; held-out on whole families (remaining val_single, main hg, same_axis hg, neg_inverse hg = -1,
-  order_sensitive hg, inverse hg = identity): relative residual |Q(v) M - M L(lift(v))|_F / 2 with the SU(2) sign retained,
-  and the decoded truth error of the full path. Multiple axes mapping to -1 (|v| = 2 pi along several directions) are tested
-  for a common image. Rare |v| >= 6 rad support is counted and reported with its n; axis errors near +-1 suppressed.
-- **Group law in the operator.** |Q(hg) - Q(h) Q(g)| and |Q(hg) Q(f) - Q(h) Q(gf)| with hg, gf encoded as separate composite
-  inputs (rebracketing three matrices alone is automatic and is not reported as evidence), each beside the truth error of the
-  decoded output.
-- **Trajectories.** d = 0 decoding; one-step restart vs full rollout through 64 steps; across-start decoded spread vs truth
-  through 64 steps (collapse test); pre-decode distance preservation reported as a rounding check.
+Generators (above); the canonical so(4) = su(2)_L + su(2)_R split of M^T A(v) M (fraction of norm in each part); held-out
+intertwiner residual Q(v) M - M L(lift(v)) per family with the SU(2) sign retained; several axes to -1: for 8 fixed unit
+axes u_k, Q(2 pi u_k) against -I and against each other (max and pairwise spread, no canonical log). Operator group law
+with composites encoded separately as inputs: |Q(hg) - Q(h) Q(g)| and |Q(hg) Q(f) - Q(h) Q(gf)| (rebracketing three
+matrices alone is automatic and not reported as evidence), each beside the decoded truth error of the same items. Rare
+|v| >= 6 rad items counted and reported separately; axis-dependent quantities suppressed where |cos(|v|/2)| > 0.999.
+Decoded: d = 0 reconstruction, one-step and composite truth error per held-out family, zero-vector rate, finiteness; d64:
+truth error at steps 1, 4, 16, 64, one-step restart vs full rollout, and matched start pairs under identical op suffixes
+(p95 absolute error of the decoded pair distance against the true pair distance; collapse shows as pair distance -> 0).
 
 ## T1_SO2 measurements (per checkpoint; inputs are turns t)
 
-A shared invariant plane: orthonormal 8 x 2 M with Q(t) M ~ M R(2 pi t) (fit / held-out halves), its residual, the decoder's
-use of the plane (fraction of decoded variance explained) and leakage into the orthogonal complement; other harmonics of A(t)
-characterised separately; fp16 state drift vs the fp32 shadow through 64 steps. A full-winding claim needs coverage beyond
-the disconnected validation bands and is marked unresolved where it lacks it.
+Shared invariant plane M (8 x 2) from the solver above; held-out plane residual; decoder use of the plane: on held-out states
+s with decoder y = W s + b, explained fraction sum ||W M M^T (s - s_bar)||^2 / sum ||W (s - s_bar)||^2 (centred, so the bias
+counts once); leakage = the remaining fraction; the other conjugate pairs of A(t) and their frequencies described
+separately; fp16 path vs fp32 shadow drift through 64 steps. Inputs cover only the disconnected val bands, so a full-winding
+claim is marked unresolved.
 
-## Pre-locked per-seed reading
+## Controls
 
-T2 **REPRESENTATION_EVIDENCE** if all hold on that seed: intertwiner held-out residual p95 <= 0.05 in every held-out family;
-generator linearity and bracket residuals <= 0.05; operator group-law residual p95 <= 0.05 on held-out families; across-start
-decoded spread at step 64 within 5 deg of truth (no collapse). **TRAJECTORY_FIT** if the intertwiner fails on any family
-while Stage 1 V2 composition passed for that seed. Otherwise **UNRESOLVED**. T1 **PLANE_EVIDENCE** if the plane residual p95
-<= 0.05 and the plane explains >= 0.95 of decoded variance; otherwise UNRESOLVED (winding separately). Counts of seeds per
-label are reported; no pooled verdict, no change to I-035. The recommendation on L-orth as the SLRN latent core is a separate,
-reasoned note that cites these counts and the steering criteria (parameter bytes, state bytes, compute).
+Exact SU(2) oracle (Q = L, M = I, exact decoder) and an exact SO(2) plane must pass every check; identity map (Q = I) must fail
+the intertwiner and law checks; negated exact decoder must pass every operator check and fail every decoded-truth check
+(180 deg); R checkpoints for decoded truth, law and collapse. All run in the unit tests (891823) and on the panel.
+
+## Pre-locked per-seed reading (two separate parts, both reported)
+
+**Operator part.** OPERATOR_MATCH if held-out intertwiner residual p95 <= 0.05 in every supported held-out family, held-out
+linearity <= 0.05, bracket residual <= 0.05, and operator law residual p95 <= 0.05 on every supported family;
+OPERATOR_MISS if any of these exceeds its bound; UNRESOLVED if the solver unit test fails, a required family is unsupported
+or a quantity is non-finite. T1: PLANE_MATCH if the plane residual p95 <= 0.05 (sqrt(2) normalisation) and the plane
+explains >= 0.95 of decoded variance; PLANE_MISS otherwise; UNRESOLVED as above.
+
+**Decoded part** (anchored to TASK_CEILING_DEG). DECODED_CORRECT if finite, zero-vector rate 0, and decoded truth p95 <= 10 deg
+(SU(2)) / <= 5 deg (SO(2)) at d = 0 and in every supported held-out one-step and composite family; DECODED_MISS otherwise.
+d64 truth and pair-distance error are reported beside it, not part of the label.
+
+**Combined.** REPRESENTATION_EVIDENCE only for OPERATOR_MATCH + DECODED_CORRECT (T1: PLANE_MATCH + DECODED_CORRECT). A seed
+whose Stage 1 V2 composition passed but whose operator part is OPERATOR_MISS is reported as "V2 pass / intertwiner threshold
+missed", with no inference that no other representation exists. Seed counts per label; no pooled verdict, no change to I-035.
+The recommendation on L-orth as the SLRN latent core is a separate note that cites these counts and the steering criteria
+(parameter bytes, state bytes, compute).
 
 ## Operation
 
 Code `slrn/i035o.py` + tests on 891823, reviewed before the single CPU draw of 891821 (exposure ledger lock as in I-035s-L).
-Results in `docs/results/i035o-<date>/`.
+Results in `docs/results/i035o-<date>/`. On merge, I-035o is linked from `ideas/r-005.md`.

@@ -375,7 +375,7 @@ Primary records: [exp-ec7s.md](../../docs/exp-ec7s.md) · [ec7s-i035s-2026-12-31
 
 **Frozen audit of the X5 Stage 1 L-orth checkpoints** — `open`
 
-Frozen CPU audit (owner steering 2026-12-31, P2 Stage A) of the 16 Stage 1 L-orth checkpoints (T2_SU2 a1 d=4 fp32; T1_SO2 a3 d=8 fp16 state) against R and identity controls on a V_val panel (891821): generator linearity and bracket closure, an orthogonal intertwiner Q(v)M ~ M L(lift(v)) held out on whole operation families, operator group-law residuals with separately encoded composites, truth errors, collapse through 64 steps, and for T1 a shared invariant plane. Pre-locked per-seed labels REPRESENTATION_EVIDENCE / TRAJECTORY_FIT / UNRESOLVED; no change to I-035 verdicts.
+Frozen CPU audit (owner steering 2026-12-31, P2 Stage A) of the 16 Stage 1 L-orth checkpoints (T2_SU2 a1 d=4 fp32; T1_SO2 a3 d=8 fp16 state) with R, exact-oracle, identity and negated-decoder controls on a V_val panel (891821): generator linearity and brackets, an O(4) intertwiner Q(v)M ~ M L(lift(v)) from a fixed null-space solver held out on whole families, operator law with separately encoded composites, decoded truth per family, collapse through 64 steps, and for T1 a shared invariant plane. Operator and decoded parts are labelled separately; REPRESENTATION_EVIDENCE needs both. No change to I-035.
 
 Primary records: [exp-i035o.md](../../docs/exp-i035o.md).
 
