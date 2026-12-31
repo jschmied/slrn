@@ -766,6 +766,20 @@
       ]
     },
     {
+      "id": "I-035h",
+      "title": "X5-G1 paired affine compilation screen",
+      "tracks": [
+        "dynamics",
+        "representation",
+        "efficiency"
+      ],
+      "status": "open",
+      "summary": "Proposed two-world development screen of a fixed extractor on rotation and affine teachers with unseen continuous actions. Affine state dependence is supplied. No discovery or promotion claim.",
+      "paths": [
+        "docs/exp-x5g1.md"
+      ]
+    },
+    {
       "id": "I-035d",
       "title": "Validation accuracy and cost of analytical latent execution",
       "tracks": [
@@ -1171,7 +1185,8 @@
         "I-033",
         "I-035e",
         "I-035d",
-        "I-035g"
+        "I-035g",
+        "I-035h"
       ],
       "priority": "P2",
       "sources": [
@@ -4092,6 +4107,11 @@
     {
       "source": "R-014",
       "target": "I-035g",
+      "relation": "internal"
+    },
+    {
+      "source": "R-014",
+      "target": "I-035h",
       "relation": "internal"
     },
     {
