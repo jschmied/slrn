@@ -99,18 +99,23 @@ def build_panel(seed, smoke):
     return panel, offq
 
 
-def historical_fps():
-    fps = set()
-    for hs in HISTORICAL_PANELS:
-        singles, pairs = pilot.build_pilot_check_suite(hs)
+def historical_panel_fps(hs, *, smoke=False):
+    """Fingerprints a historical panel showed: the pilot check raw (891695); the I-034c panel as
+    `i034c.Panel` built it (all four single views, pairs and every binding rewrite)."""
+    singles, pairs = pilot.build_pilot_check_suite(hs, smoke=smoke)
+    if hs == 891695:
         eps = [e for group in singles.values() for e in group]
         for group in pairs.values():
             eps.extend(probe.flatten_pairs(group))
-        if hs == 891673:  # the I-034c panel also showed every binding rewrite
-            eps.extend(e for rows in probe.binding_panel(pairs[probe.BINDING], hs).values()
-                       for e in rows)
         ec6_diag._assert_train_family_only(eps)
-        fps.update(map(pilot.input_fp, eps))
+        return set(map(pilot.input_fp, eps))
+    return set(c.Panel(singles, pairs, hs).fps)
+
+
+def historical_fps():
+    fps = set()
+    for hs in HISTORICAL_PANELS:
+        fps |= historical_panel_fps(hs)
     return fps
 
 

@@ -73,4 +73,5 @@ confirmation draw.
 ## Operation
 
 Code `slrn/i034d.py` (reuses `i034c_probe`), reviewed before any formal draw; runs only through the GB10 dispatcher after a
-CPU projection on 891819. A separate verify pass re-reads every artifact. Results in `docs/results/i034d-<date>/`.
+CPU calibration and a separately labelled CUDA projection, both on 891819 (training + inference time; setup,
+archives and replay are extra). A separate verify pass re-reads every artifact. Results in `docs/results/i034d-<date>/`.

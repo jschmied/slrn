@@ -161,3 +161,20 @@ def test_verify_detects_tamper(tmp_path):
     rp.write_bytes(data.replace(b'"smoke": true', b'"smoke": false', 1))
     with pytest.raises(ValueError):
         d.run(root, smoke=True, verify=True)
+
+
+def test_historical_i034c_branch_includes_every_view():
+    from slrn import i034c as c
+    singles, pairs = pilot.build_pilot_check_suite(S, smoke=True)
+    panel = c.Panel(singles, pairs, S)
+    got = d.historical_panel_fps(S, smoke=True)  # any seed other than 891695 takes the Panel branch
+    assert got == set(panel.fps)
+    renamed = set()
+    for (view, sn), (eps, _cols) in c.probe.views(singles, S).items():
+        if view == "renamed":
+            renamed |= set(map(pilot.input_fp, eps))
+    raw = set(map(pilot.input_fp, [e for g in singles.values() for e in g]))
+    unique = renamed - raw
+    assert unique and unique <= got
+    with pytest.raises(ValueError, match="historical"):
+        d.overlap_check({next(iter(unique))}, got, {})
