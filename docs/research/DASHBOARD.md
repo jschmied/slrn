@@ -49,7 +49,7 @@ Established on synthetic tasks: supervised autonomous routing (I-023), memory-ca
 
 ## Internal studies
 
-9 closed-negative, 10 completed, 4 inconclusive, 10 mixed, 1 open, 10 scoped-pass.
+9 closed-negative, 11 completed, 4 inconclusive, 10 mixed, 10 scoped-pass.
 
 ### I-001
 
@@ -397,9 +397,9 @@ Primary records: [exp-i035o.md](../../docs/exp-i035o.md) · [i035o-2026-12-31/RE
 
 ### I-035t
 
-**Fixed-budget competence screen for U_a1 and D-best_s128 (V_val)** — `open`
+**Fixed-budget competence screen for U_a1 and D-best_s128 (V_val)** — `completed`
 
-Development screen after I-035s and I-035s-d: U_a1 and D-best_s128 at their 128-bit specs over updates {10k, 40k} (independent cosine schedules) x lr {3e-4, 1e-3, 3e-3} x d=0 reconstruction aux {none, 0.25}, 48 fits on two shared fresh seeds (891813/891814), V_val only. A setting is competent if seen-d4 SU(2) p95 <= 25 deg, finite and zero-vector free on both seeds. Per arm, NONE_COMPETENT_IN_GRID only if all 24 of its fits completed validly with replay verified and none qualifies (this grid only); otherwise INCOMPLETE. No I-035/I-035s verdict change; any paired comparison needs its own registration with a disjoint seed pair and refits of R and L-bil-n.
+Development screen (V_val; seeds 891813/891814, 48 fits, all valid, 48/48 replays verified) of U_a1 and D-best_s128 at their 128-bit I-035s specs over updates {10k, 40k} x lr {3e-4, 1e-3, 3e-3} x d=0 reconstruction aux {none, 0.25}: NONE_COMPETENT_IN_GRID for both arms (competence: seen-d4 SU(2) p95 <= 25 deg on both seeds). Seen-d4 SU(2) p95 was 127.8-146.6 deg (U) and 104.0-143.8 deg (D-best); SO(3) p95 172-176 deg in every fit. The d0 aux fixes d=0 reconstruction (SU(2) p95 8.4-60.8 deg vs 26.3-142.8 without) but not composition. Null for this grid only; the I-035/I-035s pairs with U and D-best stay UNRESOLVED and the registered selection rule has no setting to select.
 
-Primary records: [exp-i035t.md](../../docs/exp-i035t.md).
+Primary records: [exp-i035t.md](../../docs/exp-i035t.md) · [i035t-2026-12-31/README.md](../../docs/results/i035t-2026-12-31/README.md).
 
