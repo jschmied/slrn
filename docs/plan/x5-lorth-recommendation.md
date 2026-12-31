@@ -21,25 +21,32 @@ been resolved.
 | Is there a competent unconstrained or discrete competitor? | No. U and D-best miss seen-d4 competence at Stage 1 and in every setting of the I-035t grid (best worst-seed SU(2) p95 134.2 / 126.0 deg; bar 25 deg) | Stage 1, I-035t |
 | Other learned laws? | No other L arm passed the Stage 1 absolute gate except L-bil (1 seed, SU(2)). At equal 128 bits, L-bil-n is close to R on SU(2) (k16 law-consistency margin 2.7 / 3.5 deg, < 5, unresolved), its map is near a left product, and its error concentrates at op angles near 2 pi | I-035s, I-035s-L |
 
-## Why the paired V2 test could not be won (new reading of existing data)
+## Why the paired V2 win was missed here (new reading of existing data)
 
-V2 counts a paired win only if L-orth beats U by at least 5 deg (T2) on **both** truth and law consistency, on `main` at
-k = 16. On T2 the truth gap is large (mean -141.2 deg SU(2), -171.0 deg SO(3)), but the law-consistency gap is only -1.52 and
--3.05 deg. U's law consistency is small for the wrong reason: a 16-step suffix washes out its start state (I-035s-d: across-start
-spread 0.1-0.2 deg at k = 16), so the sequential and composed rollouts end in the same wrong state. Example, seed 891701,
-SO(3) identity subset: U law consistency p95 36.1 deg at k = 0 but 1.8 deg at k = 16, with truth error 175.6 deg.
+V2 counts a seed as a win only if L-orth meets the absolute target and beats U by at least 5 deg (T2) on **both** truth
+(`e_truth_seq`) and law consistency, on `main` at k = 16 (exp-ec7.md). Recomputed from the published per-seed p95s, SU(2) /
+SO(3): the truth gap is -141.23 / -171.03 deg and clears 5 deg on 8/8 seeds in each view; the law-consistency gap is only
+-1.52 / -3.05 deg. Both paired 95 % CIs are below zero, but the joint per-seed win count is 0/8 and 2/8, against the required
+>= 7/8.
 
-So against a start-forgetting competitor, the k = 16 law-consistency criterion cannot separate a correct model from a wrong
-one. This is the steering's "consistency is not correctness" case inside a registered rule. Stage 1's INCONCLUSIVE labels stand;
-any future paired test should gate the law-consistency comparison on the competitor's truth competence, or take it at k = 0,
-under its own registration.
+The Stage 1 data show that U's sequential and composed rollouts agree closely while both are far from the truth. Example, seed
+891701, SO(3) identity subset: U law consistency p95 36.07 deg at k = 0 and 1.80 deg at k = 16, with `e_truth_seq` 175.65 deg.
+This is compatible with the start washout seen separately in I-035s-d, but that was a different U (U_a1, lr 1e-3, seeds
+891775/776, validation); Stage 1's U is a3, lr 3e-3, seeds 891701-708, test. Stage 1 alone does not measure sensitivity to
+different starts or show why the two paths agree.
+
+Either way, a k = 16 law-consistency criterion can fail to separate a correct model from a competitor whose rollouts agree
+while wrong: the steering's "consistency is not correctness" case inside a registered rule. Stage 1's INCONCLUSIVE labels stand.
+Retrospectively, at `main` k = 0 both margins clear on 8/8 seeds in each view; that tests immediate composition, a different
+question. A future paired test needs a fresh registration that specifies independent competitor eligibility (truth competence)
+and an ineligible outcome in advance, and states at which k the law comparison is taken.
 
 ## What would make L-orth the primary core
 
 1. **A competent unconstrained competitor**, needed before any paired claim. I-035t shows the current recipe family does not
    produce one; a different recipe or architecture needs its own registration.
 2. **A matched learned-law comparison** against L-bil-n, a parameter-matched orthogonal arm, and a Cayley or Givens
-   parameterization (steering Stage B), on fresh seeds with the gating fix above.
+   parameterization (steering Stage B), on fresh seeds with the eligibility rule above.
 3. **T1 drift explained** (steering Stage C, extrapolation): the 64-step error on T1_SO2 persists in fp32, so it is not a
    precision artifact; a frozen diagnosis on the existing checkpoints comes first.
 4. **Inference cost** (steering Stage D): L-orth evaluates `exp(skew(MLP(op)))` per step. Measure whether a Cayley map or a
