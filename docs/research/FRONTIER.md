@@ -70,9 +70,12 @@ Start with available sealed artifacts and frozen diagnostics. Any fresh training
    leaves stable break-even unmeasured. Keep T1 native on these traces.
    **Next decision (owner steering, 2026-12-31):** [X5-G / R-014](ideas/r-014.md#x5-g--generalisation-and-blind-structure-discovery-before-kernel-optimisation-e0-owner-steering-2026-12-31).
    [Measured, X5-G0 / I-035g](../results/x5g0-2026-12-31/README.md). The blind harness passed on
-   one synthetic world with two gauges. No induction claim. This releases only a G1 design for one
-   nonorthogonal challenger alongside the rotation anchor. Keep independent teachers, hidden gauges,
-   system identification, symbolic, low-rank and native controls. Broader families remain conditional.
+   one synthetic world with two gauges. No induction claim.
+   [Measured, X5-G1 / I-035h](../results/x5g1-2026-12-31/README.md). C, untruncated C, joint affine
+   and joint SVD passed all eight packets across rotation and the affine challenger. Both full fits
+   were faster but larger. COMPARISON_OPEN. The shared affine state assumption leaves the contribution
+   of SLRN unestablished. Retain classical identification as the baseline. Require an identifiable
+   capability gain under matched information and cost before downstream transfer.
    G2: require independent truth, composition and counterfactual correctness, calibrated abstention and total resource
    accounting; only then consider X2/LLM transfer or further kernel optimisation. I-035d is sufficient as the current
    execution reference; defer fusion/cache/precision tuning. Keep I-035 inconclusive and the L-orth candidate
