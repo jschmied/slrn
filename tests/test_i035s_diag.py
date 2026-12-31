@@ -35,6 +35,7 @@ def panel():
 def test_panel_ops_are_val(panel):
     assert np.all(pre.classify_t2_quat(panel["q_suf"].reshape(-1, 4)) == 1)
     assert np.all(pre.classify_t2_quat(panel["g"]) == 1) and np.all(pre.classify_t2_quat(panel["h"]) == 1)
+    assert np.all(pre.classify_t2_quat(panel["q_suf2"].reshape(-1, 4)) == 1)
 
 
 def test_oracle_matches_truth(panel):
@@ -110,3 +111,43 @@ def test_refuses_unpinned_manifest(tmp_path):
     (tmp_path / "manifest.json").write_text("{}")
     with pytest.raises(ValueError, match="published"):
         d.run(tmp_path, tmp_path / "out.json", seed=d.SMOKE_DIAG_SEED)
+
+
+class MixedZeroArm(OracleArm):
+    """Zero output for every other row."""
+
+    def decode_state(self, state):
+        out = state.clone()
+        out[::2] = 0.0
+        return out
+
+
+def test_mixed_zero_outputs_excluded_from_spreads_and_score_180(panel):
+    r = d.diagnose(MixedZeroArm(), panel)
+    row = r["q1"]["k1"]
+    sp = row["across_starts_fixed_suffix"]["decoded"]
+    assert 0 < sp["valid_pairs"] < sp["total_pairs"]
+    assert row["truth_error"]["zero_vec_rate"] == 0.5
+    assert row["truth_error"]["SU2"]["p95"] == 180.0
+
+
+def test_all_zero_spread_undefined(panel):
+    sp = d.diagnose(ZeroArm(), panel)["q1"]["k1"]["across_starts_fixed_suffix"]["decoded"]
+    assert sp["valid_pairs"] == 0 and sp["SU2"] is None
+
+
+def test_no_draw_before_checks(tmp_path, monkeypatch):
+    import shutil
+    from pathlib import Path
+
+    src = Path(__file__).resolve().parents[1] / "docs/results/ec7s-i035s-2026-12-31"
+    for f in src.glob("*.json"):
+        shutil.copy(f, tmp_path / f.name)
+    calls = []
+    monkeypatch.setattr(d, "build_panel", lambda *a, **k: calls.append(1))
+    with pytest.raises(FileNotFoundError):  # checkpoints absent: must fail before any draw
+        d.run(tmp_path, tmp_path / "out.json", seed=d.SMOKE_DIAG_SEED)
+    (tmp_path / "manifest.json").write_text((tmp_path / "manifest.json").read_text() + " ")
+    with pytest.raises(ValueError, match="published"):
+        d.run(tmp_path, tmp_path / "out.json", seed=d.SMOKE_DIAG_SEED)
+    assert calls == []

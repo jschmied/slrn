@@ -61,15 +61,14 @@ def _zero_rate(y: np.ndarray) -> float:
     return float(np.mean(np.linalg.norm(y, axis=-1) < pre.ZERO_VEC_EPS))
 
 
-def _task_err(q_true: np.ndarray, y: np.ndarray) -> dict[str, Any]:
-    """Registered convention: zero-norm prediction -> 180 deg; SU2 and SO3 separately."""
-    q_true, y = q_true.reshape(-1, 4), y.reshape(-1, 4)
-    sc = pre.score_su2_so3(q_true, y)
-    zero = np.linalg.norm(y, axis=-1) < pre.ZERO_VEC_EPS
-    qh = _unit(y)
-    e2 = np.where(zero, 180.0, pre.su2_angle_deg(q_true, qh))
-    e3 = np.where(zero, 180.0, pre.so3_angle_deg(q_true, qh))
-    return {"SU2": _q(e2), "SO3": _q(e3), "zero_vec_rate": float(sc["SU2"]["zero_vec_rate"])}
+def _task_err(a: np.ndarray, b: np.ndarray) -> dict[str, Any]:
+    """Registered convention (ec7_preflight.score_su2_so3): either raw vector zero-norm -> 180 deg."""
+    a, b = a.reshape(-1, 4), b.reshape(-1, 4)
+    zero = (np.linalg.norm(a, axis=-1) < pre.ZERO_VEC_EPS) | (np.linalg.norm(b, axis=-1) < pre.ZERO_VEC_EPS)
+    ua, ub = _unit(a), _unit(b)
+    e2 = np.where(zero, 180.0, pre.su2_angle_deg(ua, ub))
+    e3 = np.where(zero, 180.0, pre.so3_angle_deg(ua, ub))
+    return {"SU2": _q(e2), "SO3": _q(e3), "zero_vec_rate": float(np.mean(zero))}
 
 
 def _q(x: np.ndarray) -> dict[str, float]:
@@ -110,14 +109,39 @@ def _pair_angles(a: np.ndarray, b: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
 
 
 def _spread_across_axis0(x: np.ndarray, kind: str) -> dict[str, Any]:
-    """x: (A, B, D). Mean over B of the mean pairwise distance among the A rows."""
+    """x: (A, B, D) raw vectors. For each of the B columns, the mean distance over distinct unordered pairs
+    of the A rows; summary = quantiles/mean over the B columns of those per-column means (not pair
+    quantiles). For angles, pairs with a zero-norm member are invalid: excluded and counted."""
     a = x.shape[0]
     iu = np.triu_indices(a, 1)
     if kind == "l2":
         d = np.linalg.norm(x[iu[0]] - x[iu[1]], axis=-1)  # (pairs, B)
-        return _q(d.mean(axis=0))
-    su2, so3 = _pair_angles(x[iu[0]], x[iu[1]])
-    return {"SU2": _q(su2.mean(axis=0)), "SO3": _q(so3.mean(axis=0))}
+        return {**_q(d.mean(axis=0)), "summary_of": "per-column mean pair distance"}
+    ok = (np.linalg.norm(x, axis=-1) >= pre.ZERO_VEC_EPS)
+    valid = ok[iu[0]] & ok[iu[1]]
+    n_valid, n_total = int(valid.sum()), int(valid.size)
+    out: dict[str, Any] = {"valid_pairs": n_valid, "total_pairs": n_total,
+                           "summary_of": "per-column mean pair angle over valid pairs"}
+    if n_valid == 0:
+        out["SU2"] = out["SO3"] = None
+        return out
+    u = _unit(x)
+    su2, so3 = _pair_angles(u[iu[0]], u[iu[1]])
+    cols = valid.any(axis=0)
+    w = valid.astype(np.float64)
+    m2 = (su2 * w).sum(axis=0)[cols] / w.sum(axis=0)[cols]
+    m3 = (so3 * w).sum(axis=0)[cols] / w.sum(axis=0)[cols]
+    out["SU2"], out["SO3"] = _q(m2), _q(m3)
+    return out
+
+
+def _pooled_rank(st: np.ndarray) -> float:
+    """Q3 only: participation ratio over all starts x suffixes pooled (not a start-sensitivity measure)."""
+    x = st.reshape(-1, st.shape[-1])
+    x = x - x.mean(axis=0, keepdims=True)
+    ev = np.clip(np.linalg.eigvalsh(x.T @ x / max(x.shape[0] - 1, 1)), 0.0, None)
+    tot = float(ev.sum())
+    return float(tot * tot / float((ev * ev).sum())) if tot > ZERO_VAR else 0.0
 
 
 def _rank_within_suffix(st: np.ndarray) -> dict[str, Any]:
@@ -133,7 +157,7 @@ def _rank_within_suffix(st: np.ndarray) -> dict[str, Any]:
             "max_rank": int(st.shape[0] - 1)}
 
 
-def _state_stats(st: np.ndarray, k: int) -> dict[str, Any]:
+def _state_stats(st: np.ndarray, k: int, binary: bool) -> dict[str, Any]:
     """st: (A starts, B suffixes, D)."""
     flat = st.reshape(-1, st.shape[-1])
     out: dict[str, Any] = {
@@ -141,23 +165,26 @@ def _state_stats(st: np.ndarray, k: int) -> dict[str, Any]:
         "frac_abs_gt_0p99": float(np.mean(np.abs(flat) > 0.99)),
         "per_unit_var": _q(flat.var(axis=0)),
         "within_suffix_pca": _rank_within_suffix(st),
+        "pooled_effective_rank_q3": _pooled_rank(st),
     }
     if k == 0:
         out["note"] = "k=0 is the encoder output (for U a linear map): |h| > 0.99 here is not GRU saturation"
-    if np.all((flat == -1.0) | (flat == 1.0)):  # D-best binary +-1 code: Hamming = ||x - y||^2 / 4
+    if binary:  # D-best slot: exact +-1 code, Hamming = ||x - y||^2 / 4
+        if not np.all((flat == -1.0) | (flat == 1.0)):
+            raise ValueError("D-best state is not an exact +-1 code")
         p = (flat > 0).mean(axis=0)
         iu = np.triu_indices(st.shape[0], 1)
         ham_s = ((st[iu[0]] - st[iu[1]]) ** 2).sum(axis=-1) / 4.0
         sub = st[:, :N_SUF_PAIRS].transpose(1, 0, 2)
         ju = np.triu_indices(sub.shape[0], 1)
         ham_x = ((sub[ju[0]] - sub[ju[1]]) ** 2).sum(axis=-1) / 4.0
-        out["binary"] = {"active_bit_frac": float(np.mean((p > 0.0) & (p < 1.0))),
+        out["binary"] = {"active_bit_frac": float(np.mean((p > 0.01) & (p < 0.99))),
                          "hamming_across_starts_fixed_suffix": _q(ham_s.mean(axis=0)),
                          "hamming_across_suffixes_fixed_start": _q(ham_x.mean(axis=0))}
     return out
 
 
-def q1(model: mod.BaseEC7Arm, panel: dict[str, np.ndarray]) -> dict[str, Any]:
+def q1(model: mod.BaseEC7Arm, panel: dict[str, np.ndarray], binary: bool = False) -> dict[str, Any]:
     q0, v_suf, q_suf = panel["q_start"], panel["v_suf"], panel["q_suf"]
     n_start, n_suf, kmax = q0.shape[0], v_suf.shape[0], v_suf.shape[1]
     s0 = np.repeat(q0, n_suf, axis=0)                      # start-major (n_start*n_suf, 4)
@@ -169,7 +196,7 @@ def q1(model: mod.BaseEC7Arm, panel: dict[str, np.ndarray]) -> dict[str, Any]:
         if k > kmax:
             continue
         st = states[k].reshape(n_start, n_suf, -1)
-        y = _unit(outs[k].reshape(n_start, n_suf, -1))
+        y = outs[k].reshape(n_start, n_suf, -1)  # raw; spreads mask zero-norm pairs
         qt = np.repeat(q0[:, None, :], n_suf, axis=1)
         for t in range(k):
             qt = pre.quat_mul(np.broadcast_to(q_suf[None, :, t], qt.shape), qt)
@@ -187,7 +214,7 @@ def q1(model: mod.BaseEC7Arm, panel: dict[str, np.ndarray]) -> dict[str, Any]:
                 "decoded": _spread_across_axis0(y[:, :sub].transpose(1, 0, 2), "angle"),
                 "truth": _spread_across_axis0(qt[:, :sub].transpose(1, 0, 2), "angle"),
             },
-            "state": _state_stats(st, k),
+            "state": _state_stats(st, k, binary),
         }
     return res
 
@@ -213,7 +240,7 @@ def q2(model: mod.BaseEC7Arm, panel: dict[str, np.ndarray]) -> dict[str, Any]:
         out["law"][f"k{k}"] = {
             "truth_seq": _task_err(qt, o_seq[-1]),
             "truth_comp": _task_err(qt, o_comp[-1]),
-            "law_consist": _task_err(_unit(o_seq[-1]), o_comp[-1]),
+            "law_consist": _task_err(o_seq[-1], o_comp[-1]),
             "zero_vec_rate_seq": _zero_rate(o_seq[-1]),
         }
     # per-step full rollout vs matched one-step restart from the true previous quaternion
@@ -233,11 +260,11 @@ def q2(model: mod.BaseEC7Arm, panel: dict[str, np.ndarray]) -> dict[str, Any]:
     return out
 
 
-def diagnose(model: mod.BaseEC7Arm, panel: dict[str, np.ndarray]) -> dict[str, Any]:
-    return {"q1": q1(model, panel), "q2": q2(model, panel)}
+def diagnose(model: mod.BaseEC7Arm, panel: dict[str, np.ndarray], binary: bool = False) -> dict[str, Any]:
+    return {"q1": q1(model, panel, binary), "q2": q2(model, panel)}
 
 
-def run(run_dir: Path, out: Path, seed: int = DIAG_SEED) -> dict[str, Any]:
+def run(run_dir: Path, out: Path, seed: int = DIAG_SEED, *, preflight: bool = False) -> dict[str, Any]:
     if seed in s.FORBIDDEN_I035_SEEDS or seed in s.RETIRED_EXPOSED_SCREEN_SEEDS or seed in s.SCREEN_SEEDS:
         raise ValueError(f"Refusing seed {seed}: registered or retired")
     if out.exists():
@@ -249,26 +276,34 @@ def run(run_dir: Path, out: Path, seed: int = DIAG_SEED) -> dict[str, Any]:
     spec_hashes = s._spec_hashes(s.get_primary_128b_specs())
     if man["spec_hashes"] != spec_hashes or man["primary_128b_slots"] != [e["slot"] for e in s.get_primary_128b_specs()]:
         raise ValueError("slot/spec hashes differ from the registered primary entries")
-    panel = build_panel(seed)
-    fingerprints = {k: hashlib.sha256(np.ascontiguousarray(v).tobytes()).hexdigest() for k, v in sorted(panel.items())}
-    cells: dict[str, Any] = {}
+    if man["code_hashes"] != s._code_hashes():
+        raise ValueError("ec7/ec7s code hashes differ from the published manifest")
+    models: dict[str, tuple[dict[str, Any], mod.BaseEC7Arm, str]] = {}
     for slot in man["primary_128b_slots"]:
         for sd in man["seeds"]:
             name = f"{slot}_seed{sd}"
-            cell = json.loads((run_dir / f"{name}.json").read_text())
-            ck = run_dir / f"{name}.pt"
-            if _sha(ck) != man["file_sha256"][f"{name}.pt"] or _sha(run_dir / f"{name}.json") != man["file_sha256"][f"{name}.json"]:
+            cj, ck = run_dir / f"{name}.json", run_dir / f"{name}.pt"
+            if _sha(ck) != man["file_sha256"][f"{name}.pt"] or _sha(cj) != man["file_sha256"][f"{name}.json"]:
                 raise ValueError(f"{name}: hash mismatch with manifest")
+            cell = json.loads(cj.read_text())
+            if cell["slot"] != slot or int(cell["seed"]) != int(sd) or cell["ckpt_sha256"] != _sha(ck):
+                raise ValueError(f"{name}: cell identity mismatch")
             model = s._load_and_check_ckpt_i035s(
                 ck, cell["arm"], cell["arch_id"], cell["spec"], "cpu", init_seed=s.PROJECT_SEED,
                 expect_nonfinite_params=bool(cell["train_meta"]["nonfinite_params"]),
             )
-            if cell["slot"] != slot or int(cell["seed"]) != int(sd) or cell["ckpt_sha256"] != _sha(ck):
-                raise ValueError(f"{name}: cell identity mismatch")
             if cell["arm"] == "D-best":
                 model = s.PackedDiscreteRolloutWrapper(model)  # 16-byte contract at init and every step
-            cells[name] = {"arm": cell["arm"], "arch_id": cell["arch_id"], "ckpt_sha256": _sha(ck),
-                           **diagnose(model, panel)}
+            models[name] = (cell, model, _sha(ck))
+    if len(models) != 8:
+        raise ValueError(f"expected 8 checkpoints, found {len(models)}")
+    if preflight:  # every identity check and reload done; the diagnostic seed is not drawn
+        return {"preflight_ok": True, "checkpoints": {n: h for n, (_, _, h) in models.items()}}
+    panel = build_panel(seed)  # first and only draw of the diagnostic seed, after every check
+    fingerprints = {k: hashlib.sha256(np.ascontiguousarray(v).tobytes()).hexdigest() for k, v in sorted(panel.items())}
+    cells = {name: {"arm": c["arm"], "arch_id": c["arch_id"], "ckpt_sha256": h,
+                    **diagnose(m, panel, binary=c["arm"] == "D-best")}
+             for name, (c, m, h) in models.items()}
     rep = {"schema": SCHEMA, "seed": int(seed), "split": "val", "k_list": list(K_LIST),
            "n_starts": int(panel["q_start"].shape[0]), "n_suffixes": int(panel["v_suf"].shape[0]),
            "manifest_sha256": _sha(man_path), "source_sha256": _sha(Path(__file__)),
@@ -285,9 +320,10 @@ def main() -> None:
     ap.add_argument("run_dir", type=Path)
     ap.add_argument("out", type=Path)
     ap.add_argument("--seed", type=int, default=DIAG_SEED)
+    ap.add_argument("--preflight", action="store_true", help="checks and reloads only; no draw")
     a = ap.parse_args()
-    run(a.run_dir, a.out, a.seed)
-    print("wrote", a.out)
+    r = run(a.run_dir, a.out, a.seed, preflight=a.preflight)
+    print(json.dumps(r, indent=1) if a.preflight else f"wrote {a.out}")
 
 
 if __name__ == "__main__":
