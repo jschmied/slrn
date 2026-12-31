@@ -25,7 +25,7 @@ law and collapse checks only.
 Panel 891821 draws V_val operations (`sample_t2_ops(rng, "val")`, `sample_t1_ops(rng, "val")`) and derived probes from
 `default_rng([891821, tag])` with one fixed tag per family; no V_test sampling. Smoke and tests use 891823. Sizes per
 checkpoint: T2 val_single n = 512 (fit half = rows 0-255, held-out half = rows 256-511, by draw order), and n = 512 pairs or
-triples per held-out family: main (h, g), same_axis, neg_inverse (h, -h: hg = -1 in SU(2)), order_sensitive, inverse
+triples per held-out family: main (h, g), same_axis, neg_inverse (g, h = -g^-1: hg = -1 in SU(2)), order_sensitive, inverse
 (h, h^-1), identity; T1 n = 512 turns from the val bands with the same halves; start states n = 256 per checkpoint. p95 is
 `np.quantile(x, 0.95)` (linear) on the per-item values. A family or bin with fewer than 32 items is reported with its n and
 read as unsupported. No threshold below was tuned on 891821.
@@ -46,7 +46,7 @@ read as unsupported. No threshold below was tuned on 891821.
 T2: minimise sum_i ||Q(v_i) M - M L(lift(v_i))||_F^2 over M in O(4) (reflections allowed, which also covers su(2)_R).
 Solution: stack K = [I kron Q_i - L_i^T kron I] over the fit half, take the right singular vector of the smallest singular
 value, reshape column-major to 4 x 4, project to O(4) by the polar factor of its SVD. If the two smallest singular values
-are within 1e-6 relative (a degenerate commutant, expected for an exact representation since right-quaternion multiples
+differ by at most 1e-6 times the largest singular value (a degenerate commutant, expected for an exact representation since right-quaternion multiples
 also intertwine), every unit vector in that space is an equally good M: the first is used and the degeneracy is reported.
 Tie rule: the fit-half objective only. T1: the same with an orthonormal 8 x 2 M and L_i replaced by R(2 pi t_i). Solver
 recovery is a unit test on known conjugated operators (random orthogonal M, with and without reflection, plus a rank-
@@ -74,9 +74,10 @@ claim is marked unresolved.
 
 ## Controls
 
-Exact SU(2) oracle (Q = L, M = I, exact decoder) and an exact SO(2) plane must pass every check; identity map (Q = I) must fail
-the intertwiner and law checks; negated exact decoder must pass every operator check and fail every decoded-truth check
-(180 deg); R checkpoints for decoded truth, law and collapse. All run in the unit tests (891823) and on the panel.
+Exact SU(2) oracle (Q = L, M = I, exact decoder) and an exact SO(2) plane must pass every check. Identity map (Q = I) must
+pass the internal operator laws (Q(hg) = Q(h) Q(g) holds trivially) and fail the intertwiner and every nontrivial decoded-truth
+check. Negated exact decoder must pass every operator check, preserve decoded pair distances, and fail every absolute
+decoded-truth check (180 deg). R checkpoints for decoded truth, law and collapse. All run in the unit tests (891823) and on the panel.
 
 ## Pre-locked per-seed reading (two separate parts, both reported)
 
