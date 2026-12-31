@@ -42,9 +42,9 @@ SCHEMA = "slrn.i035s_diag.v1"
 # Published I-035s manifest (docs/results/ec7s-i035s-2026-12-31/manifest.json, cleared #6766).
 PINNED_MANIFEST_SHA256 = "a9d115870b7c36f171e2324b98e976ec87c321aed0f2bad34b7a891ea30934f8"
 
-# Aggregation (fixed): a spread is computed per fixed suffix (or fixed start) as the mean over distinct
-# unordered pairs of the crossed rows; quantiles (p50/p95) and the mean are then taken over the fixed
-# suffixes (or starts). Task errors keep the registered 180 deg convention for zero-norm predictions;
+# Aggregation (fixed): a spread is computed per fixed suffix (or fixed start) as the mean over
+# distinct unordered pairs of the crossed rows; quantiles (p50/p95) and the mean are then taken over
+# the fixed suffixes (or starts). Task errors keep the registered 180 deg zero-norm convention;
 # spreads use normalised outputs and report the zero-norm rate separately.
 
 
@@ -62,9 +62,10 @@ def _zero_rate(y: np.ndarray) -> float:
 
 
 def _task_err(a: np.ndarray, b: np.ndarray) -> dict[str, Any]:
-    """Registered convention (ec7_preflight.score_su2_so3): either raw vector zero-norm -> 180 deg."""
+    """Registered convention (pre.score_su2_so3): either raw vector zero-norm -> 180 deg."""
     a, b = a.reshape(-1, 4), b.reshape(-1, 4)
-    zero = (np.linalg.norm(a, axis=-1) < pre.ZERO_VEC_EPS) | (np.linalg.norm(b, axis=-1) < pre.ZERO_VEC_EPS)
+    eps = pre.ZERO_VEC_EPS
+    zero = (np.linalg.norm(a, axis=-1) < eps) | (np.linalg.norm(b, axis=-1) < eps)
     ua, ub = _unit(a), _unit(b)
     e2 = np.where(zero, 180.0, pre.su2_angle_deg(ua, ub))
     e3 = np.where(zero, 180.0, pre.so3_angle_deg(ua, ub))
@@ -73,10 +74,16 @@ def _task_err(a: np.ndarray, b: np.ndarray) -> dict[str, Any]:
 
 def _q(x: np.ndarray) -> dict[str, float]:
     x = np.asarray(x, dtype=np.float64).ravel()
-    return {"p50": float(np.median(x)), "p95": float(np.percentile(x, 95.0)), "mean": float(np.mean(x))}
+    return {
+        "p50": float(np.median(x)),
+        "p95": float(np.percentile(x, 95.0)),
+        "mean": float(np.mean(x)),
+    }
 
 
-def build_panel(seed: int, n_suf: int = N_SUF, n_start: int = N_START, kmax: int = 16) -> dict[str, np.ndarray]:
+def build_panel(
+    seed: int, n_suf: int = N_SUF, n_start: int = N_START, kmax: int = 16
+) -> dict[str, np.ndarray]:
     """One panel shared by all checkpoints. All operations from the val split."""
     rng = np.random.default_rng(int(seed))
     q_start = pre.sample_haar_su2(rng, (n_start,))
@@ -92,7 +99,9 @@ def build_panel(seed: int, n_suf: int = N_SUF, n_start: int = N_START, kmax: int
 
 
 @torch.no_grad()
-def rollout(model: mod.BaseEC7Arm, s0: np.ndarray, v_ops: np.ndarray) -> tuple[list[np.ndarray], list[np.ndarray]]:
+def rollout(
+    model: mod.BaseEC7Arm, s0: np.ndarray, v_ops: np.ndarray
+) -> tuple[list[np.ndarray], list[np.ndarray]]:
     """Return per-step raw states and decoded outputs, step 0 = encode_init (before any op)."""
     model.eval()
     st = model.encode_init(torch.from_numpy(s0.astype(np.float32)))
@@ -109,9 +118,10 @@ def _pair_angles(a: np.ndarray, b: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
 
 
 def _spread_across_axis0(x: np.ndarray, kind: str) -> dict[str, Any]:
-    """x: (A, B, D) raw vectors. For each of the B columns, the mean distance over distinct unordered pairs
-    of the A rows; summary = quantiles/mean over the B columns of those per-column means (not pair
-    quantiles). For angles, pairs with a zero-norm member are invalid: excluded and counted."""
+    """x: (A, B, D) raw vectors. For each of the B columns, the mean distance over distinct
+    unordered pairs of the A rows; summary = quantiles/mean over the B columns of those per-column
+    means (not pair quantiles). For angles, pairs with a zero-norm member are invalid: excluded
+    and counted."""
     a = x.shape[0]
     iu = np.triu_indices(a, 1)
     if kind == "l2":
@@ -136,7 +146,7 @@ def _spread_across_axis0(x: np.ndarray, kind: str) -> dict[str, Any]:
 
 
 def _pooled_rank(st: np.ndarray) -> float:
-    """Q3 only: participation ratio over all starts x suffixes pooled (not a start-sensitivity measure)."""
+    """Q3 only: participation ratio over all starts x suffixes pooled (not start sensitivity)."""
     x = st.reshape(-1, st.shape[-1])
     x = x - x.mean(axis=0, keepdims=True)
     ev = np.clip(np.linalg.eigvalsh(x.T @ x / max(x.shape[0] - 1, 1)), 0.0, None)
@@ -145,7 +155,7 @@ def _pooled_rank(st: np.ndarray) -> float:
 
 
 def _rank_within_suffix(st: np.ndarray) -> dict[str, Any]:
-    """st: (A starts, B suffixes, D). PCA across starts, centred within each fixed suffix (rank <= A-1)."""
+    """st: (A starts, B suffixes, D). PCA across starts, centred per suffix (rank <= A-1)."""
     ranks, scales = [], []
     for j in range(st.shape[1]):
         x = st[:, j] - st[:, j].mean(axis=0, keepdims=True)
@@ -168,7 +178,9 @@ def _state_stats(st: np.ndarray, k: int, binary: bool) -> dict[str, Any]:
         "pooled_effective_rank_q3": _pooled_rank(st),
     }
     if k == 0:
-        out["note"] = "k=0 is the encoder output (for U a linear map): |h| > 0.99 here is not GRU saturation"
+        out["note"] = (
+            "k=0 is the encoder output (for U a linear map): |h| > 0.99 here is not GRU saturation"
+        )
     if binary:  # D-best slot: exact +-1 code, Hamming = ||x - y||^2 / 4
         if not np.all((flat == -1.0) | (flat == 1.0)):
             raise ValueError("D-best state is not an exact +-1 code")
@@ -260,12 +272,18 @@ def q2(model: mod.BaseEC7Arm, panel: dict[str, np.ndarray]) -> dict[str, Any]:
     return out
 
 
-def diagnose(model: mod.BaseEC7Arm, panel: dict[str, np.ndarray], binary: bool = False) -> dict[str, Any]:
+def diagnose(
+    model: mod.BaseEC7Arm, panel: dict[str, np.ndarray], binary: bool = False
+) -> dict[str, Any]:
     return {"q1": q1(model, panel, binary), "q2": q2(model, panel)}
 
 
-def run(run_dir: Path, out: Path, seed: int = DIAG_SEED, *, preflight: bool = False) -> dict[str, Any]:
-    if seed in s.FORBIDDEN_I035_SEEDS or seed in s.RETIRED_EXPOSED_SCREEN_SEEDS or seed in s.SCREEN_SEEDS:
+def run(
+    run_dir: Path, out: Path, seed: int = DIAG_SEED, *, preflight: bool = False
+) -> dict[str, Any]:
+    retired = frozenset(s.RETIRED_EXPOSED_SCREEN_SEEDS)
+    refused = s.FORBIDDEN_FORMAL_SEEDS | s.SCREEN_SEED_SET | retired
+    if seed in refused:
         raise ValueError(f"Refusing seed {seed}: registered or retired")
     if out.exists():
         raise ValueError(f"{out} exists; refusing to overwrite")
@@ -274,7 +292,8 @@ def run(run_dir: Path, out: Path, seed: int = DIAG_SEED, *, preflight: bool = Fa
         raise ValueError("manifest is not the published I-035s manifest")
     man = json.loads(man_path.read_text())
     spec_hashes = s._spec_hashes(s.get_primary_128b_specs())
-    if man["spec_hashes"] != spec_hashes or man["primary_128b_slots"] != [e["slot"] for e in s.get_primary_128b_specs()]:
+    slots = [e["slot"] for e in s.get_primary_128b_specs()]
+    if man["spec_hashes"] != spec_hashes or man["primary_128b_slots"] != slots:
         raise ValueError("slot/spec hashes differ from the registered primary entries")
     if man["code_hashes"] != s._code_hashes():
         raise ValueError("ec7/ec7s code hashes differ from the published manifest")
@@ -283,33 +302,46 @@ def run(run_dir: Path, out: Path, seed: int = DIAG_SEED, *, preflight: bool = Fa
         for sd in man["seeds"]:
             name = f"{slot}_seed{sd}"
             cj, ck = run_dir / f"{name}.json", run_dir / f"{name}.pt"
-            if _sha(ck) != man["file_sha256"][f"{name}.pt"] or _sha(cj) != man["file_sha256"][f"{name}.json"]:
+            fs = man["file_sha256"]
+            if _sha(ck) != fs[f"{name}.pt"] or _sha(cj) != fs[f"{name}.json"]:
                 raise ValueError(f"{name}: hash mismatch with manifest")
             cell = json.loads(cj.read_text())
-            if cell["slot"] != slot or int(cell["seed"]) != int(sd) or cell["ckpt_sha256"] != _sha(ck):
+            if (
+                cell["slot"] != slot
+                or int(cell["seed"]) != int(sd)
+                or cell["ckpt_sha256"] != _sha(ck)
+                or cell["task"] != s.TASK
+                or cell["eval_split"] != s.EVAL_SPLIT
+            ):
                 raise ValueError(f"{name}: cell identity mismatch")
             model = s._load_and_check_ckpt_i035s(
                 ck, cell["arm"], cell["arch_id"], cell["spec"], "cpu", init_seed=s.PROJECT_SEED,
                 expect_nonfinite_params=bool(cell["train_meta"]["nonfinite_params"]),
             )
             if cell["arm"] == "D-best":
-                model = s.PackedDiscreteRolloutWrapper(model)  # 16-byte contract at init and every step
+                # 16-byte contract at init and every step
+                model = s.PackedDiscreteRolloutWrapper(model)
             models[name] = (cell, model, _sha(ck))
     if len(models) != 8:
         raise ValueError(f"expected 8 checkpoints, found {len(models)}")
     if preflight:  # every identity check and reload done; the diagnostic seed is not drawn
         return {"preflight_ok": True, "checkpoints": {n: h for n, (_, _, h) in models.items()}}
     panel = build_panel(seed)  # first and only draw of the diagnostic seed, after every check
-    fingerprints = {k: hashlib.sha256(np.ascontiguousarray(v).tobytes()).hexdigest() for k, v in sorted(panel.items())}
+    fingerprints = {
+        k: hashlib.sha256(np.ascontiguousarray(v).tobytes()).hexdigest()
+        for k, v in sorted(panel.items())
+    }
     cells = {name: {"arm": c["arm"], "arch_id": c["arch_id"], "ckpt_sha256": h,
                     **diagnose(m, panel, binary=c["arm"] == "D-best")}
              for name, (c, m, h) in models.items()}
     rep = {"schema": SCHEMA, "seed": int(seed), "split": "val", "k_list": list(K_LIST),
            "n_starts": int(panel["q_start"].shape[0]), "n_suffixes": int(panel["v_suf"].shape[0]),
            "manifest_sha256": _sha(man_path), "source_sha256": _sha(Path(__file__)),
-           "draw_fingerprints_sha256": fingerprints, "aggregation": "per fixed suffix/start mean over "
+           "draw_fingerprints_sha256": fingerprints,
+           "aggregation": "per fixed suffix/start mean over "
            "distinct unordered pairs; p50/p95/mean over the fixed suffixes/starts",
-           "note": "Descriptive frozen-checkpoint diagnostic; no I-035s status, verdict or budget change.",
+           "note": "Descriptive frozen-checkpoint diagnostic; no I-035s status, verdict or budget "
+           "change.",
            "cells": cells}
     out.write_text(json.dumps(rep, indent=1, sort_keys=True, allow_nan=False) + "\n")
     return rep

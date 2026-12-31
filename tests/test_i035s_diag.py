@@ -34,7 +34,8 @@ def panel():
 
 def test_panel_ops_are_val(panel):
     assert np.all(pre.classify_t2_quat(panel["q_suf"].reshape(-1, 4)) == 1)
-    assert np.all(pre.classify_t2_quat(panel["g"]) == 1) and np.all(pre.classify_t2_quat(panel["h"]) == 1)
+    assert np.all(pre.classify_t2_quat(panel["g"]) == 1)
+    assert np.all(pre.classify_t2_quat(panel["h"]) == 1)
     assert np.all(pre.classify_t2_quat(panel["q_suf2"].reshape(-1, 4)) == 1)
 
 
@@ -66,7 +67,7 @@ def test_constant_output_has_zero_decoded_spread(panel):
 
 
 def test_refuses_registered_seeds(tmp_path):
-    for bad in (891775, 891771, 891701):
+    for bad in (891775, 891771, 891701, 891783, 891784, 891785, 891786):
         with pytest.raises(ValueError):
             d.run(tmp_path, tmp_path / "out.json", seed=bad)
 
