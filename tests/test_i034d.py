@@ -178,3 +178,14 @@ def test_historical_i034c_branch_includes_every_view():
     assert unique and unique <= got
     with pytest.raises(ValueError, match="historical"):
         d.overlap_check({next(iter(unique))}, got, {})
+
+
+def test_losing_concurrent_caller_leaves_no_directory(tmp_path):
+    log = tmp_path / "exp.md"
+    seeds = d.DEV_SEEDS + (d.PANEL_SEED,)
+    log.write_text("- RESERVED 891815 891816 891817\n")
+    d.mark_drawn(log, seeds, tmp_path / "winner")
+    with pytest.raises(ValueError, match="already drawn"):
+        d.mark_drawn(log, seeds, tmp_path / "loser")
+    assert (tmp_path / "winner").is_dir() and not (tmp_path / "loser").exists()
+    assert log.read_text().count("DRAWN") == 3

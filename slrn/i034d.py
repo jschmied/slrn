@@ -71,11 +71,13 @@ def check_exposure(text, seeds, log):
 
 
 def mark_drawn(log, seeds, root):
-    """Re-validate under an exclusive lock, then append one DRAWN line per seed (flushed)."""
+    """Under an exclusive lock: re-validate, create the run directory, append one DRAWN line per
+    seed (flushed). A losing concurrent caller is refused before it creates anything."""
     with open(log, "r+") as fh:
         fcntl.flock(fh, fcntl.LOCK_EX)
         try:
             check_exposure(fh.read(), seeds, log)
+            Path(root).mkdir(exist_ok=False)
             fh.seek(0, 2)
             stamp = time.strftime("%Y-%m-%d %H:%M")
             src = c.sha(Path(__file__))[:16]
@@ -228,15 +230,17 @@ def run(root, *, device="cpu", smoke=False, verify=False, exposure_log=None):
         check_exposure(Path(exposure_log).read_text(), seeds + (panel_seed,), exposure_log)
     if not verify:
         require(root.parent.is_dir(), f"output parent {root.parent} missing")
-        root.mkdir(exist_ok=False)
+        require(not root.exists(), f"{root} exists; refusing to overwrite")
+        if formal_new:
+            mark_drawn(Path(exposure_log), seeds + (panel_seed,), root)  # mkdir under the lock
+        else:
+            root.mkdir(exist_ok=False)
     expected = expected_files(seeds, steps)
     manifest = root / "manifest.json"
     if verify:
         inventory = c.files(root)
         require(set(inventory) == expected, "unexpected run inventory")
         c.evidence(manifest, inventory, True)
-    if formal_new:
-        mark_drawn(Path(exposure_log), seeds + (panel_seed,), root)
     panel, _ = build_panel(panel_seed, smoke)
     hist = set() if smoke else historical_fps()
     pools = build_pools(seeds, smoke)
