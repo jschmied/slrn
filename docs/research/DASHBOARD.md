@@ -49,7 +49,7 @@ Established on synthetic tasks: supervised autonomous routing (I-023), memory-ca
 
 ## Internal studies
 
-9 closed-negative, 12 completed, 4 inconclusive, 10 mixed, 2 open, 10 scoped-pass.
+9 closed-negative, 13 completed, 4 inconclusive, 10 mixed, 1 open, 10 scoped-pass.
 
 ### I-001
 
@@ -405,11 +405,11 @@ Primary records: [exp-ec7s.md](../../docs/exp-ec7s.md) · [ec7s-i035s-2026-12-31
 
 ### I-035c
 
-**Frozen T1 restart, trajectory and plane diagnostics** — `open`
+**Frozen T1 restart, trajectory and plane diagnostics** — `completed`
 
-Proposed validation-only drift diagnosis on eight frozen T1 L-orth checkpoints. Pending review and formal seed reservation. No change to the X5 verdict.
+Frozen CPU drift diagnosis (panel 891829, B_val only, 8 T1 L-orth checkpoints, controls <= 4.4e-13, accounting closure <= 3.1e-15). Single learned steps are accurate (restart 0.06-0.36 deg p95 at every depth) while uninterrupted rollouts reach 5.0-34.9 deg at d64 (891704, no usable plane, 178 deg). Not rounding (fp32 shadow 0.01-0.04 deg). Per-step latent defects are large but mostly invisible to the decoder; transported through later steps they largely cancel, and the remainder drives the drift. Most growth comes from content outside the fitted plane, but projecting onto it costs 7-19 deg at d0. T1 adoption stays open; X5 verdict unchanged.
 
-Primary records: [exp-i035c.md](../../docs/exp-i035c.md).
+Primary records: [exp-i035c.md](../../docs/exp-i035c.md) · [i035c-2026-12-31/README.md](../../docs/results/i035c-2026-12-31/README.md).
 
 ### I-035o
 
