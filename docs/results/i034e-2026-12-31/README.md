@@ -29,30 +29,34 @@ SMALL = SMALL OBSERVED EFFECT.
 
 Every W0 contrast (F3a, F3b, F4 slots and positions, all eight W0 access masks) stays at 32 -> 32 (ONE-SIDED) on both seeds.
 Rescues and harms are matched-draw counts: the word-slot masks rescue 32 / 26 pairs (13 records) and 32 / 24.5 (20 records) with
-0 harms; F1 harms 32 / 26 with 0 rescues. Independent and raw orders give the same picture (word-slot query mask 0 -> 32 and
-6 -> 32; anchor control 0 -> 0 and 6 -> 6.5).
+0 harms; F1 harms 32 / 26 with 0 rescues. Independent and raw orders give the same word-mask result (0 -> 32 and 6 -> 32 in
+both); the 13-record query-only anchor control on 891692 is 6 -> 6.25 (common), 6 -> 6.5 (independent), 6 -> 7 (raw).
 
-By the registration's rule this is **word-slot access sensitive** on both seeds, at 13 and 20 records: blocking only the query
-token's attention to the three word slots restores every pair, and the matched controls (three anchors at 13, filler slots 14-16
-at 20) do not. Record count, filler visibility, gapped placement, word slot position and the position embedding do not move the
-W3 outcome (floor-bound on 891691; at most 1.5 of 32 on 891692).
+By the registration's rule this is **word-slot access sensitive** on both seeds, at 13 and 20 records, on the 100k panel:
+blocking the query token's direct attention to the three word slots (both layers) restores every pair, and no matched control
+(three anchors at 13, filler slots 14-16 at 20) reaches ASSOCIATED or comes near the full restoration. The control masks are
+not inert: on 891692 the query-only anchor mask has 0.5 rescues and 0.25 harms, and the all-row anchor mask 2.5 rescues and 0
+harms (MIXED). Record count and visible filler content change jointly in F3a, so they are not separated here. F3a, F3b and F4
+(slots, positions) show no net gain on 891691, where W3 is at the floor, and changes of -1 to +1.5 of 32 on 891692.
 
-## Snapshot trajectory (descriptive)
+## Snapshot trajectory (descriptive, 13 records)
 
-On both seeds the query-only word-slot mask tracks W0 through training: 891691 W0 17.8 / 28.8 / 32 at 12k / 20k / 28k, the
-masked W3 17.2 / 28.2 / 30.2, the unmasked W3 at most 1.0 from 12k on. 891692 reaches W0 30 at 40k (masked W3 30.5) and its
-unmasked W3 stays at 0-6. The query-only anchor and filler controls never rescue: their largest gain at any
-snapshot is +0.25 and their largest loss -1.7 (891691 filler control at 12k).
+The query-only word-slot mask broadly follows W0 through training: 891691 W0 17.8 / 28.8 / 32 at 12k / 20k / 28k, the masked
+W3 17.2 / 28.2 / 30.2, the unmasked W3 at most 1.0 from 12k on. On 891692 it lags in places (24.25 vs W0 30.75 at 50k) and
+reaches 30.5 at 40k, 31.75-32 from 60k on, while the unmasked W3 stays at 0-6. The query-only anchor and filler controls'
+net changes span -1.75 to +0.25 of 32 over all snapshots (the -1.75 is the 891691 filler control at 12k: 0.5 rescues, 2.25
+harms).
 
 ## Descriptive readouts at 100k
 
 - Output pattern at W3: 891691 side A has 8.25 forced, 22 abstentions, 10 wrong commits (all high-confidence), target margin -7.3;
   891692 side A has 13 forced, 18.5 abstentions, 7 wrong commits, margin -0.4. At W0 every side is forced with margin about +21.
 - Word count (means over the masks with that count): 891691 W0 32, W1 0.3, W2 0, W3 0; 891692 W0 32, W1 23.0, W2 11.6, W3 6.0.
-  F6 points the same way on 891691: one redundant word added to W0 (14 records) gives 0 of 32 with either final op, mostly by
-  abstention (31-32 of 32 on side A).
+  On 891691 one redundant word added to W0 (14 records, F6) gives 0 of 32 with either arm, mostly by abstention (31-32 of 32
+  on side A). The F6 arms change the word's final operation and its output value together.
 - Line only (the seven query-operation directs alone): 32 of 32 on both seeds.
-- F5 (three-operation words in place of the two-operation words): 891691 2 of 32, 891692 26 of 32.
+- F5 (three-operation words in place of the two-operation words; an input channel unseen in training, so out of distribution):
+  891691 2 of 32, 891692 26 of 32.
 - F2 field strata (W3 - W0): every stratum is negative on both seeds (891691 -10 to -22, 891692 -7.5 to -18.5); none is spared.
 - Query attention, layer 2, common orders (mass per record of the role): 891691 W3 word 0.171, line 0.015, anchor 0.082 vs W0 line
   0.116, rewritten 0.018; 891692 W3 word 0.169, line 0.044 vs W0 line 0.072, rewritten 0.057. The three words take about half of
@@ -61,8 +65,11 @@ snapshot is +0.25 and their largest loss -1.7 (891691 filler control at 12k).
 
 ## What this does and does not show
 
-It shows that in the I-034c checkpoints the untouched-query failure is carried by the query token's access to the two-operation
-word records: removing that access alone restores the answer on every pair, while the other properties the registration
-separated (record count, fillers, slot placement, positions) do not move it. It does not say why the words are read (selection,
-binding or readout), and it does not test the I-034d checkpoints, whose 13-vs-20 record difference stays a separate observation.
-The result feeds the Stage B design (owner steering deliverable 3); no intervention is chosen here.
+On the 100k panel of the I-034c checkpoints, the untouched-query failure depends on the query token's direct attention to the
+two-operation word records: removing that access restores the answer on every pair, and the matched controls do not. Other
+records can still read the words, so a relay through them is not excluded; the rescue only shows that the direct path is enough
+to break the answer. Record count and visible fillers are not separated (they change together in F3a), and the other separated
+properties (placement, slot position, positions) give no net gain at the 891691 floor and at most 1.5 of 32 on 891692. The study
+does not say why the words are read (selection, binding or readout), and it does not test the I-034d checkpoints, whose 13-vs-20
+record difference stays a separate observation. The result feeds the Stage B design (owner steering deliverable 3); no
+intervention is chosen here.
