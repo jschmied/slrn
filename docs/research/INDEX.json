@@ -660,6 +660,20 @@
       ]
     },
     {
+      "id": "I-035c",
+      "title": "Frozen T1 restart, trajectory and plane diagnostics",
+      "tracks": [
+        "dynamics",
+        "representation",
+        "efficiency"
+      ],
+      "status": "open",
+      "summary": "Proposed validation-only drift diagnosis on eight frozen T1 L-orth checkpoints. Pending review and formal seed reservation. No change to the X5 verdict.",
+      "paths": [
+        "docs/exp-i035c.md"
+      ]
+    },
+    {
       "id": "I-035o",
       "title": "Frozen audit of the X5 Stage 1 L-orth checkpoints",
       "tracks": [
@@ -816,7 +830,8 @@
         "I-035",
         "I-035s",
         "I-035o",
-        "I-035t"
+        "I-035t",
+        "I-035c"
       ],
       "priority": "P1",
       "sources": [
@@ -830,7 +845,7 @@
         "dynamics",
         "routing"
       ],
-      "updated": "2026-12-30",
+      "updated": "2026-12-31",
       "file": "ideas/r-005.md"
     },
     {
@@ -3507,6 +3522,11 @@
     {
       "source": "R-005",
       "target": "I-035t",
+      "relation": "internal"
+    },
+    {
+      "source": "R-005",
+      "target": "I-035c",
       "relation": "internal"
     },
     {
