@@ -691,6 +691,20 @@
       ]
     },
     {
+      "id": "I-035d",
+      "title": "Validation accuracy and cost of analytical latent execution",
+      "tracks": [
+        "dynamics",
+        "representation",
+        "efficiency"
+      ],
+      "status": "open",
+      "summary": "Draft comparing the frozen T2 operation MLP and the I-035e compact map with two-factor exponentials, quaternion products and exact cache. Accuracy precedes GB10 timing on identical validation traces. Includes T1 diagnostics. Pending review and reservation.",
+      "paths": [
+        "docs/exp-i035d.md"
+      ]
+    },
+    {
       "id": "I-035o",
       "title": "Frozen audit of the X5 Stage 1 L-orth checkpoints",
       "tracks": [
@@ -849,7 +863,8 @@
         "I-035o",
         "I-035t",
         "I-035c",
-        "I-035e"
+        "I-035e",
+        "I-035d"
       ],
       "priority": "P1",
       "sources": [
@@ -3550,6 +3565,11 @@
     {
       "source": "R-005",
       "target": "I-035e",
+      "relation": "internal"
+    },
+    {
+      "source": "R-005",
+      "target": "I-035d",
       "relation": "internal"
     },
     {
