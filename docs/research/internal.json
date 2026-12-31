@@ -663,6 +663,20 @@
     ]
   },
   {
+    "id": "I-035e",
+    "title": "Frozen T2 generator extraction and replacement",
+    "tracks": [
+      "dynamics",
+      "representation",
+      "efficiency"
+    ],
+    "status": "open",
+    "summary": "Proposed calibration-only extraction with disjoint held validation for eight T2 L-orth models. Compare the full generator, a smaller linear map and a known-law reference. Pending review and formal seed reservation.",
+    "paths": [
+      "docs/exp-i035e.md"
+    ]
+  },
+  {
     "id": "I-035o",
     "title": "Frozen audit of the X5 Stage 1 L-orth checkpoints",
     "tracks": [
