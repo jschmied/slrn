@@ -49,7 +49,7 @@ Autonomous routing is solved on synthetic D4/S3 graph tasks when op, branch and 
 
 ## Internal studies
 
-8 closed-negative, 8 completed, 4 inconclusive, 10 mixed, 1 open, 10 scoped-pass.
+9 closed-negative, 8 completed, 4 inconclusive, 10 mixed, 10 scoped-pass.
 
 ### I-001
 
@@ -357,11 +357,11 @@ Primary records: [exp-i034c.md](../../docs/exp-i034c.md) · [i034c-2026-12-31/RE
 
 ### I-034d
 
-**X4-R off-query two-operation words in training (train-family development screen)** — `open`
+**X4-R off-query two-operation words in training (train-family development screen)** — `closed-negative`
 
-Registered train-family development screen for R-030 with R-011, R-012 and S-026 after I-034c. The pilot train pool contains no two-operation word ending in an operation other than the query operation (0 of 3,200), while the I-034c untouched query sits next to three such words. The offq arm re-encodes 1-3 background direct records of 200 d1_7of8 and 200 d1_partial_ambig rows as fact-preserving anchored words (two-stage exact-solver certification, labels unchanged) against the unchanged pilot recipe on two fresh development seeds (891815/891816) and one fresh panel (891817). Primary at 100k on the I-034c binding battery: three-word gain >= 8/32, smaller zero-to-three gap, zero-word non-regression, with d1, ambiguous, d2_hop1 and baseline-ceiling guards. No confirmation draw; I-034 verdict and I-034b hold stand.
+Train-family development test (seeds 891815/891816, panel 891817): replacing background directs in 200 of 400 rows per slice by fact-preserving off-query two-operation words did not restore the untouched 7-of-8 query at 13 records (W3 gain +1.00 and 0.00 of 32 vs >= 8) and cost zero-word performance there (W0 20.50 vs 32.00, 0.00 vs 30.25): NOT SUPPORTED. Descriptive: the offq models solve the 20-record binding contexts with or without words (W3 29.25 and 32.00) while the base models do not (0.00), a record-count dependence passed to I-034e F3.
 
-Primary records: [exp-i034d.md](../../docs/exp-i034d.md).
+Primary records: [exp-i034d.md](../../docs/exp-i034d.md) · [i034d-2026-12-31/README.md](../../docs/results/i034d-2026-12-31/README.md).
 
 ### I-035
 
