@@ -18,20 +18,16 @@ Start with available sealed artifacts and frozen diagnostics. Any fresh training
    text-chain 230/240 (95.8%). All 59 failed quartets involved category misses. Original rank-64 `tfb1` was 15/240.
    Copy-CE checkpoint selection chose epoch 1 although semantic validation KL continued falling through epoch 9.
    This is a parked PARTIAL, not an established pass and not proof that later checkpoints fix it.
-   **[Speculation / next candidate]** Inventory sealed later checkpoints (do not assume they exist); choose on independent,
-   word-disjoint semantic validation with native receiver and copy/swap/retention guards, then evaluate once on a fresh panel
-   distinct from the old development/test set. If selection alone fails, consider one small receiver-side LoRA or typed internal
-   carrier, with matched trainable parameters and compute. Compare unchanged frozen LM, full text-chain/retrieval, matched
-   repeated residual, carrier absent/swapped and pre-head-only injection. Test multi-hop novel relations, distractors,
-   free generation and ordinary language retention. Measure end-to-end accuracy, latency, memory and FLOPs. Returning
-   information before remaining Transformer layers is the target; noun copying and final-logit steering are only diagnostics.
-   See [R-018](ideas/r-018.md). No training until the cheap selection/audit question is resolved or the missing artifacts are documented.
-   **Inventory (2026-12-31):** only the selected epoch-1 adapter was retained (`adapter.safetensors`, sha256 `6438cd19...`,
-   5,906,176 parameters); no later-epoch weights exist locally or in the archive. The per-epoch validation log, the runner
-   (`slrn/adapter/stage2_trained_foldback_v2`, on main), the pinned RES-RECON weights, the diagnostic report and the
-   Qwen2.5-1.5B-Instruct snapshot are all present. Semantic selection therefore needs one re-run of the registered recipe
-   that saves every epoch (historical run: 1,670.58 s, 16.50 GB peak), selecting on a new word-disjoint semantic
-   validation split, with the historical panel excluded from selection.
+   **Measured, [I-008s](../results/i008s-2026-12-31/README.md).** Only epoch 1 had been saved.
+   The replay reproduced its weights bitwise. On fresh nouns it scored 152/240, down 29, while
+   TEXT-CHAIN fell from 230 to 216. Independent semantic validation chose epoch 12. It scored 160/240
+   (+3.33 pp versus fresh epoch 1, paired 95% interval −0.83 to +7.92). Category errors affected
+   77 of 80 missed quartets. Legacy PARTIAL, with joint, category, PERM-H1 and noninferiority misses.
+   **P0.1 decision.** The selection-only test failed. Stop for review. No reroll or rescue.
+   [R-018](ideas/r-018.md) remains conditional. Any receiver or carrier change needs separate review,
+   a fresh panel and matched parameter and compute controls. Compare the frozen LM, text-chain and retrieval,
+   absent and swapped carriers and head-only injection. Multi-hop reasoning, distractor robustness,
+   free generation, ordinary language retention and end-to-end costs remain untested here.
 
 2. **P0 — X4-R: recover evidence selection on both checkpoint families (I-034c–h / R-030).**
    [Measured, I-034e/f](../results/i034f-2026-12-31/README.md): blocking direct first-layer query access to the three word

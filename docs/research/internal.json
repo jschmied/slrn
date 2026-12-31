@@ -125,6 +125,21 @@
     ]
   },
   {
+    "id": "I-008s",
+    "title": "Semantic checkpoint selection for the native LM bridge",
+    "tracks": [
+      "language",
+      "memory",
+      "routing"
+    ],
+    "status": "mixed",
+    "summary": "Measured on 891834, one frozen-receiver tfb2f training trajectory. Semantic KL chose epoch 12. On fresh nouns it scored 160/240 joint quartets against 152 at epoch 1 (+3.33 pp, paired 95% interval −0.83 to +7.92). The identical epoch-1 bridge scored 181 on the historical panel. Legacy PARTIAL with four PASS misses. The selection gate failed. Stop for review, no reroll or rescue.",
+    "paths": [
+      "docs/exp-i008s.md",
+      "docs/results/i008s-2026-12-31/README.md"
+    ]
+  },
+  {
     "id": "I-009",
     "title": "Track B real orthogonal, quaternion and SO(4) lanes",
     "tracks": [

@@ -4419,3 +4419,10 @@ Runner `87fbb7d` tested 80 fits after the `b8581d3` width amendment. Neither bud
 Registration `c37d345` and runner `ea4f354` tested 80 fits. Both combined treatments reached 8/8. Positive initialization alone sufficed for the scalar gate. Full coverage alone did not predict success.
 
 [Measured results and scope](results/eb-selector-2026-12-28/README.md)
+
+## 2026-12-31 · I-008s · Semantic selection missed the joint transfer gate
+
+[Measured on one replay of tfb2f](results/i008s-2026-12-31/README.md), runner `5a5193f`, seed 891834.
+The bitwise-matched epoch-1 bridge fell from 181/240 historical quartets to 152/240 on fresh nouns.
+Epoch 12 won semantic validation and scored 160/240 (+3.33 pp, paired 95% interval −0.83 to +7.92).
+The legacy verdict remained PARTIAL. Stop for review, no reroll or rescue.

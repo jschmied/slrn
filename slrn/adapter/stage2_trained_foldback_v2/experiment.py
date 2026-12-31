@@ -196,6 +196,7 @@ def run(
     dropout=BRIDGE_DROPOUT,
     n_draws=200000,
     eval_text_chain_fn=None,
+    reselection=None,
 ):
     require(
         panel["p_branch"] == diag_decision["p_branch"],
@@ -475,6 +476,8 @@ def run(
         "val_norm_ratio": best_ridge_eval["val_norm_ratio"],
     }
     val_epochs = [rec_ep0]
+    if reselection is not None:
+        reselection.save(0, bridge)
     with train_log_path.open("a", encoding="utf-8") as f:
         f.write(json.dumps(rec_ep0, sort_keys=True) + "\n")
 
@@ -588,6 +591,8 @@ def run(
             "val_norm_ratio": val_geom["norm_ratio"],
         }
         val_epochs.append(rec_ep)
+        if reselection is not None:
+            reselection.save(epoch, bridge)
         with train_log_path.open("a", encoding="utf-8") as f:
             f.write(json.dumps(rec_ep, sort_keys=True) + "\n")
 
@@ -600,6 +605,13 @@ def run(
             best_val_sem = val_sem_diag
 
     require(fingerprint(model, {}, {}) == initial_fp, "frozen backbone mutated during training")
+    if reselection is not None:
+        best_epoch, best_state = reselection.select(
+            model, recon, panel["selection"], panel["short_donors"], sp, best_epoch
+        )
+        best_val_sem = val_epochs[best_epoch]
+        best_val_ce = best_val_sem["val_copy_ce"]
+        best_sha = save_bridge_atomic(out / "adapter.safetensors", best_state)
     files["train_log.jsonl"] = sha(train_log_path)
     files["val_epochs.json"] = atomic(
         out / "val_epochs.json",
@@ -937,6 +949,8 @@ def run(
         deadline=deadline,
     )
     _save_arm(out, files, "arm-PERM-H1", d_perm, m_perm)
+    if reselection is not None:
+        reselection.controls(model, panel, eval_taps, fold_main, deadline)
 
     # Post-eval live RES-RECON + file hash + full seal verification & disk recount repeatability.
     _verify_recon_unchanged(
