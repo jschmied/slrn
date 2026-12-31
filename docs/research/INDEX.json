@@ -856,6 +856,21 @@
         "docs/exp-i035t.md",
         "docs/results/i035t-2026-12-31/README.md"
       ]
+    },
+    {
+      "id": "I-036",
+      "title": "RD-J0 identifiability and falsification harness",
+      "tracks": [
+        "dynamics",
+        "representation",
+        "learning"
+      ],
+      "status": "scoped-pass",
+      "summary": "Measured HARNESS_PASS on 891844, one paired CPU fixture. Oracle recovery and finite ambiguity, contradiction and leakage controls passed in four law × sensor cells. Known inverse, random frame and disclosed renderer class each passed 160/160 panel rows and 96/96 two-order goal sets per cell. The disclosed class was refitted per sensor and law. No blind discovery, transfer or planning result.",
+      "paths": [
+        "docs/plan/rd-j0.md",
+        "docs/results/rd-j0-2027-01-01/README.md"
+      ]
     }
   ],
   "ideas": [
@@ -1680,7 +1695,8 @@
         "I-034g",
         "I-034h",
         "I-034i",
-        "I-034j"
+        "I-034j",
+        "I-036"
       ],
       "priority": "P1",
       "sources": [
@@ -1702,7 +1718,7 @@
         "routing",
         "efficiency"
       ],
-      "updated": "2026-12-31",
+      "updated": "2027-01-01",
       "file": "ideas/r-030.md"
     },
     {
@@ -5090,6 +5106,11 @@
     {
       "source": "R-030",
       "target": "I-034j",
+      "relation": "internal"
+    },
+    {
+      "source": "R-030",
+      "target": "I-036",
       "relation": "internal"
     },
     {
