@@ -253,9 +253,9 @@ def grid_outcome(status: dict[str, dict[str, Any]], seeds: tuple[int, ...],
         comp = [{"updates": st, "lr": lr, "aux": aux,
                  "max_seed_seen_d4_su2_p95": max(status[n]["seen_d4_su2_p95"] for n in ns)}
                 for (st, lr, aux), ns in names.items()
-                if not bad and all(status[n]["competent"] for n in ns)]
-        if bad:
-            out[slot] = {"outcome": "INCOMPLETE", "competent": [], "incomplete_cells": bad,
+                if all(n in status and n not in bad and status[n]["competent"] for n in ns)]
+        if bad:  # never NONE; valid competent settings are still listed
+            out[slot] = {"outcome": "INCOMPLETE", "competent": comp, "incomplete_cells": bad,
                          "reasons": {n: (status[n]["reasons"] if n in status else ["missing"])
                                      + ([] if replay_ok.get(n, False) else ["replay"])
                                      for n in bad}}

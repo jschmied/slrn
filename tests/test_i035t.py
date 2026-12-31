@@ -94,6 +94,9 @@ def test_grid_outcome_none_incomplete_and_selection():
     assert _grid({}, replay_bad=name)["U_a1"]["outcome"] == "INCOMPLETE"
     inv = _grid({}, invalid=name)["U_a1"]
     assert inv["outcome"] == "INCOMPLETE" and inv["incomplete_cells"] == [name]
+    ok40 = {("U_a1", 40000, 1e-3, "none", sd): 10.0 for sd in (1, 2)}
+    part = _grid(ok40, invalid=name)["U_a1"]
+    assert part["outcome"] == "INCOMPLETE" and len(part["competent"]) == 1
     # competent only if the same setting passes on both seeds
     one = {("U_a1", 10000, 1e-3, "none", 1): 10.0}
     assert _grid(one)["U_a1"]["outcome"] == "NONE_COMPETENT_IN_GRID"
