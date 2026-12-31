@@ -20,6 +20,7 @@ def test_run(monkeypatch, tmp_path):
         row = result["native"][j]
         assert row["restart" if j == 1 else f"w{j}"] == row["full"]
     assert result["native"][-1]["account"]["closure"] < 1e-8
+    monkeypatch.setattr(c, "FORMAL_SEED", None)
     with pytest.raises(ValueError, match="formal seed"):
         c.run(tmp_path / "formal", False, tmp_path / "ledger")
 

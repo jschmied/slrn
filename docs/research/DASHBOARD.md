@@ -49,7 +49,7 @@ Established on synthetic tasks: supervised autonomous routing (I-023), memory-ca
 
 ## Internal studies
 
-9 closed-negative, 13 completed, 4 inconclusive, 10 mixed, 2 open, 10 scoped-pass.
+9 closed-negative, 15 completed, 4 inconclusive, 10 mixed, 10 scoped-pass.
 
 ### I-001
 
@@ -381,11 +381,11 @@ Primary records: [exp-i034f.md](../../docs/exp-i034f.md) · [i034f-2026-12-31/RE
 
 ### I-034g
 
-**Frozen first-query path exchanges on X4-R** — `open`
+**Frozen first-query path exchanges on X4-R** — `completed`
 
-Proposed paired selection, self-value and residual interventions on the two frozen X4-R models. Pending review and formal seed reservation. The B2 hold stands.
+Frozen CPU paired exchanges (panel 891827, 32 pairs, 0 exclusions, float64 identities < 1e-6, fp32 decisions identical) on the I-034c 100k checkpoints: UNRESOLVED, no single path. Rescue of W3 needs layer-2 selection and residual together (S+R +27 / +27.75 on 891691, +21 / +19.25 on 891692; S alone +0.75 to +9.75, R alone +1.5 to +5.75; S x R +12.5 to +16.5); self value and self key have small isolated effects; relay-only masks give 0 to +3. In disruption the paths overlap on 891691 and the effect is R-dominated on 891692. One layer-1 head per seed makes the dominant contribution. All line records outrank words in 0 % / 6.25 % of W3 queries in that head, so the sparsemax precondition fails. Leading candidate: a mechanism on the layer-1 query update, needing its own design; I-034b hold stands.
 
-Primary records: [exp-i034g.md](../../docs/exp-i034g.md).
+Primary records: [exp-i034g.md](../../docs/exp-i034g.md) · [i034g-2026-12-31/README.md](../../docs/results/i034g-2026-12-31/README.md).
 
 ### I-035
 
@@ -405,11 +405,11 @@ Primary records: [exp-ec7s.md](../../docs/exp-ec7s.md) · [ec7s-i035s-2026-12-31
 
 ### I-035c
 
-**Frozen T1 restart, trajectory and plane diagnostics** — `open`
+**Frozen T1 restart, trajectory and plane diagnostics** — `completed`
 
-Proposed validation-only drift diagnosis on eight frozen T1 L-orth checkpoints. Pending review and formal seed reservation. No change to the X5 verdict.
+Frozen CPU drift diagnosis (panel 891829, B_val only, 8 T1 L-orth checkpoints, controls <= 4.4e-13, accounting closure <= 4.3e-15). Re-encoded single steps are accurate (restart 0.05-0.39 deg p95) while uninterrupted rollouts reach 5.0-34.9 deg at d64 (891704, no usable plane, 178.5 deg). Not rounding (fp32 shadow 0.012-0.037 deg); transported learned-map terms dominate the accounting and largely cancel. Plane contrasts are mixed (projection costs 7-19 deg at d0; init-to-project material on 2 of 6 reliable fits, project-to-ideal on 4), so the mechanism within the state is not identified. T1 adoption stays open; X5 verdict unchanged.
 
-Primary records: [exp-i035c.md](../../docs/exp-i035c.md).
+Primary records: [exp-i035c.md](../../docs/exp-i035c.md) · [i035c-2026-12-31/README.md](../../docs/results/i035c-2026-12-31/README.md).
 
 ### I-035e
 
