@@ -49,7 +49,7 @@ Established on synthetic tasks: supervised autonomous routing (I-023), memory-ca
 
 ## Internal studies
 
-9 closed-negative, 15 completed, 4 inconclusive, 10 mixed, 1 open, 10 scoped-pass.
+9 closed-negative, 16 completed, 4 inconclusive, 10 mixed, 10 scoped-pass.
 
 ### I-001
 
@@ -389,11 +389,11 @@ Primary records: [exp-i034g.md](../../docs/exp-i034g.md) · [i034g-2026-12-31/RE
 
 ### I-034h
 
-**Frozen X4-R access and query paths on I-034d** — `open`
+**Frozen X4-R access and query paths on I-034d** — `completed`
 
-Draft comparing both I-034d arms at 13, 14 and 20 records, with matched filler and position contrasts, bidirectional query interventions and relevant-word guards. Pending review and one fresh seed.
+Measured on panel 891833, 32 train-family pairs, four frozen I-034d checkpoints. Moving one filler from slot 14 to 20 with the same records raised offq W3 by 20.25 and 31 pairs. Spacing 13 core records over 20 slots gave 30.75 and 31.75 without fillers. Position, span and gaps remain confounded. Masking all seven appended fillers at the query collapsed both formats only on 891816-offq. No access or relay mask preserved all relevant successes (0/23). DESCRIPTIVE, no path nomination. I-034b hold stands.
 
-Primary records: [exp-i034h.md](../../docs/exp-i034h.md).
+Primary records: [exp-i034h.md](../../docs/exp-i034h.md) · [i034h-2026-12-31/README.md](../../docs/results/i034h-2026-12-31/README.md).
 
 ### I-035
 
