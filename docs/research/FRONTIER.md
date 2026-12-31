@@ -11,7 +11,7 @@ property; **[reported]** external claim (E1-E3, source ID); **[speculation]** un
    informed by word-slot access sensitivity. Its first screen is a linear probe on frozen checkpoints (from #159), and
    joint-mask interaction contrasts. Randomized-depth training enters at most as one matched control arm (from #158).
 2. **X5 L-orth.** The frozen audit is done (I-035o). The fixed-budget competence screen for U and D-best (I-035t, V_val
-   only) is running; a recommendation on L-orth as the primary core follows it.
+   only) found no competent setting in its grid; a recommendation on L-orth as the primary core follows.
 3. **X2-A** keeps its own protocol. Memory design rules carried in from #152 are listed below.
 
 Consistency is not correctness: cheap frozen diagnostics come before new training.
@@ -40,7 +40,8 @@ Consistency is not correctness: cheap frozen diagnostics come before new trainin
 - [measured, [I-035s](../results/ec7s-i035s-2026-12-31/README.md)] At equal 128-bit state, the built-in product composes on
   both views; its SU(2) k16 law-consistency margin over the learned bilinear law is 2.7/3.5 deg (< 5, unresolved), SO(3)
   separates. U and D-best missed seen-d4 competence, leaving all their comparisons unresolved. I-035t screens for competent
-  settings across update budgets, learning rates and d0 supervision.
+  settings across update budgets, learning rates and d0 supervision; [I-035t](../results/i035t-2026-12-31/README.md) found none
+  in its grid (best worst-seed SU(2) p95 134.2 deg U, 126.0 deg D-best; bar 25 deg).
 - [measured, [I-035o](../results/i035o-2026-12-31/README.md)] On T2_SU2 all 8/8 L-orth seeds carry an SU(2) left action on
   the sampled V_val families with correct decoding (d64 p95 2.0-3.4 deg). On T1_SO2, 6/8 carry an approximate frequency-1
   plane; short-depth evidence only (64-step error > 5 deg on 7/8 seeds, cause not isolated).
