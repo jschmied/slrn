@@ -1,0 +1,1041 @@
+{
+  "cells": [
+    {
+      "arm": "B0-B",
+      "final_probe": {
+        "E_svals": [
+          13.544334411621094,
+          5.7257080078125,
+          3.9312002658843994,
+          3.4496617317199707,
+          3.184863567352295,
+          2.4002346992492676,
+          2.0111441612243652,
+          1.2331434488296509
+        ],
+        "Q_svals": [
+          16.112865447998047,
+          14.15849781036377,
+          8.717074394226074,
+          6.55806303024292,
+          4.748723030090332,
+          4.2710676193237305,
+          3.6920230388641357,
+          1.5633447170257568
+        ],
+        "branch_read_coeff": -0.5863407254219055,
+        "branch_tt_errors": 16,
+        "branch_tt_inverted_all": true,
+        "canonical_decoder_acc": 0,
+        "canonical_decoder_preds": [
+          1,
+          0,
+          3,
+          2,
+          5,
+          4,
+          7,
+          6
+        ],
+        "executed_start_forced": false,
+        "executed_start_slot": 1,
+        "halt_read_coeff": 18.681312561035156,
+        "halt_tt_errors": 0,
+        "kind": "linear",
+        "min_pair_angle_deg": 34.71640396118164,
+        "min_target_margin": -8.657266616821289,
+        "min_top2_gap": 0.0003795623779296875,
+        "nearest_proto_start_slot": 1,
+        "occupancy_after_hop0": {
+          "counts": [
+            365,
+            0,
+            409,
+            770,
+            397,
+            767,
+            364,
+            0
+          ],
+          "distinct_slots": 6,
+          "n_total": 3072
+        },
+        "round_trip_exact": 5,
+        "round_trip_preds": [
+          0,
+          6,
+          2,
+          3,
+          4,
+          5,
+          3,
+          5
+        ],
+        "round_trip_unique": 6,
+        "signed_slot0_margin": -9.962553024291992,
+        "unused_learned_slot0_margin": null,
+        "unused_learned_start_slot": null
+      },
+      "first_1k_trace_parity_with_i032": {
+        "all_identical": true,
+        "identical_rows": 40,
+        "orig_rows": 40,
+        "status": "identical"
+      },
+      "fresh_d12": {
+        "d1": {
+          "answer": 852,
+          "joint": 852,
+          "n": 1536,
+          "route": 1536,
+          "stop": 1536
+        },
+        "d2": {
+          "answer": 373,
+          "joint": 304,
+          "n": 1536,
+          "route": 894,
+          "stop": 1005
+        },
+        "occupancy_after_hop0": {
+          "counts": [
+            365,
+            0,
+            409,
+            770,
+            397,
+            767,
+            364,
+            0
+          ],
+          "distinct_slots": 6,
+          "n_total": 3072
+        },
+        "soft_eval": false,
+        "temperature": null
+      },
+      "name": "ec4-s1noes-x12k-891502-B0-B",
+      "qualifies": false,
+      "report_sha256": "449002a12b1bc516c365bd88f88249d225fa1881e19bca4b27434f6a6a6b9fc7",
+      "seed": 891502,
+      "start_trajectory": {
+        "first_select_0_step": null,
+        "first_sustained_0_step": null,
+        "last_start_slot": 1,
+        "nonzero_slot_switches": 1701,
+        "sustained_0_at_end": false,
+        "trajectory_slot_basis": "hard_executed"
+      },
+      "steps_completed": 12000
+    },
+    {
+      "arm": "B0-B",
+      "final_probe": {
+        "E_svals": [
+          14.678282737731934,
+          6.073306560516357,
+          4.126415729522705,
+          4.069277763366699,
+          3.064197063446045,
+          2.9329683780670166,
+          2.1761317253112793,
+          1.4767879247665405
+        ],
+        "Q_svals": [
+          13.01830005645752,
+          9.265325546264648,
+          7.895851135253906,
+          5.933420181274414,
+          5.524477005004883,
+          2.7933249473571777,
+          1.1201390027999878,
+          0.4663352966308594
+        ],
+        "branch_read_coeff": -0.5842714905738831,
+        "branch_tt_errors": 16,
+        "branch_tt_inverted_all": true,
+        "canonical_decoder_acc": 0,
+        "canonical_decoder_preds": [
+          3,
+          6,
+          5,
+          0,
+          7,
+          2,
+          5,
+          4
+        ],
+        "executed_start_forced": false,
+        "executed_start_slot": 3,
+        "halt_read_coeff": 18.52614974975586,
+        "halt_tt_errors": 0,
+        "kind": "linear",
+        "min_pair_angle_deg": 31.624521255493164,
+        "min_target_margin": -0.0036683082580566406,
+        "min_top2_gap": 6.556510925292969e-06,
+        "nearest_proto_start_slot": 3,
+        "occupancy_after_hop0": {
+          "counts": [
+            0,
+            1128,
+            778,
+            401,
+            393,
+            372,
+            0,
+            0
+          ],
+          "distinct_slots": 5,
+          "n_total": 3072
+        },
+        "round_trip_exact": 5,
+        "round_trip_preds": [
+          1,
+          1,
+          2,
+          3,
+          4,
+          5,
+          2,
+          1
+        ],
+        "round_trip_unique": 5,
+        "signed_slot0_margin": -11.110175132751465,
+        "unused_learned_slot0_margin": null,
+        "unused_learned_start_slot": null
+      },
+      "first_1k_trace_parity_with_i032": {
+        "all_identical": true,
+        "identical_rows": 40,
+        "orig_rows": 40,
+        "status": "identical"
+      },
+      "fresh_d12": {
+        "d1": {
+          "answer": 703,
+          "joint": 703,
+          "n": 1536,
+          "route": 1536,
+          "stop": 1536
+        },
+        "d2": {
+          "answer": 374,
+          "joint": 290,
+          "n": 1536,
+          "route": 894,
+          "stop": 1028
+        },
+        "occupancy_after_hop0": {
+          "counts": [
+            0,
+            1128,
+            778,
+            401,
+            393,
+            372,
+            0,
+            0
+          ],
+          "distinct_slots": 5,
+          "n_total": 3072
+        },
+        "soft_eval": false,
+        "temperature": null
+      },
+      "name": "ec4-s1noes-x12k-891503-B0-B",
+      "qualifies": false,
+      "report_sha256": "9c494e7b45a00a720aead5e5e649a08c9ac24f51fa64a5656124c1e5fd28ea41",
+      "seed": 891503,
+      "start_trajectory": {
+        "first_select_0_step": null,
+        "first_sustained_0_step": null,
+        "last_start_slot": 3,
+        "nonzero_slot_switches": 2002,
+        "sustained_0_at_end": false,
+        "trajectory_slot_basis": "hard_executed"
+      },
+      "steps_completed": 12000
+    },
+    {
+      "arm": "B0-B",
+      "final_probe": {
+        "E_svals": [
+          13.335330963134766,
+          9.19570541381836,
+          5.534762382507324,
+          3.07204270362854,
+          2.936572551727295,
+          2.4932525157928467,
+          2.2780532836914062,
+          1.5527851581573486
+        ],
+        "Q_svals": [
+          11.352917671203613,
+          10.34764289855957,
+          6.874781131744385,
+          4.494452476501465,
+          2.725656509399414,
+          2.3327035903930664,
+          1.392397165298462,
+          0.6706593036651611
+        ],
+        "branch_read_coeff": -0.5670733451843262,
+        "branch_tt_errors": 16,
+        "branch_tt_inverted_all": true,
+        "canonical_decoder_acc": 0,
+        "canonical_decoder_preds": [
+          6,
+          7,
+          0,
+          1,
+          2,
+          7,
+          0,
+          5
+        ],
+        "executed_start_forced": false,
+        "executed_start_slot": 2,
+        "halt_read_coeff": 18.664278030395508,
+        "halt_tt_errors": 0,
+        "kind": "linear",
+        "min_pair_angle_deg": 26.044219970703125,
+        "min_target_margin": -0.0010614395141601562,
+        "min_top2_gap": 0.0007498264312744141,
+        "nearest_proto_start_slot": 6,
+        "occupancy_after_hop0": {
+          "counts": [
+            377,
+            0,
+            400,
+            1122,
+            396,
+            777,
+            0,
+            0
+          ],
+          "distinct_slots": 5,
+          "n_total": 3072
+        },
+        "round_trip_exact": 4,
+        "round_trip_preds": [
+          0,
+          5,
+          3,
+          3,
+          4,
+          5,
+          2,
+          3
+        ],
+        "round_trip_unique": 5,
+        "signed_slot0_margin": -11.234241485595703,
+        "unused_learned_slot0_margin": null,
+        "unused_learned_start_slot": null
+      },
+      "first_1k_trace_parity_with_i032": {
+        "all_identical": true,
+        "identical_rows": 40,
+        "orig_rows": 40,
+        "status": "identical"
+      },
+      "fresh_d12": {
+        "d1": {
+          "answer": 638,
+          "joint": 638,
+          "n": 1536,
+          "route": 1536,
+          "stop": 1536
+        },
+        "d2": {
+          "answer": 312,
+          "joint": 234,
+          "n": 1536,
+          "route": 856,
+          "stop": 978
+        },
+        "occupancy_after_hop0": {
+          "counts": [
+            377,
+            0,
+            400,
+            1122,
+            396,
+            777,
+            0,
+            0
+          ],
+          "distinct_slots": 5,
+          "n_total": 3072
+        },
+        "soft_eval": false,
+        "temperature": null
+      },
+      "name": "ec4-s1noes-x12k-891504-B0-B",
+      "qualifies": false,
+      "report_sha256": "b90b2790bd2acdd3c6c1b9170a86cb24b938c041805985b7f0f5b328188548d4",
+      "seed": 891504,
+      "start_trajectory": {
+        "first_select_0_step": null,
+        "first_sustained_0_step": null,
+        "last_start_slot": 6,
+        "nonzero_slot_switches": 3550,
+        "sustained_0_at_end": false,
+        "trajectory_slot_basis": "hard_executed"
+      },
+      "steps_completed": 12000
+    },
+    {
+      "arm": "B6r-B",
+      "final_probe": {
+        "E_svals": [
+          14.446389198303223,
+          3.9622857570648193,
+          3.237863540649414,
+          3.190164566040039,
+          3.0112202167510986,
+          1.9877272844314575,
+          0.9608052968978882,
+          0.6249934434890747
+        ],
+        "Q_svals": [
+          10.883943557739258,
+          0.7807702422142029,
+          0.7104079723358154,
+          0.6018909215927124,
+          0.4832540452480316,
+          0.3999502658843994,
+          0.3314952552318573,
+          0.2053140103816986
+        ],
+        "branch_read_coeff": -0.6090494394302368,
+        "branch_tt_errors": 16,
+        "branch_tt_inverted_all": true,
+        "canonical_decoder_acc": 0,
+        "canonical_decoder_preds": [
+          4,
+          5,
+          6,
+          7,
+          0,
+          1,
+          2,
+          3
+        ],
+        "executed_start_forced": false,
+        "executed_start_slot": 4,
+        "halt_read_coeff": 19.0699462890625,
+        "halt_tt_errors": 0,
+        "kind": "linear",
+        "min_pair_angle_deg": 31.430953979492188,
+        "min_target_margin": 0.5869228839874268,
+        "min_top2_gap": 0.5869228839874268,
+        "nearest_proto_start_slot": 3,
+        "occupancy_after_hop0": {
+          "counts": [
+            401,
+            391,
+            375,
+            375,
+            364,
+            401,
+            392,
+            373
+          ],
+          "distinct_slots": 8,
+          "n_total": 3072
+        },
+        "round_trip_exact": 8,
+        "round_trip_preds": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "round_trip_unique": 8,
+        "signed_slot0_margin": -18.540515899658203,
+        "unused_learned_slot0_margin": null,
+        "unused_learned_start_slot": null
+      },
+      "first_1k_trace_parity_with_i032": {
+        "all_identical": true,
+        "identical_rows": 40,
+        "orig_rows": 40,
+        "status": "identical"
+      },
+      "fresh_d12": {
+        "d1": {
+          "answer": 981,
+          "joint": 981,
+          "n": 1536,
+          "route": 1536,
+          "stop": 1536
+        },
+        "d2": {
+          "answer": 553,
+          "joint": 487,
+          "n": 1536,
+          "route": 895,
+          "stop": 1010
+        },
+        "occupancy_after_hop0": {
+          "counts": [
+            401,
+            391,
+            375,
+            375,
+            364,
+            401,
+            392,
+            373
+          ],
+          "distinct_slots": 8,
+          "n_total": 3072
+        },
+        "soft_eval": false,
+        "temperature": null
+      },
+      "name": "ec4-s1noes-x12k-891502-B6r-B",
+      "qualifies": false,
+      "report_sha256": "73bb80092e5c2350d03d940e2ef7e150a5e1fa430309bd17c229d4875537e697",
+      "seed": 891502,
+      "start_trajectory": {
+        "first_select_0_step": null,
+        "first_sustained_0_step": null,
+        "last_start_slot": 4,
+        "nonzero_slot_switches": 1666,
+        "sustained_0_at_end": false,
+        "trajectory_slot_basis": "hard_executed"
+      },
+      "steps_completed": 12000
+    },
+    {
+      "arm": "B6r-B",
+      "final_probe": {
+        "E_svals": [
+          10.136134147644043,
+          7.767184734344482,
+          6.423176288604736,
+          4.024398326873779,
+          3.333070755004883,
+          2.7364161014556885,
+          1.978477120399475,
+          1.4087131023406982
+        ],
+        "Q_svals": [
+          13.20461654663086,
+          0.7709223031997681,
+          0.6758139133453369,
+          0.6440194249153137,
+          0.5404487252235413,
+          0.3534368574619293,
+          0.24858979880809784,
+          0.1794644594192505
+        ],
+        "branch_read_coeff": -0.6156458258628845,
+        "branch_tt_errors": 16,
+        "branch_tt_inverted_all": true,
+        "canonical_decoder_acc": 0,
+        "canonical_decoder_preds": [
+          4,
+          5,
+          6,
+          7,
+          0,
+          1,
+          2,
+          3
+        ],
+        "executed_start_forced": false,
+        "executed_start_slot": 4,
+        "halt_read_coeff": 18.515823364257812,
+        "halt_tt_errors": 0,
+        "kind": "linear",
+        "min_pair_angle_deg": 39.24782943725586,
+        "min_target_margin": 0.9023334980010986,
+        "min_top2_gap": 0.9023334980010986,
+        "nearest_proto_start_slot": 0,
+        "occupancy_after_hop0": {
+          "counts": [
+            351,
+            415,
+            353,
+            399,
+            401,
+            387,
+            398,
+            368
+          ],
+          "distinct_slots": 8,
+          "n_total": 3072
+        },
+        "round_trip_exact": 8,
+        "round_trip_preds": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "round_trip_unique": 8,
+        "signed_slot0_margin": -15.552841186523438,
+        "unused_learned_slot0_margin": null,
+        "unused_learned_start_slot": null
+      },
+      "first_1k_trace_parity_with_i032": {
+        "all_identical": true,
+        "identical_rows": 40,
+        "orig_rows": 40,
+        "status": "identical"
+      },
+      "fresh_d12": {
+        "d1": {
+          "answer": 977,
+          "joint": 977,
+          "n": 1536,
+          "route": 1536,
+          "stop": 1536
+        },
+        "d2": {
+          "answer": 591,
+          "joint": 507,
+          "n": 1536,
+          "route": 850,
+          "stop": 993
+        },
+        "occupancy_after_hop0": {
+          "counts": [
+            351,
+            415,
+            353,
+            399,
+            401,
+            387,
+            398,
+            368
+          ],
+          "distinct_slots": 8,
+          "n_total": 3072
+        },
+        "soft_eval": false,
+        "temperature": null
+      },
+      "name": "ec4-s1noes-x12k-891503-B6r-B",
+      "qualifies": false,
+      "report_sha256": "3cd29952fbbc61cbf32f26829bca7259a3d2d5796a6f48a7ff72501675ca800e",
+      "seed": 891503,
+      "start_trajectory": {
+        "first_select_0_step": null,
+        "first_sustained_0_step": null,
+        "last_start_slot": 4,
+        "nonzero_slot_switches": 4849,
+        "sustained_0_at_end": false,
+        "trajectory_slot_basis": "hard_executed"
+      },
+      "steps_completed": 12000
+    },
+    {
+      "arm": "B6r-B",
+      "final_probe": {
+        "E_svals": [
+          16.004592895507812,
+          4.010219097137451,
+          3.584484577178955,
+          2.698568105697632,
+          2.180098295211792,
+          2.1033151149749756,
+          1.418068528175354,
+          1.2460814714431763
+        ],
+        "Q_svals": [
+          13.03378963470459,
+          0.8206580877304077,
+          0.6788927912712097,
+          0.6648694276809692,
+          0.5456168055534363,
+          0.4998389780521393,
+          0.3232322931289673,
+          0.19533731043338776
+        ],
+        "branch_read_coeff": -0.5628682374954224,
+        "branch_tt_errors": 16,
+        "branch_tt_inverted_all": true,
+        "canonical_decoder_acc": 0,
+        "canonical_decoder_preds": [
+          6,
+          3,
+          0,
+          1,
+          2,
+          7,
+          4,
+          5
+        ],
+        "executed_start_forced": false,
+        "executed_start_slot": 2,
+        "halt_read_coeff": 18.845956802368164,
+        "halt_tt_errors": 0,
+        "kind": "linear",
+        "min_pair_angle_deg": 20.412090301513672,
+        "min_target_margin": 0.25116586685180664,
+        "min_top2_gap": 0.25116586685180664,
+        "nearest_proto_start_slot": 5,
+        "occupancy_after_hop0": {
+          "counts": [
+            377,
+            388,
+            374,
+            376,
+            396,
+            389,
+            400,
+            372
+          ],
+          "distinct_slots": 8,
+          "n_total": 3072
+        },
+        "round_trip_exact": 8,
+        "round_trip_preds": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "round_trip_unique": 8,
+        "signed_slot0_margin": -15.792389869689941,
+        "unused_learned_slot0_margin": null,
+        "unused_learned_start_slot": null
+      },
+      "first_1k_trace_parity_with_i032": {
+        "all_identical": true,
+        "identical_rows": 40,
+        "orig_rows": 40,
+        "status": "identical"
+      },
+      "fresh_d12": {
+        "d1": {
+          "answer": 788,
+          "joint": 788,
+          "n": 1536,
+          "route": 1536,
+          "stop": 1536
+        },
+        "d2": {
+          "answer": 456,
+          "joint": 371,
+          "n": 1536,
+          "route": 856,
+          "stop": 978
+        },
+        "occupancy_after_hop0": {
+          "counts": [
+            377,
+            388,
+            374,
+            376,
+            396,
+            389,
+            400,
+            372
+          ],
+          "distinct_slots": 8,
+          "n_total": 3072
+        },
+        "soft_eval": false,
+        "temperature": null
+      },
+      "name": "ec4-s1noes-x12k-891504-B6r-B",
+      "qualifies": false,
+      "report_sha256": "62486b749916392adfa2ca83749a1efa97f01601df4cb570cab3754a867e3cf6",
+      "seed": 891504,
+      "start_trajectory": {
+        "first_select_0_step": null,
+        "first_sustained_0_step": null,
+        "last_start_slot": 2,
+        "nonzero_slot_switches": 2446,
+        "sustained_0_at_end": false,
+        "trajectory_slot_basis": "hard_executed"
+      },
+      "steps_completed": 12000
+    },
+    {
+      "arm": "B1-Urand-B",
+      "final_probe": {
+        "E_svals": [
+          14.12419605255127,
+          6.08892822265625,
+          4.799662113189697,
+          4.272605895996094,
+          3.7742350101470947,
+          2.5254969596862793,
+          2.319965124130249,
+          1.4203938245773315
+        ],
+        "Q_svals": [
+          16.193416595458984,
+          12.229355812072754,
+          10.55084228515625,
+          7.106970310211182,
+          6.557583332061768,
+          5.660870552062988,
+          5.142409324645996,
+          0.9627974629402161
+        ],
+        "branch_read_coeff": -0.5731200575828552,
+        "branch_tt_errors": 16,
+        "branch_tt_inverted_all": true,
+        "canonical_decoder_acc": 0,
+        "canonical_decoder_preds": [
+          3,
+          6,
+          1,
+          0,
+          7,
+          2,
+          5,
+          4
+        ],
+        "executed_start_forced": false,
+        "executed_start_slot": 3,
+        "halt_read_coeff": 18.60736083984375,
+        "halt_tt_errors": 0,
+        "kind": "linear",
+        "min_pair_angle_deg": 34.778377532958984,
+        "min_target_margin": -0.010545492172241211,
+        "min_top2_gap": 0.00026798248291015625,
+        "nearest_proto_start_slot": 3,
+        "occupancy_after_hop0": {
+          "counts": [
+            771,
+            372,
+            360,
+            767,
+            400,
+            0,
+            0,
+            402
+          ],
+          "distinct_slots": 6,
+          "n_total": 3072
+        },
+        "round_trip_exact": 5,
+        "round_trip_preds": [
+          0,
+          1,
+          3,
+          3,
+          4,
+          0,
+          2,
+          7
+        ],
+        "round_trip_unique": 6,
+        "signed_slot0_margin": -12.160393714904785,
+        "unused_learned_slot0_margin": null,
+        "unused_learned_start_slot": null
+      },
+      "first_1k_trace_parity_with_i032": {
+        "all_identical": true,
+        "identical_rows": 40,
+        "orig_rows": 40,
+        "status": "identical"
+      },
+      "fresh_d12": {
+        "d1": {
+          "answer": 723,
+          "joint": 723,
+          "n": 1536,
+          "route": 1536,
+          "stop": 1536
+        },
+        "d2": {
+          "answer": 352,
+          "joint": 276,
+          "n": 1536,
+          "route": 897,
+          "stop": 1014
+        },
+        "occupancy_after_hop0": {
+          "counts": [
+            771,
+            372,
+            360,
+            767,
+            400,
+            0,
+            0,
+            402
+          ],
+          "distinct_slots": 6,
+          "n_total": 3072
+        },
+        "soft_eval": false,
+        "temperature": null
+      },
+      "name": "ec4-s1noes-x12k-891502-B1-Urand-B",
+      "qualifies": false,
+      "report_sha256": "08baeaa84cb892882b4f10f6ed7e2e601bb2f04463b801ee228a11f9e568b652",
+      "seed": 891502,
+      "start_trajectory": {
+        "first_select_0_step": null,
+        "first_sustained_0_step": null,
+        "last_start_slot": 3,
+        "nonzero_slot_switches": 2177,
+        "sustained_0_at_end": false,
+        "trajectory_slot_basis": "hard_executed"
+      },
+      "steps_completed": 12000
+    },
+    {
+      "arm": "B1-Urand-B",
+      "final_probe": {
+        "E_svals": [
+          14.645868301391602,
+          8.145798683166504,
+          4.5911431312561035,
+          4.1690993309021,
+          3.16062068939209,
+          2.5413084030151367,
+          1.9243296384811401,
+          1.2772215604782104
+        ],
+        "Q_svals": [
+          13.920798301696777,
+          7.737239837646484,
+          6.058222770690918,
+          4.642752647399902,
+          3.0732553005218506,
+          2.7882742881774902,
+          1.6408166885375977,
+          1.0066276788711548
+        ],
+        "branch_read_coeff": -0.5744496583938599,
+        "branch_tt_errors": 16,
+        "branch_tt_inverted_all": true,
+        "canonical_decoder_acc": 0,
+        "canonical_decoder_preds": [
+          2,
+          7,
+          0,
+          5,
+          2,
+          7,
+          0,
+          1
+        ],
+        "executed_start_forced": false,
+        "executed_start_slot": 6,
+        "halt_read_coeff": 18.67775535583496,
+        "halt_tt_errors": 0,
+        "kind": "linear",
+        "min_pair_angle_deg": 19.13642120361328,
+        "min_target_margin": -0.006083250045776367,
+        "min_top2_gap": 0.00013947486877441406,
+        "nearest_proto_start_slot": 3,
+        "occupancy_after_hop0": {
+          "counts": [
+            394,
+            0,
+            391,
+            758,
+            0,
+            775,
+            754,
+            0
+          ],
+          "distinct_slots": 5,
+          "n_total": 3072
+        },
+        "round_trip_exact": 4,
+        "round_trip_preds": [
+          0,
+          5,
+          6,
+          3,
+          2,
+          5,
+          6,
+          3
+        ],
+        "round_trip_unique": 5,
+        "signed_slot0_margin": -11.35433292388916,
+        "unused_learned_slot0_margin": null,
+        "unused_learned_start_slot": null
+      },
+      "first_1k_trace_parity_with_i032": {
+        "all_identical": true,
+        "identical_rows": 40,
+        "orig_rows": 40,
+        "status": "identical"
+      },
+      "fresh_d12": {
+        "d1": {
+          "answer": 630,
+          "joint": 630,
+          "n": 1536,
+          "route": 1536,
+          "stop": 1536
+        },
+        "d2": {
+          "answer": 365,
+          "joint": 273,
+          "n": 1536,
+          "route": 895,
+          "stop": 1011
+        },
+        "occupancy_after_hop0": {
+          "counts": [
+            394,
+            0,
+            391,
+            758,
+            0,
+            775,
+            754,
+            0
+          ],
+          "distinct_slots": 5,
+          "n_total": 3072
+        },
+        "soft_eval": false,
+        "temperature": null
+      },
+      "name": "ec4-s1noes-x12k-891504-B1-Urand-B",
+      "qualifies": false,
+      "report_sha256": "15b525dc1b69cbca14dea36f272bb416c8529fb0ce7f751906ef3dbfcb37ebd2",
+      "seed": 891504,
+      "start_trajectory": {
+        "first_select_0_step": null,
+        "first_sustained_0_step": null,
+        "last_start_slot": 6,
+        "nonzero_slot_switches": 3285,
+        "sustained_0_at_end": false,
+        "trajectory_slot_basis": "hard_executed"
+      },
+      "steps_completed": 12000
+    }
+  ],
+  "combined_note": "s3k: rerun cells plus the I-032 cells of these arms that were not early-stopped (all 3,000 steps). x12k: rerun cells only (the carried cells ran 3,000 steps).",
+  "i032_manifest_verified": true,
+  "manifest_sha256": "bc3135ca939ae8cecfa2397cc3652c90c974673ecff7ad0d57050da9711b1cd9",
+  "note": "Descriptive rerun beside I-032; the I-032 Stage 1 verdict is unchanged.",
+  "qualifying_by_arm_combined_with_i032_carried": null,
+  "qualifying_by_arm_rerun_only": {
+    "B0-B": "0/3",
+    "B1-Urand-B": "0/2",
+    "B6r-B": "0/3"
+  },
+  "schema": "slrn.ec4.noes.v2",
+  "smoke": false,
+  "tier": "x12k"
+}
