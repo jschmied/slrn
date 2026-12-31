@@ -205,3 +205,41 @@ def test_fit_undefined_when_resultant_vanishes():
     y = np.array([[[1.0, 0, 0, 0], [-1.0, 0, 0, 0]]])
     _, rlen = ld.fit_left_with_norm(x, y)
     assert rlen[0] < ld.FIT_NORM_MIN
+
+
+def test_left_matrix_and_distance():
+    rng = np.random.default_rng(ld.SMOKE_SEED)
+    q = pre.sample_haar_su2(rng, (3,))
+    x = pre.sample_haar_su2(rng, (3,))
+    for i in range(3):
+        assert np.allclose(ld.left_matrix(q[i]) @ x[i], pre.quat_mul(q[i], x[i]), atol=1e-12)
+    m = np.stack([2.5 * ld.left_matrix(q[i]) for i in range(3)])
+    assert np.max(ld.dist_to_left_quat(m)) < 1e-12
+    # right multiplication x -> x q is orthogonal but not a left product
+    r = np.stack([np.stack([pre.quat_mul(e, q[0]) for e in np.eye(4)], axis=1)])
+    assert ld.dist_to_left_quat(r)[0] > 0.1
+
+
+def test_neg_inverse_h_is_val(panel):
+    assert np.all(pre.classify_t2_quat(panel["neg_inverse_h"]) == 1)
+
+
+def test_reload_failure_leaves_no_draw(tmp_path, monkeypatch):
+    _trap(monkeypatch)
+    log = _log(tmp_path, "- RESERVED 891811\n")
+
+    def missing(rd):
+        raise FileNotFoundError("checkpoint missing")
+
+    monkeypatch.setattr(ld, "load_cells", missing)
+    with pytest.raises(FileNotFoundError):
+        ld.run(tmp_path, tmp_path / "o.json", exposure_log=log)
+    assert not (tmp_path / "o.json").exists() and "DRAWN" not in log.read_text()
+
+
+def test_real_lbil_arm_diagnose_is_finite(panel):
+    import json
+    r = ld.diagnose(_lbil(zero_core=False), panel, lbil=True)
+    json.dumps(r, allow_nan=False)
+    assert "decoded_frame_linear_approx_Q" in r["weights"]["val_single"]
+    assert set(r["end_to_end_antipodal"]) == set(ld.STRATA)

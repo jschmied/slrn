@@ -199,6 +199,7 @@ def _bin_by_angle(theta: np.ndarray, err: np.ndarray) -> list[dict[str, Any]]:
 def fit_section(model: mod.BaseEC7Arm, p: dict[str, np.ndarray], stratum: str) -> dict[str, Any]:
     q = _ops_for(p, stratum)
     y_fit, z_fit = _unit(one_step(model, p["x_fit"], q))
+    y_fit = np.where(z_fit[..., None], 0.0, y_fit)  # zero-norm outputs do not vote
     a, rlen = fit_left_with_norm(np.broadcast_to(p["x_fit"], y_fit.shape), y_fit)
     fit_ok = rlen >= FIT_NORM_MIN
     y_test = one_step(model, p["x_test"], q)
@@ -234,9 +235,13 @@ def composition_section(model: mod.BaseEC7Arm, p: dict[str, np.ndarray],
     hg = pre.quat_mul(h, g)
     xf = p["x_fit"]
     a = {}
+    fit_meta = {}
     for name, q in (("g", g), ("h", h), ("hg", hg)):
-        y, _ = _unit(one_step(model, xf, q))
-        a[name] = fit_left(np.broadcast_to(xf, y.shape), y)
+        y, z = _unit(one_step(model, xf, q))
+        y = np.where(z[..., None], 0.0, y)
+        a[name], rl = fit_left_with_norm(np.broadcast_to(xf, y.shape), y)
+        fit_meta[name] = {"fit_zero_vec_rate": float(np.mean(z)),
+                          "fit_undefined": int(np.sum(rl < FIT_NORM_MIN))}
     xt = np.broadcast_to(p["x_test"], (g.shape[0],) + p["x_test"].shape)
     pred_seq = pre.quat_mul(a["h"][:, None], pre.quat_mul(a["g"][:, None], xt))
     pred_dir = pre.quat_mul(a["hg"][:, None], xt)
@@ -253,6 +258,7 @@ def composition_section(model: mod.BaseEC7Arm, p: dict[str, np.ndarray],
     return {
         "n_pairs": int(g.shape[0]),
         "observed_angles": angles,
+        "fit_meta": fit_meta,
         "predicted_law_err": _sumq(pred_law),
         "actual_law_err": _sumq(act_law),
         "actual_minus_predicted_law_SU2": _q(act_law["SU2"] - pred_law["SU2"]),
@@ -268,10 +274,43 @@ def composition_section(model: mod.BaseEC7Arm, p: dict[str, np.ndarray],
     }
 
 
+def left_matrix(q: np.ndarray) -> np.ndarray:
+    """4x4 matrix of x -> q x (Hamilton product, (w, x, y, z) order)."""
+    w, x, y, z = q
+    return np.array([[w, -x, -y, -z], [x, w, -z, y], [y, z, w, -x], [z, -y, x, w]])
+
+
+_LBASIS = np.stack([left_matrix(e) for e in np.eye(4)])  # orthogonal, each |.|_F^2 = 4
+
+
+def dist_to_left_quat(m: np.ndarray) -> np.ndarray:
+    """Relative Frobenius distance of each 4x4 m to the subspace {L(q)} (scale-free, in [0, 1])."""
+    c = np.einsum("bij,kij->bk", m, _LBASIS) / 4.0
+    proj = np.einsum("bk,kij->bij", c, _LBASIS)
+    return np.linalg.norm(m - proj, axis=(-2, -1)) / np.maximum(
+        np.linalg.norm(m, axis=(-2, -1)), 1e-12)
+
+
+def _mat_stats(m: np.ndarray) -> dict[str, Any]:
+    sv = np.linalg.svd(m, compute_uv=False)
+    u, _, vt = np.linalg.svd(m)
+    mn = m / np.maximum(sv.mean(axis=-1), 1e-12)[:, None, None]
+    return {"sigma1_over_sigma4": _q(sv[:, 0] / np.maximum(sv[:, -1], 1e-12)),
+            "dist_to_orthogonal_scale_free": _q(
+                np.linalg.norm(mn - u @ vt, axis=(-2, -1)) / np.sqrt(m.shape[-1])),
+            "dist_to_left_quaternion_rel": _q(dist_to_left_quat(m))}
+
+
 @torch.no_grad()
 def weight_section(model: mod.BaseEC7Arm, p: dict[str, np.ndarray]) -> dict[str, Any]:
     """L-bil-n only: inspect W(v) and the bias in the (arbitrary) hidden basis."""
-    out: dict[str, Any] = {"bias_norm": float(model.bil_bias.norm())}
+    enc_w = model.init_enc.weight.double().numpy()
+    dec_w = model.dec.weight.double().numpy()
+    out: dict[str, Any] = {
+        "bias_norm": float(model.bil_bias.norm()),
+        "init_enc": {**_mat_stats(enc_w[None]), "bias_norm": float(model.init_enc.bias.norm())},
+        "dec": {**_mat_stats(dec_w[None]), "bias_norm": float(model.dec.bias.norm())},
+    }
     h = _enc(model, p["x_fit"])
     for stratum in STRATA:
         q = _ops_for(p, stratum)
@@ -301,7 +340,21 @@ def weight_section(model: mod.BaseEC7Arm, p: dict[str, np.ndarray]) -> dict[str,
             "clamp_hits_neg": int(np.sum(n_neg < CLAMP_MIN)),
             "bias_over_prenorm_norm": _q(np.linalg.norm(b) / np.maximum(n_pos, 1e-12)),
             "antipodal_break": _q(np.linalg.norm(f_pos + f_neg, axis=-1)),
+            # linear approximation only: omits the encoder/decoder biases and the normalisation
+            "decoded_frame_linear_approx_Q": _mat_stats(dec_w @ w @ enc_w),
         }
+    return out
+
+
+@torch.no_grad()
+def end_to_end_antipodal(model: mod.BaseEC7Arm, p: dict[str, np.ndarray]) -> dict[str, Any]:
+    """|dec(step(enc(-x), v)) + dec(step(enc(x), v))| over fit starts (0 for an exact SU(2) map)."""
+    out = {}
+    for stratum in STRATA:
+        q = _ops_for(p, stratum)
+        yp = one_step(model, p["x_fit"], q)
+        yn = one_step(model, -p["x_fit"], q)
+        out[stratum] = _q(np.linalg.norm(yp + yn, axis=-1))
     return out
 
 
@@ -343,6 +396,7 @@ def diagnose(model: mod.BaseEC7Arm, p: dict[str, np.ndarray], lbil: bool) -> dic
         "composition": {pr: composition_section(model, p, pr)
                         for pr in ("main", "same_axis", "neg_inverse")},
         "drift": drift_section(model, p, lbil),
+        "end_to_end_antipodal": end_to_end_antipodal(model, p),
     }
     if lbil:
         out["weights"] = weight_section(model, p)
