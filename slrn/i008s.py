@@ -173,9 +173,35 @@ def recount(folder, panel, result):
     return {"arms": summaries, **contrast(a, b, interval, result["interpretation"])}
 
 
+HISTORICAL = "6438cd1996fbaef48a86f7ecce53a925f31f141bfb430e5f23904b80cf72130c"
+
+
+def replay_audit(historical, rerun, rerun_sha, dim=1536, rank=e.BRIDGE_RANK):
+    with torch.random.fork_rng(devices=[]):
+        a, b = [
+            e.load_bridge_verified(path, dim, rank, torch.device("cpu"), expected_sha=pin)[
+                0
+            ].state_dict()
+            for path, pin in ((historical, HISTORICAL), (rerun, rerun_sha))
+        ]
+    return {
+        "historical_sha256": HISTORICAL,
+        "rerun_sha256": rerun_sha,
+        "bitwise_equal": all(e.same(a[k], b[k]) for k in a),
+        "max_abs": max(float((a[k].double() - b[k].double()).abs().max()) for k in a),
+    }
+
+
 def main():
     parser = argparse.ArgumentParser()
-    for name in ("out", "snapshot", "recon-weights", "diag-report", "exposure-log"):
+    for name in (
+        "out",
+        "snapshot",
+        "recon-weights",
+        "diag-report",
+        "historical-adapter",
+        "exposure-log",
+    ):
         parser.add_argument("--" + name, type=Path, required=name in ("out", "snapshot"))
     parser.add_argument("--smoke", action="store_true")
     args = parser.parse_args()
@@ -190,7 +216,11 @@ def main():
     p.admit(pin)
     if not args.smoke:
         check(
-            args.recon_weights and args.diag_report and args.exposure_log, "formal inputs missing"
+            args.historical_adapter
+            and args.recon_weights
+            and args.diag_report
+            and args.exposure_log,
+            "formal inputs missing",
         )
         check(
             platform.python_version_tuple()[:2] == ("3", "12")
@@ -201,6 +231,7 @@ def main():
             "offline GB10 required",
         )
         check(r.sha(args.recon_weights) == p.STEP2_RES_RECON_SHA, "recon pin")
+        check(r.sha(args.historical_adapter) == HISTORICAL, "historical adapter pin")
         diag = r.load_diag_decision(args.diag_report, p.DIAG_REPORT_SHA)
         check(diag["p_branch"] == "P1", "branch drift")
     info = fs.start(
@@ -272,6 +303,12 @@ def main():
             expected_recon_sha=p.STEP2_RES_RECON_SHA,
             reselection=Reselection(folder, files),
         )
+        if "epoch-01.safetensors" in files:
+            info["epoch_one_replay"] = replay_audit(
+                args.historical_adapter,
+                folder / "epoch-01.safetensors",
+                files["epoch-01.safetensors"],
+            )
         gate = recount(folder, panel, result) if result.get("eval_executed") else {"passed": False}
         check(
             fp == r.fingerprint(model, {}, {})

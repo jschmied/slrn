@@ -42,12 +42,26 @@ No changes to receiver, LoRA, placement, loss, optimizer, ridge grid, reconstruc
    Use the original 200,000 common bank resamples. Selecting epoch 1 is a tie and fails.
    No reroll, conditional rescue or inference over independent training seeds.
 
+## Pre-draw inventory review and replay
+
+Before any evaluation, replace carrier → RV, bomber → UAV, elevator → Ferrari,
+tanker → Porsche, turkey → elk, python → yak, cricket → ox, mole → calf and
+seal → cougar. Ferrari and Porsche denote cars by make. All swaps retain the
+single-token, disjoint, category-balanced design. These are intended labels,
+not a claim that polysemy is eliminated. Do not edit the inventory after exposure.
+
+Require the historical tfb2f epoch-1 adapter with SHA-256
+`6438cd1996fbaef48a86f7ecce53a925f31f141bfb430e5f23904b80cf72130c`.
+After evaluation, compare the re-run epoch-1 bridge with that archive by state
+key, reporting FP32 byte equality and maximum absolute elementwise difference.
+Differences are descriptive and never affect selection, evaluation or the gate.
+
 ## Dispatcher
 
-One process in the ordinary GPU training lane on GB10, `mem_gb=24`, offline. Dispatcher enforces
+One process in the dispatcher `correct` GPU lane on GB10, `mem_gb=24`, offline. Dispatcher enforces
 the 3,600 s wall limit. Historical allocation was 16.50 GB. The estimate includes headroom.
 No internal device locks. CPU-only smoke uses 891823 and just the tokenizer and manifest.
 Use `python -m slrn.i008s --smoke --snapshot DIR --out NEW_FILE`.
-For formal execution replace `--smoke` with `--exposure-log LEDGER --recon-weights FILE --diag-report FILE`
+For formal execution replace `--smoke` with `--exposure-log LEDGER --recon-weights FILE --diag-report FILE --historical-adapter FILE`
 after pinning FORMAL_SEED. Preserve the new report and its sibling `.evidence` directory.
 Nonzero on any failed gate. Keep incomplete receipts and review before any further exposure.

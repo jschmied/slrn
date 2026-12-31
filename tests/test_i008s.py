@@ -86,3 +86,18 @@ def test_tiny_trajectory(tmp_path, monkeypatch):
     (tmp_path / "epoch-01.safetensors").write_bytes(b"bad")
     with pytest.raises(ValueError):
         hooks.reload(1, model)
+
+
+def test_audit(tmp_path, monkeypatch):
+    bridge = s.e.DualTapFoldbackBridge(16, rank=4)
+    state = {k: v.detach().clone() for k, v in bridge.state_dict().items()}
+    old, new = tmp_path / "old", tmp_path / "new"
+    pin = s.e.save_bridge_atomic(old, state)
+    monkeypatch.setattr(s, "HISTORICAL", pin)
+    assert s.replay_audit(old, old, pin, 16, 4)["bitwise_equal"]
+    state["lin.weight"][0, 0] += 1
+    sha = s.e.save_bridge_atomic(new, state)
+    audit = s.replay_audit(old, new, sha, 16, 4)
+    assert not audit["bitwise_equal"] and audit["max_abs"] == pytest.approx(1)
+    with pytest.raises(ValueError):
+        s.replay_audit(new, new, sha, 16, 4)
