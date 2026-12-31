@@ -50,3 +50,32 @@ def test_replay(monkeypatch, tmp_path):
     assert all(v["gain"] == 0 for rows in result["offq_minus_base"].values() for v in rows.values())
     with pytest.raises(ValueError, match="new output"):
         h.run(out, True)
+
+
+def plant(panel, name):
+    c = next(c for c in panel["contexts"] if name in c["variants"])
+    slots = c["variants"][name]["common3"][1]
+    return c["pair_id"], h.e.visible_fp(c["sides"][1], slots)
+
+
+def test_optional_history():
+    panel, _, _ = h.panel_for(h.SMOKE_SEED, True, set())
+    i, fp = plant(panel, "line_only")
+    filtered, _, fps = h.panel_for(h.SMOKE_SEED, True, {fp})
+    assert fp not in fps and "line_only" not in filtered["contexts"][i]["variants"]
+    assert {"pair": i, "variant": "line_only", "reason": "historical collision"} in filtered[
+        "variant_exclusions"
+    ]
+    assert len(filtered["contexts"]) == 4
+    for name in ("M0", "add0_W3"):
+        _, fp = plant(panel, name)
+        with pytest.raises(ValueError, match="historical panel collision"):
+            h.panel_for(h.SMOKE_SEED, True, {fp})
+
+
+def test_optional_pair():
+    panel, _, _ = h.panel_for(h.SMOKE_SEED, True, set())
+    i, fp = plant(panel, "F6_A")
+    h.i034_history.exclude_optional_history(panel, {fp})
+    c = panel["contexts"][i]
+    assert not c["f6_eligible"] and not {"F6_A", "F6_B"}.intersection(c["variants"])

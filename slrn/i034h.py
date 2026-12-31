@@ -8,13 +8,14 @@ import torch
 from torch.nn.functional import pad
 
 from slrn import frozen_study as fs
+from slrn import i034_history
 from slrn import i034d as d
 from slrn import i034e as e
 from slrn import i034f as f
 from slrn import i034g as g
 from slrn.frozen_study import check
 
-FORMAL_SEED = 891832
+FORMAL_SEED = 891833
 SMOKE_SEED = 891826
 G_REPORT = e.ROOT / "docs/results/i034g-2026-12-31/study.json"
 G_SHA = "e788891abb176600af9005cc4393f68b2005e0cc5ae1e2002db7a48644678acb"
@@ -83,6 +84,7 @@ def panel_for(seed, smoke, used):
                         ] = rows
     check(len(contexts) == (4 if smoke else 32), "pair count")
     panel = {"contexts": contexts}
+    i034_history.exclude_optional_history(panel, used)
     fps = f.panel_fingerprints(panel, used)
     seen = set(fps)
     guards = {"d2": singles["d2_hop1"], "changed": changed}
@@ -342,7 +344,7 @@ def run(out, smoke=False, exposure_log=None):
         fingerprints=fp,
         n=n,
         variant_exclusions=[v for c in panel["contexts"] for v in c["variant_exclusions"]],
-        sources={m.__name__: fs.sha(m.__file__) for m in (d, e, f, g)},
+        sources={m.__name__: fs.sha(m.__file__) for m in (d, e, f, g, i034_history)},
         checkpoint_sha256={k: v[1] for k, v in models.items()},
         cells={},
         hypothesis="DESCRIPTIVE",

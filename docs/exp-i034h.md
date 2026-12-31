@@ -1,6 +1,6 @@
 # I-034h • Frozen access and query paths on the I-034d checkpoints
 
-Draft. One fresh development seed after review. Train families only, one CPU thread.
+Amended after the pre-evaluation abort of 891832. Use reserved seed 891833 once. Train families only, one CPU thread.
 No training, intervention selection or change to I-034b or the X4-R verdict.
 
 ## Question
@@ -18,7 +18,11 @@ Verify the archived I-034d manifest and four checkpoint hashes with strict CPU
 loading. Require I-034f historical input checks and the pinned I-034f and g reports.
 Draw one pilot suite. Use all 32 binding pairs with four common orders, original keys,
 both sides and unchanged query. Retain the I-034e solver checks and optional exclusions.
-Reject visible collisions with history or across base pairs, including the guard sets.
+Before the strict history check, exclude an unused I-034e OPTIONAL variant for a
+pair if either side in any order overlaps history. Log each dropped variant in
+`variant_exclusions` with reason `historical collision`. Keep F6_A and F6_B paired.
+All retained views, including every primary, added and guard input, must still
+pass the historical and cross-pair checks. No change to pair count or endpoints.
 No regeneration of past panels. Store the fingerprints.
 
 - Cross W3 with W0 rewrites. Primary views are 13 original slots, those slots plus the
@@ -54,6 +58,5 @@ inference. A successful diagnostic run may find no preserved intervention.
 ## Run
 
 `python -m slrn.i034h --smoke --out NEW_FILE` uses four pairs from 891826.
-For formal execution replace `--smoke` with `--exposure-log LEDGER` after reviewing
-and pinning one reserved FORMAL_SEED. Preserve partial reports on failure and never
-redraw. Only a complete formal report is usable. No GPU or held-out families.
+For formal execution replace `--smoke` with `--exposure-log LEDGER` after review of this amendment.
+Preserve partial reports on failure and never redraw. Only a complete formal report is usable. No GPU or held-out families.
