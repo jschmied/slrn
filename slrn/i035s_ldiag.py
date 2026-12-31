@@ -225,8 +225,14 @@ def composition_section(model: mod.BaseEC7Arm, p: dict[str, np.ndarray],
     act_seq_re = two_step(model, p["x_test"], g, h, reencode=True)
     truth = pre.quat_mul(hg[:, None], xt)
     pred_law, act_law = _err(pred_seq, pred_dir), _err(act_seq, act_dir)
+    angles = {}
+    for name, q in (("g", g), ("h", h), ("hg", hg)):
+        th = rot_angle(q)  # signed SU(2) input norm |v| in [0, 2 pi]
+        angles[name] = {"su2_norm_over_pi": _q(th / np.pi),
+                        "so3_folded_phi_over_pi": _q(np.minimum(th, 2 * np.pi - th) / np.pi)}
     return {
         "n_pairs": int(g.shape[0]),
+        "observed_angles": angles,
         "predicted_law_err": _sumq(pred_law),
         "actual_law_err": _sumq(act_law),
         "actual_minus_predicted_law_SU2": _q(act_law["SU2"] - pred_law["SU2"]),
