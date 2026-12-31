@@ -22,7 +22,7 @@ from slrn.frozen_study import check
 from slrn.orth_validation import T1, T2, mv
 
 SMOKE_SEED = 891823
-FORMAL_SEED = None
+FORMAL_SEED = 891835
 TASKS = (T2, T1)
 DEPTHS = (1, 16, 64, 256, 512)
 WORK = ("fresh", "cold", "warm", "mixed", "unseen")
@@ -620,7 +620,7 @@ def timed(p, data, work, b, eligible, smoke):
                 cache = p.cache()
                 for x in ops:
                     q = p.build(x, name, cache)
-                    p.apply(q, h, name)
+                    h = p.apply(q, h, name)
 
             stats["operator_and_update"] = clocked(isolate)[0]
         if name == "cache" and work != "warm":
