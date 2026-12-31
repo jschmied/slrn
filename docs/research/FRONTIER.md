@@ -33,23 +33,22 @@ Start with available sealed artifacts and frozen diagnostics. Any fresh training
    that saves every epoch (historical run: 1,670.58 s, 16.50 GB peak), selecting on a new word-disjoint semantic
    validation split, with the historical panel excluded from selection.
 
-2. **P0 — X4-R: recover evidence selection on both checkpoint families (I-034c–f / R-030).**
+2. **P0 — X4-R: recover evidence selection on both checkpoint families (I-034c–h / R-030).**
    [Measured, I-034e/f](../results/i034f-2026-12-31/README.md): blocking direct first-layer query access to the three word
    slots gave the largest single-layer rescue (31/32 and 28.25/32 at 13 records); layer-2-only rescue was 0 and +7.5 pairs.
    B1 remains UNRESOLVED; no B2. [Measured, I-034d](../results/i034d-2026-12-31/README.md): off-query-trained W3
    gives 1/32 and 0/32 at 13 records but 29.25/32 and 32/32 at 20. Training contexts are 14 or 20 records, never 13;
    count, filler facts and slot permutation covary. I-034e/f examined I-034c weights, not the I-034d weights.
-   **[Speculation / next candidate]** Use the [existing frozen layer-1 plan](../plan/x4r-layer1-x5-cd.md); pre-register a
-   separately labelled I-034d extension at 13/14/20 records with matched semantic evidence, count/filler/position contrasts,
-   independent orders, word-access masks, rescue and reverse swaps, appropriate controls, and pair-aligned accuracy,
-   abstention, wrong commitment and target margin. Factor layer-2 query/key selection, self-value and residual paths;
-   test relay, control head-selection dependence on seeds and preserve relevant composed-word queries. Do not equate oracle
-   word masks with autonomous routing. Only a supported failure mechanism warrants one small autonomous intervention,
-   then fresh held-out evaluation. I-034, I-034d and I-034f verdicts and the I-034b hold remain unchanged.
    **Done on I-034c (2026-12-31):** [I-034g](../results/i034g-2026-12-31/README.md) found no single carrying path: rescue
    needs layer-2 selection and the residual together (S+R +19.25 to +27.75 of 32, either alone at most +9.75 for S and
    +5.75 for R), one layer-1 head per seed dominates, relay-only effects are small and the sparsemax precondition fails.
-   The I-034d extension is the next frozen step.
+   **Measured on I-034d.** [I-034h](../results/i034h-2026-12-31/README.md) completed the
+   [frozen extension](../exp-i034h.md). Moving one filler from slot 14 to 20 at fixed count and content
+   raised offq W3 by 20.25 and 31 pairs. Spacing 13 records over 20 slots without fillers gave 30.75
+   and 31.75. Path effects differed by checkpoint and 0/23 masks preserved all relevant successes.
+   **Open question.** Can the [layer-1 analysis](../plan/x4r-layer1-x5-cd.md) separate endpoint, span
+   and gaps while preserving relevant evidence? The fixed-layout exchanges leave that question open.
+   No B2 nomination or change to the I-034b hold.
 
 3. **P0 — X5 L-orth: recover the learned algebra and cheaper execution (I-035o / R-005 / R-014).**
    [Measured, frozen I-035o](../results/i035o-2026-12-31/README.md): all 8 T2_SU2 seeds carry a conjugated SU(2)
