@@ -66,14 +66,17 @@ Step 1 full equals restart exactly in every cell (max abs difference 0).
 
 - **U_a1** (4 hidden units): the decoded across-start spread falls from 89 / 87 deg (k=0) to 33 / 37 (k=4) and 0.1 / 0.2 (k=16), and
   the hidden across-start distance reaches 0.000 / 0.001, while the across-suffix spread stays at 76-90 deg (truth 90). This is
-  compatible with suffix dependence and start washout on this panel, not with a near-constant output. It accounts for the k=16 law
+  compatible with suffix dependence and start washout on this panel, not with a near-constant output. It is consistent with the k=16 law
   consistency near 0 deg (sequence and composed word end in the same suffix) next to a truth error near 140 deg. The one-step
-  restart error is already 97-119 deg p95, so the single-step map is inaccurate before any accumulation.
+  restart error is already 97-122 deg p95 across steps, so the single-step map is inaccurate before any accumulation.
 - **D-best_s128**: the across-start spread shrinks only partly (79-91 deg at k=0, 52-54 at k=16; Hamming 16.6 bits across starts vs
   36.3 across suffixes at k=16, seed 75) while the across-suffix spread stays near truth. The one-step restart error is about 100 deg
   p95 at every step, so the error is present on a fresh single step, not only after drift.
-- **R_a1**: decoded spreads match truth exactly on both axes; restart and full errors stay at 1-2 deg.
-- **L-bil-n_a1**: spreads match truth; the one-step restart error stays at 2-3 deg while the full rollout grows from 2 to 10-11 deg by
-  step 18. Its composition failure in I-035s reflects accumulation of small per-step errors, not a bad one-step map.
+- **R_a1**: across-start spreads match truth to numerical precision and across-suffix spreads closely match (within 0.034 deg);
+  restart p95 0.57-0.75 deg, full 0.65-2.47 deg.
+- **L-bil-n_a1**: spreads closely match truth (across suffixes within 0.087 deg). Full rollout error grows (2 to 10-11 deg by step
+  18) while oracle restarts remain accurate (2-3 deg) on ordinary validation operations. The original screen also had errors above
+  threshold on derived control operations before any suffix (same_axis k=0 law 11.9 / 12.6 deg, truth_comp 10.3 / 10.7 deg;
+  neg_inverse k=0 law 11.9 / 10.4 deg), so accumulation does not explain the whole composition failure.
 - These are finite-panel, frozen-checkpoint observations. They do not identify why training reached these maps, and they do not show
   that more updates or another recipe would or would not fix U or D-best.
