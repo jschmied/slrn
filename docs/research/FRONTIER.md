@@ -29,7 +29,7 @@ Start with available sealed artifacts and frozen diagnostics. Any fresh training
    absent and swapped carriers and head-only injection. Multi-hop reasoning, distractor robustness,
    free generation, ordinary language retention and end-to-end costs remain untested here.
 
-2. **P0 — X4-R: recover evidence selection on both checkpoint families (I-034c–h / R-030).**
+2. **X4-R on hold · Evidence selection on both checkpoint families (I-034c–j / R-030).**
    [Measured, I-034e/f](../results/i034f-2026-12-31/README.md): blocking direct first-layer query access to the three word
    slots gave the largest single-layer rescue. At 13 records the post-mask totals were 31/32 and 28.25/32.
    Layer-2-only gains were 0 and +7.5 pairs.
@@ -47,6 +47,10 @@ Start with available sealed artifacts and frozen diagnostics. Any fresh training
    the filler to slot 19 collapsed 891816 while translated patterns ending there scored 30.75/32 W3.
    Gap placement at fixed endpoints mattered on 891815. Record-only swaps carried most of the effect
    on 891815 and joint query swaps on 891816. Neither layout pair passed the cross-fit query screen.
+   [Measured, I-034j](../results/i034j-2026-12-31/README.md). Spacing alone reached 27 and
+   31.75 of 32 offq W3 pairs. Both fits passed W0, but 891815 missed the W3 floor of 28.
+   Every guard row moved. All four fits lost one-hop successes and both offq fits lost
+   changed-query successes. Hold X4-R until the capability question changes.
    No B2 nomination or change to the I-034b hold.
 
 3. **P0 — X5: generalise learned-law extraction before kernel optimisation (I-035o/e/d / R-005 / R-014).**
