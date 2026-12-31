@@ -5,7 +5,7 @@ Registration: [docs/exp-i035c.md](../../exp-i035c.md); plan section C of
 panel 891829 at 15:02 under the exposure ledger (33 s). Inputs: the eight Stage 1 L-orth T1 checkpoints 891701–891708,
 pinned through I-035o; validation operations only (B_val), 512 sequences of 64 steps, a separate 512-turn plane panel.
 Planted controls (exact SO(2), 0.1 deg/step bias, plane mixing) recovered to at most 4.4e-13; the accounting identity
-closes to at most 3.3e-15 native (4.2e-15 including the shadow). `study.json` is the full report; `SHA256SUMS` binds it. No training, no X5 verdict change.
+closes to at most 3.4e-15 native (4.3e-15 including the shadow). `study.json` is the full report; `SHA256SUMS` binds it. No training, no X5 verdict change.
 
 ## Result: re-encoded single steps are accurate; the error builds up across the rollout
 
@@ -29,7 +29,7 @@ The last four columns use the fp32 shadow and start from the encoded state proje
   and 0.05–0.39 deg over all depths, including on 891704. At d64 the error grows with the uninterrupted window length
   monotonically on 6 of 8 seeds.
 - **Not rounding.** The fp32 shadow changes d64 p95 by 0.012–0.037 deg. At d64 the transported learned-map terms of the
-  accounting identity dominate the decoded vector discrepancy from reconstruction (median 0.047–1.45), against 0.0009–0.0014
+  accounting identity dominate the decoded vector discrepancy from reconstruction (median 0.047–1.45), against 0.00085–0.00138
   for the numerical term.
 - **Accurate restarts despite large latent defects.** The per-step latent defect `Q e_{j-1} - e_j` has median norm 0.51–1.33
   at d64 (0.45–1.48 over all depths; states have norm about 2), yet restart angles stay at 0.05–0.39 deg. The restart angle
