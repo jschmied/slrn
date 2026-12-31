@@ -555,6 +555,20 @@
     ]
   },
   {
+    "id": "I-034e",
+    "title": "Frozen paired sensitivity study of the X4-R distractor failure",
+    "tracks": [
+      "memory",
+      "learning",
+      "representation"
+    ],
+    "status": "open",
+    "summary": "Frozen CPU study (owner steering 2026-12-31, P1 Stage A) on the I-034c 891691/891692 checkpoints (100k primary): paired variants of the binding contexts separate word format, visible record count and fillers, slot position, word count, unseen 3-op input channels, key-overlap strata and redundant q_op-ending words, plus fixed-slot attention-key masking with matched controls and a position ablation. Panel 891822. Reports sensitivities per seed (associated / not associated / mixed); no causal failure labels, attention descriptive.",
+    "paths": [
+      "docs/exp-i034e.md"
+    ]
+  },
+  {
     "id": "I-035",
     "title": "Exp E-C Phase E (X5) geometry discriminator: built-in product, learned law, and persistent-bit compression",
     "tracks": [
