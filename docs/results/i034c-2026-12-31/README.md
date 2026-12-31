@@ -12,7 +12,7 @@ The regenerated pilot (seeds 891691/891692, snapshots 1-100k) matches the pilot 
 
 Fresh 100k scores: swapped queries correct on both sides in 32/32 pairs (891691) and 32/32 (891692); untouched 0/32 and 5/32. All-six
 correct 0/32 and 5/32. Counterfactual controls changed / det-ambig / unchanged: 32/32/32 and 32/26/32. Original d1_7of8 exact 126/128
-and 128/128; d2_hop1 128/128 on both; ambiguous slices abstain 128 and 128 (891691), 127 and 125 (891692).
+and 128/128; d2_hop1 128/128 on both; ambiguous abstentions (d1_partial_ambig / d2_ambig) 128/128 and 128/128 (891691), 125/128 and 127/128 (891692).
 
 The untouched query is forced by the missing value among seven direct op_k records. All three two-operation words end in b != op_k, so
 the query can be answered while ignoring them. Substitution replaces any subset of the three words with the equivalent direct record.
@@ -44,7 +44,7 @@ At the output this is not abstention alone. On 891691 side A with one word, 344/
 and 270 a wrong one. The other 40/384 commit wrongly, all at >= 0.80 softmax confidence. Suppressing abstention would recover at most
 74/384. Forced accuracy is 19.3 % against a 12.5 % uniform reference. 891692 falls from 97.7 % to 75.8, 53.4 and 35.2 % forced. The
 effect reaches value ranking as well as commitment; it does not identify a hidden-state mechanism. These confident errors arise in
-determined contexts and are separate from the ambiguous-slice false-commit guard, which holds.
+determined contexts and are separate from the ambiguous-slice false-commit guard.
 
 ## B: early learning (seeds 891671/891672, 12k, fresh joint d2_hop1, n = 128)
 
@@ -54,4 +54,5 @@ determined contexts and are separate from the ambiguous-slice false-commit guard
 | 891672 | 25 | 19 | 21 | 30 | +15 (+11.72 pp) | 25 forced, exact +0 | 28 forced, exact +0 |
 
 Adverse interaction needs <= -13 counts on each seed: not met. A variant rescue needs both forced and exact to gain >= 13 counts over 11
-on each seed: not met for either variant. No registered rescue; the interaction is unresolved. No inference beyond the two seeds.
+on each seed: not met for either variant. The registered false-commit guard (at most +2 counts on each joint ambiguous slice
+vs 11) is exceeded once: auxiliary on 891671, joint d1_partial_ambig 0 -> 9/128 (+7.03 pp). No registered rescue; the interaction is unresolved. No inference beyond the two seeds.

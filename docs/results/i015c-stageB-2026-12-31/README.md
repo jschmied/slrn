@@ -39,6 +39,7 @@ Limits:
   a need for parity.
 - O5 (parity-supplied) passed in rep 1 and stayed near chance in rep 2: 1/2.
 - HH4 failed in both reps even with parity supplied.
-- SO4 and SO4bit admit no faithful S5 homomorphism ([docs/m7.md](../../m7.md)); their failure is expected at any budget.
+- SO4 and SO4bit cannot realize a faithful S5 homomorphism in these lanes ([docs/m7.md](../../m7.md)). Both failed the tested
+  finite-panel criterion at 47x.
 - No unprivileged (no-parity) arm passed. SO5's failure means "not learned under M7's recipe at 47x", not impossible.
 - Two reps, one schedule, these panels only.
