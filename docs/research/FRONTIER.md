@@ -31,7 +31,8 @@ Start with available sealed artifacts and frozen diagnostics. Any fresh training
 
 2. **P0 — X4-R: recover evidence selection on both checkpoint families (I-034c–h / R-030).**
    [Measured, I-034e/f](../results/i034f-2026-12-31/README.md): blocking direct first-layer query access to the three word
-   slots gave the largest single-layer rescue (31/32 and 28.25/32 at 13 records); layer-2-only rescue was 0 and +7.5 pairs.
+   slots gave the largest single-layer rescue. At 13 records the post-mask totals were 31/32 and 28.25/32.
+   Layer-2-only gains were 0 and +7.5 pairs.
    B1 remains UNRESOLVED; no B2. [Measured, I-034d](../results/i034d-2026-12-31/README.md): off-query-trained W3
    gives 1/32 and 0/32 at 13 records but 29.25/32 and 32/32 at 20. Training contexts are 14 or 20 records, never 13;
    count, filler facts and slot permutation covary. I-034e/f examined I-034c weights, not the I-034d weights.
