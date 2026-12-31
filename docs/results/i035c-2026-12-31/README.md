@@ -36,12 +36,17 @@ The last four columns use the fp32 shadow and start from the encoded state proje
   measures agreement after decoding and normalization, so it does not show that the defect itself is invisible to the
   decoder. Transported through later steps, the local terms largely cancel (norm of the sum 0.9–2.6 against a sum of norms
   31–86); angular contributions do not add, and no single remedy follows from this accounting.
+  At d1, the only depth that isolates one local term, that term decodes to a median 0.0011–0.0296 (0.107 on 891704)
+  against latent norms 0.48–1.28; at d64 the decoded transported sum is 0.047–0.389 (1.45 on 891704). The d64 field
+  measures the sum of 64 terms, so it does not show what happened to the first defect in isolation.
 - **Plane contrasts are mixed.** Projecting the initial state onto the fitted plane already costs 7–19 deg at d0 on the six
   reliable fits (40.5 on 891704). From there, the exact plane rotation changes d64 by -0.23 to +0.05 deg and repeated
   projection by +1.1 to +5.2 deg, while the native rollout grows by 5.0 to 33.0 deg. Among the six reliable fits only
   891701 and 891708 meet the material init-to-project criterion (+3.85 deg, CI 2.47–4.98; +4.48 deg, CI 3.33–6.28), and
-  project-to-ideal is material on 891702, 891705, 891706 and 891707. Neither "growth mostly outside the plane" nor an
-  in-plane phase bias is established or excluded.
+  project-to-ideal is material on 891702, 891705, 891706 and 891707 (+2.76 to +5.47 deg), roughly tracking the median
+  signed accumulated plane phase at d64 (-3.18, +2.24, +2.97 and +5.29 deg). A small in-plane phase error is therefore
+  present on those four fits, but it does not account for the full growth on the high-drift seeds. "Growth mostly outside
+  the plane" is not established.
 - **891704** has no usable plane (E 0.81; signed accumulated phase error p95 603 deg, median 573 deg) and fails by d16, at
   178.5 deg p95 at d64. **891703**'s plane fit is flagged unreliable, so no plane reading is drawn for it.
 
