@@ -7,14 +7,81 @@ property; **[reported]** external claim (E1-E3, source ID); **[speculation]** un
 
 ## Current priorities (owner steering 2026-12-31)
 
-1. **X4-R (I-034 follow-up, train families).** Stage A frozen diagnostics are done (I-034e). Next: a minimal Stage B design
-   informed by word-slot access sensitivity. Its first screen is a linear probe on frozen checkpoints (from #159), and
-   joint-mask interaction contrasts. Randomized-depth training enters at most as one matched control arm (from #158).
-2. **X5 L-orth.** The frozen audit is done (I-035o). The fixed-budget competence screen for U and D-best (I-035t, V_val
-   only) found no competent setting in its grid; a recommendation on L-orth as the primary core follows.
-3. **X2-A** keeps its own protocol. Memory design rules carried in from #152 are listed below.
+Recovery audit at `c028823`. These are priorities for investigation, not new I-records, registrations, training or run authorization.
+Keep X2-A's separate protocol and all existing registered verdicts; existing card priorities/statuses are not rewritten.
+Start with available sealed artifacts and frozen diagnostics. Any fresh training, confirmation panel or GPU reservation follows the existing review and budget workflow.
 
-Consistency is not correctness: cheap frozen diagnostics come before new training.
+1. **P0 — R-018: recover the native late-to-early LLM bridge (I-006–I-008).**
+   [Measured, supported in the project history](../history.md?plain=1#L3555-L3616): frozen Qwen2.5-1.5B-Instruct,
+   `tfb2f` (dual-tap, ~5.9M parameters) copied 480/480 held-out noun rows, classified 420/480, and achieved
+   181/240 joint quartets (75.4%, lower bound 68.3%; original 70% lower-bound gate missed; other gates missed as well);
+   text-chain 230/240 (95.8%). All 59 failed quartets involved category misses. Original rank-64 `tfb1` was 15/240.
+   Copy-CE checkpoint selection chose epoch 1 although semantic validation KL continued falling through epoch 9.
+   This is a parked PARTIAL, not an established pass and not proof that later checkpoints fix it.
+   **[Speculation / next candidate]** Inventory sealed later checkpoints (do not assume they exist); choose on independent,
+   word-disjoint semantic validation with native receiver and copy/swap/retention guards, then evaluate once on a fresh panel
+   distinct from the old development/test set. If selection alone fails, consider one small receiver-side LoRA or typed internal
+   carrier, with matched trainable parameters and compute. Compare unchanged frozen LM, full text-chain/retrieval, matched
+   repeated residual, carrier absent/swapped and pre-head-only injection. Test multi-hop novel relations, distractors,
+   free generation and ordinary language retention. Measure end-to-end accuracy, latency, memory and FLOPs. Returning
+   information before remaining Transformer layers is the target; noun copying and final-logit steering are only diagnostics.
+   See [R-018](ideas/r-018.md). No training until the cheap selection/audit question is resolved or the missing artifacts are documented.
+
+2. **P0 — X4-R: recover evidence selection on both checkpoint families (I-034c–f / R-030).**
+   [Measured, I-034e/f](../results/i034f-2026-12-31/README.md): blocking direct first-layer query access to the three word
+   slots gave the largest single-layer rescue (31/32 and 28.25/32 at 13 records); layer-2-only rescue was 0 and +7.5 pairs.
+   B1 remains UNRESOLVED; no B2. [Measured, I-034d](../results/i034d-2026-12-31/README.md): off-query-trained W3
+   gives 1/32 and 0/32 at 13 records but 29.25/32 and 32/32 at 20. Training contexts are 14 or 20 records, never 13;
+   count, filler facts and slot permutation covary. I-034e/f examined I-034c weights, not the I-034d weights.
+   **[Speculation / next candidate]** Use the [existing frozen layer-1 plan](../plan/x4r-layer1-x5-cd.md); pre-register a
+   separately labelled I-034d extension at 13/14/20 records with matched semantic evidence, count/filler/position contrasts,
+   independent orders, word-access masks, rescue and reverse swaps, appropriate controls, and pair-aligned accuracy,
+   abstention, wrong commitment and target margin. Factor layer-2 query/key selection, self-value and residual paths;
+   test relay, control head-selection dependence on seeds and preserve relevant composed-word queries. Do not equate oracle
+   word masks with autonomous routing. Only a supported failure mechanism warrants one small autonomous intervention,
+   then fresh held-out evaluation. I-034, I-034d and I-034f verdicts and the I-034b hold remain unchanged.
+
+3. **P0 — X5 L-orth: recover the learned algebra and cheaper execution (I-035o / R-005 / R-014).**
+   [Measured, frozen I-035o](../results/i035o-2026-12-31/README.md): all 8 T2_SU2 seeds carry a conjugated SU(2)
+   left action on sampled validation families, with 64-step p95 truth error 2.0–3.4 degrees. Seven of eight T1_SO2 seeds
+   exceed 5 degrees at depth 64; drift persists in fp32. I-035 remains inconclusive, and [I-035t](../results/i035t-2026-12-31/README.md)
+   excludes competence only in its tested U/D grid. Do not expand that grid without a distinct hypothesis.
+   **[Speculation / next candidate]** On all eight frozen T2 checkpoints, audit generator linearity/brackets, the recovered
+   basis, self/anti-self-dual components, residual outside the recovered subalgebra, and whether A(v)^2 is approximately
+   -r^2 I with r^2 = -tr(A^2)/4. Compare native matrix_exp, exact structured so(4) exponential, reduced SU(2) exponential
+   and quaternion multiplication in the recovered basis, distilled linear generators, and exact cached native operators
+   (with cache build/lookup/miss costs). [Mathematical guarantee] exp(A) = cos(r) I + sinc(r) A when A^2 = -r^2 I;
+   approximate generators need measured error and a stable r=0 limit. Exact known group law is a ceiling, not extracted discovery.
+   Keep the [L-orth recommendation](../plan/x5-lorth-recommendation.md) and [drift/cost design](../plan/x4r-layer1-x5-cd.md);
+   distinguish exact reproduction, approximate extraction and ground-truth replacement. Validate on separate fit/calibration
+   and evaluation operations, no test selection; preserve SU(2) sign, inverse, noncommutation and deep truth, including near 2pi.
+   Diagnose T1 drift separately. Time complete encode/execute/decode and isolated transition on GB10, batch 1/16/128,
+   continuous and repeated operations, cold and warm cache, precision, memory, FLOPs and launches. Only propose a fused kernel
+   after functional parity/accuracy and profiling; compare actual amortized cost, not theoretical residency. Plain Cayley changes
+   the rotation law and requires accuracy checks. Claim no advantage over competent baselines without fresh fair comparisons.
+
+**Capability integration gate (proposal, not run).** Once these components work, compare a frozen pretrained LM with an internal SLRN
+side channel against the unchanged LM, standard retrieval/text or symbolic tools and a matched adapter on novel multi-step tasks.
+A valid gain is better capability at matched cost or equivalent capability at substantially lower measured total cost; require
+counterfactual dependence on the memory, no unrelated regressions and subsequent native layers using the latent result. No integrated
+architecture or competence claim yet. Consistency is not correctness.
+
+### Recovery audit — parked and rejected directions
+
+These dispositions explain what a *new* test would need; they do not reopen run queues or relabel historical outcomes.
+The three P0 lines above take precedence over these conditional opportunities.
+
+| Direction and evidence | Disposition and material change required |
+|---|---|
+| I-004 H2-T ([crossed read](../results/at-h2t-crossed-2026-12-19/README.md)) | Readout-limited candidate, P2: at 256x, D1-L P1/P2 win 183/870 and 59/870 pairwise quartets versus D0-L 0, but zero complete full-vocabulary quartets and near harm. Only isolated, full-payload single-write decoding with matched Legendre/Fourier/matrix references before interference or lag claims; no broad gain sweep. |
+| I-014 M6 ([M6](../m6.md)) | Inconclusive, P2: all bracket arms near chance in distribution. Only revisit after a competent matched Euclidean executor with identical stack/routing and a branching/depth question; not a claim that curvature failed. |
+| I-015 M7 / I-015c ([Stage B](../results/i015c-stageB-2026-12-31/README.md)) | Recipe/budget-limited original experiment: parity-supplied O4 passes both reps at 47x exposure plus stretched cosine schedule. No unprivileged arm passed. Already revisited; do not infer general geometry superiority or repeat without a particular capability question. |
+| I-009 SO3x4 ([lane history](../history.md?plain=1#L3964-L4027)) | Scoped conditional: group results match SO4x3, but one S3 cyclic Z6 control failed and Q8 separates the representations. Repair phase/anchor drift only for relevant cyclic tasks; cannot repair intrinsic representation limitations by longer training. |
+| I-024/I-026 ([static speed test](../results/exp6-lookup-2026-12-28/README.md), R-012/R-031) | Static slot speed result stands. P1 conditional within X2-A: compare protected writes vs strong mutable slots on independently acquired rules, matched record/code capacity, online in-place edits, near-duplicate keys, retention and measured latency, build/update costs. No separate M8b speed sweep or RFC launch. |
+| I-013 M5 ([M5 history](../history.md?plain=1#L4205-L4225)) | No promotion in tested regime; group challenger controls failed and counter at held-out higher counts failed for every arm. Park except a distinct reversible/action-dynamics or extrapolating counter question with competent controls and explicit invariants. |
+| I-005 S32 ([functional isolation](../results/functional-isolation-2026-12-19/README.md)) | Keep tested comparison closed: 245-step proxy was suspect but later separate 977-step fit passed isolated recall then lost 15.03/21.66 pp at 16/32 writes. No reopening unchanged sharing design. |
+| I-011 M1 ([write rule](../m1.md)), I-020 coherence capital, I-003 frozen split | Keep closed for tested mechanisms. M1 can erase prior associations with repeated payload directions; simpler Procrustes/indexing beat/tied tested CC; frozen 8+8 split lost overall to uniform half. Only new independently motivated mechanism, not more seeds on the same recipe. |
+| I-030 / I-034 / I-027 / I-032n | Keep budget- and recipe-specific verdicts. I-032 recovered transfer with a forced-start prior; X4-R later escaped the 4k plateau on train families; I-027a leaves saturation unknown but I-032n verified none of the eight selected stopped cells qualified at later endpoints. Do not generalize failure or assume training longer always helps. |
 
 ## What changed since 2026-12-28
 
