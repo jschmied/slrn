@@ -2,7 +2,9 @@
 
 Registration: [docs/exp-ec7.md](../../exp-ec7.md). Runner `slrn/ec7_run.py` at `1326e94`, GB10 CUDA. T1_SO2 (run r3, 2026-12-30, 309 min;
 r1 was stopped by a steering directive, r2 by the queue watchdog; neither is used) and T2_SU2 (2026-12-30 20:32 to 12-31 02:16, 343 min); both verified on CUDA
-(`ec7_run verify`, rc 0). 8 deciding seeds (891701-891708), `a3` benchmark, 10,000 updates, batch 128 per fit. Files:
+(`ec7_run verify`, rc 0). 8 deciding seeds (891701-891708), 10,000 updates, batch 128 per fit. Deciding fits use the validation-selected
+architecture per arm and task (`val_selected` in each cont JSON; e.g. L-orth a3 for T1, a1 for T2; R a1 for T1, a3 for T2); the `a3`
+benchmark set only the timing projection. Files:
 `cont_C_mid_T1_SO2.json`, `cont_C_mid_T2_SU2.json`, `manifest-t1so2.json`, `manifest-t2su2.json`; `SHA256SUMS` covers both run roots
 (checkpoints kept in the ledger).
 
