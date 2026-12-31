@@ -49,7 +49,7 @@ Autonomous routing is solved on synthetic D4/S3 graph tasks when op, branch and 
 
 ## Internal studies
 
-9 closed-negative, 9 completed, 4 inconclusive, 10 mixed, 1 open, 10 scoped-pass.
+9 closed-negative, 10 completed, 4 inconclusive, 10 mixed, 10 scoped-pass.
 
 ### I-001
 
@@ -365,11 +365,11 @@ Primary records: [exp-i034d.md](../../docs/exp-i034d.md) · [i034d-2026-12-31/RE
 
 ### I-034e
 
-**Frozen paired sensitivity study of the X4-R distractor failure** — `open`
+**Frozen paired sensitivity study of the X4-R distractor failure** — `completed`
 
-Frozen CPU study (owner steering 2026-12-31, P1 Stage A) on the I-034c 891691/891692 checkpoints (100k primary): paired variants of the binding contexts separate word format, visible record count and fillers, slot position, word count, unseen 3-op input channels, key-overlap strata and redundant q_op-ending words, plus fixed-slot attention-key masking with matched controls and a position ablation. Panel 891822. Reports sensitivities per seed (associated / not associated / mixed); no causal failure labels, attention descriptive.
+Frozen CPU study (owner steering 2026-12-31, P1 Stage A; panel 891822, 32 pairs, 0 exclusions, replay parity 0) on the I-034c 891691/891692 checkpoints, 12 snapshots, 100k primary. Word-slot access sensitive on both seeds: blocking only the query token's attention to the three word slots restores the untouched query 0 -> 32 and 6 -> 32 at 13 records and 0/7.5 -> 32 at 20, while matched anchor and filler-slot controls do not; F1 format ASSOCIATED (32 -> 0, 32 -> 6). Record count, visible fillers, gapped placement, word slot position and pos_emb zeroing do not move W3 (floor on 891691, <= 1.5 on 891692). The mask rescue tracks W0 across snapshots. Descriptive: one word already breaks 891691 (W1 0.3); layer-2 query attention puts about half its mass on the words at W3. No causal label; I-034d checkpoints not tested.
 
-Primary records: [exp-i034e.md](../../docs/exp-i034e.md).
+Primary records: [exp-i034e.md](../../docs/exp-i034e.md) · [i034e-2026-12-31/README.md](../../docs/results/i034e-2026-12-31/README.md).
 
 ### I-035
 
