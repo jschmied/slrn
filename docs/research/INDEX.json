@@ -618,10 +618,11 @@
         "learning",
         "representation"
       ],
-      "status": "open",
-      "summary": "Proposed paired selection, self-value and residual interventions on the two frozen X4-R models. Pending review and formal seed reservation. The B2 hold stands.",
+      "status": "completed",
+      "summary": "Frozen CPU paired exchanges (panel 891827, 32 pairs, 0 exclusions, float64 audit <= 6e-14, fp32 decisions identical) on the I-034c 100k checkpoints: UNRESOLVED, no single path. Rescue of W3 needs layer-2 selection and residual together (S+R +27 / +27.75 on 891691, +21 / +19.25 on 891692; S alone +0.75 to +9.75, R alone +1.5 to +5.75; S x R +12.5 to +16.5); self value and self key do not matter; relay masks give 0 to +3. Disruption of W0 is redundant on 891691 (S 29, R 18) and residual-only on 891692 (R 20). One layer-1 head per seed carries the effect. Relevant records outrank words in 0 % / 6 % of W3 queries in the implicated head, so a sparser read is contraindicated. A remedy must act on the layer-1 query update and needs its own design; I-034b hold stands.",
       "paths": [
-        "docs/exp-i034g.md"
+        "docs/exp-i034g.md",
+        "docs/results/i034g-2026-12-31/README.md"
       ]
     },
     {

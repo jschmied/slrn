@@ -35,6 +35,7 @@ def test_replay_and_history(monkeypatch, tmp_path):
             assert len(c["records"]["ok"]) == 4
     with pytest.raises(ValueError, match="new output"):
         g.run(out, True)
+    monkeypatch.setattr(g, "FORMAL_SEED", None)
     with pytest.raises(ValueError, match="no formal"):
         g.run(tmp_path / "no", False, tmp_path / "ledger")
 
