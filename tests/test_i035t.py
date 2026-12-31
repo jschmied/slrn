@@ -176,3 +176,45 @@ def test_verify_rejects_missing_inventory(tmp_path):
     (root / f"{name}.pt").unlink()
     with pytest.raises((ValueError, FileNotFoundError)):
         t.verify(root, smoke=True)
+
+
+def _rewrite(root, name, doc=None, pt_from=None):
+    import json
+    import shutil
+    if pt_from is not None:
+        shutil.copy(root / f"{pt_from}.pt", root / f"{name}.pt")
+    if doc is not None:
+        (root / f"{name}.json").write_bytes(t._dump(doc))
+    man = json.loads((root / "manifest.json").read_text())
+    for ext in (".pt", ".json"):
+        man[f"{name}{ext}"] = t._sha(root / f"{name}{ext}")
+    (root / "manifest.json").write_bytes(t._dump(man))
+
+
+def test_verify_rejects_swapped_weights_and_edited_train_meta(tmp_path):
+    import json
+    root = tmp_path / "smoke"
+    t.run(root, smoke=True)
+    src = t.cell_name("U_a1", 10000, 3e-3, "none", S)
+    dst = t.cell_name("U_a1", 10000, 1e-3, "none", S)
+    sdoc = json.loads((root / f"{src}.json").read_text())
+    ddoc = json.loads((root / f"{dst}.json").read_text())
+    for k in ("eval", "readout", "d_diagnostics", "packing_verification", "status"):
+        ddoc[k] = sdoc.get(k)
+    ddoc["ckpt_sha256"] = t._sha(root / f"{src}.pt")
+    _rewrite(root, dst, ddoc, pt_from=src)
+    rep = json.loads((root / "report.json").read_text())
+    rep["status"][dst] = sdoc["status"]
+    (root / "report.json").write_bytes(t._dump(rep))
+    man = json.loads((root / "manifest.json").read_text())
+    man["report.json"] = t._sha(root / "report.json")
+    (root / "manifest.json").write_bytes(t._dump(man))
+    v = t.verify(root, smoke=True)
+    assert v["replay_ok"][dst] is False and v["outcome"]["U_a1"]["outcome"] == "INCOMPLETE"
+    dname = t.cell_name("D-best_s128", 10000, 1e-3, "d0", S)
+    doc = json.loads((root / f"{dname}.json").read_text())
+    doc["train_meta"]["lr"] = 0.25
+    doc["train_meta"]["aux_weight"] = 0.0
+    _rewrite(root, dname, doc)
+    with pytest.raises(ValueError, match="identity, budget or digest"):
+        t.verify(root, smoke=True)

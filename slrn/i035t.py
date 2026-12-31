@@ -41,11 +41,14 @@ SCHEMA = "slrn.i035t.v1"
 REPLAY_STEPS = 20
 
 
-def setup(device: str) -> None:
+def setup(device: str) -> dict[str, Any]:
     torch.set_num_threads(1)
     torch.use_deterministic_algorithms(True)
     if device == "cuda":
         torch.backends.cuda.matmul.allow_tf32 = False
+    return {"num_threads": torch.get_num_threads(),
+            "deterministic": torch.are_deterministic_algorithms_enabled(),
+            "tf32": bool(torch.backends.cuda.matmul.allow_tf32)}
 
 
 def _entries() -> dict[str, dict[str, Any]]:
@@ -153,6 +156,7 @@ def train_arm(entry: dict[str, Any], *, lr: float, seed: int, steps: int, aux: s
             meta["prefix_digest"] = state_digest(model)
     model.eval()
     elapsed = perf_counter() - t0
+    meta["final_state_digest"] = state_digest(model)
     meta.update({
         "arm": arm, "arch_id": entry["arch_id"], "lr": float(lr), "seed": int(seed),
         "steps": int(steps), "completed_steps": completed, "batch_size": int(batch_size),
@@ -314,7 +318,7 @@ def _dump(obj: Any) -> bytes:
 
 def run(root: Path, *, device: str = "cpu", smoke: bool = False,
         exposure_log: Path | None = None) -> dict[str, Any]:
-    setup(device)
+    det = setup(device)
     root = Path(root)
     seeds = (SMOKE_SEED,) if smoke else FIT_SEEDS
     if not smoke and set(seeds) & refused_seeds():
@@ -363,7 +367,7 @@ def run(root: Path, *, device: str = "cpu", smoke: bool = False,
                                                                     steps_of.items()},
               "batch_size": bsz, "n_eval": n_eval, "n_v2_ctrl": n_v2,
               "eval_split": s.EVAL_SPLIT, "source_sha256": source_hashes(),
-              "registration_sha256": _sha(REGISTRATION), "status": status}
+              "registration_sha256": _sha(REGISTRATION), "determinism": det, "status": status}
     (root / "report.json").write_bytes(_dump(report))
     files["report.json"] = _sha(root / "report.json")
     (root / "manifest.json").write_bytes(_dump(files))
@@ -380,8 +384,11 @@ def verify(root: Path, *, device: str = "cpu", smoke: bool = False) -> dict[str,
     registration, budgets, batch, eval sizes and split; per cell identity, spec, budget,
     checkpoint digest and guarded reload; re-evaluation of the saved checkpoint on the recorded
     device (eval, D diagnostics, CPU readout and status must match the saved cell); and a
-    training-prefix replay compared with the digest recorded at that step during the run."""
-    setup(device)
+    training-prefix replay compared with the digest recorded at that step during the run; the
+    loaded weights must equal the final-state digest the run recorded (smoke: also the full
+    replay). A missing or extra file fails closed with an exception (no outcome is produced);
+    cells that exist but are invalid or fail replay make the arm INCOMPLETE."""
+    det = setup(device)
     root = Path(root)
     files = json.loads((root / "manifest.json").read_text())
     report = json.loads((root / "report.json").read_text())
@@ -399,7 +406,7 @@ def verify(root: Path, *, device: str = "cpu", smoke: bool = False) -> dict[str,
               "seeds": list(seeds), "steps_of": {str(k): v for k, v in steps_of.items()},
               "batch_size": bsz, "n_eval": n_eval, "n_v2_ctrl": n_v2,
               "eval_split": s.EVAL_SPLIT, "source_sha256": source_hashes(),
-              "registration_sha256": _sha(REGISTRATION)}
+              "registration_sha256": _sha(REGISTRATION), "determinism": det}
     for k, v in expect.items():
         if report.get(k) != v:
             raise ValueError(f"report field {k} mismatch")
@@ -413,10 +420,15 @@ def verify(root: Path, *, device: str = "cpu", smoke: bool = False) -> dict[str,
             doc = json.loads((root / f"{name}.json").read_text())
             e = entries[slot]
             tm = doc["train_meta"]
+            exp_tm = {"arm": e["arm"], "arch_id": e["arch_id"], "lr": float(lr), "seed": sd,
+                      "steps": steps_of[st], "batch_size": bsz, "aux": aux,
+                      "aux_weight": AUX_WEIGHT if aux == "d0" else 0.0,
+                      "warmup": (ec7.WARMUP_STEPS_FULL if steps_of[st] >= ec7.TRAIN_STEPS_FULL
+                                 else min(ec7.WARMUP_STEPS_FULL, max(1, steps_of[st] // 50))),
+                      "prefix_steps": min(REPLAY_STEPS, steps_of[st])}
             if ((doc["slot"], doc["seed"], doc["updates"], doc["lr"], doc["aux"], doc["spec"])
                     != (slot, sd, st, lr, aux, e["spec"])
-                    or (tm["steps"], tm["batch_size"], tm["seed"], tm["aux"])
-                    != (steps_of[st], bsz, sd, aux)
+                    or any(tm.get(k) != v for k, v in exp_tm.items())
                     or doc["ckpt_sha256"] != files[f"{name}.pt"]):
                 raise ValueError(f"{name}: cell identity, budget or digest mismatch")
             if doc["status"] != fit_status(tm, doc.get("eval"), doc.get("d_diagnostics")) \
@@ -425,15 +437,18 @@ def verify(root: Path, *, device: str = "cpu", smoke: bool = False) -> dict[str,
             saved = s._load_and_check_ckpt_i035s(
                 root / f"{name}.pt", e["arm"], e["arch_id"], e["spec"], device, init_seed=sd,
                 expect_nonfinite_params=bool(tm["nonfinite_params"]))
-            ok = True
-            if doc["status"]["valid"]:
+            ok = state_digest(saved) == tm.get("final_state_digest")
+            if ok and doc["status"]["valid"]:
                 res = evaluate_cell(saved, e, sd, panel, device=device, n_eval=n_eval,
                                     n_v2=n_v2)
                 ok = all(json.loads(_dump(res[k])) == doc[k] for k in res)
-            _, rm = train_arm(e, lr=lr, seed=sd, steps=tm["steps"], aux=aux, device=device,
-                              batch_size=bsz, stop_after=tm["prefix_steps"])
+            _, rm = train_arm(e, lr=lr, seed=sd, steps=exp_tm["steps"], aux=aux, device=device,
+                              batch_size=bsz,
+                              stop_after=None if smoke else exp_tm["prefix_steps"])
             ok = ok and tm["prefix_digest"] is not None and rm["prefix_digest"] == tm[
                 "prefix_digest"]
+            if smoke:  # full schedule replayed: the final state must equal the saved weights
+                ok = ok and rm["final_state_digest"] == tm["final_state_digest"]
             replay_ok[name] = bool(ok)
             status[name] = doc["status"]
     return {"mode": expect["mode"], "replay_ok": replay_ok,
@@ -443,9 +458,9 @@ def verify(root: Path, *, device: str = "cpu", smoke: bool = False) -> dict[str,
 def project(device: str = "cpu", steps: int = 200) -> dict[str, Any]:
     """Time `steps` updates per arm (aux none and d0) and one evaluation, projection seed only.
     Setup, I/O and verification are extra."""
-    setup(device)
+    det = setup(device)
     entries = _entries()
-    out: dict[str, Any] = {"seed": PROJECT_SEED, "device": device, "arms": {}}
+    out: dict[str, Any] = {"seed": PROJECT_SEED, "device": device, "determinism": det, "arms": {}}
     total_min = 0.0
     panel = readout_panel(PROJECT_SEED)
     for slot in ARMS:
@@ -484,7 +499,9 @@ def main() -> None:
         r = run(a.root, device=a.device, smoke=a.smoke, exposure_log=a.exposure_log)
         print(json.dumps({"cells": len(r["status"])}))
     else:
-        print(json.dumps(verify(a.root, device=a.device, smoke=a.smoke)["outcome"]))
+        v = verify(a.root, device=a.device, smoke=a.smoke)
+        print(json.dumps({"mode": v["mode"], "outcome": v["outcome"],
+                          "replay_ok": sum(v["replay_ok"].values())}))
 
 
 if __name__ == "__main__":
