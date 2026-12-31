@@ -68,3 +68,45 @@ def test_refuses_registered_seeds(tmp_path):
     for bad in (891775, 891771, 891701):
         with pytest.raises(ValueError):
             d.run(tmp_path, tmp_path / "out.json", seed=bad)
+
+
+class SuffixOnlyArm(OracleArm):
+    """Ignores the start: every rollout begins at the identity."""
+
+    def encode_init(self, s0):
+        return torch.tensor([[1.0, 0.0, 0.0, 0.0]]).expand(s0.shape[0], 4).clone()
+
+
+class ZeroArm(OracleArm):
+    def decode_state(self, state):
+        return torch.zeros(state.shape[0], 4)
+
+
+def test_suffix_only_erases_starts_keeps_suffix_spread(panel):
+    r = d.diagnose(SuffixOnlyArm(), panel)
+    row = r["q1"]["k4"]
+    assert row["across_starts_fixed_suffix"]["decoded"]["SU2"]["mean"] < 1e-6
+    assert row["across_suffixes_fixed_start"]["decoded"]["SU2"]["mean"] > 30.0
+    assert abs(row["across_suffixes_fixed_start"]["decoded"]["SU2"]["mean"]
+               - row["across_suffixes_fixed_start"]["truth"]["SU2"]["mean"]) < 0.05
+    assert row["state"]["within_suffix_pca"]["effective_rank"]["mean"] == 0.0
+
+
+def test_zero_norm_prediction_scores_180(panel):
+    r = d.diagnose(ZeroArm(), panel)
+    te = r["q1"]["k1"]["truth_error"]
+    assert te["SU2"]["p50"] == 180.0 and te["zero_vec_rate"] == 1.0
+    assert r["q1"]["k1"]["decoded_zero_vec_rate"] == 1.0
+
+
+def test_within_suffix_rank_bounded(panel):
+    r = d.diagnose(OracleArm(), panel)
+    pca = r["q1"]["k4"]["state"]["within_suffix_pca"]
+    assert pca["max_rank"] == panel["q_start"].shape[0] - 1
+    assert pca["effective_rank"]["p95"] <= pca["max_rank"] + 1e-9
+
+
+def test_refuses_unpinned_manifest(tmp_path):
+    (tmp_path / "manifest.json").write_text("{}")
+    with pytest.raises(ValueError, match="published"):
+        d.run(tmp_path, tmp_path / "out.json", seed=d.SMOKE_DIAG_SEED)
