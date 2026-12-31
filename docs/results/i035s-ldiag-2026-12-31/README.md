@@ -1,7 +1,7 @@
 # I-035s-L: frozen CPU diagnostic of L-bil-n_a1 and R_a1, 2026-12-31
 
-Code `slrn/i035s_ldiag.py` at `5ce0022` (cleared at `15dfdf6`, #6847; `5ce0022` adds only the requested filter of undefined
-fits from the rotation-angle summary and a regression test). One CPU call, 3 s, panel seed 891811 drawn once (reserved, then
+Code `slrn/i035s_ldiag.py` at `5ce0022` (cleared #6848 / #6849; `5ce0022` adds to `15dfdf6`, cleared #6847, only the
+requested filter of undefined fits from the rotation-angle summary and a regression test). One CPU call, 3 s, panel seed 891811 drawn once (reserved, then
 logged DRAWN under a ledger lock before the draw). No training. Inputs: the four published I-035s checkpoints of L-bil-n_a1 and
 R_a1 (seeds 891775/891776, `a66caed`), bound to the published manifest (sha256 `a9d11587...`), spec and code hashes and every
 cell identity before the draw. V_val operations plus derived hg inputs only; strata kept separate. File: `ldiag.json`
@@ -21,18 +21,21 @@ cell identity before the draw. V_val operations plus derived hg inputs only; str
 | L-bil-n 76 | neg_inverse_hg | 1.09 | 8.59 | 8.12 / 8.12 | 16.23 / 16.23 | masked (128) |
 | R 75 / 76 | all strata | 0.00 / 0.00 | <= 1.28 / 1.25 | <= 0.36 / 1.28 | <= 0.50 / 2.15 | <= 1.29 |
 
-No undefined fits; no zero-norm outputs. Fitted-factor error vs operation angle |v| (L-bil-n, p50 per bin): 0.3-2.0 deg
-for |v| < 1.75 pi in every stratum, 2.8-4.2 deg at [1.75, 1.91) pi, 8.1-10.0 deg at >= 1.91 pi (same_axis_hg n = 22,
-neg_inverse_hg n = 128, where hg = -1). Sampled val_single operations do not reach 1.91 pi on this panel. R stays at or
-below 0.8 deg in every bin.
+No undefined fits; no zero-norm outputs. Held-out residuals pool starts and operations within each stratum. Fitted-factor
+error by operation angle |v| (L-bil-n, bin medians, bins of 0.5 rad): 0.27-2.58 deg in every bin below 5.5 rad (the 2.58 deg
+is seed 75 same_axis_hg [4.5, 5) rad, n = 10); 2.84-4.17 deg in [5.5, 6) rad (2, 10 and 5 operations in val_single, main_hg
+and same_axis_hg); 8.12-10.00 deg at >= 6 rad (22 same_axis_hg operations, and neg_inverse_hg: 128 repetitions of the same
+-1 input). The rise is concentrated at the high end and is not monotone. The sampled val_single and main g/h operations on
+this panel do not reach 6 rad (drift operation angles are not reported). R stays at or below 0.8 deg in every bin.
 
 ## W: L-bil-n weights (hidden basis is arbitrary)
 
-Bias norm 2.1e-4 / 1.4e-4; pre-normalisation norm 0.30-0.65, no clamp hits on either sign; antipodal break 0 through
-`step_state` and end to end for every arm and stratum. W(v) itself is anisotropic (sigma1/sigma4 p50 1.41-1.52, 1.09-1.12 on
+Bias norm 2.1e-4 / 1.4e-4; pre-normalisation norm medians 0.30-0.65 (p95 0.44-0.67), no clamp hits on either sign.
+Antipodal break (raw norms, p95 across strata and seeds) is small but nonzero for L-bil-n: 0.00044-0.00161 through
+`step_state`, 0.00161-0.00209 end to end; R end to end is 0. W(v) itself is anisotropic (sigma1/sigma4 p50 1.41-1.52, 1.09-1.12 on
 neg_inverse_hg), as are init_enc and dec (sigma1/sigma4 1.31-1.34). The decoded-frame linear approximation
 Q(v) = dec_W W(v) init_W (omits biases and normalisation) has sigma1/sigma4 1.01-1.05 and relative distance to the
-left-quaternion subspace p95 <= 0.02 in every stratum.
+left-quaternion subspace p95 1.5-2.1 % (max 4.0 %) in each stratum.
 
 ## C: composition from independently fitted factors (per sample on the test starts)
 
@@ -58,17 +61,16 @@ summaries only; no within-trajectory association is inferred.
 
 ## Reading (descriptive; selects the next intervention only)
 
-- On this panel the L-bil-n decoded map is close to an exact left product for every operation (held-out residual about 1 deg,
-  Q(v) within 2 % of the left-quaternion subspace, no clamp hits, negligible bias, exact antipodal symmetry). Normalisation,
-  bias and non-orthogonality are not where its error sits.
-- Its error is in the operation-to-rotation map, mainly the rotation angle, and it grows with |v|: about 1 deg below
-  1.75 pi, 8-10 deg at |v| >= 1.91 pi. The derived controls feed hg inputs in that range (neg_inverse hg = -1 at 2 pi; 22 of
-  128 same_axis hg), which the sampled val operations on this panel do not reach.
-- Predicted law error from independently fitted single-operation factors matches the actual law error per sample to within
-  1 deg p95 in every pair stratum, so the composition failure is accounted for by single-operation factor errors on this panel,
-  with no measurable extra interaction term. The large same_axis / neg_inverse law errors come from the direct hg step
-  (8.6-10.5 deg) rather than the two-step sequence (3.5-4.7 deg).
+- On this panel the L-bil-n decoded map is close to a left product in each stratum (held-out residual p95 0.75-1.63 deg,
+  Q(v) within 1.5-2.1 % p95 of the left-quaternion subspace, no clamp hits, negligible bias, antipodal break below 0.0021).
+  This does not rule out a role for normalisation or other mechanisms.
+- Its error sits mainly in the fitted factor's rotation angle and is concentrated at large |v|: bin medians at most 2.58 deg
+  below 5.5 rad, 8.1-10.0 deg at >= 6 rad. The derived controls feed hg inputs in that range (neg_inverse hg = -1 at 2 pi;
+  22 of 128 same_axis hg), which the sampled val_single and main g/h operations on this panel do not reach.
+- Single-operation factors closely predict law-error magnitude on this panel (absolute discrepancy p95 0.79-0.95 deg, max
+  3.25 deg). Direct hg truth p95 (8.6-10.5 deg) exceeds sequential truth p95 (3.5-4.7 deg) on both derived controls. This
+  cannot isolate the cause or exclude an interaction.
 - Full-rollout error grows while one-step restarts stay at 2.1-2.7 deg, consistent with per-step factor errors accumulating.
-- Candidate next intervention (not run, needs its own registration): operation-encoder coverage near |v| = 2 pi, for example the
-  training operation range or the operation input parametrisation, rather than normalisation or the bilinear form. These are
+- Candidate next intervention (not run, needs its own registration): operation-input coverage near |v| = 2 pi, for example the
+  training operation range or the operation input parametrisation. These are
   four frozen checkpoints on one panel; they do not show why training reached these maps or that such a change would fix them.
