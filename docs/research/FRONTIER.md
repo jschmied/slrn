@@ -90,6 +90,10 @@ Start with available sealed artifacts and frozen diagnostics. Any fresh training
    execution reference; defer fusion/cache/precision tuning. Keep I-035 inconclusive and the L-orth candidate
    [recommendation](../plan/x5-lorth-recommendation.md) scoped to T2. No run or budget authorized.
 
+### Joint representation-discovery direction — 2027-01-01 (E0)
+
+[R-030 / RD-J0–J2](ideas/r-030.md#joint-x5-x2-representation-discovery-e0-2027-01-01) and [R-014](ideas/r-014.md) propose a single next capability question spanning X5 and X2, rather than reopening X5-G or X4-R. J0 checks hidden observation maps, ambiguity and leakage (CPU); J1 tests learned coordinates × extracted vs generic transition on unseen actions/compositions with matched EDMD/Koopman/SINDy/HAE/direct-system controls; J2 reuses RD-1–3/X2 on independently certified rules to solve unseen goals with actual witnesses, exact graph/constraint/symbolic references and optional frozen I-032 cartridge transfer and retention checks. Distinguish representation acquisition, compilation, planning and execution. This is documentation/priority guidance only; no new run, budget or gate changes. Standalone X5-G and X4-R remain held. Use existing X2-A protocol for any equivalent test, and leave the R-018 decision distinct.
+
 **Capability integration gate (proposal, not run).** Once these components work, compare a frozen pretrained LM with an internal SLRN
 side channel against the unchanged LM, standard retrieval/text or symbolic tools and a matched adapter on novel multi-step tasks.
 A valid gain is better capability at matched cost or equivalent capability at substantially lower measured total cost; require
