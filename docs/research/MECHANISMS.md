@@ -122,6 +122,7 @@
 - [I-034f](DASHBOARD.md#i-034f) X4-R Stage B1 frozen layer and head localization —  completed
 - [I-034g](DASHBOARD.md#i-034g) Frozen first-query path exchanges on X4-R —  completed
 - [I-034h](DASHBOARD.md#i-034h) Frozen X4-R access and query paths on I-034d —  completed
+- [I-034i](DASHBOARD.md#i-034i) X4-R endpoint, spacing and cross-layout exchanges —  completed
 
 **External sources**
 
@@ -193,6 +194,8 @@
 - [I-035s](DASHBOARD.md#i-035s) Exp E-C Phase E-s (X5 equal-capacity screen): 128-bit four-way mechanism screen on T2_SU2 V_val —  completed
 - [I-035c](DASHBOARD.md#i-035c) Frozen T1 restart, trajectory and plane diagnostics —  completed
 - [I-035e](DASHBOARD.md#i-035e) Frozen T2 generator extraction and replacement —  completed
+- [I-035f](DASHBOARD.md#i-035f) T1 conditioning and isolated defect transport —  completed
+- [I-035g](DASHBOARD.md#i-035g) X5-G0 blind transition harness —  scoped-pass
 - [I-035d](DASHBOARD.md#i-035d) Validation accuracy and cost of analytical latent execution —  completed
 - [I-035o](DASHBOARD.md#i-035o) Frozen audit of the X5 Stage 1 L-orth checkpoints —  completed
 - [I-035t](DASHBOARD.md#i-035t) Fixed-budget competence screen for U_a1 and D-best_s128 (V_val) —  completed
@@ -245,10 +248,13 @@
 - [I-034f](DASHBOARD.md#i-034f) X4-R Stage B1 frozen layer and head localization —  completed
 - [I-034g](DASHBOARD.md#i-034g) Frozen first-query path exchanges on X4-R —  completed
 - [I-034h](DASHBOARD.md#i-034h) Frozen X4-R access and query paths on I-034d —  completed
+- [I-034i](DASHBOARD.md#i-034i) X4-R endpoint, spacing and cross-layout exchanges —  completed
 - [I-035](DASHBOARD.md#i-035) Exp E-C Phase E (X5) geometry discriminator: built-in product, learned law, and persistent-bit compression —  inconclusive
 - [I-035s](DASHBOARD.md#i-035s) Exp E-C Phase E-s (X5 equal-capacity screen): 128-bit four-way mechanism screen on T2_SU2 V_val —  completed
 - [I-035c](DASHBOARD.md#i-035c) Frozen T1 restart, trajectory and plane diagnostics —  completed
 - [I-035e](DASHBOARD.md#i-035e) Frozen T2 generator extraction and replacement —  completed
+- [I-035f](DASHBOARD.md#i-035f) T1 conditioning and isolated defect transport —  completed
+- [I-035g](DASHBOARD.md#i-035g) X5-G0 blind transition harness —  scoped-pass
 - [I-035d](DASHBOARD.md#i-035d) Validation accuracy and cost of analytical latent execution —  completed
 - [I-035o](DASHBOARD.md#i-035o) Frozen audit of the X5 Stage 1 L-orth checkpoints —  completed
 - [I-035t](DASHBOARD.md#i-035t) Fixed-budget competence screen for U_a1 and D-best_s128 (V_val) —  completed
@@ -306,6 +312,7 @@
 - [I-034f](DASHBOARD.md#i-034f) X4-R Stage B1 frozen layer and head localization —  completed
 - [I-034g](DASHBOARD.md#i-034g) Frozen first-query path exchanges on X4-R —  completed
 - [I-034h](DASHBOARD.md#i-034h) Frozen X4-R access and query paths on I-034d —  completed
+- [I-034i](DASHBOARD.md#i-034i) X4-R endpoint, spacing and cross-layout exchanges —  completed
 - [I-035](DASHBOARD.md#i-035) Exp E-C Phase E (X5) geometry discriminator: built-in product, learned law, and persistent-bit compression —  inconclusive
 - [I-035s](DASHBOARD.md#i-035s) Exp E-C Phase E-s (X5 equal-capacity screen): 128-bit four-way mechanism screen on T2_SU2 V_val —  completed
 - [I-035o](DASHBOARD.md#i-035o) Frozen audit of the X5 Stage 1 L-orth checkpoints —  completed
@@ -368,6 +375,8 @@
 - [I-035s](DASHBOARD.md#i-035s) Exp E-C Phase E-s (X5 equal-capacity screen): 128-bit four-way mechanism screen on T2_SU2 V_val —  completed
 - [I-035c](DASHBOARD.md#i-035c) Frozen T1 restart, trajectory and plane diagnostics —  completed
 - [I-035e](DASHBOARD.md#i-035e) Frozen T2 generator extraction and replacement —  completed
+- [I-035f](DASHBOARD.md#i-035f) T1 conditioning and isolated defect transport —  completed
+- [I-035g](DASHBOARD.md#i-035g) X5-G0 blind transition harness —  scoped-pass
 - [I-035d](DASHBOARD.md#i-035d) Validation accuracy and cost of analytical latent execution —  completed
 - [I-035o](DASHBOARD.md#i-035o) Frozen audit of the X5 Stage 1 L-orth checkpoints —  completed
 - [I-035t](DASHBOARD.md#i-035t) Fixed-budget competence screen for U_a1 and D-best_s128 (V_val) —  completed

@@ -43,8 +43,10 @@ Start with available sealed artifacts and frozen diagnostics. Any fresh training
    [frozen extension](../exp-i034h.md). Moving one filler from slot 14 to 20 at fixed count and content
    raised offq W3 by 20.25 and 31 pairs. Spacing 13 records over 20 slots without fillers gave 30.75
    and 31.75. Path effects differed by checkpoint and 0/23 masks preserved all relevant successes.
-   **Open question.** Can the [layer-1 analysis](../plan/x4r-layer1-x5-cd.md) separate endpoint, span
-   and gaps while preserving relevant evidence? The fixed-layout exchanges leave that question open.
+   [Measured, I-034i](../results/i034i-2026-12-31/README.md). Slot 20 was unnecessary. Moving only
+   the filler to slot 19 collapsed 891816 while translated patterns ending there scored 30.75/32 W3.
+   Gap placement at fixed endpoints mattered on 891815. Record-only swaps carried most of the effect
+   on 891815 and joint query swaps on 891816. Neither layout pair passed the cross-fit query screen.
    No B2 nomination or change to the I-034b hold.
 
 3. **P0 — X5: generalise learned-law extraction before kernel optimisation (I-035o/e/d / R-005 / R-014).**
@@ -58,16 +60,19 @@ Start with available sealed artifacts and frozen diagnostics. Any fresh training
    improves V_val truth accuracy (d64 SU(2) 2.0–3.4 to 0.5–0.7 deg) but misses native parity.
    [I-035c](../results/i035c-2026-12-31/README.md): re-encoded single T1 steps are accurate while rollouts drift; plane
    contrasts mixed.
+   [Measured, I-035f](../results/i035f-2026-12-31/README.md). The first defect became more visible
+   with little latent amplification. Decoupling helped on three of six reliable planes and correcting
+   phase on two, with one overlap. Keep T1 as a negative control.
    **Measured, [I-035d](../results/i035d-2026-12-31/README.md).** Both faithful T2 paths passed parity
    and beat native in 120/120 comparisons each. Structured fresh speedups on GB10 were 1.86×, 1.79×
    and 1.75× for batches 1, 16 and 128 over 64 steps. [Compact approximations](ideas/r-014.md) missed
    native parity. Cache beat native only on T2 cold B16/B128 and mixed B1. The warm accuracy failure
    leaves stable break-even unmeasured. Keep T1 native on these traces.
    **Next decision (owner steering, 2026-12-31):** [X5-G / R-014](ideas/r-014.md#x5-g--generalisation-and-blind-structure-discovery-before-kernel-optimisation-e0-owner-steering-2026-12-31).
-   Test whether the extractor works beyond the supplied SU(2) family; a known-family formula or a closed-set
-   classifier is not blind law discovery. G0: frozen T2/T1 anchor plus CPU blind harness and negative/ambiguous controls.
-   G1: same frozen procedure on distinct nonorthogonal and noninvertible/conditional families, with independent teachers,
-   hidden families/gauges, direct system identification, symbolic, low-rank and native controls.
+   [Measured, X5-G0 / I-035g](../results/x5g0-2026-12-31/README.md). The blind harness passed on
+   one synthetic world with two gauges. No induction claim. This releases only a G1 design for one
+   nonorthogonal challenger alongside the rotation anchor. Keep independent teachers, hidden gauges,
+   system identification, symbolic, low-rank and native controls. Broader families remain conditional.
    G2: require independent truth, composition and counterfactual correctness, calibrated abstention and total resource
    accounting; only then consider X2/LLM transfer or further kernel optimisation. I-035d is sufficient as the current
    execution reference; defer fusion/cache/precision tuning. Keep I-035 inconclusive and the L-orth candidate
