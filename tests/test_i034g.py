@@ -23,6 +23,12 @@ def test_replay_and_history(monkeypatch, tmp_path):
         assert v["parity_max"] < 1e-6
         for d in v["directions"].values():
             assert len(d["marginal"]["R"]) == 4
+            report = d["readings"]
+            probe = report["distinction_probe"]
+            assert probe["patch_on_patch"] == probe["donor_on_patch"]
+            assert len(probe["recipient_on_patch"]["per_pair"]) == 4
+            assert report["interactions"]["SR"] == d["SR_interaction"]
+            assert set(report["interactions"]) == {"SR", "SV", "VR", "SVR"}
             c = d["cells"]
             assert c["SVR"]["ok"] == c["state"]["ok"] == c["head0123"]["ok"]
             assert c["R"]["weights"] == c["V"]["weights"] == c["base"]["weights"]
