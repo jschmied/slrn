@@ -724,6 +724,20 @@
     ]
   },
   {
+    "id": "I-035f",
+    "title": "T1 conditioning and isolated defect transport",
+    "tracks": [
+      "dynamics",
+      "representation",
+      "efficiency"
+    ],
+    "status": "open",
+    "summary": "Frozen validation diagnostic of numerical conditioning, readout sensitivity and cross-plane coupling on eight I-035c fits. Preserve T1 as an X5-G negative control.",
+    "paths": [
+      "docs/exp-i035f.md"
+    ]
+  },
+  {
     "id": "I-035d",
     "title": "Validation accuracy and cost of analytical latent execution",
     "tracks": [
