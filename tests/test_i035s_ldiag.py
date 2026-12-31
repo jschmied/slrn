@@ -299,3 +299,23 @@ def test_undefined_fits_score_180(panel):
     assert all(c["fit_meta"][k]["fit_undefined"] == c["n_pairs"] for k in ("g", "h", "hg"))
     assert c["predicted_law_err"]["SU2"]["p50"] == 180.0
     assert c["predicted_law_err"]["zero_vec_rate"] == 1.0
+
+
+class CancelArm(OracleArm):
+    """Outputs that nearly cancel in the fit: resultant length far below FIT_NORM_MIN."""
+
+    def step_state(self, state, op):
+        out = torch.zeros_like(state, dtype=torch.float64)
+        out[:, 0] = 1.0  # starts alternate +1 / -1, outputs stay near +1: y conj(x) cancels
+        out[1::2, 1] = 1e-7
+        return out
+
+
+def test_near_cancellation_propagates_as_undefined():
+    x = np.tile(np.array([[1.0, 0, 0, 0], [-1.0, 0, 0, 0]]), (2, 1))
+    p = {"x_fit": x, "x_test": x, "val_single": pre.lift_su2(np.array([[0.3, 0.0, 0.0]]))}
+    r = ld.fit_section(CancelArm(), p, "val_single")
+    assert r["fit_undefined"] == 1
+    assert r["fitted_a_vs_truth"]["SU2"]["p50"] == 180.0
+    assert r["heldout_fit_residual"]["zero_vec_rate"] == 1.0
+    assert r["rot_angle_err_deg"] == {"n": 0}

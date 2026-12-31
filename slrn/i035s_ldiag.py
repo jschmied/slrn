@@ -223,7 +223,7 @@ def fit_section(model: mod.BaseEC7Arm, p: dict[str, np.ndarray], stratum: str) -
         "heldout_fit_residual": _sumq(resid),
         "actual_vs_truth": _sumq(actual),
         "fitted_a_vs_truth": _sumq(a_vs_t),
-        "rot_angle_err_deg": _q(np.degrees(np.abs(th_a - th_t))),
+        "rot_angle_err_deg": _q(np.degrees(np.abs(th_a - th_t))[fit_ok]),  # defined fits only
         "axis_err_deg": _q(ax[valid]),
         "axis_masked_truth": int(np.sum(~t_ok)),
         "axis_masked_fit": int(np.sum(t_ok & ~a_ok)),
