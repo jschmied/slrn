@@ -8,7 +8,7 @@ History headings are not unique experiments or independent replications. See [at
 
 ## Current frontier
 
-Established on synthetic tasks: supervised autonomous routing (I-023), memory-carried programs on D4 (I-028), forced-start transfer to unseen order-8 algebras (I-032) and zero-bit semantic HALT on exact trajectories (I-033). Open: rule induction (I-034 closed negative; X4-R diagnostics I-034c-e), the geometry discriminator (I-035 inconclusive; I-035s, I-035o; I-035t running), an edge over explicit slot controls, and anything beyond synthetic graphs. See [FRONTIER.md](FRONTIER.md) for current priorities.
+Established on synthetic tasks: supervised autonomous routing (I-023), memory-carried programs on D4 (I-028), forced-start transfer to unseen order-8 algebras (I-032) and zero-bit semantic HALT on exact trajectories (I-033). Open: rule induction (I-034 closed negative; X4-R diagnostics I-034c-e), the geometry discriminator (I-035 inconclusive; I-035s, I-035o, I-035t), an edge over explicit slot controls, and anything beyond synthetic graphs. See [FRONTIER.md](FRONTIER.md) for current priorities.
 
 ## Hypotheses, by priority
 
@@ -399,7 +399,7 @@ Primary records: [exp-i035o.md](../../docs/exp-i035o.md) · [i035o-2026-12-31/RE
 
 **Fixed-budget competence screen for U_a1 and D-best_s128 (V_val)** — `completed`
 
-Development screen (V_val; seeds 891813/891814, 48 fits, all valid, 48/48 replays verified) of U_a1 and D-best_s128 at their 128-bit I-035s specs over updates {10k, 40k} x lr {3e-4, 1e-3, 3e-3} x d=0 reconstruction aux {none, 0.25}: NONE_COMPETENT_IN_GRID for both arms (competence: seen-d4 SU(2) p95 <= 25 deg on both seeds). Seen-d4 SU(2) p95 was 127.8-146.6 deg (U) and 104.0-143.8 deg (D-best); SO(3) p95 172-176 deg in every fit. The d0 aux fixes d=0 reconstruction (SU(2) p95 8.4-60.8 deg vs 26.3-142.8 without) but not composition. Null for this grid only; the I-035/I-035s pairs with U and D-best stay UNRESOLVED and the registered selection rule has no setting to select.
+Development screen (V_val; seeds 891813/891814, 48 fits, all valid; the formal verifier reports 48/48 replays verified) of U_a1 and D-best_s128 at their 128-bit I-035s specs over updates {10k, 40k} x lr {3e-4, 1e-3, 3e-3} x d=0 reconstruction aux {none, 0.25}: NONE_COMPETENT_IN_GRID for both arms (competent: valid, zero-vector free and seen-d4 SU(2) p95 <= 25 deg on both seeds). Seen-d4 SU(2) p95 was 127.8-146.6 deg (U) and 103.98-143.8 deg (D-best); SO(3) p95 172-176 deg in every fit. The d0 aux improves start reconstruction in all 24 matched comparisons (SU(2) p95 8.4-60.8 deg vs 26.3-142.8 without) without reaching seen-d4 competence; 40k beats 10k in 11/12 (U) and 9/12 (D-best) matched fits. No setting to select; I-035 V1 stays INCONCLUSIVE_INELIGIBLE_COMPETITOR and the I-035s pairs with these arms stay UNRESOLVED. A wider grid is not ruled out; any paired test needs its own registration and fresh seeds.
 
 Primary records: [exp-i035t.md](../../docs/exp-i035t.md) · [i035t-2026-12-31/README.md](../../docs/results/i035t-2026-12-31/README.md).
 
