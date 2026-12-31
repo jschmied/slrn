@@ -555,6 +555,21 @@
     ]
   },
   {
+    "id": "I-034d",
+    "title": "X4-R off-query two-operation words in training (train-family development screen)",
+    "tracks": [
+      "memory",
+      "learning",
+      "representation"
+    ],
+    "status": "closed-negative",
+    "summary": "Train-family development test (seeds 891815/891816, panel 891817): replacing background directs in 200 of 400 rows per slice by fact-preserving off-query two-operation words did not restore the untouched 7-of-8 query at 13 records (W3 gain +1.00 and 0.00 of 32 vs >= 8) and cost zero-word performance there (W0 20.50 vs 32.00, 0.00 vs 30.25): NOT SUPPORTED. Descriptive: the offq models solve the 20-record binding contexts with or without words (W3 29.25 and 32.00; base W3 0.00), a 13-vs-20 context difference (count, filler facts and slot permutation change together; training contexts have 14 or 20 records, never 13) passed to I-034e F3.",
+    "paths": [
+      "docs/exp-i034d.md",
+      "docs/results/i034d-2026-12-31/README.md"
+    ]
+  },
+  {
     "id": "I-034e",
     "title": "Frozen paired sensitivity study of the X4-R distractor failure",
     "tracks": [
@@ -601,6 +616,22 @@
       "docs/results/ec7s-i035s-2026-12-31/README.md",
       "docs/results/i035s-diag-2026-12-31/README.md",
       "docs/results/i035s-ldiag-2026-12-31/README.md"
+    ]
+  },
+  {
+    "id": "I-035o",
+    "title": "Frozen audit of the X5 Stage 1 L-orth checkpoints",
+    "tracks": [
+      "dynamics",
+      "representation",
+      "learning",
+      "efficiency"
+    ],
+    "status": "completed",
+    "summary": "Frozen CPU audit (panel 891821, V_val; controls all pass) of the 16 Stage 1 L-orth checkpoints. T2_SU2: 8/8 seeds REPRESENTATION_EVIDENCE: an O(4)-conjugated SU(2) left action on the sampled families (held-out intertwiner p95 <= 0.014, operator law incl. associativity <= 0.0173, bracket c = 1.000, su(2)_L share 1.000) with correct decoding (d64 p95 2.0-3.4 deg). T1_SO2: 6/8 carry an approximate decoder-used frequency-1 plane (2 miss), correct at short depth; 64-step truth exceeds 5 deg on 7/8 seeds (4.85-34.6 deg on the six), persisting in fp32, cause not isolated; T1 evidence is short-depth only.",
+    "paths": [
+      "docs/exp-i035o.md",
+      "docs/results/i035o-2026-12-31/README.md"
     ]
   }
 ]

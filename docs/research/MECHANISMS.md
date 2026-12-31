@@ -115,6 +115,7 @@
 - [I-033](DASHBOARD.md#i-033) Exp E-C Phase C (X1) goal-conditioned first-hitting semantic HALT on frozen cores —  scoped-pass
 - [I-034](DASHBOARD.md#i-034) Exp E-C Phase D (X4) rule induction of unobserved order-8 transitions into frozen B6b-B cores —  closed-negative
 - [I-034c](DASHBOARD.md#i-034c) X4-R train-family binding and early learning diagnostics —  completed
+- [I-034d](DASHBOARD.md#i-034d) X4-R off-query two-operation words in training (train-family development screen) —  closed-negative
 - [I-034e](DASHBOARD.md#i-034e) Frozen paired sensitivity study of the X4-R distractor failure —  open
 
 **External sources**
@@ -185,6 +186,7 @@
 - [I-033](DASHBOARD.md#i-033) Exp E-C Phase C (X1) goal-conditioned first-hitting semantic HALT on frozen cores —  scoped-pass
 - [I-035](DASHBOARD.md#i-035) Exp E-C Phase E (X5) geometry discriminator: built-in product, learned law, and persistent-bit compression —  inconclusive
 - [I-035s](DASHBOARD.md#i-035s) Exp E-C Phase E-s (X5 equal-capacity screen): 128-bit four-way mechanism screen on T2_SU2 V_val —  completed
+- [I-035o](DASHBOARD.md#i-035o) Frozen audit of the X5 Stage 1 L-orth checkpoints —  completed
 
 **External sources**
 
@@ -229,9 +231,11 @@
 - [I-020](DASHBOARD.md#i-020) Priority A coherence capital —  closed-negative
 - [I-034](DASHBOARD.md#i-034) Exp E-C Phase D (X4) rule induction of unobserved order-8 transitions into frozen B6b-B cores —  closed-negative
 - [I-034c](DASHBOARD.md#i-034c) X4-R train-family binding and early learning diagnostics —  completed
+- [I-034d](DASHBOARD.md#i-034d) X4-R off-query two-operation words in training (train-family development screen) —  closed-negative
 - [I-034e](DASHBOARD.md#i-034e) Frozen paired sensitivity study of the X4-R distractor failure —  open
 - [I-035](DASHBOARD.md#i-035) Exp E-C Phase E (X5) geometry discriminator: built-in product, learned law, and persistent-bit compression —  inconclusive
 - [I-035s](DASHBOARD.md#i-035s) Exp E-C Phase E-s (X5 equal-capacity screen): 128-bit four-way mechanism screen on T2_SU2 V_val —  completed
+- [I-035o](DASHBOARD.md#i-035o) Frozen audit of the X5 Stage 1 L-orth checkpoints —  completed
 
 **External sources**
 
@@ -281,9 +285,11 @@
 - [I-033](DASHBOARD.md#i-033) Exp E-C Phase C (X1) goal-conditioned first-hitting semantic HALT on frozen cores —  scoped-pass
 - [I-034](DASHBOARD.md#i-034) Exp E-C Phase D (X4) rule induction of unobserved order-8 transitions into frozen B6b-B cores —  closed-negative
 - [I-034c](DASHBOARD.md#i-034c) X4-R train-family binding and early learning diagnostics —  completed
+- [I-034d](DASHBOARD.md#i-034d) X4-R off-query two-operation words in training (train-family development screen) —  closed-negative
 - [I-034e](DASHBOARD.md#i-034e) Frozen paired sensitivity study of the X4-R distractor failure —  open
 - [I-035](DASHBOARD.md#i-035) Exp E-C Phase E (X5) geometry discriminator: built-in product, learned law, and persistent-bit compression —  inconclusive
 - [I-035s](DASHBOARD.md#i-035s) Exp E-C Phase E-s (X5 equal-capacity screen): 128-bit four-way mechanism screen on T2_SU2 V_val —  completed
+- [I-035o](DASHBOARD.md#i-035o) Frozen audit of the X5 Stage 1 L-orth checkpoints —  completed
 
 **External sources**
 
@@ -340,6 +346,7 @@
 - [I-026](DASHBOARD.md#i-026) Exp 6 noisy op lookup at K=40 vs explicit and slot controls —  closed-negative
 - [I-035](DASHBOARD.md#i-035) Exp E-C Phase E (X5) geometry discriminator: built-in product, learned law, and persistent-bit compression —  inconclusive
 - [I-035s](DASHBOARD.md#i-035s) Exp E-C Phase E-s (X5 equal-capacity screen): 128-bit four-way mechanism screen on T2_SU2 V_val —  completed
+- [I-035o](DASHBOARD.md#i-035o) Frozen audit of the X5 Stage 1 L-orth checkpoints —  completed
 
 **External sources**
 
