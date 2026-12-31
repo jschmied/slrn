@@ -7,9 +7,10 @@ panel 891830 at 15:22 under the exposure ledger (10 s). Inputs: the eight Stage 
 (the single-factor path fails it at 2.6, as designed). `study.json` is the full report; `SHA256SUMS` binds it. No
 training, no timing, no X5 verdict change.
 
-## Result: the learned generator is an 18-coefficient su(2) map, exact in closed form
+## Result: two-factor exp passes native parity; the 18-coefficient approximation improves validation accuracy but misses parity
 
-All eight seeds, held operations (relative RMS unless marked):
+All eight seeds. Top-3 energy and bracket closure are calibration measurements (2,048 operations); the other columns
+are held operations (relative RMS unless marked):
 
 | seed | top-3 energy | bracket closure | factor share | outside su(2) | A² = −r²I | two-factor exp | one-factor exp | 18-scalar map | d64 SU(2) p95 native / 18-scalar / law (deg) |
 |---|---|---|---|---|---|---|---|---|---|
@@ -22,31 +23,34 @@ All eight seeds, held operations (relative RMS unless marked):
 | 891707 | 0.999999 | 3.4e-4 | SD 0.999999 | 1.1e-3 | 2.3e-3 | 3.2e-7 | 2.1e-3 | 2.2e-3 | 2.04 / 0.66 / 0.036 |
 | 891708 | 0.999999 | 2.8e-4 | SD 0.999999 | 1.0e-3 | 2.2e-3 | 3.5e-7 | 2.0e-3 | 2.4e-3 | 3.38 / 0.62 / 0.035 |
 
-- **Algebra.** Three principal generator directions carry 0.999999 of the energy on every seed; their brackets close on
-  their own span to 3e-4 with structure constants within 1.3e-3 of the su(2) values. The generator lies almost entirely in
-  one of the two commuting su(2) factors of so(4) (anti-self-dual on four seeds, self-dual on four, a basis orientation
-  choice), with 0.08–0.12 % outside the recovered su(2).
-- **Quadratic identity.** A(v)² = −r²I holds to 0.18–0.26 % relative RMS, so the closed form cos(r) I + sinc(r) A matches
-  native matrix_exp to 0.16–0.23 %. The exact two-factor exponential (closed form on each commuting factor) matches native
-  to 3.2–3.6e-7.
-- **Level 1, faithful reproduction: passes 8/8.** Keeping the operation MLP and replacing matrix_exp by the two-factor
-  closed form stays within the registered screen at d1, d16 and d64 in SU(2) and SO(3), with no new zeros.
-- **Level 2, smaller operator: fails the registered screen 8/8, by being more accurate.** An identified linear map with
-  18 coefficients (against 646 MLP parameters) reproduces the held generators to 2.0–2.4e-3 relative RMS. Its d64 SU(2)
-  truth p95 is 0.49–0.74 deg against 2.04–3.38 deg for the native model (SO(3) 0.98–1.48 against 4.07–6.76), with no new
-  zeros. The registered screen also requires a native discrepancy of at most 0.1 deg; the map differs from native by
-  1.9–3.3 deg, so it is not a faithful reproduction, and the screen records a miss.
-- **Level 3, known law through the learned interfaces (reference only):** 0.029–0.045 deg. The learned encoder and decoder
-  are near exact; most of the remaining native error sits in the operation MLP's generator.
+- **Algebra (calibration).** Three principal SVD directions carry 0.999999 of the generator energy on every seed. In the
+  basis of the fitted 18-coefficient generator G, the brackets close on that span to 3e-4 and the cyclic structure
+  constants lie within 0.00135 of the su(2) values; the principal SVD basis reverses the cyclic sign on seven seeds and
+  matches within 2.3e-7 after orientation alignment. On held operations the generator lies almost entirely in one of the
+  two commuting su(2) factors of so(4) (anti-self-dual on four seeds, self-dual on four, a basis orientation choice), with
+  0.08–0.12 % outside the recovered su(2); even the fitted G keeps 0.028–0.039 % of its norm in the smaller factor.
+- **Quadratic identity.** A(v)² = −r²I holds to 0.18–0.26 % relative RMS, so the one-factor closed form cos(r) I + sinc(r) A
+  differs from native matrix_exp by 0.16–0.23 %; a single quaternion factor is therefore a further approximation. The
+  exact identity is exponentiating the given so(4) matrix through both commuting factors: it matches native to 3.2–3.6e-7.
+- **Level 1, faithful reproduction: passes 8/8.** Keeping the operation MLP and exponentiating through both factors stays
+  within the registered screen at d1, d16 and d64 in SU(2) and SO(3), with no new zeros (maximum held Frobenius error
+  3.8e-6, worst rollout p95 native discrepancy 0.00043 deg).
+- **Level 2, smaller operator: misses the registered screen 8/8 on native discrepancy.** An identified linear map with 18
+  coefficients (against 646 MLP parameters) approximates the held generators to 2.0–2.4e-3 relative RMS. Its native
+  discrepancy already exceeds the 0.1 deg bound at d1 (0.218–0.318 deg SU(2) on all eight) and reaches 1.89–3.33 deg SU(2)
+  and 3.77–6.66 deg SO(3) at d64. Separately, on V_val its d64 truth p95 is 0.49–0.74 deg SU(2) against 2.04–3.38 for the
+  native model (0.98–1.48 against 4.07–6.76 SO(3)), a 3.09–6.75x improvement, with no new zeros.
+- **Level 3, known law through the learned interfaces (reference only):** 0.029–0.045 deg. This tests the encoder and
+  decoder together; it does not separate their errors.
 
 ## What this changes
 
-The T2 L-orth core's operation path reduces, on V_val, to a linear map from the operation coordinates into one su(2)
-factor followed by a closed-form exponential. Keeping the learned map, the exponential can be replaced exactly. Replacing
-the learned map by its 18-coefficient linear extraction removes 97 % of the operation-map parameters and cuts d64 truth error
-by a factor of 3 to 7. Because it changes outputs by about 2–3 deg, this is an approximation step (level 2) that happens to
-correct the MLP, not a faithful replacement, and it was fitted on calibration operations drawn from the same validation
-family. Whether it generalizes beyond V_val needs a separate, reviewed test; the sealed test panels stay untouched. This
+On V_val the T2 L-orth operation path is closely approximated by a linear map from the operation coordinates into
+(almost entirely) one su(2) factor, followed by an exponential. Keeping the learned map, matrix_exp can be replaced by the
+exact two-factor closed form without changing results. Replacing the learned map by its 18-coefficient linear
+approximation removes 97 % of the operation-map parameters and, on V_val, lowers d64 truth error 3.09–6.75x, but it is an
+approximation (level 2), not a faithful replacement, and it was fitted on calibration operations drawn from the same
+validation family. Whether it generalizes beyond V_val needs a separate, reviewed test; the sealed test panels stay untouched. This
 is extraction within SU(2) on a supplied family, not arbitrary law discovery, and the X5 verdict stays inconclusive.
 It sets up the cost study (D): the candidate execution path is an 18-coefficient generator plus a closed-form or
 quaternion product, measured against native matrix_exp end to end.
