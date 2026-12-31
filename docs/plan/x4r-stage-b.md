@@ -70,7 +70,7 @@ training exposure or data, no reduction in abstention, the same 100k recipe, the
 a head and a probe drop; the primary metric as W3 both-correct gain in common orders, out of 32 pairs, per record count (13, 20)
 and per seed, with a gain of >= 8; W0 not more than 2 pairs below the unchanged recipe (I-034d's off-query arm fell from 32 to
 20.5 and from 30.25 to 0); the unchanged recipe meeting the I-034d baseline competence checks; absolute d2 floors set from the
-pilot (d2_hop1 reached 0.95-1.00 at 100k), not only "no worse than the unchanged recipe" (I-034d's base 891816 scored 1/128 on
+pilot at 100k (d2_hop1 exact 128/128 and 127/128, forced 128/128 on both seeds; the floor names exact or forced), not only "no worse than the unchanged recipe" (I-034d's base 891816 scored 1/128 on
 d2_hop1 exact); ambiguous abstention not lower than the unchanged recipe.
 
 ## Prior art
