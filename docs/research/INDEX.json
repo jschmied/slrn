@@ -611,6 +611,20 @@
       ]
     },
     {
+      "id": "I-034g",
+      "title": "Frozen first-query path exchanges on X4-R",
+      "tracks": [
+        "memory",
+        "learning",
+        "representation"
+      ],
+      "status": "open",
+      "summary": "Proposed paired selection, self-value and residual interventions on the two frozen X4-R models. Pending review and formal seed reservation. The B2 hold stands.",
+      "paths": [
+        "docs/exp-i034g.md"
+      ]
+    },
+    {
       "id": "I-035",
       "title": "Exp E-C Phase E (X5) geometry discriminator: built-in product, learned law, and persistent-bit compression",
       "tracks": [
@@ -1486,7 +1500,8 @@
         "I-034c",
         "I-034d",
         "I-034e",
-        "I-034f"
+        "I-034f",
+        "I-034g"
       ],
       "priority": "P1",
       "sources": [
@@ -1508,7 +1523,7 @@
         "routing",
         "efficiency"
       ],
-      "updated": "2026-12-30",
+      "updated": "2026-12-31",
       "file": "ideas/r-030.md"
     },
     {
@@ -4812,6 +4827,11 @@
     {
       "source": "R-030",
       "target": "I-034f",
+      "relation": "internal"
+    },
+    {
+      "source": "R-030",
+      "target": "I-034g",
       "relation": "internal"
     },
     {
