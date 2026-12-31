@@ -53,7 +53,12 @@ wagon, yacht and canoe are historical nouns. The remaining one-token options are
 limited. Retain the conventional vehicle abbreviations SUV, ATV, UAV and RV and
 flag polysemy in liner, tug, cycle and transporter. All swaps retain the
 single-token, disjoint, category-balanced design. These are intended labels,
-not a claim that polysemy is eliminated. Do not edit the inventory after exposure.
+not a claim that polysemy is eliminated. Vessel, liner, cycle, tug and transporter
+have alternate readings. Drones is plural and four vehicle labels are acronyms.
+A plausible alternate reading still counts as a miss, so the unchanged ≥0.70
+joint lower-bound gate is conservative for quartets containing vehicle items.
+This is a pooled gate, with no separate vehicle threshold. Both epochs see the
+same items. Do not edit the inventory after exposure.
 
 Require the historical tfb2f epoch-1 adapter with SHA-256
 `6438cd1996fbaef48a86f7ecce53a925f31f141bfb430e5f23904b80cf72130c`.
