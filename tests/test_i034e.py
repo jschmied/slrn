@@ -148,6 +148,42 @@ def test_weighted_path_parity_is_checked(panel, model, monkeypatch):
         e.evaluate(model, panel, weights=True)
 
 
+def test_portable_load_model(tmp_path, model):
+    sd = model.state_dict()
+    torch.save(sd, tmp_path / "ok.pt")
+    e.load_model(tmp_path / "ok.pt")
+    bad = {**sd, "extra": torch.zeros(1)}
+    torch.save(bad, tmp_path / "key.pt")
+    k = next(iter(sd))
+    torch.save({**sd, k: sd[k].double()}, tmp_path / "dtype.pt")
+    nan = sd[k].clone()
+    nan.view(-1)[0] = float("nan")
+    torch.save({**sd, k: nan}, tmp_path / "nan.pt")
+    for name in ("key", "dtype", "nan"):
+        with pytest.raises(ValueError):
+            e.load_model(tmp_path / f"{name}.pt")
+
+
+def test_optional_variant_failure_keeps_the_pair(monkeypatch):
+    def boom(ep, rec):
+        raise ValueError("no valid c")
+    monkeypatch.setattr(e, "three_op", boom)
+    p = e.build_panel(S, smoke=True)
+    assert p["contexts"] and not p["excluded"]
+    assert all("F5_3op" not in c["variants"] and "M0" in c["variants"] for c in p["contexts"])
+    assert {x["variant"] for x in p["variant_exclusions"]} == {"F5_3op"}
+
+
+def test_attention_summary_sums_and_orders(panel, model):
+    ev = e.evaluate(model, panel, weights=True)
+    a = e.attention_summary(ev)
+    assert {"M0|common", "M7|raw", "F3vis_W0|independent"} <= set(a)
+    assert a["M0|common"]["layer1"]["self"] is not None
+    assert a["M0|common"]["layer1"]["filler"] is None
+    c = e.cosine_summary(ev)
+    assert "common|layer2" in c
+
+
 def test_classify_table():
     c = e.classify
     assert c(10, 5, 3, 1.0, 2.0, 10, 32) == "ASSOCIATED"
@@ -159,6 +195,7 @@ def test_classify_table():
     assert c(0, 0, 0, 0.0, 2.0, 0, 32) == "ONE-SIDED"
     assert c(0, 0, 0, 0.0, 2.0, 32, 32) == "ONE-SIDED"
     assert c(10, 5, 3, 1.0, 2.0, 10, 31) == "UNRESOLVED"
+    assert c(1, 0, 0, 0.0, 0.0, 10, 32).startswith("MIXED")  # zero margin span guarded
 
 
 def _stub(monkeypatch, selftest_paths=True):
@@ -167,7 +204,7 @@ def _stub(monkeypatch, selftest_paths=True):
     monkeypatch.setattr(e, "pinned_paths", lambda: {})
     monkeypatch.setattr(e, "pinned_fingerprints", lambda: set())
     monkeypatch.setattr(e, "build_panel", lambda sd, smoke=False: drawn.append(sd) or
-                        {"contexts": [], "excluded": []})
+                        {"contexts": [], "excluded": [], "variant_exclusions": []})
     return drawn
 
 

@@ -79,8 +79,8 @@ def load_model(path: Path) -> torch.nn.Module:
         raise ValueError(f"{path}: state_dict keys mismatch")
     for k, r in ref.items():
         t = sd[k]
-        if (not torch.is_tensor(t) or tuple(t.shape) != tuple(r.shape) or t.dtype != r.dtype
-                or not bool(torch.isfinite(t).all())):
+        if (not torch.is_tensor(t) or t.layout != torch.strided or tuple(t.shape) != tuple(r.shape)
+                or t.dtype != r.dtype or not bool(torch.isfinite(t).all())):
             raise ValueError(f"{path}: tensor {k} invalid")
     model.load_state_dict(sd, strict=True)
     return model.eval()
@@ -184,10 +184,22 @@ def build_contexts(pair, i: int, seed: int) -> dict[str, Any]:
         orders[f"common{d}"] = [list(common)] * 2
         orders[f"independent{d}"] = [list(rng.permutation(13)), list(rng.permutation(13))]
     out: dict[str, dict[str, list]] = {}
+    failed: dict[str, str] = {}
+    if j6 is None:
+        failed["F6_A"] = failed["F6_B"] = "no anchor with t != q_s on both sides"
 
     def put(name, side, okey, slots):
         recs = [r for _, r, _ in slots if r is not None]
-        certify(sides[side], recs)
+        if name in OPTIONAL:  # an optional variant never removes the pair's primary data
+            if name in failed:
+                return
+            try:
+                certify(sides[side], recs)
+            except ValueError as err:
+                failed[name] = str(err)
+                return
+        else:
+            certify(sides[side], recs)
         out.setdefault(name, {}).setdefault(okey, [None, None])[side] = slots
 
     for side, ep in enumerate(sides):
@@ -216,8 +228,13 @@ def build_contexts(pair, i: int, seed: int) -> dict[str, Any]:
                 put(f"F4first_{w}", side, okey, wk + ot)
                 put(f"F4last_{w}", side, okey, ot + wk)
                 if mask == 0:
-                    put("F5_3op", side, okey, [(k, three_op(ep, r), "word3") if ro == "word"
-                                               else (k, r, ro) for k, r, ro in base])
+                    try:
+                        f5 = [(k, three_op(ep, r), "word3") if ro == "word" else (k, r, ro)
+                              for k, r, ro in base]
+                    except ValueError as err:
+                        failed.setdefault("F5_3op", str(err))
+                    else:
+                        put("F5_3op", side, okey, f5)
                 else:
                     put("line_only", side, okey, [r for r in base if r[2] == "line"])
                     if j6 is not None:
@@ -231,8 +248,15 @@ def build_contexts(pair, i: int, seed: int) -> dict[str, Any]:
                                                                      line[t_j]), "word")])
                         put("F6_B", side, okey, base + [(("f6",), (s_j, (a_j, b_j), y_j),
                                                                      "word")])
-    return {"variants": out, "f6_eligible": j6 is not None, "sides": sides,
-            "fields": f2_fields(sides)}
+    for name in failed:
+        out.pop(name, None)
+    return {"variants": out, "pair_id": i, "f6_eligible": "F6_A" in out, "sides": sides,
+            "fields": f2_fields(sides),
+            "variant_exclusions": [{"pair": i, "variant": k, "reason": v}
+                                   for k, v in sorted(failed.items())]}
+
+
+OPTIONAL = ("F5_3op", "F6_A", "F6_B", "line_only")
 
 
 def f2_fields(sides) -> dict[str, bool]:
@@ -362,6 +386,8 @@ def classify(d_both: float, d_fa: float, d_fb: float, d_margin: float, ref_margi
              ref_both: float, n: int) -> str:
     if n < 32:
         return "UNRESOLVED"
+    if abs(ref_margin_span) <= 1e-9 and abs(d_both) < 8:
+        return "MIXED (zero W0-W3 margin span)"
     if (ref_both == 0 and d_both <= 0) or (ref_both == 32 and d_both >= 0):
         if abs(d_both) < 8:
             return "ONE-SIDED"
@@ -383,7 +409,8 @@ def build_panel(seed: int, *, smoke: bool = False) -> dict[str, Any]:
             ctx.append(build_contexts(pair, i, seed))
         except ValueError as e:  # registered exclusion, logged with its reason
             excluded.append({"pair": i, "reason": str(e)})
-    return {"contexts": ctx, "excluded": excluded}
+    return {"contexts": ctx, "excluded": excluded,
+            "variant_exclusions": [x for c in ctx for x in c["variant_exclusions"]]}
 
 
 def _slot_mask(slots, roles: set[str], first_n: int | None = None) -> np.ndarray:
@@ -477,8 +504,21 @@ def reduce(panel, ev, order_prefix: str = "common") -> dict[str, Any]:
                 st[k] = st[k] / len(keys)
             sides[lab] = st
         out[f"{v}|{opt}"] = {"n_pairs": len(pis), "n_draws": len(keys), "pairs": pis,
+                             "pair_ids": [ctx[p]["pair_id"] for p in pis], "zab": zab,
+                             "targets": target[pis],
                              "both": float(ok.mean(1).sum()),
                              "both_per_pair": ok.mean(1).tolist(), "ok": ok.tolist(), **sides}
+    return out
+
+
+def _sides_on(r: dict[str, Any], idx: list[int]) -> dict[str, Any]:
+    if "zab" not in r:  # synthetic records in tests
+        return {k: r[k] for k in ("A", "B")}
+    zab, t = r["zab"][idx], r["targets"][idx]
+    out = {}
+    for s, lab in ((0, "A"), (1, "B")):
+        st = side_stats(zab[:, :, s].reshape(-1, 9), np.repeat(t, zab.shape[1]))
+        out[lab] = {"forced": st["forced"] / zab.shape[1], "target_margin": st["target_margin"]}
     return out
 
 
@@ -501,10 +541,11 @@ def contrasts(red: dict[str, Any]) -> dict[str, Any]:
         rescues = float((ob & ~oa).mean(1).sum())  # on the same pair and draw
         harms = float((oa & ~ob).mean(1).sum())
         d_both = float(pb.sum() - pa.sum())
-        d_fa = b["A"]["forced"] - a["A"]["forced"]
-        d_fb = b["B"]["forced"] - a["B"]["forced"]
-        d_m = (b["A"]["target_margin"] + b["B"]["target_margin"]
-               - a["A"]["target_margin"] - a["B"]["target_margin"]) / 2
+        sa, sb = _sides_on(a, ia), _sides_on(b, ib)  # side stats on the common pairs only
+        d_fa = sb["A"]["forced"] - sa["A"]["forced"]
+        d_fb = sb["B"]["forced"] - sa["B"]["forced"]
+        d_m = (sb["A"]["target_margin"] + sb["B"]["target_margin"]
+               - sa["A"]["target_margin"] - sa["B"]["target_margin"]) / 2
         out[name] = {"n_pairs": len(common), "ref_both": float(pa.sum()),
                      "var_both": float(pb.sum()), "delta_both": d_both,
                      "delta_forced_A": d_fa, "delta_forced_B": d_fb, "delta_margin": d_m,
@@ -518,51 +559,80 @@ def contrasts(red: dict[str, Any]) -> dict[str, Any]:
 
 
 def attention_summary(ev) -> dict[str, Any]:
-    """Descriptive: per layer and head, query attention mass per role divided by role count."""
-    out = {}
-    for v in ("M0", "M7", "F3vis_W3"):
+    """Descriptive, primary snapshot only: per order type, layer and head, the query row's
+    attention mass per role divided by the role's slot count (null if absent) and on itself;
+    count-weighted role mass plus self must sum to 1 per head."""
+    out: dict[str, Any] = {}
+    for v in ("M0", "M7", "F3vis_W3", "F3vis_W0"):
         r = ev["res"].get((v, None))
         if r is None or not r["att"]:
             continue
-        per = {}
-        for li, w in enumerate(r["att"]):
-            acc = {ro: [] for ro in ROLES}
-            for row, roles in zip(w, r["roles"]):
-                for ro in ROLES:
-                    js = [j + 1 for j, x in enumerate(roles) if x == ro]
-                    if js:
-                        acc[ro].append(row[:, js].sum(1) / len(js))
-            per[f"layer{li + 1}"] = {ro: (np.mean(acc[ro], 0).tolist() if acc[ro] else None)
-                                     for ro in ROLES}
-        out[v] = per
+        for otype in ("common", "independent", "raw"):
+            rows = [j for j, (_, okey, _) in enumerate(r["meta"]) if okey.startswith(otype)]
+            per = {}
+            for li, w in enumerate(r["att"]):
+                acc = {ro: [] for ro in ROLES}
+                selfm, total = [], []
+                for j in rows:
+                    row, roles = w[j], r["roles"][j]
+                    tot = row[:, 0].copy()
+                    selfm.append(row[:, 0])
+                    for ro in ROLES:
+                        js = [k + 1 for k, x in enumerate(roles) if x == ro]
+                        if js:
+                            acc[ro].append(row[:, js].sum(1) / len(js))
+                            tot = tot + row[:, js].sum(1)
+                    total.append(tot)
+                require(np.allclose(total, 1.0, atol=1e-4), "attention mass does not sum to 1")
+                per[f"layer{li + 1}"] = {
+                    **{ro: (np.mean(acc[ro], 0).tolist() if acc[ro] else None) for ro in ROLES},
+                    "self": np.mean(selfm, 0).tolist()}
+            out[f"{v}|{otype}"] = per
     return out
 
 
 def cosine_summary(ev) -> dict[str, Any]:
-    """Descriptive: per layer, mean cosine of the query state (W3 vs matched W0 rows)."""
+    """Descriptive, primary snapshot: per order type and layer, mean cosine of the query state
+    between matched W3 (M0) and W0 (M7) rows."""
     a, b = ev["res"].get(("M0", None)), ev["res"].get(("M7", None))
     if a is None or b is None or a["meta"] != b["meta"]:
         return {}
     out = {}
-    for li, (sa, sb) in enumerate(zip(a["states"], b["states"])):
-        c = (sa * sb).sum(1) / np.maximum(np.linalg.norm(sa, axis=1) * np.linalg.norm(sb, axis=1),
-                                          1e-12)
-        out[f"layer{li + 1}"] = float(c.mean())
+    for otype in ("common", "independent", "raw"):
+        rows = [j for j, (_, okey, _) in enumerate(a["meta"]) if okey.startswith(otype)]
+        for li, (sa, sb) in enumerate(zip(a["states"], b["states"])):
+            x, y = sa[rows], sb[rows]
+            c = (x * y).sum(1) / np.maximum(np.linalg.norm(x, axis=1) * np.linalg.norm(y, axis=1),
+                                            1e-12)
+            out[f"{otype}|layer{li + 1}"] = float(c.mean())
     return out
 
 
 def f2_strata(panel, red) -> dict[str, Any]:
+    """Descriptive: per field stratum, W0 (M7) and W3 (M0) both-correct and the paired
+    difference W3 - W0 with n."""
     ctx = panel["contexts"]
+    a, b = red["M7|None"], red["M0|None"]
     out = {}
     for f in ("x_eq_qs", "t_eq_qs", "y_eq_target"):
         for val in (True, False):
-            pis = [i for i, c in enumerate(ctx) if c["fields"][f] == val]
-            row = {}
-            for v in ("M7", "M0"):
-                r = red[f"{v}|None"]
-                row[v] = float(sum(r["both_per_pair"][r["pairs"].index(p)] for p in pis
-                                   if p in r["pairs"]))
-            out[f"{f}={val}"] = {"n_pairs": len(pis), **row}
+            pis = [i for i, c in enumerate(ctx) if c["fields"][f] == val
+                   and i in a["pairs"] and i in b["pairs"]]
+            w0 = sum(a["both_per_pair"][a["pairs"].index(p)] for p in pis)
+            w3 = sum(b["both_per_pair"][b["pairs"].index(p)] for p in pis)
+            out[f"{f}={val}"] = {"n_pairs": len(pis), "W0": float(w0), "W3": float(w3),
+                                 "W3_minus_W0": float(w3 - w0)}
+    return out
+
+
+def word_count_means(red) -> dict[str, Any]:
+    """Descriptive: both-correct by remaining word count (mean over the masks of that count);
+    W3 = M0, W0 = M7 are the F1 endpoints."""
+    out = {}
+    for words in range(4):
+        ms = [m for m in range(8) if 3 - bin(m).count("1") == words]
+        vals = [red[f"M{m}|None"]["both"] for m in ms if f"M{m}|None" in red]
+        out[f"W{words}"] = float(np.mean(vals)) if vals else None
     return out
 
 
@@ -624,14 +694,17 @@ def run(out: Path, *, exposure_log: Path | None = None, smoke: bool = False,
                 cell["attention"] = attention_summary(ev)
                 cell["cosine_W3_vs_W0"] = cosine_summary(ev)
                 cell["f2_strata"] = f2_strata(panel, red)
+                cell["descriptive_snapshot"] = "attention, cosine and F2 at 100k only"
+            cell["word_count_means"] = word_count_means(red)
             for blob in ("common", "independent", "raw"):
                 for r in cell[blob].values():
-                    r.pop("pairs", None)
-                    r.pop("ok", None)
+                    for k in ("pairs", "ok", "zab", "targets"):
+                        r.pop(k, None)
             result[f"{sd}/{st}"] = cell
             print(sd, st, {k: v["label"] for k, v in cell["contrasts"].items()}, flush=True)
     rep = {"schema": SCHEMA, "mode": "smoke" if smoke else "formal", "seed": seed,
            "n_pairs": len(panel["contexts"]), "excluded": panel["excluded"],
+           "variant_exclusions": panel["variant_exclusions"],
            "f6_eligible": sum(c["f6_eligible"] for c in panel["contexts"]),
            "manifest_sha256": MANIFEST_SHA, "source_sha256": _sha(Path(__file__)),
            "n_visible_fingerprints": len(fps), "init_seed": INIT_SEED, "cells": result}

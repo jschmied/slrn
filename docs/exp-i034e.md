@@ -42,8 +42,8 @@ from the anchor on that side.
   masked as padding at the same slots (count and content change jointly; masked fillers must reproduce the 13-record logits
   exactly, a parity control); (b) placement: the same 13 visible keys packed in slots 1-13 vs spread over slots 1-20 with
   padding gaps (fixed gap pattern).
-- **F4 position.** Words (W3) or their rewritten directs (W0, the matched slot control) in slots 1-3 vs 11-13, the other
-  records keeping their within-role order; fixed slots take priority over the common shuffle. Moving the words also moves the
+- **F4 position.** Words (W3) or their rewritten directs (W0, the matched slot control) in slots 1-3 vs 11-13; both groups
+  keep their relative order from the draw's permutation; fixed slots take priority over the common shuffle. Moving the words also moves the
   directs, which is part of the contrast. Position ablation zeroing `pos_emb[:, 1:]` (the query slot keeps its embedding) at W0
   and W3.
 - **F5 count and depth.** Word count 0-3 via masks (I-034c). Three-operation words: each word (x, [a, b], y) becomes
