@@ -15,7 +15,7 @@ been resolved.
 
 | question | finding | source |
 |---|---|---|
-| Does L-orth compose on T2? | Absolute V2 target met on 8/8 seeds for both SU(2) and SO(3); law consistency within 0.43 deg (SU(2)) and 0.85 deg (SO(3)) of R, CI upper bound below 0 (descriptive only) | Stage 1 |
+| Does L-orth compose on T2? | Absolute V2 target met on 8/8 seeds for both SU(2) and SO(3); law consistency vs R mean -0.43 deg (SU(2)) and -0.85 deg (SO(3)), L-orth lower, CI upper bound below 0 (descriptive only) | Stage 1 |
 | Is it the right structure, or only consistent? | 8/8 T2_SU2 seeds carry an O(4)-conjugated SU(2) left action on the sampled V_val families with correct decoding (d64 p95 2.0-3.4 deg) | I-035o |
 | T1 (SO(2))? | Absolute pass 4/8; 6/8 carry an approximate frequency-1 plane, correct at short depth only; 64-step error > 5 deg on 7/8 seeds, cause not isolated | Stage 1, I-035o |
 | Is there a competent unconstrained or discrete competitor? | No. U and D-best miss seen-d4 competence at Stage 1 and in every setting of the I-035t grid (best worst-seed SU(2) p95 134.2 / 126.0 deg; bar 25 deg) | Stage 1, I-035t |
@@ -24,8 +24,8 @@ been resolved.
 ## Why the paired V2 test could not be won (new reading of existing data)
 
 V2 counts a paired win only if L-orth beats U by at least 5 deg (T2) on **both** truth and law consistency, on `main` at
-k = 16. On T2 the truth gap is large (mean -141.2 deg SU(2), -171.0 deg SO(3)), but the law-consistency gap is only -1.5 and
--3.1 deg. U's law consistency is small for the wrong reason: a 16-step suffix washes out its start state (I-035s-d: across-start
+k = 16. On T2 the truth gap is large (mean -141.2 deg SU(2), -171.0 deg SO(3)), but the law-consistency gap is only -1.52 and
+-3.05 deg. U's law consistency is small for the wrong reason: a 16-step suffix washes out its start state (I-035s-d: across-start
 spread 0.1-0.2 deg at k = 16), so the sequential and composed rollouts end in the same wrong state. Example, seed 891701,
 SO(3) identity subset: U law consistency p95 36.1 deg at k = 0 but 1.8 deg at k = 16, with truth error 175.6 deg.
 
