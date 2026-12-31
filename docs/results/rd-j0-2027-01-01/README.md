@@ -78,7 +78,7 @@ transfer, cost advantage or unique latent coordinates were demonstrated.
 Keep the earlier X5-G and X4-R dispositions.
 
 Formal 891844 ran on GB10 CPU after smoke 891823 locked a 60 s cap. The operator
-reported merge `9c036f7` and 1.1 s CPU. The timed harness region after imports
+reported merge `9c036f7` and 1.1 s wall including Python startup. The timed harness region after imports
 recorded 0.183 s process time, 0.199 s wall and 608,530,432 bytes peak RSS.
 The report pins the smoke digest, sources, splits and programs. Checks here
 used the archived metrics and source digests from `5f28f66`. The archive
