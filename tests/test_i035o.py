@@ -62,41 +62,11 @@ def test_solver_recovers_plane_in_8d():
 # ---------------------------------------------------------------- exact controls
 
 def _t2_model(kind="exact"):
-    spec = dict(o.SELECTED[("T2_SU2", "L-orth")])
-    m = mod.build_ec7_model("L-orth", "T2_SU2", spec, seed=S)
-    lin = nn.Linear(3, 6, bias=False)
-    w = torch.zeros(6, 3, dtype=torch.float32)
-    if kind != "identity":
-        for i in range(3):
-            a = o.E_L[i] / 2.0
-            w[:, i] = torch.as_tensor(a[m._triu_r, m._triu_c], dtype=torch.float32)
-    lin.weight.data = w
-    m.op_enc = lin
-    with torch.no_grad():
-        m.init_enc.weight.copy_(torch.eye(4))
-        m.init_enc.bias.zero_()
-        m.dec.weight.copy_(-torch.eye(4) if kind == "negated" else torch.eye(4))
-        m.dec.bias.zero_()
-    return m.eval()
+    return o.exact_t2(kind)
 
 
 def _t1_model():
-    spec = dict(o.SELECTED[("T1_SO2", "L-orth")])
-    m = mod.build_ec7_model("L-orth", "T1_SO2", spec, seed=S)
-    lin = nn.Linear(1, 28, bias=False)
-    w = torch.zeros(28, 1)
-    idx = list(zip(m._triu_r, m._triu_c)).index((0, 1))
-    w[idx, 0] = -2 * math.pi  # A[0,1] = -theta gives R(theta) on the first plane
-    lin.weight.data = w
-    m.op_enc = lin
-    with torch.no_grad():
-        m.init_enc.weight.zero_()
-        m.init_enc.bias.zero_()
-        m.init_enc.weight[:2, :2] = torch.eye(2)
-        m.dec.weight.zero_()
-        m.dec.bias.zero_()
-        m.dec.weight[:2, :2] = torch.eye(2)
-    return m.eval()
+    return o.exact_t1()
 
 
 @pytest.fixture(scope="module")
@@ -152,13 +122,71 @@ def test_exact_t1_plane_passes_with_fp16_path(panels):
     assert "fp32_shadow_d64" in dec
 
 
-def test_labels_unresolved_on_unsupported_family():
-    op = {"intertwiner": {"a": {"n": 10, "p95": 0.0}}, "law": {"a": {"n": 512, "p95": 0.0}},
+def _good_t2_op(**over):
+    op = {"solver": {"objective": 0.0, "rank_deficient": False},
+          "intertwiner": {k: {"n": 512, "p95": 0.0} for k in o.T2_INTERTWINER_KEYS},
+          "law": {k: {"n": 512, "p95": 0.0} for k in o.T2_LAW_KEYS},
           "linearity_heldout": 0.0, "bracket_resid": 0.0}
-    assert o.operator_label("T2_SU2", op) == "UNRESOLVED"
-    assert o.operator_label("T2_SU2", op, solver_ok=False) == "UNRESOLVED"
+    op.update(over)
+    return op
 
 
+def test_insufficient_evidence_takes_precedence():
+    assert o.operator_label("T2_SU2", _good_t2_op()) == "OPERATOR_MATCH"
+    assert o.operator_label("T2_SU2", _good_t2_op(intertwiner={}, law={})) == "UNRESOLVED"
+    small = _good_t2_op()
+    small["intertwiner"]["main"]["n"] = 10
+    assert o.operator_label("T2_SU2", small) == "UNRESOLVED"
+    nan = _good_t2_op(bracket_resid=float("nan"))
+    assert o.operator_label("T2_SU2", nan) == "UNRESOLVED"
+    rd = _good_t2_op(solver={"objective": 1.0, "rank_deficient": True})
+    rd["intertwiner"]["val_single"]["p95_lower_bound_any_M"] = 0.5
+    assert o.operator_label("T2_SU2", rd) == "OPERATOR_MISS"  # spectral fallback, every M fails
+    assert o.operator_label("T2_SU2", rd, solver_ok=False) == "UNRESOLVED"
+    rd["intertwiner"]["val_single"]["p95_lower_bound_any_M"] = 0.01
+    assert o.operator_label("T2_SU2", rd) == "UNRESOLVED"
+    rd["intertwiner"]["main"]["n"] = 2
+    rd["intertwiner"]["val_single"]["p95_lower_bound_any_M"] = 0.5
+    assert o.operator_label("T2_SU2", rd) == "UNRESOLVED"  # support before the fallback
+    t1 = {"solver": {"objective": 0.0}, "explained": float("nan"),
+          "plane": {k: {"n": 512, "p95": 0.0} for k in o.T1_PLANE_KEYS}}
+    assert o.operator_label("T1_SO2", t1) == "UNRESOLVED"
+
+
+def test_row_max_catches_tail_only_composite_failure():
+    rng = np.random.default_rng([S, 5])
+    g, h, c = (rng.uniform(0, 0.01, 512) for _ in range(3))
+    c[-40:] = 0.5  # 7.8% of rows fail only in the composite
+    assert np.quantile(np.concatenate([g, h, c]), 0.95) <= o.TOL  # pooled 1,536 would pass
+    assert o._fam(o._rows(g, h, c))["p95"] > o.TOL
+
+
+def test_clean_json_nulls_nonfinite():
+    bad = []
+    out = o.clean_json({"a": float("nan"), "b": [1.0, float("inf")], "c": np.float64(2.0)}, "",
+                       bad)
+    assert out == {"a": None, "b": [1.0, None], "c": 2.0} and bad == ["/a", "/b/1"]
+
+
+def test_portable_guarded_load(tmp_path):
+    spec = dict(o.SELECTED[("T2_SU2", "L-orth")])
+    m = o.mod.build_ec7_model("L-orth", "T2_SU2", spec, seed=S)
+    torch.save(m.state_dict(), tmp_path / "ok.pt")
+    o.load(tmp_path / "ok.pt", "L-orth", "T2_SU2", "a1", spec)
+    sd = {k: v.double() for k, v in m.state_dict().items()}
+    torch.save(sd, tmp_path / "bad.pt")
+    with pytest.raises(ValueError):
+        o.load(tmp_path / "bad.pt", "L-orth", "T2_SU2", "a1", spec)
+
+
+def test_controls_on_a_panel_and_selftest(panels):
+    assert o.solver_selftest()
+    c = o.run_controls(panels)
+    assert all(v["pass"] for v in c.values()), {k: (v["operator_label"], v["decoded_label"])
+                                                 for k, v in c.items()}
+
+
+@pytest.mark.skipif(not o.LEDGER.exists(), reason="integration: needs the GB10 Stage 1 ledger")
 def test_pins_and_guarded_load():
     pins = o.pinned_inputs("T2_SU2")
     a = pins["arms"]["L-orth"]

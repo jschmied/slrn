@@ -27,8 +27,10 @@ Panel 891821 draws V_val operations (`sample_t2_ops(rng, "val")`, `sample_t1_ops
 same_axis 7, triple 8, starts 9, d64 10, axes 11, pairs 12; no V_test sampling. Smoke and tests use 891823. Sizes per
 checkpoint: T2 val_single n = 512 (fit half = rows 0-255, held-out half = rows 256-511, by draw order), and n = 512 pairs or
 triples per held-out family: main (h, g), same_axis, neg_inverse (g, h = -g^-1: hg = -1 in SU(2)), order_sensitive, inverse
-(h, h^-1), identity; T1 n = 512 turns from the val bands with the same halves; start states n = 256 per checkpoint. p95 is
-`np.quantile(x, 0.95)` (linear) on the per-item values. A family or bin with fewer than 32 items is reported with its n and
+(h, h^-1), identity; T1 n = 512 turns from the val bands with the same halves; start states n = 256 per checkpoint, reused in fixed order
+(row j uses start j mod 256) so every one of the 512 rows of a family is scored. p95 is `np.quantile(x, 0.95)` (linear) over
+rows. For the intertwiner and plane families one statistic per row: the maximum of the g, h and composite residuals (so a
+composite failure is not diluted); n is the row count and the per-component p95 values are reported beside it. A family or bin with fewer than 32 items is reported with its n and
 read as unsupported. No threshold below was tuned on 891821.
 
 ## Normalisations (fixed)
@@ -66,13 +68,17 @@ axes u_k, Q(2 pi u_k) against -I and against each other (max and pairwise spread
 with composites encoded separately as inputs: |Q(hg) - Q(h) Q(g)| and |Q(hg) Q(f) - Q(h) Q(gf)| (rebracketing three
 matrices alone is automatic and not reported as evidence), each beside the decoded truth error of the same items. Rare
 |v| >= 6 rad items counted and reported separately; axis-dependent quantities suppressed where |cos(|v|/2)| > 0.999.
-Decoded: d = 0 reconstruction, one-step and composite truth error per held-out family, zero-vector rate, finiteness; d64:
+Decoded: d = 0 reconstruction, one-step and composite truth error per held-out family, the triple family as [f, hg] and
+[gf, h] against hgf acting on the same starts (both gated), zero-vector rate, finiteness; d64:
 truth error at steps 1, 4, 16, 64, one-step restart vs full rollout, and matched start pairs under identical op suffixes
 (p95 absolute error of the decoded pair distance against the true pair distance; collapse shows as pair distance -> 0).
+Descriptive: singular values of the generator span, det(Q) range, and pre-decode pair drift
+|s_a(t) - s_b(t)| / |s_a(0) - s_b(0)| - 1 at steps 1, 4, 16, 64.
 
 ## T1_SO2 measurements (per checkpoint; inputs are turns t)
 
-Shared invariant plane M (8 x 2) from the solver above; held-out plane residual; decoder use of the plane: on held-out states
+Shared invariant plane M (8 x 2) from the solver above; held-out plane residual; decoder use of the plane: on the pooled
+init and one-step states of the held-out turns
 s with decoder y = W s + b and P = M M^T, decoder use E = 1 - sum ||W (I - P)(s - s_bar)||^2 / sum ||W (s - s_bar)||^2
 (centred, so the bias counts once; E can be negative; a zero denominator is UNRESOLVED); geometric leakage
 ||(I - P) Q(t) M||_F / sqrt(2) reported separately; the T1 operator law (full 8 x 8 and restricted to the plane) is
@@ -85,11 +91,16 @@ claim is marked unresolved.
 Exact SU(2) oracle (Q = L, M = I, exact decoder) and an exact SO(2) plane must pass every check. Identity map (Q = I) must
 pass the internal operator laws (Q(hg) = Q(h) Q(g) holds trivially) and fail the intertwiner and every nontrivial decoded-truth
 check. Negated exact decoder must pass every operator check, preserve decoded pair distances, and fail every absolute
-decoded-truth check (180 deg). R checkpoints for decoded truth, law and collapse. All run in the unit tests (891823) and on the panel.
+decoded-truth check (180 deg). R checkpoints for decoded truth, law and collapse. The four constructed controls run on the same panel with
+their metrics and pass flags saved; if any fails its expectation, every scientific label is suppressed. Before the ledger
+lock, a solver self-test on known conjugated operators (smoke stream) must pass or nothing is drawn.
 
 ## Pre-locked per-seed reading (two separate parts, both reported)
 
-**Operator part.** OPERATOR_MATCH if held-out intertwiner residual p95 <= 0.05 in every supported held-out family, held-out
+**Operator part.** Insufficient evidence comes first: a missing required family (exact key sets: intertwiner val_single +
+the six pair families; law the six + assoc_triple; T1 plane val_single + main, identity, inverse), n < 32, a non-finite value
+or solver failure gives UNRESOLVED before any threshold or the rank fallback. Non-finite evidence is written as null with its
+path listed. Then OPERATOR_MATCH if held-out intertwiner residual p95 <= 0.05 in every supported held-out family, held-out
 linearity <= 0.05, bracket residual <= 0.05, and operator law residual p95 <= 0.05 on every supported family;
 OPERATOR_MISS if any of these exceeds its bound; UNRESOLVED if the solver unit test fails, a required family is unsupported
 or a quantity is non-finite. T1: PLANE_MATCH if the plane residual p95 <= 0.05 (sqrt(2) normalisation) in every gated family

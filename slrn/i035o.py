@@ -17,7 +17,7 @@ import os
 import re
 import time
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 import numpy as np
 import torch
@@ -332,9 +332,32 @@ def _q_of(v: np.ndarray) -> np.ndarray:
     return pre.lift_su2(v)
 
 
+def _cycle(starts: np.ndarray, n: int) -> np.ndarray:
+    """Starts reused in fixed order so every one of the n rows has its own start."""
+    return starts[np.arange(n) % starts.shape[0]]
+
+
+def _rows(*parts: np.ndarray) -> np.ndarray:
+    """One statistic per row: the worst of its components (a failing composite is not
+    diluted by its two passing factors)."""
+    return np.max(np.stack(parts), 0)
+
+
+def _fam(rows: np.ndarray, **parts: np.ndarray) -> dict[str, Any]:
+    return {"n": int(rows.shape[0]), "p95": _p95(rows),
+            **{f"p95_{k}": _p95(v) for k, v in parts.items()}}
+
+
+T2_INTERTWINER_KEYS = ("val_single",) + T2_FAMILIES
+T2_LAW_KEYS = T2_FAMILIES + ("assoc_triple",)
+T1_PLANE_KEYS = ("val_single",) + T1_FAMILIES
+T2_DECODED_KEYS = ("d0", "val_single") + T2_FAMILIES + ("assoc_triple",)
+T1_DECODED_KEYS = ("d0", "val_single") + T1_FAMILIES + ("assoc_triple",)
+
+
 def t2_operator(model: Any, p: dict[str, np.ndarray]) -> dict[str, Any]:
     """Generators, intertwiner and operator law for an L-orth T2 model (or a control with the
-    same `gen` interface)."""
+    same `gen` interface). Family rows: max over g, h and the separately encoded composite."""
     n = p["single_v"].shape[0]
     fit, hold = slice(0, n // 2), slice(n // 2, n)
     v = p["single_v"]
@@ -358,7 +381,7 @@ def t2_operator(model: Any, p: dict[str, np.ndarray]) -> dict[str, Any]:
     sol = solve_intertwiner(q[fit], lq[fit])
     m = sol["M"]
     fams: dict[str, Any] = {"val_single": {
-        "n": int(n - n // 2), "p95": _p95(resid(q[hold], lq[hold], m, 2.0)),
+        **_fam(resid(q[hold], lq[hold], m, 2.0)),
         "p95_lower_bound_any_M": _p95(spectral_lower_bound(q[hold], lq[hold], 2.0))}}
     law: dict[str, Any] = {}
     for fam in T2_FAMILIES:
@@ -368,67 +391,91 @@ def t2_operator(model: Any, p: dict[str, np.ndarray]) -> dict[str, Any]:
         _, qg = gen(model, vg)
         _, qh = gen(model, vh)
         _, qhg = gen(model, vhg)
-        r_all = np.concatenate([resid(qg, left_matrix(_q_of(vg)), m, 2.0),
-                                resid(qh, left_matrix(_q_of(vh)), m, 2.0),
-                                resid(qhg, left_matrix(_q_of(vhg)), m, 2.0)])
-        fams[fam] = {"n": int(gq.shape[0]), "p95": _p95(r_all)}
-        law[fam] = {"n": int(gq.shape[0]),
-                    "p95": _p95(np.linalg.norm(qhg - qh @ qg, axis=(1, 2)) / 2.0)}
+        parts = {"g": resid(qg, left_matrix(_q_of(vg)), m, 2.0),
+                 "h": resid(qh, left_matrix(_q_of(vh)), m, 2.0),
+                 "composite": resid(qhg, left_matrix(_q_of(vhg)), m, 2.0)}
+        fams[fam] = _fam(_rows(*parts.values()), **parts)
+        law[fam] = _fam(np.linalg.norm(qhg - qh @ qg, axis=(1, 2)) / 2.0)
     f_, g_, h_ = (p[f"triple_{k}"] for k in ("f", "g", "h"))
     _, qhg = gen(model, pre.log_su2(pre.quat_mul(h_, g_)))
     _, qgf = gen(model, pre.log_su2(pre.quat_mul(g_, f_)))
     _, qf = gen(model, pre.log_su2(f_))
     _, qh = gen(model, pre.log_su2(h_))
-    law["assoc_triple"] = {"n": int(f_.shape[0]),
-                           "p95": _p95(np.linalg.norm(qhg @ qf - qh @ qgf, axis=(1, 2)) / 2.0)}
+    law["assoc_triple"] = _fam(np.linalg.norm(qhg @ qf - qh @ qgf, axis=(1, 2)) / 2.0)
     # su(2)_L / su(2)_R split of M^T A M on the held-out half
     at = np.einsum("ji,njk,kl->nil", m, a[hold], m)
     cl = np.einsum("nij,kij->nk", at, E_L) / 4.0
     cr = np.einsum("nij,kij->nk", at, E_R) / 4.0
     tot = np.maximum(np.sum(at ** 2, (1, 2)), 1e-12)
-    frac_l = float(np.median(4.0 * np.sum(cl ** 2, 1) / tot))
-    frac_r = float(np.median(4.0 * np.sum(cr ** 2, 1) / tot))
-    # several axes to -1
+    # several axes to -1 (descriptive)
     _, qax = gen(model, 2 * math.pi * p["axes"])
     neg = np.linalg.norm(qax + np.eye(4), axis=(1, 2)) / 2.0
     spread = max(float(np.linalg.norm(qax[i] - qax[j]) / 2.0)
                  for i in range(len(qax)) for j in range(i + 1, len(qax)))
     rare = np.linalg.norm(v[hold], axis=1) >= 6.0
     rr = resid(q[hold][rare], lq[hold][rare], m, 2.0)
+    det_q = np.linalg.det(q)
     return {"A0_fro": float(np.linalg.norm(a0[0])),
-            "generator_scale": [float(np.linalg.norm(g[k]) / 1.0) for k in range(3)],
+            "generator_scale": [float(np.linalg.norm(g[k])) for k in range(3)],
+            "generator_span_singular_values": [float(x) for x in
+                                               np.linalg.svd(g.reshape(3, -1), compute_uv=False)],
             "linearity_heldout": lin, "bracket_resid": brk, "bracket_c": c,
             "abs_c_minus_1": abs(abs(c) - 1.0),
             "solver": {k: v for k, v in sol.items() if k != "M"},
             "det_M": float(np.linalg.det(m)), "intertwiner": fams, "law": law,
-            "su2L_fraction": frac_l, "su2R_fraction": frac_r,
+            "su2L_fraction": float(np.median(4.0 * np.sum(cl ** 2, 1) / tot)),
+            "su2R_fraction": float(np.median(4.0 * np.sum(cr ** 2, 1) / tot)),
             "axes_to_minus1": {"max_resid": float(np.max(neg)), "pairwise_spread": spread},
             "rare_ge6": {"n": int(rare.sum()), "p95": _p95(rr) if rare.sum() >= MIN_SUPPORT
                          else None},
-            "orth_rounding": float(np.max(np.abs(q @ q.transpose(0, 2, 1) - np.eye(4))))}
+            "orth_rounding": float(np.max(np.abs(q @ q.transpose(0, 2, 1) - np.eye(4)))),
+            "det_Q_range": [float(det_q.min()), float(det_q.max())]}
+
+
+def _state_pair_drift(model: Any, ps: np.ndarray, ops: np.ndarray) -> dict[str, Any]:
+    """Pre-decode distance preservation: |s_a(t) - s_b(t)| / |s_a(0) - s_b(0)| - 1."""
+    sa, sb = states(model, ps[:, 0], ops), states(model, ps[:, 1], ops)
+    d = np.linalg.norm(sa - sb, axis=-1)
+    rel = np.abs(d / np.maximum(d[:, :1], 1e-12) - 1.0)
+    return {str(k): _p95(rel[:, k]) for k in D64_STEPS}
+
+
+def _pair_distance(ya, yb, ps, su2: bool) -> dict[str, Any]:
+    d_true = pair_dist_deg(ps[:, 0], ps[:, 1], su2)
+    d_pred = pair_dist_deg(ya, yb, su2)
+    return {"n": int(ps.shape[0]), "p95_abs_err_deg": _p95(np.abs(d_pred - d_true)),
+            "median_pred_deg": float(np.median(d_pred)),
+            "median_true_deg": float(np.median(d_true))}
 
 
 def t2_decoded(model: Any, p: dict[str, np.ndarray]) -> dict[str, Any]:
-    s = p["starts"]
-    ns = s.shape[0]
-    out: dict[str, Any] = {"d0": su2_err(s, predict(model, s, np.zeros((ns, 0, 3)))[0])}
+    st = p["starts"]
+    ns = st.shape[0]
+    out: dict[str, Any] = {"d0": su2_err(st, predict(model, st, np.zeros((ns, 0, 3)))[0])}
     n = p["single_v"].shape[0]
-    hold = slice(n // 2, n)
-    vh = p["single_v"][hold][:ns]
-    qh = p["single_q"][hold][:ns]
+    vh, qh = p["single_v"][n // 2:], p["single_q"][n // 2:]
+    s = _cycle(st, vh.shape[0])
     out["val_single"] = su2_err(pre.quat_mul(qh, s), predict(model, s, vh[:, None])[0])
     for fam in T2_FAMILIES:
-        g, h = p[f"{fam}_g"][:ns], p[f"{fam}_h"][:ns]
+        g, h = p[f"{fam}_g"], p[f"{fam}_h"]
+        s = _cycle(st, g.shape[0])
         hg = pre.quat_mul(h, g)
         truth = pre.quat_mul(hg, s)
-        seq = np.stack([pre.log_su2(g), pre.log_su2(h)], 1)
-        y_seq = predict(model, s, seq)[0]
+        y_seq = predict(model, s, np.stack([pre.log_su2(g), pre.log_su2(h)], 1))[0]
         y_cmp = predict(model, s, pre.log_su2(hg)[:, None])[0]
         out[fam] = {"seq": su2_err(truth, y_seq), "comp": su2_err(truth, y_cmp),
                     "consistency": su2_err(_unit(y_seq), y_cmp)}
+    f_, g_, h_ = (p[f"triple_{k}"] for k in ("f", "g", "h"))
+    s = _cycle(st, f_.shape[0])
+    truth = pre.quat_mul(h_, pre.quat_mul(g_, pre.quat_mul(f_, s)))
+    vhg, vgf = pre.log_su2(pre.quat_mul(h_, g_)), pre.log_su2(pre.quat_mul(g_, f_))
+    y1 = predict(model, s, np.stack([pre.log_su2(f_), vhg], 1))[0]  # f, then hg
+    y2 = predict(model, s, np.stack([vgf, pre.log_su2(h_)], 1))[0]  # gf, then h
+    out["assoc_triple"] = {"seq": su2_err(truth, y1), "comp": su2_err(truth, y2),
+                           "consistency": su2_err(_unit(y1), y2)}
     vd, qd = p["d64_v"], p["d64_q"]
-    y64, seen = predict(model, s, vd, steps=D64_STEPS)
-    qt = s.copy()
+    _, seen = predict(model, st, vd, steps=D64_STEPS)
+    qt = st.copy()
     truth_at = {}
     for t in range(64):
         qt = pre.quat_mul(qd[:, t], qt)
@@ -439,13 +486,9 @@ def t2_decoded(model: Any, p: dict[str, np.ndarray]) -> dict[str, Any]:
     out["d64"] = {str(k): su2_err(truth_at[k], seen[k]) for k in D64_STEPS}
     out["d64_restart"] = su2_err(truth_at[64], predict(model, q63, vd[:, 63:64])[0])
     ps = p["pair_starts"]
-    ya = predict(model, ps[:, 0], vd)[0]
-    yb = predict(model, ps[:, 1], vd)[0]
-    d_true = pair_dist_deg(ps[:, 0], ps[:, 1], True)
-    d_pred = pair_dist_deg(ya, yb, True)
-    out["pair_distance_d64"] = {"p95_abs_err_deg": _p95(np.abs(d_pred - d_true)),
-                                "median_pred_deg": float(np.median(d_pred)),
-                                "median_true_deg": float(np.median(d_true))}
+    out["pair_distance_d64"] = _pair_distance(predict(model, ps[:, 0], vd)[0],
+                                              predict(model, ps[:, 1], vd)[0], ps, True)
+    out["state_pair_drift_p95"] = _state_pair_drift(model, ps, vd)
     return out
 
 
@@ -459,8 +502,8 @@ def t1_operator(model: Any, p: dict[str, np.ndarray]) -> dict[str, Any]:
     rt = rot2(2 * math.pi * t)
     sol = solve_intertwiner(q[fit], rt[fit])
     m = sol["M"]
-    fams = {"val_single": {"n": int(n - n // 2),
-                           "p95": _p95(resid(q[hold], rt[hold], m, math.sqrt(2.0)))}}
+    r2 = math.sqrt(2.0)
+    fams = {"val_single": _fam(resid(q[hold], rt[hold], m, r2))}
     law = {}
     for fam in T1_FAMILIES:
         g, h = p[f"{fam}_g"], p[f"{fam}_h"]
@@ -468,110 +511,124 @@ def t1_operator(model: Any, p: dict[str, np.ndarray]) -> dict[str, Any]:
         _, qg = gen(model, g[:, None])
         _, qh = gen(model, h[:, None])
         _, qc = gen(model, c[:, None])
-        r_all = np.concatenate([resid(x, rot2(2 * math.pi * tt), m, math.sqrt(2.0))
-                                for x, tt in ((qg, g), (qh, h), (qc, c))])
-        fams[fam] = {"n": int(g.shape[0]), "p95": _p95(r_all)}
+        parts = {k: resid(x, rot2(2 * math.pi * tt), m, r2)
+                 for k, x, tt in (("g", qg, g), ("h", qh, h), ("composite", qc, c))}
+        fams[fam] = _fam(_rows(*parts.values()), **parts)
         pq = [m.T @ x @ m for x in (qg, qh, qc)]
         law[fam] = {"n": int(g.shape[0]),
                     "p95_full": _p95(np.linalg.norm(qc - qh @ qg, axis=(1, 2)) / 2.0),
-                    "p95_plane": _p95(np.linalg.norm(pq[2] - pq[1] @ pq[0], axis=(1, 2))
-                                      / math.sqrt(2.0))}
-    # decoder use of the plane on held-out states (centred; the bias counts once)
-    th = t[hold][: p["starts"].shape[0]]
-    st = states(model, p["starts"], th[:, None, None]).reshape(-1, model.d)
+                    "p95_plane": _p95(np.linalg.norm(pq[2] - pq[1] @ pq[0], axis=(1, 2)) / r2)}
+    # decoder use of the plane: init states and one-step states of held-out turns, pooled
+    # (centred, so the bias counts once)
+    th = t[hold]
+    st = states(model, _cycle(p["starts"], th.shape[0]), th[:, None, None]).reshape(-1, model.d)
     w = model.dec.weight.detach().double().numpy()
     cen = st - st.mean(0)
-    full = np.sum((cen @ w.T) ** 2)
+    full = float(np.sum((cen @ w.T) ** 2))
     off_p = np.eye(model.d) - m @ m.T
-    off = np.sum((cen @ off_p @ w.T) ** 2)
-    expl = float(1.0 - off / full) if full > 1e-12 else None  # can be negative
-    geo = np.linalg.norm(off_p @ q[hold] @ m, axis=(1, 2)) / math.sqrt(2.0)
-    # other conjugate pairs: |imag eigenvalues| / (2 pi t) per held-out turn
+    off = float(np.sum((cen @ off_p @ w.T) ** 2))
+    expl = 1.0 - off / full if full > 1e-12 else None  # can be negative
+    geo = np.linalg.norm(off_p @ q[hold] @ m, axis=(1, 2)) / r2
     ev = np.linalg.eigvals(a[hold])
     freq = np.sort(np.abs(ev.imag), 1)[:, ::2] / np.maximum(2 * math.pi * t[hold, None], 1e-9)
     return {"solver": {k: v for k, v in sol.items() if k != "M"},
-            "plane": fams, "law": law, "explained": expl,
+            "plane": fams, "law": law, "explained": expl, "explained_denominator": full,
             "geometric_leakage_p95": _p95(geo),
             "pair_freq_median": [float(x) for x in np.median(freq, 0)],
             "winding": "UNRESOLVED (val bands only)"}
 
 
 def t1_decoded(model: Any, p: dict[str, np.ndarray]) -> dict[str, Any]:
-    s = p["starts"]
-    ns = s.shape[0]
-    out: dict[str, Any] = {"d0": so2_err(s, predict(model, s, np.zeros((ns, 0, 1)))[0])}
+    st = p["starts"]
+    ns = st.shape[0]
+    out: dict[str, Any] = {"d0": so2_err(st, predict(model, st, np.zeros((ns, 0, 1)))[0])}
     n = p["single_t"].shape[0]
-    th = p["single_t"][n // 2:][:ns]
+    th = p["single_t"][n // 2:]
+    s = _cycle(st, th.shape[0])
     out["val_single"] = so2_err(pre.so2_rotate(s, th), predict(model, s, th[:, None, None])[0])
     for fam in T1_FAMILIES:
-        g, h = p[f"{fam}_g"][:ns], p[f"{fam}_h"][:ns]
+        g, h = p[f"{fam}_g"], p[f"{fam}_h"]
+        s = _cycle(st, g.shape[0])
         truth = pre.so2_rotate(s, g + h)
         y_seq = predict(model, s, np.stack([g, h], 1)[..., None])[0]
         y_cmp = predict(model, s, np.mod(g + h, 1.0)[:, None, None])[0]
         out[fam] = {"seq": so2_err(truth, y_seq), "comp": so2_err(truth, y_cmp),
                     "consistency": so2_err(_unit(y_seq), y_cmp)}
+    f_, g_, h_ = (p[f"triple_{k}"] for k in ("f", "g", "h"))
+    s = _cycle(st, f_.shape[0])
+    truth = pre.so2_rotate(s, f_ + g_ + h_)
+    y1 = predict(model, s, np.stack([f_, np.mod(h_ + g_, 1.0)], 1)[..., None])[0]
+    y2 = predict(model, s, np.stack([np.mod(g_ + f_, 1.0), h_], 1)[..., None])[0]
+    out["assoc_triple"] = {"seq": so2_err(truth, y1), "comp": so2_err(truth, y2),
+                           "consistency": so2_err(_unit(y1), y2)}
     td = p["d64_t"][..., None]
-    y64, seen = predict(model, s, td, steps=D64_STEPS)
-    out["d64"] = {str(k): so2_err(pre.so2_rotate(s, p["d64_t"][:, :k].sum(1)), seen[k])
+    y64, seen = predict(model, st, td, steps=D64_STEPS)
+    out["d64"] = {str(k): so2_err(pre.so2_rotate(st, p["d64_t"][:, :k].sum(1)), seen[k])
                   for k in D64_STEPS}
-    s63 = pre.so2_rotate(s, p["d64_t"][:, :63].sum(1))
-    out["d64_restart"] = so2_err(pre.so2_rotate(s, p["d64_t"].sum(1)),
+    s63 = pre.so2_rotate(st, p["d64_t"][:, :63].sum(1))
+    out["d64_restart"] = so2_err(pre.so2_rotate(st, p["d64_t"].sum(1)),
                                  predict(model, s63, td[:, 63:64])[0])
     if getattr(model, "state_bits", 32) == 16:
-        y32, _ = predict(model, s, td, fp32_shadow=True)
-        out["fp32_shadow_d64"] = so2_err(pre.so2_rotate(s, p["d64_t"].sum(1)), y32)
+        y32, _ = predict(model, st, td, fp32_shadow=True)
+        out["fp32_shadow_d64"] = so2_err(pre.so2_rotate(st, p["d64_t"].sum(1)), y32)
         out["fp16_vs_fp32_d64"] = so2_err(_unit(y32), y64)
     ps = p["pair_starts"]
-    ya = predict(model, ps[:, 0], td)[0]
-    yb = predict(model, ps[:, 1], td)[0]
-    d_true = pair_dist_deg(ps[:, 0], ps[:, 1], False)
-    d_pred = pair_dist_deg(ya, yb, False)
-    out["pair_distance_d64"] = {"p95_abs_err_deg": _p95(np.abs(d_pred - d_true)),
-                                "median_pred_deg": float(np.median(d_pred)),
-                                "median_true_deg": float(np.median(d_true))}
+    out["pair_distance_d64"] = _pair_distance(predict(model, ps[:, 0], td)[0],
+                                              predict(model, ps[:, 1], td)[0], ps, False)
+    out["state_pair_drift_p95"] = _state_pair_drift(model, ps, td)
     return out
 
 
 # ---------------------------------------------------------------- labels
 
-def _fam_ok(d: dict[str, Any], key: str = "p95") -> tuple[bool, bool]:
-    """(all supported values within TOL, any unsupported or missing)."""
-    ok, unres = True, False
-    for v in d.values():
-        if v.get("n", 0) < MIN_SUPPORT or v.get(key) is None or not np.isfinite(v[key]):
-            unres = True
-        elif v[key] > TOL:
-            ok = False
-    return ok, unres
+def _finite(x: Any) -> bool:
+    return x is not None and bool(np.isfinite(x))
+
+
+def _families_ok(d: dict[str, Any], keys: tuple[str, ...], key: str = "p95") -> bool | None:
+    """None if any required family is missing, unsupported or non-finite (insufficient evidence
+    first); else whether every family is within TOL."""
+    if set(d) != set(keys):
+        return None
+    vals = []
+    for k in keys:
+        v = d[k]
+        if v.get("n", 0) < MIN_SUPPORT or not _finite(v.get(key)):
+            return None
+        vals.append(v[key])
+    return all(x <= TOL for x in vals)
 
 
 def operator_label(task: str, op: dict[str, Any], solver_ok: bool = True) -> str:
-    sol = op.get("solver", {})
-    if task == "T2_SU2" and sol.get("rank_deficient"):
-        lb = op["intertwiner"]["val_single"].get("p95_lower_bound_any_M")
-        return "OPERATOR_MISS" if lb is not None and lb > TOL else "UNRESOLVED"
-    if not solver_ok or sol.get("rank_deficient") or (task == "T1_SO2"
-                                                      and sol.get("nonidentifiable")):
+    """Insufficient evidence takes precedence over every threshold and the rank fallback."""
+    sol = op.get("solver")
+    if not solver_ok or not isinstance(sol, dict) or not _finite(sol.get("objective")):
         return "UNRESOLVED"
     if task == "T2_SU2":
-        i_ok, i_un = _fam_ok(op["intertwiner"])
-        l_ok, l_un = _fam_ok(op["law"])
-        scal = [op["linearity_heldout"], op["bracket_resid"]]
-        if i_un or l_un or not all(np.isfinite(scal)):
+        i_ok = _families_ok(op.get("intertwiner", {}), T2_INTERTWINER_KEYS)
+        l_ok = _families_ok(op.get("law", {}), T2_LAW_KEYS)
+        scal = [op.get("linearity_heldout"), op.get("bracket_resid")]
+        if i_ok is None or l_ok is None or not all(_finite(x) for x in scal):
             return "UNRESOLVED"
+        if sol.get("rank_deficient"):
+            lb = op["intertwiner"]["val_single"].get("p95_lower_bound_any_M")
+            return "OPERATOR_MISS" if _finite(lb) and lb > TOL else "UNRESOLVED"
         return "OPERATOR_MATCH" if i_ok and l_ok and max(scal) <= TOL else "OPERATOR_MISS"
-    p_ok, p_un = _fam_ok(op["plane"])
-    if p_un or op["explained"] is None:
+    p_ok = _families_ok(op.get("plane", {}), T1_PLANE_KEYS)
+    if (p_ok is None or not _finite(op.get("explained")) or sol.get("rank_deficient")
+            or sol.get("nonidentifiable")):
         return "UNRESOLVED"
     return "PLANE_MATCH" if p_ok and op["explained"] >= EXPL_MIN else "PLANE_MISS"
 
 
 def decoded_label(task: str, dec: dict[str, Any]) -> str:
     ceil = pre.TASK_CEILING_DEG[task]
+    keys = T2_DECODED_KEYS if task == "T2_SU2" else T1_DECODED_KEYS
+    if not set(keys) <= set(dec):
+        raise ValueError(f"decoded record misses {sorted(set(keys) - set(dec))}")
     cells = [dec["d0"], dec["val_single"]]
-    fams = T2_FAMILIES if task == "T2_SU2" else T1_FAMILIES
-    for fam in fams:
-        cells += [dec[fam]["seq"], dec[fam]["comp"]]
+    for k in keys[2:]:
+        cells += [dec[k]["seq"], dec[k]["comp"]]
     ok = all(c["finite"] and c["zero_vec"] == 0.0 and c["p95_deg"] <= ceil for c in cells)
     return "DECODED_CORRECT" if ok else "DECODED_MISS"
 
@@ -583,6 +640,113 @@ def combined(task: str, op_l: str | None, dec_l: str) -> str:
     if op_l == "UNRESOLVED":
         return "UNRESOLVED"
     return f"{op_l} / {dec_l}"
+
+
+# ---------------------------------------------------------------- controls
+
+def exact_t2(kind: str = "exact") -> mod.BaseEC7Arm:
+    """L-orth T2 module with exact generators A(v) = sum v_i L(e_i) / 2 ('identity': A = 0),
+    identity init/dec ('negated': dec = -I)."""
+    spec = {k: v for k, v in SELECTED[("T2_SU2", "L-orth")].items() if k != "arch_id"}
+    m = mod.build_ec7_model("L-orth", "T2_SU2", {"arch_id": "a1", **spec}, seed=INIT_SEED)
+    lin = torch.nn.Linear(3, 6, bias=False)
+    w = torch.zeros(6, 3)
+    if kind != "identity":
+        for i in range(3):
+            w[:, i] = torch.as_tensor((E_L[i] / 2.0)[m._triu_r, m._triu_c], dtype=torch.float32)
+    lin.weight.data = w
+    m.op_enc = lin
+    with torch.no_grad():
+        m.init_enc.weight.copy_(torch.eye(4))
+        m.init_enc.bias.zero_()
+        m.dec.weight.copy_(-torch.eye(4) if kind == "negated" else torch.eye(4))
+        m.dec.bias.zero_()
+    return m.eval()
+
+
+def exact_t1() -> mod.BaseEC7Arm:
+    """L-orth T1 a3 module (fp16 state) rotating the first plane by 2 pi t."""
+    m = mod.build_ec7_model("L-orth", "T1_SO2", dict(SELECTED[("T1_SO2", "L-orth")]),
+                            seed=INIT_SEED)
+    lin = torch.nn.Linear(1, 28, bias=False)
+    w = torch.zeros(28, 1)
+    w[list(zip(m._triu_r, m._triu_c)).index((0, 1)), 0] = -2 * math.pi
+    lin.weight.data = w
+    m.op_enc = lin
+    with torch.no_grad():
+        for lay in (m.init_enc, m.dec):
+            lay.weight.zero_()
+            lay.bias.zero_()
+        m.init_enc.weight[:2, :2] = torch.eye(2)
+        m.dec.weight[:2, :2] = torch.eye(2)
+    return m.eval()
+
+
+def run_controls(panels: dict[str, dict[str, np.ndarray]]) -> dict[str, Any]:
+    """The registered controls on the same panel; any failed expectation suppresses labels."""
+    out: dict[str, Any] = {}
+    p2, p1 = panels["T2_SU2"], panels["T1_SO2"]
+    for kind in ("exact", "identity", "negated"):
+        m = exact_t2(kind)
+        op, dec = t2_operator(m, p2), t2_decoded(m, p2)
+        ol, dl = operator_label("T2_SU2", op), decoded_label("T2_SU2", dec)
+        laws = all(_finite(v["p95"]) and v["p95"] <= TOL for v in op["law"].values())
+        expect = {"exact": ol == "OPERATOR_MATCH" and dl == "DECODED_CORRECT",
+                  "identity": laws and ol == "OPERATOR_MISS" and dl == "DECODED_MISS",
+                  "negated": (ol == "OPERATOR_MATCH" and dl == "DECODED_MISS"
+                              and dec["pair_distance_d64"]["p95_abs_err_deg"] < 0.5)}[kind]
+        out[f"T2_{kind}"] = {"operator_label": ol, "decoded_label": dl, "pass": bool(expect),
+                             "operator": op, "decoded": dec}
+    m = exact_t1()
+    op, dec = t1_operator(m, p1), t1_decoded(m, p1)
+    ol, dl = operator_label("T1_SO2", op), decoded_label("T1_SO2", dec)
+    out["T1_exact"] = {"operator_label": ol, "decoded_label": dl,
+                       "pass": ol == "PLANE_MATCH" and dl == "DECODED_CORRECT",
+                       "operator": op, "decoded": dec}
+    return out
+
+
+def solver_selftest() -> bool:
+    """Recovery on known conjugated operators (smoke stream only), before any panel draw."""
+    rng = np.random.default_rng([SMOKE_SEED, 9])
+    ok = True
+    for det in (1.0, -1.0):
+        mq, _ = np.linalg.qr(rng.normal(size=(4, 4)))
+        if np.sign(np.linalg.det(mq)) != det:
+            mq[:, 0] = -mq[:, 0]
+        ls = left_matrix(pre.sample_haar_su2(rng, (64,)))
+        qs = mq @ ls @ mq.T
+        sol = solve_intertwiner(qs, ls)
+        ok &= bool(np.max(resid(qs, ls, sol["M"], 2.0)) < 1e-9 and not sol["nonidentifiable"])
+    basis, _ = np.linalg.qr(rng.normal(size=(8, 8)))
+    t = rng.uniform(0, 1, 64)
+    q = np.zeros((64, 8, 8))
+    for k, b in enumerate((rot2(2 * math.pi * t), rot2(1.3 * t), rot2(0.4 * t),
+                           np.tile(np.eye(2), (64, 1, 1)))):
+        q[:, 2 * k:2 * k + 2, 2 * k:2 * k + 2] = b
+    q = basis @ q @ basis.T
+    sol = solve_intertwiner(q, rot2(2 * math.pi * t))
+    ok &= bool(np.max(resid(q, rot2(2 * math.pi * t), sol["M"], math.sqrt(2))) < 1e-9)
+    return bool(ok)
+
+
+def clean_json(obj: Any, path: str = "", bad: list[str] | None = None) -> Any:
+    """Non-finite floats become null; their paths are listed under `nonfinite_fields`."""
+    if isinstance(obj, dict):
+        return {k: clean_json(v, f"{path}/{k}", bad) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [clean_json(v, f"{path}/{i}", bad) for i, v in enumerate(obj)]
+    if isinstance(obj, (float, np.floating)):
+        if not np.isfinite(obj):
+            if bad is not None:
+                bad.append(path)
+            return None
+        return float(obj)
+    if isinstance(obj, (np.integer,)):
+        return int(obj)
+    if isinstance(obj, np.bool_):
+        return bool(obj)
+    return obj
 
 
 def stage1_v2_pass(task: str) -> list[bool]:
@@ -615,7 +779,9 @@ def _exposure_ok(text: str, seed: int, log: Path) -> None:
         raise ValueError(f"seed {seed} was already drawn per {log}")
 
 
-def audit(pins: dict[str, Any], panels: dict[str, dict[str, np.ndarray]]) -> dict[str, Any]:
+def audit(pins: dict[str, Any], panels: dict[str, dict[str, np.ndarray]],
+          controls_ok: bool = True) -> dict[str, Any]:
+    """Per-checkpoint records; scientific labels only when every control passed."""
     cells: dict[str, Any] = {}
     for task in TASKS:
         p = panels[task]
@@ -633,12 +799,14 @@ def audit(pins: dict[str, Any], panels: dict[str, dict[str, np.ndarray]]) -> dic
                     op = (t2_operator if task == "T2_SU2" else t1_operator)(model, p)
                     cell["operator"] = op
                     cell["operator_label"] = operator_label(task, op)
-                    cell["label"] = combined(task, cell["operator_label"], cell["decoded_label"])
+                    cell["label"] = (combined(task, cell["operator_label"], cell["decoded_label"])
+                                     if controls_ok else "SUPPRESSED (controls failed)")
                     cell["stage1_v2_pass"] = v2[i]
                     miss = "OPERATOR_MISS" if task == "T2_SU2" else "PLANE_MISS"
                     if v2[i] and cell["operator_label"] == miss:
                         fam = op["intertwiner"] if task == "T2_SU2" else op["plane"]
-                        what = "intertwiner" if not _fam_ok(fam)[0] else "operator"
+                        keys = T2_INTERTWINER_KEYS if task == "T2_SU2" else T1_PLANE_KEYS
+                        what = "operator" if _families_ok(fam, keys) else "intertwiner"
                         cell["note"] = f"V2 pass / {what} threshold missed"
                 cells[f"{task}_{arm}_{sd}"] = cell
                 print(f"{task} {arm} {sd} {cell.get('label', cell['decoded_label'])}", flush=True)
@@ -656,6 +824,8 @@ def run(out: Path, *, exposure_log: Path | None = None, smoke: bool = False) -> 
     torch.set_num_threads(1)
     torch.use_deterministic_algorithms(True)
     pins = {t: pinned_inputs(t) for t in TASKS}  # every pin before any draw
+    if not solver_selftest():
+        raise RuntimeError("intertwiner solver self-test failed; nothing drawn")
     seed = SMOKE_SEED if smoke else PANEL_SEED
     if not smoke:
         if exposure_log is None or not exposure_log.is_file():
@@ -677,12 +847,18 @@ def run(out: Path, *, exposure_log: Path | None = None, smoke: bool = False) -> 
     panels = {"T2_SU2": build_panel_t2(seed), "T1_SO2": build_panel_t1(seed)}
     fps = {t: {k: hashlib.sha256(np.ascontiguousarray(v).tobytes()).hexdigest()
                for k, v in sorted(p.items())} for t, p in panels.items()}
-    res = audit(pins, panels)
+    controls = run_controls(panels)
+    controls_ok = all(c["pass"] for c in controls.values())
+    res = audit(pins, panels, controls_ok)
     rep = {"schema": SCHEMA, "mode": "smoke" if smoke else "formal", "seed": seed, "split": "val",
            "n": N, "n_start": N_START, "tol": TOL, "explained_min": EXPL_MIN,
            "min_support": MIN_SUPPORT, "init_seed": INIT_SEED,
            "manifests": {t: pins[t]["manifest_sha256"] for t in TASKS},
-           "source_sha256": _sha(Path(__file__)), "draw_fingerprints_sha256": fps, **res}
+           "source_sha256": _sha(Path(__file__)), "draw_fingerprints_sha256": fps,
+           "controls": controls, "controls_ok": controls_ok, **res}
+    bad: list[str] = []
+    rep = clean_json(rep, "", bad)
+    rep["nonfinite_fields"] = bad
     out.write_text(json.dumps(rep, indent=1, sort_keys=True, allow_nan=False) + "\n")
     return rep
 
