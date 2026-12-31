@@ -114,7 +114,7 @@
 - [I-032](DASHBOARD.md#i-032) Exp E-C Phase B convergence recipe transfer and architectural 2x2 on the I-030 core —  scoped-pass
 - [I-033](DASHBOARD.md#i-033) Exp E-C Phase C (X1) goal-conditioned first-hitting semantic HALT on frozen cores —  scoped-pass
 - [I-034](DASHBOARD.md#i-034) Exp E-C Phase D (X4) rule induction of unobserved order-8 transitions into frozen B6b-B cores —  closed-negative
-- [I-034c](DASHBOARD.md#i-034c) X4-R train-family binding and early learning diagnostics —  open
+- [I-034c](DASHBOARD.md#i-034c) X4-R train-family binding and early learning diagnostics —  completed
 
 **External sources**
 
@@ -169,7 +169,7 @@
 - [I-014](DASHBOARD.md#i-014) M6 curvature —  inconclusive
 - [I-015](DASHBOARD.md#i-015) M7 S5 tracking —  inconclusive
 - [I-015b](DASHBOARD.md#i-015b) S5 external spinor tracker: one-factor ablations and M7 rerun with its reflection construction —  completed
-- [I-015c](DASHBOARD.md#i-015c) S5: eight-switch cross between the passing recipe and M7 (stage A proxy, stage B M7 at 47x) —  open
+- [I-015c](DASHBOARD.md#i-015c) S5: eight-switch cross between the passing recipe and M7 (stage A proxy, stage B M7 at 47x) —  completed
 - [I-016](DASHBOARD.md#i-016) M7b head interference and lanes —  scoped-pass
 - [I-019](DASHBOARD.md#i-019) M9 / M3 component performance —  scoped-pass
 - [I-020](DASHBOARD.md#i-020) Priority A coherence capital —  closed-negative
@@ -227,7 +227,7 @@
 - [I-014](DASHBOARD.md#i-014) M6 curvature —  inconclusive
 - [I-020](DASHBOARD.md#i-020) Priority A coherence capital —  closed-negative
 - [I-034](DASHBOARD.md#i-034) Exp E-C Phase D (X4) rule induction of unobserved order-8 transitions into frozen B6b-B cores —  closed-negative
-- [I-034c](DASHBOARD.md#i-034c) X4-R train-family binding and early learning diagnostics —  open
+- [I-034c](DASHBOARD.md#i-034c) X4-R train-family binding and early learning diagnostics —  completed
 - [I-035](DASHBOARD.md#i-035) Exp E-C Phase E (X5) geometry discriminator: built-in product, learned law, and persistent-bit compression —  protocol-merged
 - [I-035s](DASHBOARD.md#i-035s) Exp E-C Phase E-s (X5 equal-capacity screen): 128-bit four-way mechanism screen on T2_SU2 V_val —  protocol-merged
 
@@ -270,7 +270,7 @@
 
 **Internal evidence**
 
-- [I-015c](DASHBOARD.md#i-015c) S5: eight-switch cross between the passing recipe and M7 (stage A proxy, stage B M7 at 47x) —  open
+- [I-015c](DASHBOARD.md#i-015c) S5: eight-switch cross between the passing recipe and M7 (stage A proxy, stage B M7 at 47x) —  completed
 - [I-020](DASHBOARD.md#i-020) Priority A coherence capital —  closed-negative
 - [I-027](DASHBOARD.md#i-027) E-A matched classical executors under factorized supervision —  closed-negative
 - [I-027a](DASHBOARD.md#i-027a) Budget audit of the classical controls (CPU, no training) —  completed
@@ -278,7 +278,7 @@
 - [I-032](DASHBOARD.md#i-032) Exp E-C Phase B convergence recipe transfer and architectural 2x2 on the I-030 core —  scoped-pass
 - [I-033](DASHBOARD.md#i-033) Exp E-C Phase C (X1) goal-conditioned first-hitting semantic HALT on frozen cores —  scoped-pass
 - [I-034](DASHBOARD.md#i-034) Exp E-C Phase D (X4) rule induction of unobserved order-8 transitions into frozen B6b-B cores —  closed-negative
-- [I-034c](DASHBOARD.md#i-034c) X4-R train-family binding and early learning diagnostics —  open
+- [I-034c](DASHBOARD.md#i-034c) X4-R train-family binding and early learning diagnostics —  completed
 - [I-035](DASHBOARD.md#i-035) Exp E-C Phase E (X5) geometry discriminator: built-in product, learned law, and persistent-bit compression —  protocol-merged
 - [I-035s](DASHBOARD.md#i-035s) Exp E-C Phase E-s (X5 equal-capacity screen): 128-bit four-way mechanism screen on T2_SU2 V_val —  protocol-merged
 

@@ -49,7 +49,7 @@ Autonomous routing is solved on synthetic D4/S3 graph tasks when op, branch and 
 
 ## Internal studies
 
-8 closed-negative, 5 completed, 3 inconclusive, 10 mixed, 2 open, 2 protocol-merged, 10 scoped-pass.
+8 closed-negative, 7 completed, 3 inconclusive, 10 mixed, 2 protocol-merged, 10 scoped-pass.
 
 ### I-001
 
@@ -167,7 +167,7 @@ Primary records: [m6.md](../../docs/m6.md).
 
 **M7 S5 tracking** — `inconclusive`
 
-No learned tracker promoted under M7's 1,250-update recipe; keep analytic and explicit group controls. SO4/SO4bit admit no faithful S5 homomorphism into these SO(4) lanes (docs/m7.md), at any budget; O4/HH4/O5/SO5 are budget-suspect after I-015c stage A and are re-tested at 47x in I-015c stage B. Verdict unchanged until stage B reports.
+No learned tracker promoted under M7's 1,250-update recipe; keep analytic and explicit group controls. At 47x the schedule (I-015c stage B), parity-supplied O4 met retention in both runs on the full alphabet (endpoint tracking, not an exact group representation); O5 1/2, HH4 0/2. No unprivileged arm passed: SO5 failed in both runs although a faithful S5 action in SO(5) exists, so it is not learned under this recipe, not impossible. SO4/SO4bit cannot realize a faithful S5 homomorphism (docs/m7.md).
 
 Primary records: [m7.md](../../docs/m7.md).
 
@@ -181,11 +181,11 @@ Primary records: [i015b-s5-ablation.md](../../docs/plan/i015b-s5-ablation.md) ·
 
 ### I-015c
 
-**S5: eight-switch cross between the passing recipe and M7 (stage A proxy, stage B M7 at 47x)** — `open`
+**S5: eight-switch cross between the passing recipe and M7 (stage A proxy, stage B M7 at 47x)** — `completed`
 
-Stage A (proxy of M7, 3 seeds): from M7's anchor, the reference's 10-transposition alphabet alone or 47x the training budget alone flips 0/3 to 3/3; target, readout scale, width (2 vs 8 heads), construction, start state and optimizer alone do not. From the reference, M7's 119-letter alphabet or M7's budget alone breaks it. At high budget on 119 letters the two proxy recipes diverged (0/3 vs 3/3). The cross does not isolate a training-loop effect there. Proxy limits: no no-op letter, farther-from-identity init, no twin panels. Stage B (M7 unchanged at 47x, full alphabet, reps 1-2, strict gate) registered at 3b0cb05; gen dropped (panel disjointness infeasible at 47x). Lesson pending stage B: a single fixed short budget can make a learnable task look unlearnable.
+Stage A (proxy of M7, 3 seeds): from M7's anchor, the reference's 10-transposition alphabet alone or 47x the training budget alone flips 0/3 to 3/3; target, readout scale, width (2 vs 8 heads), construction, start state and optimizer alone do not. From the reference, M7's 119-letter alphabet or M7's budget alone breaks it. At high budget on 119 letters the two proxy recipes diverged (0/3 vs 3/3). The cross does not isolate a training-loop effect there. Proxy limits: no no-op letter, farther-from-identity init, no twin panels. Stage B (M7 unchanged at 47x, full alphabet, reps 1-2, strict gate) registered at 3b0cb05; gen dropped (panel disjointness infeasible at 47x). Stage B result (2026-12-31): O4 passed every panel 8-256 in both reps (3,840/3,840 individual, 1,920/1,920 strict, no-op exact); O5 rep 1 only; HH4, SO4, SO4bit, SO5 0/2. The 47x intervention stretches the cosine schedule and exposure together and isolates neither a cause, a minimum budget nor a need for parity. Lesson: a single short budget made a learnable task look unlearnable.
 
-Primary records: [i015c-recipe-cross.md](../../docs/plan/i015c-recipe-cross.md) · [i015c-stageA-2026-12-30/README.md](../../docs/results/i015c-stageA-2026-12-30/README.md).
+Primary records: [i015c-recipe-cross.md](../../docs/plan/i015c-recipe-cross.md) · [i015c-stageA-2026-12-30/README.md](../../docs/results/i015c-stageA-2026-12-30/README.md) · [i015c-stageB-2026-12-31/README.md](../../docs/results/i015c-stageB-2026-12-31/README.md).
 
 ### I-016
 
@@ -349,11 +349,11 @@ Primary records: [exp-ec6.md](../../docs/exp-ec6.md) · [ec6-diag.md](../../docs
 
 ### I-034c
 
-**X4-R train-family binding and early learning diagnostics** — `open`
+**X4-R train-family binding and early learning diagnostics** — `completed`
 
-Registered diagnostic for R-030 with R-011, R-012 and S-026. Regenerate the I-034b pilot and vary the presentation of certified evidence for untouched queries. Cross renaming with record order and isolate positional and value-loss interventions at fixed capacity. Train families only. The I-034 4k verdict and I-034b confirmation hold stand.
+Registered diagnostic for R-030 with R-011, R-012 and S-026. Regenerate the I-034b pilot and vary the presentation of certified evidence for untouched queries. Cross renaming with record order and isolate positional and value-loss interventions at fixed capacity. Train families only. The I-034 4k verdict and I-034b confirmation hold stand. Result (2026-12-31): regeneration matched the pilot at all 24 snapshots. On the fresh 891673 panel, replacing three two-op distractors with equivalent direct records restored untouched 7-of-8 performance by 32 and 25.5 mean pairs of 32 at 13 records (format-sensitivity flag met); the rewrite also changes direct keys, so the mechanism is unresolved. The drop is not abstention alone: forced value ranking falls too (891691 19.3 % forced with one distractor), with high-confidence wrong commits in determined contexts. Early learning: no registered rescue by no_position or auxiliary, interaction unresolved; auxiliary exceeded the false-commit guard once.
 
-Primary records: [exp-i034c.md](../../docs/exp-i034c.md).
+Primary records: [exp-i034c.md](../../docs/exp-i034c.md) · [i034c-2026-12-31/README.md](../../docs/results/i034c-2026-12-31/README.md).
 
 ### I-035
 

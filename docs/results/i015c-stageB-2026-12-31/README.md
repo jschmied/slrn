@@ -42,4 +42,6 @@ Limits:
 - SO4 and SO4bit cannot realize a faithful S5 homomorphism in these lanes ([docs/m7.md](../../m7.md)). Both failed the tested
   finite-panel criterion at 47x.
 - No unprivileged (no-parity) arm passed. SO5's failure means "not learned under M7's recipe at 47x", not impossible.
+- The claim is endpoint tracking on these panels. O4's reported lane relation maxima (product, braid, inverse) include errors
+  above 1 in both runs, so the learned lanes are not an exact group representation.
 - Two reps, one schedule, these panels only.
