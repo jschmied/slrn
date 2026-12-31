@@ -461,7 +461,10 @@ def evaluate(model, panel, *, weights: bool = False) -> dict[str, Any]:
             require(np.isfinite(z).all(), "nonfinite logits")
             with torch.no_grad():  # the scored logits themselves against the model
                 ref = model(*(torch.as_tensor(a) for a in (x, m, q))).numpy()
-            max_par = max(max_par, float(np.max(np.abs(z - ref))))
+            require(np.isfinite(ref).all(), f"{v}: nonfinite reference logits")
+            err = float(np.max(np.abs(z - ref)))
+            require(np.isfinite(err) and err < PARITY_TOL, f"{v}: replay parity {err}")
+            max_par = max(max_par, err)
         elif opt == "zero_pos":
             z, att, st = replay(model, x, m, q, zero_pos=True)
         else:

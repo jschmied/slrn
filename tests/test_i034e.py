@@ -184,6 +184,41 @@ def test_attention_summary_sums_and_orders(panel, model):
     assert "common|layer2" in c
 
 
+def test_nan_reference_fails_parity(panel, model, monkeypatch):
+    real = model.forward
+
+    def nan_fwd(*a):
+        z = real(*a).clone()
+        z[:, 0] = float("nan")
+        return z
+    monkeypatch.setattr(model, "forward", nan_fwd)
+    with pytest.raises(ValueError, match="nonfinite reference"):
+        e.evaluate(model, panel)
+
+
+def test_contrast_side_stats_use_matched_pairs():
+    ok_a = [[1, 1, 1, 1]] * 31 + [[0, 0, 0, 0]]
+    ok_b = [[1, 1, 1, 1]] * 31 + [[1, 1, 1, 1]]
+    t = np.zeros(33, dtype=int)
+
+    def rec(ok, pairs):
+        z = np.full((len(pairs), 4, 2, 9), -5.0)
+        for i, row in enumerate(ok):
+            for d, v in enumerate(row):
+                z[i, d, :, 0 if v else 1] = 5.0
+        r = {"pairs": pairs, "ok": ok, "both_per_pair": np.mean(ok, 1).tolist(), "zab": z,
+             "targets": t[: len(pairs)]}
+        r["A"] = r["B"] = {"forced": 0.0, "target_margin": 0.0}
+        return r
+    base = rec([[1, 1, 1, 1]] * 32, list(range(32)))
+    red = {"M0|None": base, "M7|None": base,
+           "F6_A|None": rec(ok_a[:31], list(range(31))),
+           "F6_B|None": rec(ok_b, list(range(32)))}
+    c = e.contrasts(red)["F6_final_op"]
+    assert c["n_pairs"] == 31 and c["delta_both"] == 0
+    assert c["delta_forced_A"] == 0 and c["delta_forced_B"] == 0
+
+
 def test_classify_table():
     c = e.classify
     assert c(10, 5, 3, 1.0, 2.0, 10, 32) == "ASSOCIATED"
