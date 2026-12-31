@@ -49,7 +49,7 @@ Autonomous routing is solved on synthetic D4/S3 graph tasks when op, branch and 
 
 ## Internal studies
 
-8 closed-negative, 8 completed, 4 inconclusive, 10 mixed, 1 open, 10 scoped-pass.
+8 closed-negative, 9 completed, 4 inconclusive, 10 mixed, 10 scoped-pass.
 
 ### I-001
 
@@ -373,9 +373,9 @@ Primary records: [exp-ec7s.md](../../docs/exp-ec7s.md) · [ec7s-i035s-2026-12-31
 
 ### I-035o
 
-**Frozen audit of the X5 Stage 1 L-orth checkpoints** — `open`
+**Frozen audit of the X5 Stage 1 L-orth checkpoints** — `completed`
 
-Frozen CPU audit (owner steering 2026-12-31, P2 Stage A) of the 16 Stage 1 L-orth checkpoints (T2_SU2 a1 d=4 fp32; T1_SO2 a3 d=8 fp16 state) with R, exact-oracle, identity and negated-decoder controls on a V_val panel (891821): generator linearity and brackets, an O(4) intertwiner Q(v)M ~ M L(lift(v)) from a fixed null-space solver held out on whole families, operator law with separately encoded composites, decoded truth per family, collapse through 64 steps, and for T1 a shared invariant plane. Operator and decoded parts are labelled separately; REPRESENTATION_EVIDENCE needs both. No change to I-035.
+Frozen CPU audit (panel 891821, V_val; controls all pass) of the 16 Stage 1 L-orth checkpoints. T2_SU2: 8/8 seeds REPRESENTATION_EVIDENCE: an O(4)-conjugated SU(2) left action (held-out intertwiner p95 <= 0.014, operator law incl. associativity <= 0.017, bracket c = 1.000, su(2)_L share 1.000) with correct decoding (d64 p95 2.0-3.4 deg). T1_SO2: 6/8 carry a decoder-used frequency-1 plane (2 miss), but per-step leakage out of the plane compounds: 64-step truth p95 4.9-35 deg on those six (not fp16 rounding), so T1 evidence is short-depth only.
 
-Primary records: [exp-i035o.md](../../docs/exp-i035o.md).
+Primary records: [exp-i035o.md](../../docs/exp-i035o.md) · [i035o-2026-12-31/README.md](../../docs/results/i035o-2026-12-31/README.md).
 
