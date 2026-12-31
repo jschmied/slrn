@@ -234,6 +234,11 @@ def main():
         check(r.sha(args.historical_adapter) == HISTORICAL, "historical adapter pin")
         diag = r.load_diag_decision(args.diag_report, p.DIAG_REPORT_SHA)
         check(diag["p_branch"] == "P1", "branch drift")
+    check(args.snapshot.is_dir(), "snapshot directory")
+    tok = r.Qwen2TokenizerFast.from_pretrained(args.snapshot, local_files_only=True)
+    if not args.smoke:
+        with r.small_snapshot(args.snapshot) as pinned:
+            r.Qwen2TokenizerFast.from_pretrained(pinned, local_files_only=True)
     info = fs.start(
         out,
         args.smoke,
@@ -249,7 +254,6 @@ def main():
         historical_allocated_gb=16.50,
         estimated_peak_gb=24,
     )
-    tok = r.Qwen2TokenizerFast.from_pretrained(args.snapshot, local_files_only=True)
     panel = inputs.build(tok, info["seed"])
     info.update(audit=panel["audit"], manifest_sha256=r.digest(panel))
     print("estimated peak 24 GB (GB10 budget, historical allocated peak 16.50 GB)", flush=True)

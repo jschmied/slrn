@@ -46,12 +46,18 @@ No changes to receiver, LoRA, placement, loss, optimizer, ridge grid, reconstruc
 
 Before any evaluation, replace carrier → RV, bomber → UAV, elevator → Ferrari,
 tanker → Porsche, turkey → elk, python → yak, cricket → ox, mole → calf and
-seal → cougar. Ferrari and Porsche denote cars by make. All swaps retain the
+seal → cougar. A second pre-draw pass replaces fly → doe, balloon → camper,
+tank → drones, destroyer → transporter, Corvette → liner, Ferrari → tug and
+Porsche → cycle. No makes remain. Bicycle, scooter, tractor, ambulance, motorcycle,
+wagon, yacht and canoe are historical nouns. The remaining one-token options are
+limited. Retain the conventional vehicle abbreviations SUV, ATV, UAV and RV and
+flag polysemy in liner, tug, cycle and transporter. All swaps retain the
 single-token, disjoint, category-balanced design. These are intended labels,
 not a claim that polysemy is eliminated. Do not edit the inventory after exposure.
 
 Require the historical tfb2f epoch-1 adapter with SHA-256
 `6438cd1996fbaef48a86f7ecce53a925f31f141bfb430e5f23904b80cf72130c`.
+Before claiming the draw, check the historical digest, local tokenizer and pinned snapshot.
 After evaluation, compare the re-run epoch-1 bridge with that archive by state
 key, reporting FP32 byte equality and maximum absolute elementwise difference.
 Differences are descriptive and never affect selection, evaluation or the gate.

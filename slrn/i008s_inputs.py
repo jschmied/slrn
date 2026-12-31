@@ -6,10 +6,26 @@ from slrn.adapter.stage2_trained_foldback_v2 import inputs as i
 from slrn.frozen_study import check
 
 POOLS = {
-    "animal": "ape beetle buffalo camel carp crab ox dove fly hare hawk hen kitten leopard llama calf moth pigeon pony puppy yak rat robin cougar squirrel stag trout viper worm elk",
-    "food": "almond avocado barley beans broccoli cauliflower celery curry fries ginger hamburger jam jelly lettuce mushroom mustard noodles olive peanut peas pudding pumpkin raspberry sausage spinach steak sushi syrup walnut yogurt",
-    "occupation": "administrator analyst athlete auditor author banker barber broker butcher cashier clerk comedian composer consultant dancer designer detective economist editor historian inspector instructor magician merchant miner physicist programmer sailor tailor waiter",
-    "vehicle": "automobile balloon UAV buggy caravan carriage RV cart convertible coupe cruiser destroyer Ferrari kart pickup raft rover shuttle skateboard sled spaceship subway tank Porsche trailer vessel wheelchair SUV ATV Corvette",
+    "animal": (
+        "ape beetle buffalo camel carp crab ox dove doe hare hawk hen kitten leopard llama calf "
+        "moth pigeon pony puppy yak rat robin cougar squirrel stag trout viper worm elk"
+    ),
+    "food": (
+        "almond avocado barley beans broccoli cauliflower celery curry fries ginger hamburger "
+        "jam jelly lettuce mushroom mustard noodles olive peanut peas pudding pumpkin raspberry "
+        "sausage spinach steak sushi syrup walnut yogurt"
+    ),
+    "occupation": (
+        "administrator analyst athlete auditor author banker barber broker butcher cashier "
+        "clerk comedian composer consultant dancer designer detective economist editor "
+        "historian inspector instructor magician merchant miner physicist programmer sailor "
+        "tailor waiter"
+    ),
+    "vehicle": (
+        "automobile camper UAV buggy caravan carriage RV cart convertible coupe cruiser "
+        "transporter tug kart pickup raft rover shuttle skateboard sled spaceship subway drones "
+        "cycle trailer vessel wheelchair SUV ATV liner"
+    ),
 }
 
 

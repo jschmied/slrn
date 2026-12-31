@@ -101,3 +101,31 @@ def test_audit(tmp_path, monkeypatch):
     assert not audit["bitwise_equal"] and audit["max_abs"] == pytest.approx(1)
     with pytest.raises(ValueError):
         s.replay_audit(new, new, sha, 16, 4)
+
+
+def test_predraw_snapshot(tmp_path, monkeypatch):
+    import sys
+
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "i008s",
+            "--smoke",
+            "--snapshot",
+            str(tmp_path / "missing"),
+            "--out",
+            str(tmp_path / "out"),
+        ],
+    )
+    monkeypatch.setattr(s.fs, "start", lambda *a, **kw: pytest.fail("claimed before tokenizer"))
+    with pytest.raises(ValueError, match="snapshot directory"):
+        s.main()
+    (tmp_path / "missing").mkdir()
+
+    def fail(*a, **kw):
+        raise OSError("bad tokenizer")
+
+    monkeypatch.setattr(s.r.Qwen2TokenizerFast, "from_pretrained", fail)
+    with pytest.raises(OSError, match="bad tokenizer"):
+        s.main()
