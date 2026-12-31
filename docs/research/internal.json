@@ -588,5 +588,20 @@
       "docs/results/i035s-diag-2026-12-31/README.md",
       "docs/results/i035s-ldiag-2026-12-31/README.md"
     ]
+  },
+  {
+    "id": "I-035o",
+    "title": "Frozen audit of the X5 Stage 1 L-orth checkpoints",
+    "tracks": [
+      "dynamics",
+      "representation",
+      "learning",
+      "efficiency"
+    ],
+    "status": "open",
+    "summary": "Frozen CPU audit (owner steering 2026-12-31, P2 Stage A) of the 16 Stage 1 L-orth checkpoints (T2_SU2 a1 d=4 fp32; T1_SO2 a3 d=8 fp16 state) against R and identity controls on a V_val panel (891821): generator linearity and bracket closure, an orthogonal intertwiner Q(v)M ~ M L(lift(v)) held out on whole operation families, operator group-law residuals with separately encoded composites, truth errors, collapse through 64 steps, and for T1 a shared invariant plane. Pre-locked per-seed labels REPRESENTATION_EVIDENCE / TRAJECTORY_FIT / UNRESOLVED; no change to I-035 verdicts.",
+    "paths": [
+      "docs/exp-i035o.md"
+    ]
   }
 ]
