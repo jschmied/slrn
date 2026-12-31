@@ -109,3 +109,45 @@ def test_planted_smoke_is_never_a_receipt(tmp_path, monkeypatch):
     assert not engine.accepted(out, fs.sha(out), report["identity"])
     with pytest.raises(FileExistsError):
         replay.run(out, smoke=True, cpu_smoke=True)
+
+
+def test_archived_gb10_default_and_rollback(monkeypatch, tmp_path):
+    from unittest.mock import Mock
+
+    r = json.loads(engine.RECEIPT.read_bytes())
+    sig = r["identity"]
+    assert fs.sha(engine.RECEIPT) == engine.RECEIPT_SHA256
+    assert (
+        engine.RECEIPT.parent / "SHA256SUMS"
+    ).read_text() == f"{engine.RECEIPT_SHA256}  receipt.json\n"
+    assert engine.accepted(engine.RECEIPT, engine.RECEIPT_SHA256, sig)
+    data = replay.archived(sig, True)
+    assert r["input_sha256"] == {k: fs.digest(data[k]) for k in ("s", *d.WORK)}
+    pins = {
+        val.T2: sig["pins"][val.T2],
+        "validation_sha256": fs.sha(val.__file__),
+        "audit_sha256": fs.sha(d.o.__file__),
+    }
+    assert engine.identity(pins, "cpu")["pins"] == sig["pins"]
+
+    # Simulate only the device and model loader. Run the real receipt validation.
+    device = torch.device("cuda:0")
+    sd = d.o.FIT_SEEDS[0]
+    model = Mock()
+    model.eval.return_value.to.return_value = model
+    model.parameters.side_effect = lambda: iter([Mock(device=device)])
+    monkeypatch.setattr(val, "pinned", lambda tasks: ({t: {sd: model} for t in tasks}, pins))
+    monkeypatch.setattr(torch.cuda, "get_device_name", lambda device: sig["hardware"])
+    monkeypatch.setattr(torch.cuda, "current_device", lambda: 0)
+    monkeypatch.setattr(d, "identity", lambda p, dev: dict(sig, pins=p, device=dev))
+    monkeypatch.setattr(engine._engine, "_Structured", Mock())
+    monkeypatch.setattr(torch, "get_float32_matmul_precision", lambda: "highest")
+
+    def path(task=val.T2, **kw):
+        return engine.load_runner(task, sd, device, **kw).path(1, 256)
+
+    assert path() == "structured"
+    assert path(val.T1) == path(receipt=None) == path(receipt_sha256=None) == "native"
+    assert path(receipt=tmp_path / "missing") == path(receipt_sha256="bad") == "native"
+    pins["audit_sha256"] = "stale"
+    assert path() == "native"
