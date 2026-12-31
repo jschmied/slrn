@@ -386,7 +386,8 @@ def verify(root: Path, *, device: str = "cpu", smoke: bool = False) -> dict[str,
     device (eval, D diagnostics, CPU readout and status must match the saved cell); and a
     training-prefix replay compared with the digest recorded at that step during the run; the
     loaded weights must equal the final-state digest the run recorded (smoke: also the full
-    replay). A missing or extra file fails closed with an exception (no outcome is produced);
+    replay). Missing files or an unexpected manifest inventory fail closed with an exception
+    (no outcome; unlisted files on disk are not checked);
     cells that exist but are invalid or fail replay make the arm INCOMPLETE."""
     det = setup(device)
     root = Path(root)
