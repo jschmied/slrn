@@ -585,6 +585,20 @@
     ]
   },
   {
+    "id": "I-034f",
+    "title": "X4-R Stage B1 frozen layer and head localization",
+    "tracks": [
+      "memory",
+      "learning",
+      "representation"
+    ],
+    "status": "open",
+    "summary": "Proposed CPU diagnostic of the I-034c checkpoints. Test layer and head masks, grouped linear probes, endpoint matches, attention mass and filler interaction on train-family binding pairs. Only a consistent 100k screen across both seeds and sizes can suggest a future B2 hypothesis. No training or I-034b status change.",
+    "paths": [
+      "docs/exp-i034f.md"
+    ]
+  },
+  {
     "id": "I-035",
     "title": "Exp E-C Phase E (X5) geometry discriminator: built-in product, learned law, and persistent-bit compression",
     "tracks": [
