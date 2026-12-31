@@ -92,6 +92,22 @@ Review latest E-A/B/C evidence and identify the principal bottleneck. Recommend 
 
 **Ultimate criterion:** discover whether intelligence can be decomposed into reusable reasoning mechanisms, independently acquired knowledge and autonomous latent computation. Optimize for discoveries, not benchmark increments.
 
+## Recovery priorities — 2026-12-31
+
+**Owner steering, documentation only.** Review of negative, mixed and parked work at `c028823` identified three high-information priorities:
+(1) recover the late-to-early LLM bridge ([R-018](ideas/r-018.md), I-006–I-008);
+(2) resolve first-layer evidence interference on both X4-R checkpoint families (I-034c–f / [R-030](ideas/r-030.md));
+(3) extract and benchmark learned L-orth generators (I-035o / [R-014](ideas/r-014.md), [R-005](ideas/r-005.md)).
+See the [current frontier and recovery dispositions](FRONTIER.md#current-priorities-owner-steering-2026-12-31).
+This order is a recommendation for selecting the next work within authorized resources, not a change to any registered protocol,
+historical result, hypothesis-card metadata, pending RFC authorization or compute allocation.
+
+An experiment may reject a specific mechanism, implementation or recipe; it may instead be optimization/budget limited, readout limited,
+task mismatched, or deliberately parked. Record these distinctions in the narrative beside the original result, not by retrospectively
+changing its verdict. Require a materially different, falsifiable intervention for any reopening; preserve negative controls and held-out splits.
+The eventual capability gate is an existing LLM with internal latent computation that improves end-to-end capability or cost against the
+unchanged LLM, ordinary retrieval/tools and matched learned adapters. Component gains are necessary diagnostics, not that gate.
+
 ## Current capability review — 2026-12-28
 
 > **Status note (2026-12-28, post-review update):** The review below was added in `83605d1` and describes `main` at `19bb50d` (preserved verbatim). Subsequent merged evidence: `I-032` Stage 2 (G1 forced-start confirmation on 8 fresh seeds, `slot-factored`) was independently recounted and merged `scoped-pass` at `64fc6da` (`docs/results/ec4-phaseB-2026-12-28/README.md`), and `I-033` (Phase C / X1 semantic HALT readout on frozen `I-032` cores) is recorded as `scoped-pass` (`docs/results/ec5-x1-2026-12-28/README.md`, preserving the caveat that `H-sem == decoded-sym` is a `33p` similarity readout on an already exact near-simplex state code, not new multi-step search/recovery).
