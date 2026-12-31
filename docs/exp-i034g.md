@@ -75,3 +75,27 @@ plus one), self and best-line win rates, and the fraction of line logits above
 the best word per head. For a future sparsemax proposal require selection and all
 seven lines strictly above all three words on ≥75% of W3 rows in each implicated
 head and size. This prospective screen cannot establish that sparsemax will help.
+
+## Four descriptive readings
+
+Report all four side by side for each recipient, checkpoint and size in fp32.
+W3 receives W0 and W0 receives W3. These readings can coexist and add no gates.
+Report SV, SR and VR differences of differences with the third switch off and
+the three-way interaction SVR − SV − SR − VR + S + V + R relative to baseline.
+Read them alongside the switch marginals, head interaction and relay contrasts.
+
+1. **Layer 1 selects the wrong information.** Compare direct and matched masks,
+   head exchanges and pre-softmax rankings. A mask changes normalization too.
+2. **Layer 1 encodes the wrong information.** Compare V, R, VR and whole-query
+   effects with the record exchange. These identify content paths without
+   establishing which fact the representation encodes.
+3. **Layer 1 destroys a distinction.** Reuse [I-034f B1c](exp-i034f.md) exactly
+   on post-block-1 query rows. Fit and scale leaving out the whole pair.
+   Report recipient on original and on patch, donor on patch, and patch on patch.
+   Retain absent-class flags. A whole query patch copies the donor row by
+   construction, so the last two agree. Transfer failure can reflect different
+   codes. The pre-read query has no records, and weaker linear decodability
+   alone cannot establish destruction of previously available information.
+4. **Layer 1 interferes with layer-2 selection.** Compare S, Q and K alone,
+   joint gains and per-head line, conditional and self shares. A changed self
+   weight alone leaves record reranking unresolved.

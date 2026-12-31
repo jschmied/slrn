@@ -13,7 +13,7 @@ from slrn import i034e as e
 from slrn import i034f as f
 from slrn.frozen_study import check
 
-FORMAL_SEED = None
+FORMAL_SEED = 891827
 SMOKE_SEED = 891826
 HISTORY = e.ROOT / "docs/results/i034f-2026-12-31/study.json"
 HISTORY_SHA = "e9ba3c8ac7458616368f7e6505e42d450bad89877dc2537d2623c6c94aaae132"
@@ -356,6 +356,49 @@ def evaluate(model, panel, sd, size, idx):
     return result
 
 
+def readings(base, donor, t, view):
+    """Descriptive only. A whole-query patch necessarily copies the donor row."""
+
+    def rows(state):
+        return state[:, 0].numpy().reshape(len(t), 2 * e.N_DRAW, -1)
+
+    original = rows(base["state"])
+    source = rows(donor["state"])
+    patched = rows(replace_query(base["state"], donor["state"]))
+    cells = view["cells"]
+
+    def gains(*names):
+        return {k: cells[k]["gain"] for k in names}
+
+    def interaction(group):
+        return sum(
+            (-1) ** (len(group) - len(k)) * cells[k or "base"]["gain"]
+            for k in FACTORS
+            if set(k) <= set(group)
+        )
+
+    return {
+        "first_read_selection": gains(
+            "slot_all", "control_all", "head0", "head1", "head2", "head3", "head23"
+        ),
+        "encoded_content": gains("V", "R", "VR", "state", "records"),
+        "distinction_probe": {
+            "recipient_on_recipient": f.probe(original, original, t),
+            "recipient_on_patch": f.probe(original, patched, t),
+            "donor_on_patch": f.probe(source, patched, t),
+            "patch_on_patch": f.probe(patched, patched, t),
+        },
+        "second_read_interference": {
+            "gain": gains("S", "Q", "K", "SV", "SR", "SVR"),
+            "mass": {
+                k: {m: cells[k][m] for m in ("line", "conditional", "self")}
+                for k in ("base", "S", "Q", "K")
+            },
+        },
+        "interactions": {k: interaction(k) for k in ("SV", "SR", "VR", "SVR")},
+    }
+
+
 def _evaluate(model, panel, sd, size, idx):
     t = np.array([c["sides"][0].target for c in panel["contexts"]])
     saved = []
@@ -391,6 +434,9 @@ def _evaluate(model, panel, sd, size, idx):
         "W3": direction(model, a, b, role_masks(sa, size), t, 1, idx),
         "W0": direction(model, b, a, role_masks(sb, size), t, -1, idx),
     }
+    if model.pos_emb.dtype == torch.float32:
+        for key, base, donor in (("W3", a, b), ("W0", b, a)):
+            dirs[key]["readings"] = readings(base, donor, t, dirs[key])
     return {
         "parity_max": max(errors),
         "directions": dirs,

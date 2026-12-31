@@ -61,8 +61,19 @@ Consistency is not correctness: cheap frozen diagnostics come before new trainin
 - [reported, #158] Numerical convergence is not semantic correctness. The author reports extra ticks cutting the equilibrium
   residual 23.5x while fluent-text loss rose 42.5 %. Any HALT gate keeps a stable-wrong-attractor control.
 
-**RFC triage.** #146, #147, #151, #152, #158 and #159 are parked with no separate lines; see the
-[Atlas RFC table](ATLAS.md). #153 and #155 are catalogued as conditional ideas [R-031](ideas/r-031.md) and [R-032](ideas/r-032.md); #148-#150 and #157 are not yet triaged. No RFC authorizes a run.
+- [rule, #148] A temporal or spectral memory proposal passes single-write full-label payload retrieval before any address
+  or capacity claim. Address range is not record capacity.
+- [rule, #149] X2-A panels include order twins and bracket twins as counterfactual pairs, with abstention on
+  nonidentifiable queries.
+- [rule, #150] A complementarity claim must vanish when the second view is replaced by a duplicate at equal width.
+- [rule, #157] Cartridge swaps pin exact bytes, record count and unchanged unrelated records; a future native-LM recurrent
+  read must beat prefill-only and a repeated identical residual on full answers.
+- [rule, #161] An oriented or bilinear interaction claim beats a generic bilinear term and a product + MLP control at
+  equal parameters and MACs.
+
+**RFC triage.** #146-#152, #157-#159 and #161 are parked with no separate lines; see the [Atlas RFC table](ATLAS.md).
+#153 and #155 are catalogued as conditional ideas [R-031](ideas/r-031.md) and [R-032](ideas/r-032.md). Every open RFC
+is now triaged. No RFC authorizes a run.
 
 ## Where the evidence stood on 2026-12-28
 

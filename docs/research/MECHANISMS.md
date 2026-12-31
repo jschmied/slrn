@@ -118,7 +118,7 @@
 - [I-034d](DASHBOARD.md#i-034d) X4-R off-query two-operation words in training (train-family development screen) —  closed-negative
 - [I-034e](DASHBOARD.md#i-034e) Frozen paired sensitivity study of the X4-R distractor failure —  completed
 - [I-034f](DASHBOARD.md#i-034f) X4-R Stage B1 frozen layer and head localization —  completed
-- [I-034g](DASHBOARD.md#i-034g) Frozen first-query path exchanges on X4-R —  open
+- [I-034g](DASHBOARD.md#i-034g) Frozen first-query path exchanges on X4-R —  completed
 
 **External sources**
 
@@ -238,7 +238,7 @@
 - [I-034d](DASHBOARD.md#i-034d) X4-R off-query two-operation words in training (train-family development screen) —  closed-negative
 - [I-034e](DASHBOARD.md#i-034e) Frozen paired sensitivity study of the X4-R distractor failure —  completed
 - [I-034f](DASHBOARD.md#i-034f) X4-R Stage B1 frozen layer and head localization —  completed
-- [I-034g](DASHBOARD.md#i-034g) Frozen first-query path exchanges on X4-R —  open
+- [I-034g](DASHBOARD.md#i-034g) Frozen first-query path exchanges on X4-R —  completed
 - [I-035](DASHBOARD.md#i-035) Exp E-C Phase E (X5) geometry discriminator: built-in product, learned law, and persistent-bit compression —  inconclusive
 - [I-035s](DASHBOARD.md#i-035s) Exp E-C Phase E-s (X5 equal-capacity screen): 128-bit four-way mechanism screen on T2_SU2 V_val —  completed
 - [I-035c](DASHBOARD.md#i-035c) Frozen T1 restart, trajectory and plane diagnostics —  completed
@@ -296,7 +296,7 @@
 - [I-034d](DASHBOARD.md#i-034d) X4-R off-query two-operation words in training (train-family development screen) —  closed-negative
 - [I-034e](DASHBOARD.md#i-034e) Frozen paired sensitivity study of the X4-R distractor failure —  completed
 - [I-034f](DASHBOARD.md#i-034f) X4-R Stage B1 frozen layer and head localization —  completed
-- [I-034g](DASHBOARD.md#i-034g) Frozen first-query path exchanges on X4-R —  open
+- [I-034g](DASHBOARD.md#i-034g) Frozen first-query path exchanges on X4-R —  completed
 - [I-035](DASHBOARD.md#i-035) Exp E-C Phase E (X5) geometry discriminator: built-in product, learned law, and persistent-bit compression —  inconclusive
 - [I-035s](DASHBOARD.md#i-035s) Exp E-C Phase E-s (X5 equal-capacity screen): 128-bit four-way mechanism screen on T2_SU2 V_val —  completed
 - [I-035o](DASHBOARD.md#i-035o) Frozen audit of the X5 Stage 1 L-orth checkpoints —  completed
