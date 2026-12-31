@@ -132,10 +132,11 @@
       "memory",
       "routing"
     ],
-    "status": "open",
-    "summary": "Draft for one unchanged tfb2f trajectory. Select by new semantic validation KL under copy and WRONG-Q gates, then compare joint quartets against epoch 1 on one fresh panel. Pending review and seed reservation.",
+    "status": "mixed",
+    "summary": "Measured on 891834, one frozen-receiver tfb2f training trajectory. Semantic KL chose epoch 12. On fresh nouns it scored 160/240 joint quartets against 152 at epoch 1 (+3.33 pp, paired 95% interval −0.83 to +7.92). The identical epoch-1 bridge scored 181 on the historical panel. Legacy PARTIAL with four PASS misses. The selection gate failed. Stop for review, no reroll or rescue.",
     "paths": [
-      "docs/exp-i008s.md"
+      "docs/exp-i008s.md",
+      "docs/results/i008s-2026-12-31/README.md"
     ]
   },
   {

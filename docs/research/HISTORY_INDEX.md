@@ -179,4 +179,5 @@ All level-2 and level-3 headings in [the canonical project history](../history.m
 - [2026-12-25 · Priority A · No reliable Coherence Capital advantage](../history.md?plain=1#L4381-L4404)
 - [2026-12-28 · I-026 · Static noisy lookup missed the CPU speed target](../history.md?plain=1#L4405-L4410)
 - [2026-12-28 · I-027 · Classical controls fell short at depth](../history.md?plain=1#L4411-L4416)
-- [2026-12-28 · I-029 · Answer-only controls recovered D4 transfer](../history.md?plain=1#L4417-L4421)
+- [2026-12-28 · I-029 · Answer-only controls recovered D4 transfer](../history.md?plain=1#L4417-L4422)
+- [2026-12-31 · I-008s · Semantic selection missed the joint transfer gate](../history.md?plain=1#L4423-L4428)
