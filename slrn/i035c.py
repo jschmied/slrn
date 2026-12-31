@@ -12,7 +12,7 @@ from slrn.frozen_study import check
 from slrn.orth_validation import T1, fp, mv
 
 SMOKE_SEED = 891823
-FORMAL_SEED = None
+FORMAL_SEED = 891829
 SUMMARY = (0, 1, 4, 16, 32, 64)
 WINDOWS = (1, 2, 4, 8, 16, 32)
 
