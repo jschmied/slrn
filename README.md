@@ -23,10 +23,11 @@ so that loading a different memory changes what the frozen core computes ([RFC #
 Everything is small and controlled: synthetic data, one GPU, pass/fail rules registered before each run, strong
 classical controls, and negative results kept.
 
-## Current status (2026-12-31)
+## Current status (2027-01-01)
 
 | Status | Finding |
 | --- | --- |
+| Harness pass (RD-J0 / I-036) | [Oracle recovery and planted refusals passed](docs/results/rd-j0-2027-01-01/README.md) on one paired CPU fixture. A disclosed-class fit also succeeded with per-cell calibration. Blind discovery and transfer remain open. |
 | Established (synthetic graphs) | **Autonomous routing works with step-wise supervision.** Trained on depth 1-2, the core answers, routes and stops exactly through depth 8 on unseen records in 12/12 D4 seeds; an independent replay confirmed 0 mismatches over 39,960 decisions ([Exp 2+3](docs/results/exp23-long-grid-2026-12-26/README.md)). |
 | Established (Stage 1 D4 swap) | **Zero-gradient swappable operation memory works on D4.** A 1,275-param core with no per-op weights passes held-out whole tables and byte-identical counterfactual answer and route swaps through d8 in 4/4 privileged and 3/4 answer-only seeds (100 % on passing seeds; weights-baked control 0 % post-swap); dual M8b ties hard slots at K_op = 8 ([E-C Stage 1](docs/results/ec1-stage1-2026-12-28/README.md)). |
 | Closed-negative (Stage 2 unseen algebras) | **Stage 2 gate NOT met (`1/4` `cayley-B`, `1/4` `group-only-B`, `0/4` `cayley-A`, `0/4` `gru-cayley-B` vs `>= 3/4`).** Outcome was bimodal: both passing `891501` fits reached 100 % on unseen Q8, Z4xZ2, and the sampled d1–8 panel covering 52 loops overall under frozen dual M8b (even for `group-only-B`), while post-hoc replay showed all 14 failing fits already failed `d2` on their own training distribution; all 5 stores matched on joint and pair-joint counts and gate outcomes (one 891503-cayley-B d5 side-A answer-only difference), with `slot-factored` smaller and faster to build than M8b ([E-C Stage 2](docs/results/ec2-stage2-2026-12-28/README.md)). |

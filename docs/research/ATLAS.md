@@ -136,6 +136,12 @@ Keep S32, unchanged M1, Coherence Capital and frozen additive/delta splitting cl
 
 **Owner steering, proposal only.** [I-035h](../results/x5g1-2026-12-31/README.md) and [I-035i](../results/x5op-2026-12-31/README.md) leave X5-G paused; [I-034j](../results/i034j-2026-12-31/README.md) leaves X4-R on hold. The materially different shared question is whether a learner discovers a task-sufficient representation from observations, extracts an executable rule and uses that rule on a previously unseen goal. See [R-030 / RD-J0–J2](ideas/r-030.md#joint-x5-x2-representation-discovery-e0-2027-01-01), linked from [R-014](ideas/r-014.md) and existing RD-1–3. Begin with a CPU identifiability harness, then hidden nonlinear coordinates with strong classical/learned controls, then conditional X2 witnessed planning, verified cartridge transfer and protected edits. This is a capability-first proposal across G1/G3, not a new experiment or a change to the LLM bridge, X4-R hold, I-035 verdicts, allocation or existing X2-A protocol.
 
+**[Measured, I-036 / RD-J0](../results/rd-j0-2027-01-01/README.md).** The CPU
+harness passed oracle, deterministic refusal and targeted leakage checks on
+one paired fixture. With the renderer class disclosed, independent fits per
+cell matched 96/96 goal sets each. Blind discovery and transfer remain open.
+J1 requires an equal-information comparison before any capability claim.
+
 ## Current capability review — 2026-12-28
 
 > **Status note (2026-12-28, post-review update):** The review below was added in `83605d1` and describes `main` at `19bb50d` (preserved verbatim). Subsequent merged evidence: `I-032` Stage 2 (G1 forced-start confirmation on 8 fresh seeds, `slot-factored`) was independently recounted and merged `scoped-pass` at `64fc6da` (`docs/results/ec4-phaseB-2026-12-28/README.md`), and `I-033` (Phase C / X1 semantic HALT readout on frozen `I-032` cores) is recorded as `scoped-pass` (`docs/results/ec5-x1-2026-12-28/README.md`, preserving the caveat that `H-sem == decoded-sym` is a `33p` similarity readout on an already exact near-simplex state code, not new multi-step search/recovery).
