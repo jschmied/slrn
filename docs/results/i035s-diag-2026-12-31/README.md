@@ -1,13 +1,13 @@
 # I-035s-d: frozen CPU diagnostic of the I-035s checkpoints, 2026-12-31
 
-Code `slrn/i035s_diag.py` at `28c4bdd` (reviewed and cleared at `66e368e`, #6800 / #6802; `28c4bdd` adds only stricter seed
-refusal and line wrapping). One CPU call, 11 s, seed 891787 drawn once (reserved and logged in the GB10 exposure log). No training.
+Code `slrn/i035s_diag.py` at `28c4bdd` (cleared #6804 / #6805; it adds stricter seed refusal, task/split identity checks and
+line wrapping to `66e368e`, cleared #6800 / #6802). One CPU call, 11 s, seed 891787 drawn once (reserved and logged in the GB10 exposure log). No training.
 Inputs: the eight published I-035s checkpoints (`a66caed`), bound to the published manifest (sha256 `a9d11587...`), spec and code
 hashes and every cell identity before the draw; D-best runs inside `PackedDiscreteRolloutWrapper`. V_val operations only;
 `hg` is derived offline as in the main V2 probe. File: `diag-28c4bdd.json` (draw fingerprints, source and manifest hashes inside).
 
 Aggregation: a spread is the mean distance over distinct unordered pairs within one fixed suffix (or fixed start); the table shows the
-mean of those per-suffix (per-start) means. Truth spreads are the matched ground-truth values (left multiplication preserves start
+mean of those per-suffix (per-start) means. Across-start means use all 512 suffixes; across-suffix means use the first 64. Truth spreads are the matched ground-truth values (left multiplication preserves start
 distances, so the across-start truth is the same at every k). SU2 shown; SO3 is in the JSON. No zero-norm outputs occurred.
 
 ## Q1: start sensitivity at a fixed validation suffix (16 starts x 512 suffixes)
