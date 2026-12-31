@@ -49,7 +49,7 @@ Established on synthetic tasks: supervised autonomous routing (I-023), memory-ca
 
 ## Internal studies
 
-9 closed-negative, 19 completed, 4 inconclusive, 11 mixed, 1 open, 12 scoped-pass.
+9 closed-negative, 19 completed, 5 inconclusive, 11 mixed, 12 scoped-pass.
 
 ### I-001
 
@@ -469,11 +469,11 @@ Primary records: [exp-x5g1.md](../../docs/exp-x5g1.md) · [x5g1-2026-12-31/READM
 
 ### I-035i
 
-**X5 paired action-feature replacement** — `open`
+**X5 paired action-feature replacement** — `inconclusive`
 
-Proposed validation-only replacement of the T2 operation MLP. Compare adapting the action features with a frozen-feature ridge fit and polynomial system identification on identical privileged latent probes. No architecture or transfer claim.
+Measured I-035i UNRESOLVED on T2 validation seed 891842. Native passed 8/8. All seven replacement procedures passed 0/8. Of 56 procedure–checkpoint pairs, 46 abstained and 10 failed after submission, including three reused regression results. All seven distinct submissions missed native fidelity at d1. Frozen never submitted. Adapt submitted three times. Neither learned-feature necessity nor classical sufficiency is settled.
 
-Primary records: [exp-x5op.md](../../docs/exp-x5op.md).
+Primary records: [exp-x5op.md](../../docs/exp-x5op.md) · [x5op-2026-12-31/README.md](../../docs/results/x5op-2026-12-31/README.md).
 
 ### I-035d
 

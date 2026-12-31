@@ -777,10 +777,11 @@
       "representation",
       "efficiency"
     ],
-    "status": "open",
-    "summary": "Proposed validation-only replacement of the T2 operation MLP. Compare adapting the action features with a frozen-feature ridge fit and polynomial system identification on identical privileged latent probes. No architecture or transfer claim.",
+    "status": "inconclusive",
+    "summary": "Measured I-035i UNRESOLVED on T2 validation seed 891842. Native passed 8/8. All seven replacement procedures passed 0/8. Of 56 procedure–checkpoint pairs, 46 abstained and 10 failed after submission, including three reused regression results. All seven distinct submissions missed native fidelity at d1. Frozen never submitted. Adapt submitted three times. Neither learned-feature necessity nor classical sufficiency is settled.",
     "paths": [
-      "docs/exp-x5op.md"
+      "docs/exp-x5op.md",
+      "docs/results/x5op-2026-12-31/README.md"
     ]
   },
   {
