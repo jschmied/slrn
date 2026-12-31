@@ -671,6 +671,21 @@
       ]
     },
     {
+      "id": "I-034j",
+      "title": "X4-R fixed spacing on binding and relevant evidence",
+      "tracks": [
+        "memory",
+        "learning",
+        "representation"
+      ],
+      "status": "closed-negative",
+      "summary": "Measured on 891843, 32 train-family pairs. Fixed spacing raised offq W3 from 2.5 to 27 on 891815 and 0 to 31.75 on 891816. Both W0 gains were nonnegative. Only 891816 cleared the 28/32 W3 floor. All guard rows moved. All four fits lost one-hop successes and both offq fits lost changed-query successes. Hold X4-R until the capability question changes. I-034b stays on hold and B2 is unselected.",
+      "paths": [
+        "docs/plan/x4r-formatter.md",
+        "docs/results/i034j-2026-12-31/README.md"
+      ]
+    },
+    {
       "id": "I-035",
       "title": "Exp E-C Phase E (X5) geometry discriminator: built-in product, learned law, and persistent-bit compression",
       "tracks": [
@@ -1664,7 +1679,8 @@
         "I-034f",
         "I-034g",
         "I-034h",
-        "I-034i"
+        "I-034i",
+        "I-034j"
       ],
       "priority": "P1",
       "sources": [
@@ -5069,6 +5085,11 @@
     {
       "source": "R-030",
       "target": "I-034i",
+      "relation": "internal"
+    },
+    {
+      "source": "R-030",
+      "target": "I-034j",
       "relation": "internal"
     },
     {
