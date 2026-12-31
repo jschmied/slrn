@@ -243,3 +243,59 @@ def test_real_lbil_arm_diagnose_is_finite(panel):
     json.dumps(r, allow_nan=False)
     assert "decoded_frame_linear_approx_Q" in r["weights"]["val_single"]
     assert set(r["end_to_end_antipodal"]) == set(ld.STRATA)
+
+
+def test_concurrent_callers_draw_once(tmp_path, monkeypatch):
+    import threading
+    log = _log(tmp_path, "- RESERVED 891811\n")
+    barrier = threading.Barrier(2)
+    draws, errors = [], []
+
+    def synced_load(rd):
+        barrier.wait()  # both callers pass the early check before either locks
+        return {}
+
+    def trap(seed):
+        draws.append(seed)
+        return {"x": np.zeros(1)}
+
+    monkeypatch.setattr(ld, "load_cells", synced_load)
+    monkeypatch.setattr(ld, "build_panel", trap)
+    monkeypatch.setattr(ld, "_sha", lambda p: "0" * 64)
+
+    def call(name):
+        try:
+            ld.run(tmp_path, tmp_path / name, exposure_log=log)
+        except ValueError as e:
+            errors.append(str(e))
+
+    ts = [threading.Thread(target=call, args=(n,)) for n in ("a.json", "b.json")]
+    for t in ts:
+        t.start()
+    for t in ts:
+        t.join()
+    assert len(draws) == 1 and len(errors) == 1 and "already drawn" in errors[0]
+    assert log.read_text().count("DRAWN") == 1
+
+
+def test_status_tokens_exact(tmp_path, monkeypatch):
+    _trap(monkeypatch)
+    monkeypatch.setattr(ld, "load_cells", lambda rd: {})
+    with pytest.raises(ValueError, match="not reserved"):
+        ld.run(tmp_path, tmp_path / "o.json", exposure_log=_log(tmp_path, "- UNRESERVED 891811\n"))
+
+
+class TinyDecoderArm(OracleArm):
+    def decode_state(self, state):
+        return 1e-8 * state
+
+
+def test_undefined_fits_score_180(panel):
+    r = ld.diagnose(TinyDecoderArm(), panel, lbil=False)
+    f = r["fit"]["val_single"]
+    assert f["fit_undefined"] == f["n_ops"] and f["fit_zero_vec_rate"] == 1.0
+    assert f["fitted_a_vs_truth"]["SU2"]["p50"] == 180.0
+    c = r["composition"]["main"]
+    assert all(c["fit_meta"][k]["fit_undefined"] == c["n_pairs"] for k in ("g", "h", "hg"))
+    assert c["predicted_law_err"]["SU2"]["p50"] == 180.0
+    assert c["predicted_law_err"]["zero_vec_rate"] == 1.0

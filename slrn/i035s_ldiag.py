@@ -30,7 +30,9 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import fcntl
 import json
+import os
 import re
 import time
 from pathlib import Path
@@ -115,10 +117,13 @@ FIT_NORM_MIN = 1e-6  # mean |sum y conj(x)| / n below this: fitted factor undefi
 
 def fit_left_with_norm(x: np.ndarray, y: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Least-squares unit a with y ~ a x over rows (x, y: [..., n, 4], unit). Returns (a, mean
-    resultant length |sum y conj(x)| / n in [0, 1]); a is undefined where that length vanishes."""
+    resultant length |sum y conj(x)| / n in [0, 1]); where that length is below FIT_NORM_MIN the
+    factor is undefined and returned as the zero vector."""
     m = pre.quat_mul(y, pre.quat_inv(x)).sum(axis=-2)
     n = np.linalg.norm(m, axis=-1, keepdims=True)
-    return m / np.maximum(n, 1e-12), n[..., 0] / x.shape[-2]
+    rlen = n[..., 0] / x.shape[-2]
+    a = np.where((rlen < FIT_NORM_MIN)[..., None], 0.0, m / np.maximum(n, 1e-12))
+    return a, rlen  # undefined factors are the zero vector, scored 180 by the zero-norm rule
 
 
 def fit_left(x: np.ndarray, y: np.ndarray) -> np.ndarray:
@@ -446,14 +451,15 @@ def refused_seeds() -> frozenset[int]:
                      | {dg.DIAG_SEED, dg.SMOKE_DIAG_SEED})
 
 
-def _exposure_ok(log: Path, seed: int) -> None:
+_STATUS = {tok: re.compile(rf"\b{tok}\b") for tok in ("RESERVED", "DRAWN")}
+
+
+def _exposure_ok(text: str, seed: int, log: Path) -> None:
     """Single-use check across output paths: the seed is reserved and never drawn before."""
-    if not log.is_file():
-        raise ValueError(f"exposure log {log} missing")
-    lines = [ln for ln in log.read_text().splitlines() if re.search(rf"\b{seed}\b", ln)]
-    if not any("RESERVED" in ln for ln in lines):
+    lines = [ln for ln in text.splitlines() if re.search(rf"\b{seed}\b", ln)]
+    if not any(_STATUS["RESERVED"].search(ln) for ln in lines):
         raise ValueError(f"seed {seed} is not reserved in {log}")
-    if any("DRAWN" in ln for ln in lines):
+    if any(_STATUS["DRAWN"].search(ln) for ln in lines):
         raise ValueError(f"seed {seed} was already drawn per {log}")
 
 
@@ -465,15 +471,25 @@ def run(run_dir: Path, out: Path, *, exposure_log: Path, seed: int = PANEL_SEED,
         raise ValueError(f"{out} exists; refusing to overwrite")
     if not out.parent.is_dir():
         raise ValueError(f"output directory {out.parent} missing")
-    _exposure_ok(exposure_log, seed)
+    if not exposure_log.is_file():
+        raise ValueError(f"exposure log {exposure_log} missing")
+    _exposure_ok(exposure_log.read_text(), seed, exposure_log)  # early read-only check
     models = load_cells(run_dir)
     if preflight:
         return {"preflight_ok": True, "checkpoints": {n: h for n, (_, _, h) in models.items()}}
-    with open(out, "x") as fh:  # reserve the output before the draw
-        fh.write("")
-    with open(exposure_log, "a") as fh:
-        fh.write(f"- {time.strftime('%Y-%m-%d %H:%M')} {seed} DRAWN once by "
-                 f"slrn/i035s_ldiag.py (source sha256 {_sha(Path(__file__))[:16]}) -> {out}\n")
+    with open(exposure_log, "r+") as fh:
+        fcntl.flock(fh, fcntl.LOCK_EX)
+        try:
+            _exposure_ok(fh.read(), seed, exposure_log)  # re-validate under the lock
+            with open(out, "x") as fo:  # reserve the output before the draw
+                fo.write("")
+            fh.seek(0, 2)
+            fh.write(f"- {time.strftime('%Y-%m-%d %H:%M')} {seed} DRAWN once by "
+                     f"slrn/i035s_ldiag.py (source sha256 {_sha(Path(__file__))[:16]}) -> {out}\n")
+            fh.flush()
+            os.fsync(fh.fileno())
+        finally:
+            fcntl.flock(fh, fcntl.LOCK_UN)
     panel = build_panel(seed)  # first and only draw of the panel seed, after every check
     fps = {k: hashlib.sha256(np.ascontiguousarray(v).tobytes()).hexdigest()
            for k, v in sorted(panel.items())}
