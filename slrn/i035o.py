@@ -153,20 +153,41 @@ def rot2(theta: np.ndarray) -> np.ndarray:
     return np.stack([np.stack([c, -s_], -1), np.stack([s_, c], -1)], -2)
 
 
+GENERIC_NULL = {4: 4, 2: 2}  # k -> null dimension of an exact rep (right quaternions; aI + bJ)
+
+
 def solve_intertwiner(qs: np.ndarray, ls: np.ndarray) -> dict[str, Any]:
-    """argmin sum_i |Q_i M - M L_i|_F^2 over orthonormal M (n x k): smallest right singular
-    vector of the stacked I kron Q_i - L_i^T kron I (column-major vec), then the polar factor."""
+    """Fixed estimator for argmin sum_i |Q_i M - M L_i|_F^2 over orthonormal M (n x k): smallest
+    right singular vector of the stacked I kron Q_i - L_i^T kron I (column-major vec: vec(M)
+    stacks M's columns), then the polar factor. `nonidentifiable` flags a null space larger than
+    an exact representation's (a tie between inequivalent M); `rank_deficient` a pre-polar
+    matrix whose polar factor is ill-defined."""
     n, k = qs.shape[1], ls.shape[1]
     eye_k, eye_n = np.eye(k), np.eye(n)
     kmat = np.concatenate([np.kron(eye_k, q) - np.kron(lm.T, eye_n) for q, lm in zip(qs, ls)])
     _, sv, vt = np.linalg.svd(kmat, full_matrices=False)
     m = vt[-1].reshape(k, n).T  # column-major vec -> n x k
-    u, _, wt = np.linalg.svd(m, full_matrices=False)
+    u, ps, wt = np.linalg.svd(m, full_matrices=False)
     m = u @ wt
-    s_min, s_next = float(sv[-1]), float(sv[-2])
-    return {"M": m, "sv_min": s_min, "sv_next": s_next,
-            "degenerate": bool(s_next - s_min <= DEGEN_REL * float(sv[0])),
+    g = GENERIC_NULL.get(k, 1)
+    tol = DEGEN_REL * float(sv[0])
+    return {"M": m, "sv_min": float(sv[-1]), "sv_next": float(sv[-2]),
+            "sv_generic_edge": float(sv[-g]), "sv_beyond_generic": float(sv[-g - 1]),
+            "degenerate": bool(sv[-2] - sv[-1] <= tol),
+            "nonidentifiable": bool(sv[-g - 1] - sv[-g] <= tol),
+            "rank_deficient": bool(ps[-1] <= 1e-6 * ps[0]),
             "objective": float(np.sum((qs @ m - m @ ls) ** 2))}
+
+
+def spectral_lower_bound(qs: np.ndarray, ls: np.ndarray, norm: float) -> np.ndarray:
+    """Per-item lower bound on |Q M - M L|_F / norm over every orthogonal M (Hoffman-Wielandt for
+    the normal matrices M^T Q M and L: optimal eigenvalue matching, brute force for n <= 4)."""
+    from itertools import permutations
+    eq, el = np.linalg.eigvals(qs), np.linalg.eigvals(ls)
+    best = np.full(qs.shape[0], np.inf)
+    for perm in permutations(range(qs.shape[1])):
+        best = np.minimum(best, np.sqrt(np.sum(np.abs(eq - el[:, list(perm)]) ** 2, 1)))
+    return best / norm
 
 
 def resid(qs: np.ndarray, ls: np.ndarray, m: np.ndarray, norm: float) -> np.ndarray:
@@ -336,8 +357,9 @@ def t2_operator(model: Any, p: dict[str, np.ndarray]) -> dict[str, Any]:
     lq = left_matrix(p["single_q"])
     sol = solve_intertwiner(q[fit], lq[fit])
     m = sol["M"]
-    fams: dict[str, Any] = {"val_single": {"n": int(n - n // 2),
-                                           "p95": _p95(resid(q[hold], lq[hold], m, 2.0))}}
+    fams: dict[str, Any] = {"val_single": {
+        "n": int(n - n // 2), "p95": _p95(resid(q[hold], lq[hold], m, 2.0)),
+        "p95_lower_bound_any_M": _p95(spectral_lower_bound(q[hold], lq[hold], 2.0))}}
     law: dict[str, Any] = {}
     for fam in T2_FAMILIES:
         gq, hq = p[f"{fam}_g"], p[f"{fam}_h"]
@@ -377,7 +399,7 @@ def t2_operator(model: Any, p: dict[str, np.ndarray]) -> dict[str, Any]:
             "generator_scale": [float(np.linalg.norm(g[k]) / 1.0) for k in range(3)],
             "linearity_heldout": lin, "bracket_resid": brk, "bracket_c": c,
             "abs_c_minus_1": abs(abs(c) - 1.0),
-            "solver": {k: sol[k] for k in ("sv_min", "sv_next", "degenerate", "objective")},
+            "solver": {k: v for k, v in sol.items() if k != "M"},
             "det_M": float(np.linalg.det(m)), "intertwiner": fams, "law": law,
             "su2L_fraction": frac_l, "su2R_fraction": frac_r,
             "axes_to_minus1": {"max_resid": float(np.max(neg)), "pairwise_spread": spread},
@@ -460,17 +482,16 @@ def t1_operator(model: Any, p: dict[str, np.ndarray]) -> dict[str, Any]:
     w = model.dec.weight.detach().double().numpy()
     cen = st - st.mean(0)
     full = np.sum((cen @ w.T) ** 2)
-    pm = m @ m.T
-    plane = np.sum((cen @ pm @ w.T) ** 2)
-    off = np.sum((cen @ (np.eye(model.d) - pm) @ w.T) ** 2)
-    expl = float(plane / full) if full > 1e-12 else None
-    leak = float(off / full) if full > 1e-12 else None
+    off_p = np.eye(model.d) - m @ m.T
+    off = np.sum((cen @ off_p @ w.T) ** 2)
+    expl = float(1.0 - off / full) if full > 1e-12 else None  # can be negative
+    geo = np.linalg.norm(off_p @ q[hold] @ m, axis=(1, 2)) / math.sqrt(2.0)
     # other conjugate pairs: |imag eigenvalues| / (2 pi t) per held-out turn
     ev = np.linalg.eigvals(a[hold])
     freq = np.sort(np.abs(ev.imag), 1)[:, ::2] / np.maximum(2 * math.pi * t[hold, None], 1e-9)
-    return {"solver": {k: sol[k] for k in ("sv_min", "sv_next", "degenerate", "objective")},
+    return {"solver": {k: v for k, v in sol.items() if k != "M"},
             "plane": fams, "law": law, "explained": expl,
-            "leakage": leak,
+            "geometric_leakage_p95": _p95(geo),
             "pair_freq_median": [float(x) for x in np.median(freq, 0)],
             "winding": "UNRESOLVED (val bands only)"}
 
@@ -525,7 +546,12 @@ def _fam_ok(d: dict[str, Any], key: str = "p95") -> tuple[bool, bool]:
 
 
 def operator_label(task: str, op: dict[str, Any], solver_ok: bool = True) -> str:
-    if not solver_ok:
+    sol = op.get("solver", {})
+    if task == "T2_SU2" and sol.get("rank_deficient"):
+        lb = op["intertwiner"]["val_single"].get("p95_lower_bound_any_M")
+        return "OPERATOR_MISS" if lb is not None and lb > TOL else "UNRESOLVED"
+    if not solver_ok or sol.get("rank_deficient") or (task == "T1_SO2"
+                                                      and sol.get("nonidentifiable")):
         return "UNRESOLVED"
     if task == "T2_SU2":
         i_ok, i_un = _fam_ok(op["intertwiner"])
@@ -611,7 +637,9 @@ def audit(pins: dict[str, Any], panels: dict[str, dict[str, np.ndarray]]) -> dic
                     cell["stage1_v2_pass"] = v2[i]
                     miss = "OPERATOR_MISS" if task == "T2_SU2" else "PLANE_MISS"
                     if v2[i] and cell["operator_label"] == miss:
-                        cell["note"] = "V2 pass / intertwiner threshold missed"
+                        fam = op["intertwiner"] if task == "T2_SU2" else op["plane"]
+                        what = "intertwiner" if not _fam_ok(fam)[0] else "operator"
+                        cell["note"] = f"V2 pass / {what} threshold missed"
                 cells[f"{task}_{arm}_{sd}"] = cell
                 print(f"{task} {arm} {sd} {cell.get('label', cell['decoded_label'])}", flush=True)
     counts: dict[str, dict[str, int]] = {}

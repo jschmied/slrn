@@ -30,7 +30,7 @@ def test_solver_recovers_conjugated_left_action(det):
     qs = m @ ls @ m.T
     sol = o.solve_intertwiner(qs, ls)
     assert np.max(o.resid(qs, ls, sol["M"], 2.0)) < 1e-9
-    assert sol["degenerate"]  # right-quaternion multiples also intertwine
+    assert sol["degenerate"] and not sol["nonidentifiable"]  # generic 4-dim commutant only
     assert np.allclose(sol["M"].T @ sol["M"], np.eye(4), atol=1e-12)
 
 
@@ -39,7 +39,7 @@ def test_solver_rank_degenerate_and_wrong_rep():
     ax = np.array([0.0, 0.0, 1.0])
     ls = o.left_matrix(pre.lift_su2(ax * rng.uniform(0, 2 * math.pi, (32, 1))))
     sol = o.solve_intertwiner(ls, ls)  # one commuting family: large commutant
-    assert np.max(o.resid(ls, ls, sol["M"], 2.0)) < 1e-9 and sol["degenerate"]
+    assert np.max(o.resid(ls, ls, sol["M"], 2.0)) < 1e-9 and sol["nonidentifiable"]
     gen = o.left_matrix(pre.sample_haar_su2(rng, (64,)))
     bad = np.tile(np.eye(4), (64, 1, 1))  # identity map cannot intertwine a nontrivial action
     assert np.percentile(o.resid(bad, gen, o.solve_intertwiner(bad, gen)["M"], 2.0), 95) > 0.2
@@ -125,6 +125,7 @@ def test_identity_map_passes_laws_and_fails_intertwiner_and_truth(panels):
     op, dec = o.t2_operator(m, p), o.t2_decoded(m, p)
     assert all(v["p95"] < 1e-9 for v in op["law"].values())
     assert op["intertwiner"]["main"]["p95"] > 0.2
+    assert op["intertwiner"]["val_single"]["p95_lower_bound_any_M"] > 0.2  # any M fails
     assert o.operator_label("T2_SU2", op) == "OPERATOR_MISS"
     assert o.decoded_label("T2_SU2", dec) == "DECODED_MISS"
 
@@ -145,7 +146,7 @@ def test_exact_t1_plane_passes_with_fp16_path(panels):
     p = panels["T1_SO2"]
     op, dec = o.t1_operator(m, p), o.t1_decoded(m, p)
     assert op["plane"]["main"]["p95"] < 1e-3 and op["explained"] > 0.999
-    assert op["leakage"] < 1e-6
+    assert op["geometric_leakage_p95"] < 1e-3
     assert o.operator_label("T1_SO2", op) == "PLANE_MATCH"
     assert o.decoded_label("T1_SO2", dec) == "DECODED_CORRECT"
     assert "fp32_shadow_d64" in dec
@@ -179,3 +180,24 @@ def test_ledger_rules(tmp_path):
     (tmp_path / "x.json").write_text("")
     with pytest.raises(ValueError, match="exists"):
         o.run(tmp_path / "x.json", smoke=True)
+
+
+def test_t1_tied_planes_are_unresolved_and_decoder_use_formula():
+    rng = np.random.default_rng([S, 4])
+    t = rng.uniform(0, 1, 64)
+    r = o.rot2(2 * math.pi * t)
+    q = np.zeros((64, 8, 8))
+    for k in range(4):
+        q[:, 2 * k:2 * k + 2, 2 * k:2 * k + 2] = r  # four equivalent frequency-1 planes
+    sol = o.solve_intertwiner(q, r)
+    assert sol["nonidentifiable"]
+    op = {"solver": sol, "plane": {"a": {"n": 512, "p95": 0.0}}, "explained": 1.0}
+    assert o.operator_label("T1_SO2", op) == "UNRESOLVED"
+    # E = 1 - sum|W(I-P)c|^2 / sum|Wc|^2 is <= 1 for a non-orthogonal decoder (#6915)
+    x = rng.normal(size=(100, 2))
+    c = np.concatenate([x, x, np.zeros((100, 4))], 1)
+    w = np.concatenate([np.eye(2), -0.5 * np.eye(2), np.zeros((2, 4))], 1)
+    pm = np.zeros((8, 8))
+    pm[:2, :2] = np.eye(2)
+    e = 1 - np.sum((c @ (np.eye(8) - pm) @ w.T) ** 2) / np.sum((c @ w.T) ** 2)
+    assert abs(e) < 1e-12  # no credit for a decoder that cancels the plane (old ratio gave 4)

@@ -23,7 +23,8 @@ weights, no cast) is reported separately. R has no continuous init_enc/dec or li
 law and collapse checks only.
 
 Panel 891821 draws V_val operations (`sample_t2_ops(rng, "val")`, `sample_t1_ops(rng, "val")`) and derived probes from
-`default_rng([891821, tag])` with one fixed tag per family; no V_test sampling. Smoke and tests use 891823. Sizes per
+`default_rng([891821, tag])` with fixed tags single 1, main 2, identity 3, inverse 4, neg_inverse 5, order_sensitive 6,
+same_axis 7, triple 8, starts 9, d64 10, axes 11, pairs 12; no V_test sampling. Smoke and tests use 891823. Sizes per
 checkpoint: T2 val_single n = 512 (fit half = rows 0-255, held-out half = rows 256-511, by draw order), and n = 512 pairs or
 triples per held-out family: main (h, g), same_axis, neg_inverse (g, h = -g^-1: hg = -1 in SU(2)), order_sensitive, inverse
 (h, h^-1), identity; T1 n = 512 turns from the val bands with the same halves; start states n = 256 per checkpoint. p95 is
@@ -37,7 +38,7 @@ read as unsupported. No threshold below was tuned on 891821.
 - Generator linearity: fit G_1..3 by least squares A(v) ~ sum v_i G_i on the fit half; held-out pooled residual
   sqrt(sum_i ||A(v_i) - sum_k v_ik G_k||_F^2 / sum_i max(||A(v_i)||_F^2, 1e-8)).
 - Brackets: one fitted scale c; residual sqrt(sum_{ij} ||[G_i, G_j] - c eps_ijk G_k||_F^2 / sum_{ij} max(||[G_i, G_j]||_F^2,
-  1e-8)); |c - 1| and the generator scale (||G_i||_F / sqrt(2) relative to the left-quaternion generators) reported
+  1e-8)); ||c| - 1| and the generator scale ||G_i||_F (1 for the exact left-quaternion generators G_i = L(e_i) / 2) reported
   beside it. A(0) reported as ||A(0)||_F. Singular values of the G span are descriptive only.
 - Orthogonality, det(Q) and pre-decode distance preservation follow from exp(skew) and are reported only as rounding checks.
 
@@ -48,14 +49,19 @@ Solution: stack K = [I kron Q_i - L_i^T kron I] over the fit half, take the righ
 value, reshape column-major to 4 x 4, project to O(4) by the polar factor of its SVD. If the two smallest singular values
 differ by at most 1e-6 times the largest singular value (a degenerate commutant, expected for an exact representation since right-quaternion multiples
 also intertwine), every unit vector in that space is an equally good M: the first is used and the degeneracy is reported.
-Tie rule: the fit-half objective only. T1: the same with an orthonormal 8 x 2 M and L_i replaced by R(2 pi t_i). Solver
+Tie rule: the fit-half objective only. The generic null dimension of an exact representation is 4 (T2, right-quaternion
+multiples) and 2 (T1, aI + bJ); a larger null space (`nonidentifiable`, e.g. several equivalent frequency-1 planes) makes
+T1 decoder use non-identifiable and the T1 operator label UNRESOLVED. A pre-polar matrix with singular-value ratio below 1e-6
+(`rank_deficient`) has no well-defined polar factor: T2 is then labelled OPERATOR_MISS only if the Hoffman-Wielandt
+spectral lower bound (best eigenvalue matching of Q_i and L_i, valid for every orthogonal M) already exceeds 0.05 at p95
+on the held-out val_single half, otherwise UNRESOLVED; T1 is UNRESOLVED. T1: the same with an orthonormal 8 x 2 M and L_i replaced by R(2 pi t_i). Solver
 recovery is a unit test on known conjugated operators (random orthogonal M, with and without reflection, plus a rank-
 degenerate case and an exact oracle); a solver that fails its unit test blocks the run.
 
 ## T2_SU2 measurements (per checkpoint)
 
 Generators (above); the canonical so(4) = su(2)_L + su(2)_R split of M^T A(v) M (fraction of norm in each part); held-out
-intertwiner residual Q(v) M - M L(lift(v)) per family with the SU(2) sign retained; several axes to -1: for 8 fixed unit
+intertwiner residual Q(v) M - M L(lift(v)) per family with the SU(2) sign retained; several axes to -1 (descriptive, not gated): for 8 fixed unit
 axes u_k, Q(2 pi u_k) against -I and against each other (max and pairwise spread, no canonical log). Operator group law
 with composites encoded separately as inputs: |Q(hg) - Q(h) Q(g)| and |Q(hg) Q(f) - Q(h) Q(gf)| (rebracketing three
 matrices alone is automatic and not reported as evidence), each beside the decoded truth error of the same items. Rare
@@ -67,8 +73,10 @@ truth error at steps 1, 4, 16, 64, one-step restart vs full rollout, and matched
 ## T1_SO2 measurements (per checkpoint; inputs are turns t)
 
 Shared invariant plane M (8 x 2) from the solver above; held-out plane residual; decoder use of the plane: on held-out states
-s with decoder y = W s + b, explained fraction sum ||W M M^T (s - s_bar)||^2 / sum ||W (s - s_bar)||^2 (centred, so the bias
-counts once); leakage = the remaining fraction; the other conjugate pairs of A(t) and their frequencies described
+s with decoder y = W s + b and P = M M^T, decoder use E = 1 - sum ||W (I - P)(s - s_bar)||^2 / sum ||W (s - s_bar)||^2
+(centred, so the bias counts once; E can be negative; a zero denominator is UNRESOLVED); geometric leakage
+||(I - P) Q(t) M||_F / sqrt(2) reported separately; the T1 operator law (full 8 x 8 and restricted to the plane) is
+descriptive; the other conjugate pairs of A(t) and their frequencies described
 separately; fp16 path vs fp32 shadow drift through 64 steps. Inputs cover only the disconnected val bands, so a full-winding
 claim is marked unresolved.
 
@@ -84,8 +92,8 @@ decoded-truth check (180 deg). R checkpoints for decoded truth, law and collapse
 **Operator part.** OPERATOR_MATCH if held-out intertwiner residual p95 <= 0.05 in every supported held-out family, held-out
 linearity <= 0.05, bracket residual <= 0.05, and operator law residual p95 <= 0.05 on every supported family;
 OPERATOR_MISS if any of these exceeds its bound; UNRESOLVED if the solver unit test fails, a required family is unsupported
-or a quantity is non-finite. T1: PLANE_MATCH if the plane residual p95 <= 0.05 (sqrt(2) normalisation) and the plane
-explains >= 0.95 of decoded variance; PLANE_MISS otherwise; UNRESOLVED as above.
+or a quantity is non-finite. T1: PLANE_MATCH if the plane residual p95 <= 0.05 (sqrt(2) normalisation) in every gated family
+(held-out val_single, main g + h, identity, inverse; each item's g, h and composite) and E >= 0.95; PLANE_MISS otherwise; UNRESOLVED as above.
 
 **Decoded part** (anchored to TASK_CEILING_DEG). DECODED_CORRECT if finite, zero-vector rate 0, and decoded truth p95 <= 10 deg
 (SU(2)) / <= 5 deg (SO(2)) at d = 0 and in every supported held-out one-step and composite family; DECODED_MISS otherwise.
@@ -93,7 +101,8 @@ d64 truth and pair-distance error are reported beside it, not part of the label.
 
 **Combined.** REPRESENTATION_EVIDENCE only for OPERATOR_MATCH + DECODED_CORRECT (T1: PLANE_MATCH + DECODED_CORRECT). A seed
 whose Stage 1 V2 composition passed but whose operator part is OPERATOR_MISS is reported as "V2 pass / intertwiner threshold
-missed", with no inference that no other representation exists. Seed counts per label; no pooled verdict, no change to I-035.
+missed" if the intertwiner (T1: plane) itself failed, else "V2 pass / operator threshold missed", with no inference that
+no other representation exists. Seed counts per label; no pooled verdict, no change to I-035.
 The recommendation on L-orth as the SLRN latent core is a separate note that cites these counts and the steering criteria
 (parameter bytes, state bytes, compute).
 
