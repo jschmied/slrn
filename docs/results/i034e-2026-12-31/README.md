@@ -43,7 +43,7 @@ harms (MIXED). Record count and visible filler content change jointly in F3a, so
 
 The query-only word-slot mask broadly follows W0 through training: 891691 W0 17.8 / 28.8 / 32 at 12k / 20k / 28k, the masked
 W3 17.2 / 28.2 / 30.2, the unmasked W3 at most 1.0 from 12k on. On 891692 it lags in places (24.25 vs W0 30.75 at 50k) and
-reaches 30.5 at 40k, 31.75-32 from 60k on, while the unmasked W3 stays at 0-6. The query-only anchor and filler controls'
+reaches 30.5 at 40k, 31.75-32 from 60k on, while the unmasked W3 stays at 0-6. The W3 query-only anchor and filler controls'
 net changes span -1.75 to +0.25 of 32 over all snapshots (the -1.75 is the 891691 filler control at 12k: 0.5 rescues, 2.25
 harms).
 
