@@ -76,6 +76,11 @@ Start with available sealed artifacts and frozen diagnostics. Any fresh training
    were faster but larger. COMPARISON_OPEN. The shared affine state assumption leaves the contribution
    of SLRN unestablished. Retain classical identification as the baseline. Require an identifiable
    capability gain under matched information and cost before downstream transfer.
+   [Measured, I-035i](../results/x5op-2026-12-31/README.md). Native passed 8/8 T2 fits.
+   All seven distinct submissions missed first-step fidelity. Frozen abstained on all eight,
+   leaving no paired held comparison with adapted features. UNRESOLVED.
+   **Recommendation.** Pause X5-G pending a materially different capability question with
+   a competent matched comparator. Keep the existing confirmation requirements conditional.
    G2: require independent truth, composition and counterfactual correctness, calibrated abstention and total resource
    accounting; only then consider X2/LLM transfer or further kernel optimisation. I-035d is sufficient as the current
    execution reference; defer fusion/cache/precision tuning. Keep I-035 inconclusive and the L-orth candidate

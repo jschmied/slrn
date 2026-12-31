@@ -122,6 +122,7 @@ The [recovery plan](../plan/recovery-2026-12-31.md) ranks follow-ups and separat
 | T2 · [I-035e](../results/i035e-2026-12-31/README.md) and [I-035d](../results/i035d-2026-12-31/README.md) | The compact fit reduced d64 validation error against truth but failed native parity. Structured execution passed parity and saved wall time on measured traces. Neither establishes new capability. |
 | X5-G0 · [I-035g](../results/x5g0-2026-12-31/README.md) | HARNESS_PASS separates truth from fidelity on one synthetic world. This releases only a G1 design for one nonorthogonal challenger. No induction claim. |
 | X5-G1 · [I-035h](../results/x5g1-2026-12-31/README.md) | COMPARISON_OPEN. C and three classical controls passed all eight packets. Faster full fits used more storage and arithmetic. No SLRN-specific advantage established. |
+| X5 operator replacement · [I-035i](../results/x5op-2026-12-31/README.md) | UNRESOLVED. Native passed 8/8. Of 56 replacement decisions, 46 abstained and 10 failed after submission. All seven distinct submissions missed d1 fidelity. Pause X5-G pending a different capability question. |
 | R-018 · [I-008s](../results/i008s-2026-12-31/README.md) | The same bridge lost ground on fresh nouns. Fewer noun repeats at epoch 12 coincided with worse forced category discrimination. Close selection for this recipe. The receiver question remains open. |
 
 Keep S32, unchanged M1, Coherence Capital and frozen additive/delta splitting closed.
