@@ -57,7 +57,7 @@ def test_neg_inverse_hg_is_minus_one_and_axis_masked(panel):
     hg = ld._ops_for(panel, "neg_inverse_hg")
     assert np.allclose(hg, [[-1.0, 0.0, 0.0, 0.0]] * hg.shape[0], atol=1e-9)
     r = ld.fit_section(OracleArm(), panel, "neg_inverse_hg")
-    assert r["axis_masked"] == hg.shape[0]
+    assert r["axis_masked_truth"] == hg.shape[0]
     assert r["axis_err_deg"] == {"n": 0}
     assert r["fitted_a_vs_truth"]["SU2"]["max"] < 0.05
 
@@ -93,24 +93,115 @@ def test_offset_arm_fit_exact_but_law_breaks(panel):
 def test_axis_error_masks_identity():
     a = np.array([[1.0, 0.0, 0.0, 0.0], [np.cos(0.5), np.sin(0.5), 0.0, 0.0]])
     t = np.array([[1.0, 0.0, 0.0, 0.0], [np.cos(0.5), 0.0, np.sin(0.5), 0.0]])
-    e, valid = ld.axis_err_deg(a, t)
-    assert valid.tolist() == [False, True]
+    e, t_ok, a_ok = ld.axis_err_deg(a, t)
+    assert t_ok.tolist() == [False, True] and a_ok.tolist() == [False, True]
     assert abs(e[1] - 90.0) < 1e-6
 
 
-def test_refuses_registered_and_used_seeds(tmp_path):
-    for sd in (ld.dg.DIAG_SEED, ld.dg.SMOKE_DIAG_SEED, ld.SMOKE_SEED,
-               next(iter(ld.s.FORBIDDEN_FORMAL_SEEDS))):
+def _trap(monkeypatch):
+    def boom(*a, **k):
+        raise AssertionError("panel drawn")
+
+    monkeypatch.setattr(ld, "build_panel", boom)
+
+
+def _log(tmp_path, text):
+    p = tmp_path / "exposure.md"
+    p.write_text(text)
+    return p
+
+
+def test_refuses_any_seed_but_the_panel_seed(tmp_path, monkeypatch):
+    _trap(monkeypatch)
+    monkeypatch.setattr(ld, "load_cells", lambda rd: {})
+    log = _log(tmp_path, "- RESERVED 891811 891813 891817\n")
+    for sd in (891813, 891814, 891815, 891816, 891817, ld.SMOKE_SEED, ld.dg.DIAG_SEED,
+               ld.dg.SMOKE_DIAG_SEED, next(iter(ld.s.FORBIDDEN_FORMAL_SEEDS))):
         with pytest.raises(ValueError, match="Refusing seed"):
-            ld.run(tmp_path, tmp_path / "o.json", sd)
+            ld.run(tmp_path, tmp_path / "o.json", exposure_log=log, seed=sd)
+
+
+def test_refuses_missing_parent_unreserved_or_drawn(tmp_path, monkeypatch):
+    _trap(monkeypatch)
+    monkeypatch.setattr(ld, "load_cells", lambda rd: {})
+    log = _log(tmp_path, "- RESERVED 891811\n")
+    with pytest.raises(ValueError, match="output directory"):
+        ld.run(tmp_path, tmp_path / "nope" / "o.json", exposure_log=log)
+    with pytest.raises(ValueError, match="not reserved"):
+        ld.run(tmp_path, tmp_path / "o.json", exposure_log=_log(tmp_path, "- RESERVED 8918110\n"))
+    drawn = _log(tmp_path, "- RESERVED 891811\n- 891811 DRAWN once\n")
+    with pytest.raises(ValueError, match="already drawn"):
+        ld.run(tmp_path, tmp_path / "o2.json", exposure_log=drawn)
 
 
 def test_no_draw_before_checks(tmp_path, monkeypatch):
+    _trap(monkeypatch)
     (tmp_path / "manifest.json").write_text("{}")
-
-    def boom(*a, **k):
-        raise AssertionError("panel drawn before checks")
-
-    monkeypatch.setattr(ld, "build_panel", boom)
+    log = _log(tmp_path, "- RESERVED 891811\n")
     with pytest.raises(ValueError, match="published I-035s manifest"):
-        ld.run(tmp_path, tmp_path / "o.json")
+        ld.run(tmp_path, tmp_path / "o.json", exposure_log=log)
+    assert not (tmp_path / "o.json").exists()
+    assert "DRAWN" not in log.read_text()
+
+
+def test_draw_reserves_output_and_logs_once(tmp_path, monkeypatch):
+    log = _log(tmp_path, "- RESERVED 891811\n")
+    monkeypatch.setattr(ld, "load_cells", lambda rd: {})
+    monkeypatch.setattr(ld, "_sha", lambda p: "0" * 64)
+
+    def fake_panel(seed):
+        assert (tmp_path / "o.json").exists() and "DRAWN" in log.read_text()
+        return {"x": np.zeros(1)}
+
+    monkeypatch.setattr(ld, "build_panel", fake_panel)
+    ld.run(tmp_path, tmp_path / "o.json", exposure_log=log)
+    with pytest.raises(ValueError):
+        ld.run(tmp_path, tmp_path / "o3.json", exposure_log=log)
+
+
+def _lbil(zero_core: bool):
+    spec = {"arch_id": "a1", "d": 4, "r": 24, "h_op": 48, "state_bits": 32}
+    torch.manual_seed(0)
+    m = ld.mod.LearnedLawArm("L-bil-n", ld.s.TASK, spec)
+    if zero_core:
+        with torch.no_grad():
+            m.bil_core.zero_()
+            m.bil_bias.zero_()
+    return m.eval()
+
+
+def test_antipodal_break_matches_model_including_clamp(panel):
+    small = {k: v for k, v in panel.items()}
+    m = _lbil(zero_core=True)  # W = 0, b = 0: every pre-norm vector hits the clamp
+    r = ld.weight_section(m, small)["val_single"]
+    assert r["clamp_hits"] > 0 and r["clamp_hits_neg"] > 0
+    assert r["antipodal_break"]["max"] == 0.0
+    with torch.no_grad():  # W = 0, |b| = 2e-8 < clamp: model outputs b / 1e-6 on both signs
+        m.bil_bias.copy_(torch.tensor([2e-8, 0.0, 0.0, 0.0]))
+    r = ld.weight_section(m, small)["val_single"]
+    assert r["clamp_hits"] == r["clamp_hits_neg"] > 0
+    assert abs(r["antipodal_break"]["max"] - 0.04) < 1e-4  # unit-normalising would give 2.0
+    m = _lbil(zero_core=False)
+    with torch.no_grad():
+        m.bil_bias.fill_(0.3)
+    r = ld.weight_section(m, small)["val_single"]
+    h = ld._enc(m, small["x_fit"])
+    q = small["val_single"][:1]
+    v = torch.from_numpy(ld.pre.log_su2(q).astype(np.float32)).expand(h.shape[0], 3)
+    with torch.no_grad():
+        ref = (m.step_state(h, v) + m.step_state(-h, v)).norm(dim=-1).double().numpy()
+    assert r["antipodal_break"]["max"] >= ref.max() - 1e-6 > 0.0
+
+
+def test_axis_masked_when_fit_is_identity():
+    a = np.array([[1.0, 0.0, 0.0, 0.0]])
+    t = np.array([[0.0, 1.0, 0.0, 0.0]])
+    _, t_ok, a_ok = ld.axis_err_deg(a, t)
+    assert t_ok.tolist() == [True] and a_ok.tolist() == [False]
+
+
+def test_fit_undefined_when_resultant_vanishes():
+    x = np.array([[[1.0, 0, 0, 0], [1.0, 0, 0, 0]]])
+    y = np.array([[[1.0, 0, 0, 0], [-1.0, 0, 0, 0]]])
+    _, rlen = ld.fit_left_with_norm(x, y)
+    assert rlen[0] < ld.FIT_NORM_MIN

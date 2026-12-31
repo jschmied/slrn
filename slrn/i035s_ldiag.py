@@ -31,6 +31,8 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
+import time
 from pathlib import Path
 from typing import Any
 
@@ -93,21 +95,34 @@ def rot_angle(q: np.ndarray) -> np.ndarray:
     return np.linalg.norm(pre.log_su2(q), axis=-1)
 
 
-def axis_err_deg(a: np.ndarray, t: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Angle between rotation axes; masked (False) where the truth axis is undefined."""
-    th = np.degrees(rot_angle(t))
-    valid = (th > AXIS_MASK_DEG) & (th < 360.0 - AXIS_MASK_DEG)
+def _axis_defined(q: np.ndarray) -> np.ndarray:
+    th = np.degrees(rot_angle(q))
+    return (th > AXIS_MASK_DEG) & (th < 360.0 - AXIS_MASK_DEG)
+
+
+def axis_err_deg(a: np.ndarray, t: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Angle between rotation axes; valid only where BOTH axes are defined (not within
+    AXIS_MASK_DEG of +-1). Returns (error, truth_defined, fit_defined)."""
+    t_ok, a_ok = _axis_defined(t), _axis_defined(a)
     ua, _ = _unit(a[..., 1:])
     ut, _ = _unit(t[..., 1:])
     c = np.clip(np.sum(ua * ut, axis=-1), -1.0, 1.0)
-    return np.degrees(np.arccos(c)), valid
+    return np.degrees(np.arccos(c)), t_ok, a_ok
+
+
+FIT_NORM_MIN = 1e-6  # mean |sum y conj(x)| / n below this: fitted factor undefined
+
+
+def fit_left_with_norm(x: np.ndarray, y: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Least-squares unit a with y ~ a x over rows (x, y: [..., n, 4], unit). Returns (a, mean
+    resultant length |sum y conj(x)| / n in [0, 1]); a is undefined where that length vanishes."""
+    m = pre.quat_mul(y, pre.quat_inv(x)).sum(axis=-2)
+    n = np.linalg.norm(m, axis=-1, keepdims=True)
+    return m / np.maximum(n, 1e-12), n[..., 0] / x.shape[-2]
 
 
 def fit_left(x: np.ndarray, y: np.ndarray) -> np.ndarray:
-    """Least-squares unit a with y ~ a x over rows (x, y: [..., n, 4], unit); returns [..., 4]."""
-    m = pre.quat_mul(y, pre.quat_inv(x)).sum(axis=-2)
-    n = np.linalg.norm(m, axis=-1, keepdims=True)
-    return m / np.maximum(n, 1e-12)
+    return fit_left_with_norm(x, y)[0]
 
 
 def build_panel(seed: int, n_fit: int = N_FIT, n_test: int = N_TEST, n_ops: int = N_OPS,
@@ -184,7 +199,8 @@ def _bin_by_angle(theta: np.ndarray, err: np.ndarray) -> list[dict[str, Any]]:
 def fit_section(model: mod.BaseEC7Arm, p: dict[str, np.ndarray], stratum: str) -> dict[str, Any]:
     q = _ops_for(p, stratum)
     y_fit, z_fit = _unit(one_step(model, p["x_fit"], q))
-    a = fit_left(np.broadcast_to(p["x_fit"], y_fit.shape), y_fit)
+    a, rlen = fit_left_with_norm(np.broadcast_to(p["x_fit"], y_fit.shape), y_fit)
+    fit_ok = rlen >= FIT_NORM_MIN
     y_test = one_step(model, p["x_test"], q)
     pred = pre.quat_mul(a[:, None, :], np.broadcast_to(p["x_test"], y_test.shape))
     truth = pre.quat_mul(q[:, None, :], np.broadcast_to(p["x_test"], y_test.shape))
@@ -192,7 +208,8 @@ def fit_section(model: mod.BaseEC7Arm, p: dict[str, np.ndarray], stratum: str) -
     actual = _err(truth, y_test)
     a_vs_t = _err(a, q)
     th_t, th_a = rot_angle(q), rot_angle(a)
-    ax, valid = axis_err_deg(a, q)
+    ax, t_ok, a_ok = axis_err_deg(a, q)
+    valid = t_ok & a_ok & fit_ok
     per_op_actual_p50 = np.median(actual["SU2"], axis=1)
     return {
         "n_ops": int(q.shape[0]),
@@ -202,7 +219,10 @@ def fit_section(model: mod.BaseEC7Arm, p: dict[str, np.ndarray], stratum: str) -
         "fitted_a_vs_truth": _sumq(a_vs_t),
         "rot_angle_err_deg": _q(np.degrees(np.abs(th_a - th_t))),
         "axis_err_deg": _q(ax[valid]),
-        "axis_masked": int(np.sum(~valid)),
+        "axis_masked_truth": int(np.sum(~t_ok)),
+        "axis_masked_fit": int(np.sum(t_ok & ~a_ok)),
+        "fit_undefined": int(np.sum(~fit_ok)),
+        "fit_resultant_length": _q(rlen),
         "fitted_a_vs_truth_by_op_angle": _bin_by_angle(th_t, a_vs_t["SU2"]),
         "actual_p50_by_op_angle": _bin_by_angle(th_t, per_op_actual_p50),
     }
@@ -236,6 +256,9 @@ def composition_section(model: mod.BaseEC7Arm, p: dict[str, np.ndarray],
         "predicted_law_err": _sumq(pred_law),
         "actual_law_err": _sumq(act_law),
         "actual_minus_predicted_law_SU2": _q(act_law["SU2"] - pred_law["SU2"]),
+        "abs_actual_minus_predicted_law_SU2": _q(np.abs(act_law["SU2"] - pred_law["SU2"])),
+        "pred_seq_vs_truth": _sumq(_err(truth, pred_seq)),
+        "pred_dir_vs_truth": _sumq(_err(truth, pred_dir)),
         "pred_seq_vs_actual_seq": _sumq(_err(pred_seq, act_seq)),
         "pred_dir_vs_actual_dir": _sumq(_err(pred_dir, act_dir)),
         "actual_seq_vs_truth": _sumq(_err(truth, act_seq)),
@@ -256,22 +279,26 @@ def weight_section(model: mod.BaseEC7Arm, p: dict[str, np.ndarray]) -> dict[str,
         w = torch.einsum("br,rij->bij", e, model.bil_core).double().numpy()
         sv = np.linalg.svd(w, compute_uv=False)
         u, _, vt = np.linalg.svd(w)
-        wn = w / sv.mean(axis=-1)[:, None, None]
+        wn = w / np.maximum(sv.mean(axis=-1), 1e-12)[:, None, None]
         orth = np.linalg.norm(wn - u @ vt, axis=(-2, -1)) / np.sqrt(w.shape[-1])
         hh = h.double().numpy()
         b = model.bil_bias.double().numpy()
         lin = np.einsum("bij,nj->bni", w, hh)
-        pre_pos = lin + b
-        pre_neg = -lin + b
-        n_pos = np.linalg.norm(pre_pos, axis=-1)
-        f_pos, _ = _unit(pre_pos)
-        f_neg, _ = _unit(pre_neg)
+        n_pos = np.linalg.norm(lin + b, axis=-1)
+        n_neg = np.linalg.norm(-lin + b, axis=-1)
+        # antipodal outputs through the model itself (same clamped normalisation as training)
+        n_op, n_x = q.shape[0], hh.shape[0]
+        v = torch.from_numpy(np.repeat(pre.log_su2(q), n_x, axis=0).astype(np.float32))
+        hx = h.repeat(n_op, 1)
+        f_pos = model.step_state(hx, v).double().numpy()
+        f_neg = model.step_state(-hx, v).double().numpy()
         out[stratum] = {
             "sigma1_over_sigma4": _q(sv[:, 0] / np.maximum(sv[:, -1], 1e-12)),
             "sigma_mean": _q(sv.mean(axis=-1)),
             "dist_to_orthogonal_scale_free": _q(orth),
             "prenorm_norm": _q(n_pos),
             "clamp_hits": int(np.sum(n_pos < CLAMP_MIN)),
+            "clamp_hits_neg": int(np.sum(n_neg < CLAMP_MIN)),
             "bias_over_prenorm_norm": _q(np.linalg.norm(b) / np.maximum(n_pos, 1e-12)),
             "antipodal_break": _q(np.linalg.norm(f_pos + f_neg, axis=-1)),
         }
@@ -365,15 +392,34 @@ def refused_seeds() -> frozenset[int]:
                      | {dg.DIAG_SEED, dg.SMOKE_DIAG_SEED})
 
 
-def run(run_dir: Path, out: Path, seed: int = PANEL_SEED, *, preflight: bool = False
-        ) -> dict[str, Any]:
-    if seed in refused_seeds() or seed == SMOKE_SEED:
-        raise ValueError(f"Refusing seed {seed}: registered, retired, used or smoke-only")
+def _exposure_ok(log: Path, seed: int) -> None:
+    """Single-use check across output paths: the seed is reserved and never drawn before."""
+    if not log.is_file():
+        raise ValueError(f"exposure log {log} missing")
+    lines = [ln for ln in log.read_text().splitlines() if re.search(rf"\b{seed}\b", ln)]
+    if not any("RESERVED" in ln for ln in lines):
+        raise ValueError(f"seed {seed} is not reserved in {log}")
+    if any("DRAWN" in ln for ln in lines):
+        raise ValueError(f"seed {seed} was already drawn per {log}")
+
+
+def run(run_dir: Path, out: Path, *, exposure_log: Path, seed: int = PANEL_SEED,
+        preflight: bool = False) -> dict[str, Any]:
+    if seed != PANEL_SEED or seed in refused_seeds():
+        raise ValueError(f"Refusing seed {seed}: the formal run draws only {PANEL_SEED}")
     if out.exists():
         raise ValueError(f"{out} exists; refusing to overwrite")
+    if not out.parent.is_dir():
+        raise ValueError(f"output directory {out.parent} missing")
+    _exposure_ok(exposure_log, seed)
     models = load_cells(run_dir)
     if preflight:
         return {"preflight_ok": True, "checkpoints": {n: h for n, (_, _, h) in models.items()}}
+    with open(out, "x") as fh:  # reserve the output before the draw
+        fh.write("")
+    with open(exposure_log, "a") as fh:
+        fh.write(f"- {time.strftime('%Y-%m-%d %H:%M')} {seed} DRAWN once by "
+                 f"slrn/i035s_ldiag.py (source sha256 {_sha(Path(__file__))[:16]}) -> {out}\n")
     panel = build_panel(seed)  # first and only draw of the panel seed, after every check
     fps = {k: hashlib.sha256(np.ascontiguousarray(v).tobytes()).hexdigest()
            for k, v in sorted(panel.items())}
@@ -396,10 +442,11 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("run_dir", type=Path)
     ap.add_argument("out", type=Path)
+    ap.add_argument("--exposure-log", type=Path, required=True)
     ap.add_argument("--seed", type=int, default=PANEL_SEED)
     ap.add_argument("--preflight", action="store_true", help="checks and reloads only; no draw")
     a = ap.parse_args()
-    r = run(a.run_dir, a.out, a.seed, preflight=a.preflight)
+    r = run(a.run_dir, a.out, exposure_log=a.exposure_log, seed=a.seed, preflight=a.preflight)
     print(json.dumps(r, indent=1) if a.preflight else f"wrote {a.out}")
 
 
