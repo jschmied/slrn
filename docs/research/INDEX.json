@@ -656,6 +656,20 @@
       ]
     },
     {
+      "id": "I-034i",
+      "title": "X4-R endpoint, spacing and cross-layout exchanges",
+      "tracks": [
+        "memory",
+        "learning",
+        "representation"
+      ],
+      "status": "open",
+      "summary": "Frozen I-034d diagnostic for layout dependence and matched versus rotated query transfer. Train families only. No B2 or change to the I-034b hold.",
+      "paths": [
+        "docs/exp-i034i.md"
+      ]
+    },
+    {
       "id": "I-035",
       "title": "Exp E-C Phase E (X5) geometry discriminator: built-in product, learned law, and persistent-bit compression",
       "tracks": [
@@ -1584,7 +1598,8 @@
         "I-034e",
         "I-034f",
         "I-034g",
-        "I-034h"
+        "I-034h",
+        "I-034i"
       ],
       "priority": "P1",
       "sources": [
@@ -4964,6 +4979,11 @@
     {
       "source": "R-030",
       "target": "I-034h",
+      "relation": "internal"
+    },
+    {
+      "source": "R-030",
+      "target": "I-034i",
       "relation": "internal"
     },
     {
