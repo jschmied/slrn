@@ -49,7 +49,7 @@ Established on synthetic tasks: supervised autonomous routing (I-023), memory-ca
 
 ## Internal studies
 
-9 closed-negative, 12 completed, 4 inconclusive, 10 mixed, 3 open, 10 scoped-pass.
+9 closed-negative, 13 completed, 4 inconclusive, 10 mixed, 2 open, 10 scoped-pass.
 
 ### I-001
 
@@ -413,11 +413,11 @@ Primary records: [exp-i035c.md](../../docs/exp-i035c.md).
 
 ### I-035e
 
-**Frozen T2 generator extraction and replacement** — `open`
+**Frozen T2 generator extraction and replacement** — `completed`
 
-Proposed calibration-only extraction with disjoint held validation for eight T2 L-orth models. Compare the full generator, a smaller linear map and a known-law reference. Pending review and formal seed reservation.
+Frozen CPU generator extraction (panel 891830, V_val only, calibration disjoint from held ops) on the eight T2 L-orth checkpoints. Every seed: three principal directions carry 0.999999 of generator energy, brackets close as su(2) to 3e-4, the generator sits in one commuting su(2) factor (0.08-0.12 % outside), and A^2 = -r^2 I holds to 0.18-0.26 %. Level 1 (MLP + exact two-factor closed-form exp, 3.6e-7) passes 8/8. Level 2 (18-coefficient linear map vs 646 MLP parameters) fails the registered native-parity screen 8/8 because it is more accurate: d64 SU(2) truth p95 0.49-0.74 deg vs native 2.04-3.38. Known-law reference 0.03-0.05 deg. Generalization beyond V_val untested; X5 verdict unchanged.
 
-Primary records: [exp-i035e.md](../../docs/exp-i035e.md).
+Primary records: [exp-i035e.md](../../docs/exp-i035e.md) · [i035e-2026-12-31/README.md](../../docs/results/i035e-2026-12-31/README.md).
 
 ### I-035o
 
