@@ -4420,6 +4420,13 @@ Registration `c37d345` and runner `ea4f354` tested 80 fits. Both combined treatm
 
 [Measured results and scope](results/eb-selector-2026-12-28/README.md)
 
+## 2026-12-31 · I-008s · Semantic selection missed the joint transfer gate
+
+[Measured on one replay of tfb2f](results/i008s-2026-12-31/README.md), runner `5a5193f`, seed 891834.
+The bitwise-matched epoch-1 bridge fell from 181/240 historical quartets to 152/240 on fresh nouns.
+Epoch 12 won semantic validation and scored 160/240 (+3.33 pp, paired 95% interval −0.83 to +7.92).
+The legacy verdict remained PARTIAL. Stop for review, no reroll or rescue.
+
 ## 2026-12-31 · I-035d · Analytical T2 execution on GB10
 
 [Measured on validation traces](results/i035d-2026-12-31/README.md), seed 891835 at `86d534f`.

@@ -30,6 +30,7 @@
 **Internal evidence**
 
 - [I-008](DASHBOARD.md#i-008) LM Stage 2 writers and native latent communication —  mixed
+- [I-008s](DASHBOARD.md#i-008s) Semantic checkpoint selection for the native LM bridge —  mixed
 - [I-009](DASHBOARD.md#i-009) Track B real orthogonal, quaternion and SO(4) lanes —  mixed
 - [I-010](DASHBOARD.md#i-010) Track B tied latent iterations and STOP identity —  mixed
 - [I-015](DASHBOARD.md#i-015) M7 S5 tracking —  inconclusive
@@ -101,6 +102,7 @@
 - [I-006](DASHBOARD.md#i-006) Frozen LM adapter Stage 0–1 —  mixed
 - [I-007](DASHBOARD.md#i-007) LM Stage 2 text gates and readout placement —  mixed
 - [I-008](DASHBOARD.md#i-008) LM Stage 2 writers and native latent communication —  mixed
+- [I-008s](DASHBOARD.md#i-008s) Semantic checkpoint selection for the native LM bridge —  mixed
 - [I-011](DASHBOARD.md#i-011) M1 bounded two-sided write —  closed-negative
 - [I-017](DASHBOARD.md#i-017) M8 protected read/write CPU stress —  scoped-pass
 - [I-018](DASHBOARD.md#i-018) M8b learned selective operations —  scoped-pass
@@ -119,6 +121,7 @@
 - [I-034e](DASHBOARD.md#i-034e) Frozen paired sensitivity study of the X4-R distractor failure —  completed
 - [I-034f](DASHBOARD.md#i-034f) X4-R Stage B1 frozen layer and head localization —  completed
 - [I-034g](DASHBOARD.md#i-034g) Frozen first-query path exchanges on X4-R —  completed
+- [I-034h](DASHBOARD.md#i-034h) Frozen X4-R access and query paths on I-034d —  completed
 
 **External sources**
 
@@ -241,6 +244,7 @@
 - [I-034e](DASHBOARD.md#i-034e) Frozen paired sensitivity study of the X4-R distractor failure —  completed
 - [I-034f](DASHBOARD.md#i-034f) X4-R Stage B1 frozen layer and head localization —  completed
 - [I-034g](DASHBOARD.md#i-034g) Frozen first-query path exchanges on X4-R —  completed
+- [I-034h](DASHBOARD.md#i-034h) Frozen X4-R access and query paths on I-034d —  completed
 - [I-035](DASHBOARD.md#i-035) Exp E-C Phase E (X5) geometry discriminator: built-in product, learned law, and persistent-bit compression —  inconclusive
 - [I-035s](DASHBOARD.md#i-035s) Exp E-C Phase E-s (X5 equal-capacity screen): 128-bit four-way mechanism screen on T2_SU2 V_val —  completed
 - [I-035c](DASHBOARD.md#i-035c) Frozen T1 restart, trajectory and plane diagnostics —  completed
@@ -301,6 +305,7 @@
 - [I-034e](DASHBOARD.md#i-034e) Frozen paired sensitivity study of the X4-R distractor failure —  completed
 - [I-034f](DASHBOARD.md#i-034f) X4-R Stage B1 frozen layer and head localization —  completed
 - [I-034g](DASHBOARD.md#i-034g) Frozen first-query path exchanges on X4-R —  completed
+- [I-034h](DASHBOARD.md#i-034h) Frozen X4-R access and query paths on I-034d —  completed
 - [I-035](DASHBOARD.md#i-035) Exp E-C Phase E (X5) geometry discriminator: built-in product, learned law, and persistent-bit compression —  inconclusive
 - [I-035s](DASHBOARD.md#i-035s) Exp E-C Phase E-s (X5 equal-capacity screen): 128-bit four-way mechanism screen on T2_SU2 V_val —  completed
 - [I-035o](DASHBOARD.md#i-035o) Frozen audit of the X5 Stage 1 L-orth checkpoints —  completed
@@ -408,6 +413,7 @@
 - [I-006](DASHBOARD.md#i-006) Frozen LM adapter Stage 0–1 —  mixed
 - [I-007](DASHBOARD.md#i-007) LM Stage 2 text gates and readout placement —  mixed
 - [I-008](DASHBOARD.md#i-008) LM Stage 2 writers and native latent communication —  mixed
+- [I-008s](DASHBOARD.md#i-008s) Semantic checkpoint selection for the native LM bridge —  mixed
 
 **External sources**
 
