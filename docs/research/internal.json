@@ -133,7 +133,7 @@
       "routing"
     ],
     "status": "mixed",
-    "summary": "Measured on 891834, one frozen-receiver tfb2f training trajectory. Semantic KL chose epoch 12. On fresh nouns it scored 160/240 joint quartets against 152 at epoch 1 (+3.33 pp, paired 95% interval −0.83 to +7.92). The identical epoch-1 bridge scored 181 on the historical panel. Legacy PARTIAL with four PASS misses. The selection gate failed. Stop for review, no reroll or rescue.",
+    "summary": "Measured on 891834, one frozen-receiver tfb2f training trajectory. Semantic KL chose epoch 12. On fresh nouns it scored 160/240 joint quartets against 152 at epoch 1 (+3.33 pp, paired 95% interval −0.83 to +7.92). The identical epoch-1 bridge scored 181 on the historical panel. The panel shift limits lexical transfer claims. From epoch 1 to 12, noun repeats fell from 30 to 24 while forced category hits fell from 417 to 411/480. Legacy PARTIAL with four PASS misses. The selection gate failed. Stop for review, no reroll or rescue.",
     "paths": [
       "docs/exp-i008s.md",
       "docs/results/i008s-2026-12-31/README.md"
@@ -608,7 +608,7 @@
       "representation"
     ],
     "status": "completed",
-    "summary": "Frozen CPU localization (panel 891825, 32 pairs, 0 exclusions, replay parity 0) on the I-034c 891691/891692 checkpoints, 100k primary: UNRESOLVED, no B2. The largest single-layer rescue came from blocking the query's layer-1 read of the word slots (31 of 32 on 891691; 28.25 / 28.5 of 32 on 891692 at 13 / 20 records); a layer-2-only mask gives 0 and +7.5, and neither view met the layer-2 screen; no single layer-2 head is implicated; controls quiet. In the 12-13 pairs with wrong commits every wrong commit matched a word or anchor endpoint (union excess +0.36 to +0.37), below the registered 16-pair support. On 891691 the held-out linear probe failed the 75 % calibration after block 1. A layer-1 follow-up needs its own design. Relay not excluded; I-034b hold stands.",
+    "summary": "Frozen CPU localization (panel 891825, 32 pairs, 0 exclusions, replay parity 0) on the I-034c 891691/891692 checkpoints, 100k primary: UNRESOLVED, no B2. The largest single-layer rescue came from blocking the query's layer-1 read of the word slots with post-mask totals of 31 / 31 of 32 on 891691 and 28.25 / 28.5 of 32 on 891692 at 13 / 20 records. Layer-2-only gains were 0 and +7.5 pairs respectively at both sizes. Neither view met the layer-2 screen; no single layer-2 head is implicated; controls quiet. In the 12-13 pairs with wrong commits every wrong commit matched a word or anchor endpoint (union excess +0.36 to +0.37), below the registered 16-pair support. On 891691 the held-out linear probe failed the 75 % calibration after block 1. A layer-1 follow-up needs its own design. Relay not excluded; I-034b hold stands.",
     "paths": [
       "docs/exp-i034f.md",
       "docs/results/i034f-2026-12-31/README.md"
@@ -623,7 +623,7 @@
       "representation"
     ],
     "status": "completed",
-    "summary": "Frozen CPU paired exchanges (panel 891827, 32 pairs, 0 exclusions, float64 identities < 1e-6, fp32 decisions identical) on the I-034c 100k checkpoints: UNRESOLVED, no single path. Rescue of W3 needs layer-2 selection and residual together (S+R +27 / +27.75 on 891691, +21 / +19.25 on 891692; S alone +0.75 to +9.75, R alone +1.5 to +5.75; S x R +12.5 to +16.5); self value and self key have small isolated effects; relay-only masks give 0 to +3. In disruption the paths overlap on 891691 and the effect is R-dominated on 891692. One layer-1 head per seed makes the dominant contribution. All line records outrank words in 0 % / 6.25 % of W3 queries in that head, so the sparsemax precondition fails. Leading candidate: a mechanism on the layer-1 query update, needing its own design; I-034b hold stands.",
+    "summary": "Frozen CPU paired exchanges (panel 891827, 32 pairs, 0 exclusions, float64 identities < 1e-6, fp32 decisions identical) on the I-034c 100k checkpoints: UNRESOLVED, no single path. Rescue of W3 needs layer-2 selection and residual together (S+R +27 / +27.75 on 891691, +21 / +19.25 on 891692; S alone +0.75 to +9.75, R alone +1.5 to +5.75; S x R +12.5 to +16.5); self value and self key have small isolated effects; relay-only masks give 0 to +3. In disruption the paths overlap on 891691 and the effect is R-dominated on 891692. One layer-1 head per seed makes the dominant contribution. All line records outrank words in 0 % / 6.25 % of W3 queries in that head, so the sparsemax precondition fails. The intervention implicates selection and residual together without isolating binding or composition. Leading candidate: a mechanism on the layer-1 query update, needing its own design; I-034b hold stands.",
     "paths": [
       "docs/exp-i034g.md",
       "docs/results/i034g-2026-12-31/README.md"
@@ -638,7 +638,7 @@
       "representation"
     ],
     "status": "completed",
-    "summary": "Measured on panel 891833, 32 train-family pairs, four frozen I-034d checkpoints. Moving one filler from slot 14 to 20 with the same records raised offq W3 by 20.25 and 31 pairs. Spacing 13 core records over 20 slots gave 30.75 and 31.75 without fillers. Position, span and gaps remain confounded. Masking all seven appended fillers at the query collapsed both formats only on 891816-offq. No access or relay mask preserved all relevant successes (0/23). DESCRIPTIVE, no path nomination. I-034b hold stands.",
+    "summary": "Measured on panel 891833, 32 train-family pairs, four frozen I-034d checkpoints. Moving one filler from slot 14 to 20 with the same records raised offq W3 by 20.25 and 31 pairs. Spacing 13 core records over 20 slots gave 30.75 and 31.75 without fillers. Position, span and gaps remain confounded. Readout distinguishes abstentions from wrong commits and scores forced choices separately. Masking all seven appended fillers at the query collapsed both formats only on 891816-offq. No access or relay mask preserved all relevant successes (0/23). DESCRIPTIVE, no path nomination. I-034b hold stands.",
     "paths": [
       "docs/exp-i034h.md",
       "docs/results/i034h-2026-12-31/README.md"
@@ -688,7 +688,7 @@
       "efficiency"
     ],
     "status": "completed",
-    "summary": "Frozen CPU drift diagnosis (panel 891829, B_val only, 8 T1 L-orth checkpoints, controls <= 4.4e-13, accounting closure <= 4.3e-15). Re-encoded single steps are accurate (restart 0.05-0.39 deg p95) while uninterrupted rollouts reach 5.0-34.9 deg at d64 (891704, no usable plane, 178.5 deg). Not rounding (fp32 shadow 0.012-0.037 deg); transported learned-map terms dominate the accounting and largely cancel. Plane contrasts are mixed (projection costs 7-19 deg at d0; init-to-project material on 2 of 6 reliable fits, project-to-ideal on 4), so the mechanism within the state is not identified. T1 adoption stays open; X5 verdict unchanged.",
+    "summary": "Frozen CPU drift diagnosis (panel 891829, B_val only, 8 T1 L-orth checkpoints, controls <= 4.4e-13, accounting closure <= 4.3e-15). Re-encoded single steps are accurate (restart 0.05-0.39 deg p95) while uninterrupted rollouts reach 5.0-34.9 deg at d64 (891704, no usable plane, 178.5 deg). Changing state precision shifts d64 p95 by only 0.012-0.037 deg in the fp32 shadow. Transported learned-map terms dominate the accounting and largely cancel. Plane contrasts are mixed (projection costs 7-19 deg at d0; init-to-project material on 2 of 6 reliable fits, project-to-ideal on 4), so the mechanism within the state is not identified. T1 adoption stays open; X5 verdict unchanged.",
     "paths": [
       "docs/exp-i035c.md",
       "docs/results/i035c-2026-12-31/README.md"
@@ -703,7 +703,7 @@
       "efficiency"
     ],
     "status": "completed",
-    "summary": "Frozen CPU generator extraction (panel 891830, V_val only, calibration disjoint from held ops) on the eight T2 L-orth checkpoints. Calibration: three principal directions carry 0.999999 of generator energy, fitted-G brackets close as su(2) (constants within 0.00135). Held: the generator lies almost entirely in one commuting su(2) factor (0.08-0.12 % outside), A^2 = -r^2 I to 0.18-0.26 %. Level 1 (MLP + exact two-factor closed-form exp) passes native parity 8/8. Level 2 (18-coefficient linear approximation vs 646 MLP parameters) misses the registered screen 8/8 on native discrepancy (0.22-0.32 deg at d1, 1.89-3.33 deg SU(2) at d64); separately, on V_val its d64 SU(2) truth p95 is 0.49-0.74 deg vs native 2.04-3.38. Known-law reference 0.03-0.05 deg. Generalization beyond V_val untested; X5 verdict unchanged.",
+    "summary": "Frozen CPU generator extraction (panel 891830, V_val only, calibration disjoint from held ops) on the eight T2 L-orth checkpoints. Calibration: three principal directions carry 0.999999 of generator energy, fitted-G brackets close as su(2) (constants within 0.00135). Held: the generator lies almost entirely in one commuting su(2) factor (0.08-0.12 % outside), A^2 = -r^2 I to 0.18-0.26 %. Level 1 (MLP + exact two-factor closed-form exp) passes native parity 8/8. Level 2 (18-coefficient linear approximation vs 646 MLP parameters) misses the registered screen 8/8 on native discrepancy (0.22-0.32 deg at d1, 1.89-3.33 deg SU(2) at d64). Despite the parity miss, its d64 SU(2) truth p95 on V_val is 0.49-0.74 deg vs native 2.04-3.38. Known-law reference 0.03-0.05 deg. Generalization beyond V_val untested; X5 verdict unchanged.",
     "paths": [
       "docs/exp-i035e.md",
       "docs/results/i035e-2026-12-31/README.md"
@@ -718,7 +718,7 @@
       "efficiency"
     ],
     "status": "completed",
-    "summary": "Measured on 891835, validation only. T2 structured and quaternion execution preserved native accuracy and beat native in all 120 fit, batch and workload comparisons each. Structured fresh 64-step speedups were 1.86×, 1.79× and 1.75× for batches 1, 16 and 128. Compact maps missed native parity. T2 cache beat native only at cold B16/B128 and mixed B1. Full warm cache failed accuracy in both tasks. No stable warm break-even, custom kernel or X5 verdict change.",
+    "summary": "Measured on 891835, validation only. T2 structured and quaternion execution met numerical parity with native and beat native in all 120 fit, batch and workload comparisons each. Structured fresh 64-step speedups were 1.86×, 1.79× and 1.75× for batches 1, 16 and 128. Compact maps missed native parity. T2 cache beat native only at cold B16/B128 and mixed B1. Full warm cache failed accuracy in both tasks. No stable warm break-even, custom kernel or X5 verdict change.",
     "paths": [
       "docs/exp-i035d.md",
       "docs/results/i035d-2026-12-31/README.md"

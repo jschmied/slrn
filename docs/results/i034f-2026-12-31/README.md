@@ -27,6 +27,9 @@ Query-row word-slot masks (matched anchor or filler controls in brackets):
 - **B1a.** Masking the query's layer-1 read of the three word slots gives the largest single-layer rescue: 31 of 32 on
   891691 and 28.25 / 28.5 of 32 on 891692 (failures remain there). Masking only the layer-2 read restores nothing on 891691
   and improves 891692 by 7.5. The layer-1 condition of the registered rule ("layer 1 must be quiet") fails on every view.
+- **Layer 1 by head** (descriptive, zero-based, W3 gains in pairs at 13 / 20 records).
+  On 891691, blocking head 1's word read gave +31 at both sizes. Keeping only head 1's word read gave 0 at both.
+  On 891692, blocking head 2 gave +19 / +16.5 and blocking head 3 gave +5.25 / +6.25.
 - **B1b.** No single layer-2 head is implicated (single-head net gains 0-3 of 32, rescues 0-3.5; complement losses -1 to
   +4.5).
 - **B1c.** On 891691 the held-out linear probe failed the registered 75 % calibration after block 1 even at W0 (W0 -> W0

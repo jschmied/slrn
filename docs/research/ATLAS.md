@@ -108,6 +108,20 @@ changing its verdict. Require a materially different, falsifiable intervention f
 The eventual capability gate is an existing LLM with internal latent computation that improves end-to-end capability or cost against the
 unchanged LLM, ordinary retrieval/tools and matched learned adapters. Component gains are necessary diagnostics, not that gate.
 
+### What failed and what remains open · 2026-12-31
+
+The [recovery plan](../plan/recovery-2026-12-31.md) ranks follow-ups and separates the R-018 user decision from standing work.
+
+| Finding | Evidence and limit |
+|---|---|
+| X4-R · [I-034g](../results/i034g-2026-12-31/README.md) | Joint selection and residual exchange rescued more than either alone on I-034c. The path is unresolved. A binding-pair miss alone cannot distinguish failed binding from failed composition. |
+| X4-R · [I-034h](../results/i034h-2026-12-31/README.md) | On I-034d, identical records scored differently by layout. Endpoint, span and spacing remain confounded. Separate forced readout from abstention and wrong commitments. No safe suppression emerged. |
+| T1 · [I-035c](../results/i035c-2026-12-31/README.md) | Drift persists in fp32. Transported learned dynamics dominate the error accounting. The role of off-plane motion remains open. |
+| T2 · [I-035e](../results/i035e-2026-12-31/README.md) and [I-035d](../results/i035d-2026-12-31/README.md) | The compact fit reduced d64 validation error against truth but failed native parity. Structured execution passed parity and saved wall time on measured traces. Neither establishes new capability. |
+| R-018 · [I-008s](../results/i008s-2026-12-31/README.md) | The same bridge lost ground on fresh nouns. Fewer noun repeats at epoch 12 coincided with worse forced category discrimination. Close selection for this recipe. The receiver question remains open. |
+
+Keep S32, unchanged M1, Coherence Capital and frozen additive/delta splitting closed.
+
 ## Current capability review — 2026-12-28
 
 > **Status note (2026-12-28, post-review update):** The review below was added in `83605d1` and describes `main` at `19bb50d` (preserved verbatim). Subsequent merged evidence: `I-032` Stage 2 (G1 forced-start confirmation on 8 fresh seeds, `slot-factored`) was independently recounted and merged `scoped-pass` at `64fc6da` (`docs/results/ec4-phaseB-2026-12-28/README.md`), and `I-033` (Phase C / X1 semantic HALT readout on frozen `I-032` cores) is recorded as `scoped-pass` (`docs/results/ec5-x1-2026-12-28/README.md`, preserving the caveat that `H-sem == decoded-sym` is a `33p` similarity readout on an already exact near-simplex state code, not new multi-step search/recovery).
