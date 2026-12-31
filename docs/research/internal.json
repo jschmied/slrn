@@ -738,6 +738,20 @@
     ]
   },
   {
+    "id": "I-035g",
+    "title": "X5-G0 blind transition harness",
+    "tracks": [
+      "dynamics",
+      "representation",
+      "efficiency"
+    ],
+    "status": "open",
+    "summary": "One synthetic CPU world tests positive coverage, abstention and independent truth versus teacher fidelity under two hidden gauges. Archived validation anchors only. A pass would support designing G1, with no law-discovery or efficiency verdict.",
+    "paths": [
+      "docs/exp-x5g0.md"
+    ]
+  },
+  {
     "id": "I-035d",
     "title": "Validation accuracy and cost of analytical latent execution",
     "tracks": [
