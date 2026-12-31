@@ -248,9 +248,14 @@ def build_contexts(pair, i: int, seed: int) -> dict[str, Any]:
                                                                      line[t_j]), "word")])
                         put("F6_B", side, okey, base + [(("f6",), (s_j, (a_j, b_j), y_j),
                                                                      "word")])
+    if "F6_A" in failed or "F6_B" in failed:  # the F6 arms are paired: both or neither
+        reason = failed.get("F6_A") or failed.get("F6_B")
+        failed["F6_A"] = failed.get("F6_A", f"paired arm F6_B failed: {reason}")
+        failed["F6_B"] = failed.get("F6_B", f"paired arm F6_A failed: {reason}")
     for name in failed:
         out.pop(name, None)
-    return {"variants": out, "pair_id": i, "f6_eligible": "F6_A" in out, "sides": sides,
+    return {"variants": out, "pair_id": i, "f6_eligible": "F6_A" in out and "F6_B" in out,
+            "sides": sides,
             "fields": f2_fields(sides),
             "variant_exclusions": [{"pair": i, "variant": k, "reason": v}
                                    for k, v in sorted(failed.items())]}
@@ -386,8 +391,6 @@ def classify(d_both: float, d_fa: float, d_fb: float, d_margin: float, ref_margi
              ref_both: float, n: int) -> str:
     if n < 32:
         return "UNRESOLVED"
-    if abs(ref_margin_span) <= 1e-9 and abs(d_both) < 8:
-        return "MIXED (zero W0-W3 margin span)"
     if (ref_both == 0 and d_both <= 0) or (ref_both == 32 and d_both >= 0):
         if abs(d_both) < 8:
             return "ONE-SIDED"
@@ -535,6 +538,9 @@ def contrasts(red: dict[str, Any]) -> dict[str, Any]:
             out[name] = {"label": "UNRESOLVED", "reason": "missing variant"}
             continue
         common = sorted(set(a["pairs"]) & set(b["pairs"]))
+        if not common:
+            out[name] = {"label": "UNRESOLVED", "n_pairs": 0, "reason": "no matched pairs"}
+            continue
         ia = [a["pairs"].index(p) for p in common]
         ib = [b["pairs"].index(p) for p in common]
         oa = np.array(a["ok"], dtype=bool)[ia]
@@ -554,6 +560,7 @@ def contrasts(red: dict[str, Any]) -> dict[str, Any]:
                      "delta_forced_A": d_fa, "delta_forced_B": d_fb, "delta_margin": d_m,
                      "pairs_up": int((pb > pa).sum()), "pairs_down": int((pb < pa).sum()),
                      "rescues": rescues, "harms": harms,
+                     "span_zero": bool(abs(span) <= 1e-9),
                      "ref_at_floor": bool(pa.sum() == 0),
                      "ref_at_ceiling": bool(pa.sum() == len(common)),
                      "label": classify(d_both, d_fa, d_fb, d_m, span / 2, float(pa.sum()),

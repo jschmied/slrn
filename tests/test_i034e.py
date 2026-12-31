@@ -219,6 +219,25 @@ def test_contrast_side_stats_use_matched_pairs():
     assert c["delta_forced_A"] == 0 and c["delta_forced_B"] == 0
 
 
+def test_disjoint_or_missing_optional_arms():
+    def rec(pairs):
+        return {"pairs": pairs, "ok": [[1, 1, 1, 1]] * len(pairs),
+                "both_per_pair": [1.0] * len(pairs),
+                "A": {"forced": 0.0, "target_margin": 0.0},
+                "B": {"forced": 0.0, "target_margin": 0.0}}
+    base = rec(list(range(32)))
+    red = {"M0|None": base, "M7|None": base, "F6_A|None": rec([1]), "F6_B|None": rec([2])}
+    c = e.contrasts(red)["F6_final_op"]
+    assert c["label"] == "UNRESOLVED" and c["n_pairs"] == 0
+    red.pop("F6_A|None")
+    assert e.contrasts(red)["F6_final_op"]["label"] == "UNRESOLVED"
+    red["F6_A|None"] = rec([1])
+    red.pop("F6_B|None")  # B-only failure
+    assert e.contrasts(red)["F6_final_op"]["label"] == "UNRESOLVED"
+    import json
+    json.dumps(e.contrasts(red), allow_nan=False)
+
+
 def test_classify_table():
     c = e.classify
     assert c(10, 5, 3, 1.0, 2.0, 10, 32) == "ASSOCIATED"
@@ -230,7 +249,10 @@ def test_classify_table():
     assert c(0, 0, 0, 0.0, 2.0, 0, 32) == "ONE-SIDED"
     assert c(0, 0, 0, 0.0, 2.0, 32, 32) == "ONE-SIDED"
     assert c(10, 5, 3, 1.0, 2.0, 10, 31) == "UNRESOLVED"
-    assert c(1, 0, 0, 0.0, 0.0, 10, 32).startswith("MIXED")  # zero margin span guarded
+    assert c(0, 0, 0, 0.0, 0.0, 0, 32) == "ONE-SIDED"  # boundary rule survives a zero span
+    assert c(0, 0, 0, 0.0, 0.0, 32, 32) == "ONE-SIDED"
+    assert c(1, 0, 0, 0.0, 1e-10, 15, 32) == "SMALL OBSERVED EFFECT"
+    assert c(1, 0, 0, 0.0, 0.0, 15, 32) == "MIXED"  # strict inequality at exactly zero span
 
 
 def _stub(monkeypatch, selftest_paths=True):
