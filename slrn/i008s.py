@@ -18,7 +18,7 @@ from slrn.adapter.stage2_trained_foldback_v2 import protocol as p
 from slrn.adapter.stage2_trained_foldback_v2 import runner as r
 from slrn.frozen_study import check
 
-FORMAL_SEED = None
+FORMAL_SEED = 891831
 SMOKE_SEED = 891823
 
 
