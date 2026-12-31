@@ -125,6 +125,20 @@
     ]
   },
   {
+    "id": "I-008s",
+    "title": "Semantic checkpoint selection for the native LM bridge",
+    "tracks": [
+      "language",
+      "memory",
+      "routing"
+    ],
+    "status": "open",
+    "summary": "Draft for one unchanged tfb2f trajectory. Select by new semantic validation KL under copy and WRONG-Q gates, then compare joint quartets against epoch 1 on one fresh panel. Pending review and seed reservation.",
+    "paths": [
+      "docs/exp-i008s.md"
+    ]
+  },
+  {
     "id": "I-009",
     "title": "Track B real orthogonal, quaternion and SO(4) lanes",
     "tracks": [

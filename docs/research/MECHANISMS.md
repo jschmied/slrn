@@ -30,6 +30,7 @@
 **Internal evidence**
 
 - [I-008](DASHBOARD.md#i-008) LM Stage 2 writers and native latent communication —  mixed
+- [I-008s](DASHBOARD.md#i-008s) Semantic checkpoint selection for the native LM bridge —  open
 - [I-009](DASHBOARD.md#i-009) Track B real orthogonal, quaternion and SO(4) lanes —  mixed
 - [I-010](DASHBOARD.md#i-010) Track B tied latent iterations and STOP identity —  mixed
 - [I-015](DASHBOARD.md#i-015) M7 S5 tracking —  inconclusive
@@ -101,6 +102,7 @@
 - [I-006](DASHBOARD.md#i-006) Frozen LM adapter Stage 0–1 —  mixed
 - [I-007](DASHBOARD.md#i-007) LM Stage 2 text gates and readout placement —  mixed
 - [I-008](DASHBOARD.md#i-008) LM Stage 2 writers and native latent communication —  mixed
+- [I-008s](DASHBOARD.md#i-008s) Semantic checkpoint selection for the native LM bridge —  open
 - [I-011](DASHBOARD.md#i-011) M1 bounded two-sided write —  closed-negative
 - [I-017](DASHBOARD.md#i-017) M8 protected read/write CPU stress —  scoped-pass
 - [I-018](DASHBOARD.md#i-018) M8b learned selective operations —  scoped-pass
@@ -405,6 +407,7 @@
 - [I-006](DASHBOARD.md#i-006) Frozen LM adapter Stage 0–1 —  mixed
 - [I-007](DASHBOARD.md#i-007) LM Stage 2 text gates and readout placement —  mixed
 - [I-008](DASHBOARD.md#i-008) LM Stage 2 writers and native latent communication —  mixed
+- [I-008s](DASHBOARD.md#i-008s) Semantic checkpoint selection for the native LM bridge —  open
 
 **External sources**
 
