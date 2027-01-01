@@ -103,9 +103,16 @@ Competitors are the best own-tuned external pipeline and an exact interpreter. G
 no credit. GPU only through the dispatcher, with a separate go.
 Gate on total cost C = F + D. Report deployment cost D separately without gating on it.
 
+**[I-039 result](../results/orl-3-2027-01-01/README.md) · TRANSFER_ONLY.**
+The owner-approved S3 run passed all execution controls. Both direct
+interpreters cost less for every case at both workloads on every block.
+Neither C nor D produced a qualifying block. Section 6 leaves 36 external
+settings unmeasured. Stop S3 without a speed claim.
+
 ### S4 · ORL-4: symmetry-aware HALT (deferred)
 
-Only after S3 gives a correct executor and a need beyond clean X1 (I-033) appears.
+S3 established correct transfer. S4 stays closed until a need beyond
+clean X1 (I-033) appears and the owner makes a new decision.
 
 ### Deferred, not reopened
 
@@ -119,5 +126,5 @@ separate owner decision.
 | S0 | none | codex design, main reviews | covered by the owner's go |
 | S1 | CPU ≤ 1 h | main runs | standing order |
 | S2 | CPU | codex + main | standing order if the S1 outcome is A |
-| S3 | GPU ≤ ~1 h | main | owner go for GPU; for B, also owner go on transfer-only |
+| S3 | GPU ≤ ~1 h | main | completed under owner go, transfer only |
 | S4 | — | — | new owner decision |
