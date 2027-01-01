@@ -31,7 +31,7 @@ from . import orl3_bench as bench
 from . import orl3_data as d
 from . import orl3_engines as eng
 from .frozen_study import check
-from .orl3_worker import Workers, peak
+from .orl3_worker import Workers, fits_memory, peak, sample_memory
 
 
 def elapsed():
@@ -126,7 +126,9 @@ def smoke(tape, meta, records, ambiguous):
         "startup": now + warm,
         "later_startup": warm,
         "overhead": 100 + sum(probes.values()),
-        "memory_ok": resource["system"]["pss"] <= 4 << 30,
+        "memory_ok": fits_memory(
+            resource["system"]["peak_host"], resource["system"]["peak_device"]
+        ),
     }
     return {"projection": bench.project(spec), "spec": spec, "fixture": h, "resource": resource}
 
@@ -282,7 +284,7 @@ def recount(out, raw=None):
         tape.close()
 
 
-def _checkpoint_probe(s1, s2, x1):
+def _checkpoint_probe(s1, s2, x1, supervisor):
     from . import ec4_run
 
     ec4_run._setup_determinism("cuda")
@@ -296,7 +298,9 @@ def _checkpoint_probe(s1, s2, x1):
         "reserved": torch.cuda.max_memory_reserved() if gpu else 0,
         "allocated": torch.cuda.max_memory_allocated() if gpu else 0,
     }
-    check(max(stats["rss"], stats["reserved"]) <= 4 << 30, "checkpoint probe cap")
+    host, device, info = sample_memory([supervisor, os.getpid()], stats["reserved"])
+    stats.update(pss=host, peak_host=max(host, stats["rss"]), peak_device=device, gpu_mib=info)
+    check(fits_memory(stats["peak_host"], device), "checkpoint probe cap")
     return pins, stats
 
 
@@ -311,7 +315,7 @@ def intake(args, meta, root):
     # Release the verifier's CUDA context before launching the timed services.
     with mp.get_context("spawn").Pool(1) as pool:
         pins, meta["checkpoint_probe"] = pool.apply(
-            _checkpoint_probe, (args.stage1_root, args.core_root, args.x1_root)
+            _checkpoint_probe, (args.stage1_root, args.core_root, args.x1_root, os.getpid())
         )
     meta["pins"] = {str(k): v for k, v in pins.items()}
     meta["parents"] = {
@@ -371,6 +375,8 @@ def run(args):
         )
         meta["binding"] = {k: os.environ[k] for k in ("OMP_PLACES", "OMP_PROC_BIND")}
         with Workers(root, args.core_root, pins) as workers:
+            workers.peak_host = max(workers.peak_host, meta["checkpoint_probe"]["peak_host"])
+            workers.peak_device = max(workers.peak_device, meta["checkpoint_probe"]["peak_device"])
             for s in eng.NATIVE[::2]:
                 for b in range(8):
                     workers(s, b, "load")
@@ -391,8 +397,8 @@ def run(args):
                 report.update(
                     last=tape.last,
                     gpu_event_ms=tape.active_ms,
-                    peak_host=max(workers.peak_host, meta["checkpoint_probe"]["rss"]),
-                    peak_device=max(workers.peak_device, meta["checkpoint_probe"]["reserved"]),
+                    peak_host=workers.peak_host,
+                    peak_device=workers.peak_device,
                 )
         report.update(
             result=result,

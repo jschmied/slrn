@@ -19,7 +19,7 @@ from slrn import orl3_controls as ctrl
 from slrn import orl3_data as d
 from slrn import orl3_engines as eng
 from slrn.orl3_native import straight, validate_graph
-from slrn.orl3_worker import measure
+from slrn.orl3_worker import fits_memory, measure
 
 
 def core():
@@ -87,6 +87,15 @@ def test_checkpoint_plan_devices(tmp_path, monkeypatch):
     pins[891601] = "0" * 64
     with pytest.raises(ValueError, match="ec5-x1-891601"):
         d.checkpoints(tmp_path, tmp_path, tmp_path)
+
+
+def test_memory_caps():
+    gib = 1 << 30
+    assert fits_memory(6 * gib, 2 * gib)
+    assert fits_memory(4 * gib, 4 * gib)
+    assert not fits_memory(6 * gib + 1, gib)
+    assert not fits_memory(gib, 4 * gib + 1)
+    assert not fits_memory(5 * gib, 3 * gib + 1)
 
 
 def test_validator():
@@ -234,7 +243,7 @@ def test_gate():
 
 class Dummy:
     def status(self):
-        return {"system": {"pss": 1}}
+        return {"system": {"pss": 1, "peak_host": 1, "peak_device": 1}}
 
     def __call__(self, s, block, op, *args):
         if op == "controls":

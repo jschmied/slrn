@@ -17,7 +17,7 @@ from .frozen_study import check, sha
 ROOT = Path(__file__).resolve().parents[1]
 I38 = ROOT / "docs/results/orl-1-2027-01-01"
 DESIGN = ROOT / "docs/plan/orl-3.md"
-LOCK = "33387fadfcaea3001acc481c07ddd87f3dbf605a67672515cd704f9c1e3e19b1"
+LOCK = "89bffa067c7c420dda8ae4b63ac1a49ba66d995825879370a103d8e65a66fb5e"
 FORMAL = "e4296b7f4ffd7185316284ac73979f3728633a4adca621ad8c3262aaacfe0c9e"
 RAW = "ce993c88ca8d55e4403b0106f03e994560654ead92444ba58e674a283237321a"
 S1 = "c3e837e5df6d48606114db4342fe8a0053cf1e8487253e1d6ca57ab92c79961a"

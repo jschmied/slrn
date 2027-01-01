@@ -407,10 +407,22 @@ work goes through the dispatcher. Log GPU active time as well as wall time.
   `1024 × (63 × 628 + 192)` bytes, under 39 MiB. Replicating a selected
   view with keys adds 2.625 MiB. Keep one pipeline and one rule active
   during timing. Run the six-handle audit separately. Stream traces to
-  disk. Budget **4 GiB device and 4 GiB host**, including context and
+  disk. Budget **4 GiB device and 6 GiB host**, including context and
   libraries, with a combined 8 GiB ceiling on shared memory. Log process
   RSS, system free memory and CUDA allocated/reserved peaks separately.
   Avoid double-counting shared pages. Record the observed high-water mark.
+- **Pre-draw amendment, 2027-01-01.** The dispatcher reported
+  4,195,749,888 B sampled host PSS on smoke 891823 at 4ce0c1d. This
+  leaves 94.6 MiB under the original 4 GiB host cap. Five services stay
+  resident while one executes. Smoke covers both Q and a six-handle
+  block. Retaining both formal splits, exclusion sets and serialization
+  buffers can increase memory further. Raise only the host allowance.
+  Enforce the unchanged 8 GiB combined ceiling as well as both individual
+  ceilings. Conservatively check the sum of sampled host and device
+  peaks, which may overcount unified memory. The runner enforces caps only at samples.
+  The dispatcher checks available memory at admission and has no per-job
+  cgroup limit here. Require fresh smoke on the amended
+  pins before either draw. Timing, choices, gates and seeds are unchanged.
 - At most 42 development settings (4 native, 2 direct, 18 external CPU,
   18 external GPU) give 6,048 timed groups before sharing. Five frozen
   implementations give 3,360 test groups. A direct rejection after

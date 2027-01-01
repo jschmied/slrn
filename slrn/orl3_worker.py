@@ -3,6 +3,7 @@
 import multiprocessing as mp
 import os
 import resource
+import subprocess
 import sys
 import time
 import traceback
@@ -14,6 +15,31 @@ import torch
 from . import orl3_engines as eng
 from .frozen_study import check
 from .orl3_controls import controls
+
+
+def fits_memory(host, device):
+    return host <= 6 << 30 and device <= 4 << 30 and host + device <= 8 << 30
+
+
+def sample_memory(pids, reserved):
+    pss = 0
+    for pid in pids:
+        with open(f"/proc/{pid}/smaps_rollup") as src:
+            pss += next(int(x.split()[1]) * 1024 for x in src if x.startswith("Pss:"))
+    info = subprocess.check_output(
+        [
+            "nvidia-smi",
+            "--query-compute-apps=pid,used_gpu_memory",
+            "--format=csv,noheader,nounits",
+        ],
+        text=True,
+    )
+    used = 0
+    for line in info.splitlines():
+        pid, mb = line.split(",", 1)
+        if int(pid) in pids and mb.strip().isdigit():
+            used += int(mb) << 20
+    return pss, max(reserved, used), info
 
 
 def peak():
@@ -255,29 +281,10 @@ class Workers:
             conn.send(("status",))
             report[f] = self.receive(conn)
         pids = [os.getpid(), *(x["pid"] for x in report.values())]
-        pss = 0
-        for pid in pids:
-            with open(f"/proc/{pid}/smaps_rollup") as src:
-                pss += next(int(x.split()[1]) * 1024 for x in src if x.startswith("Pss:"))
-        self.peak_host = max(self.peak_host, pss)
         device = sum(x["reserved"] for x in report.values())
-        # Also count context and library use, which the torch allocator omits.
-        import subprocess
-
-        info = subprocess.check_output(
-            [
-                "nvidia-smi",
-                "--query-compute-apps=pid,used_gpu_memory",
-                "--format=csv,noheader,nounits",
-            ],
-            text=True,
-        )
-        used = 0
-        for line in info.splitlines():
-            pid, mb = line.split(",", 1)
-            if int(pid) in pids and mb.strip().isdigit():
-                used += int(mb) << 20
-        self.peak_device = max(self.peak_device, device, used)
+        pss, used, info = sample_memory(pids, device)
+        self.peak_host = max(self.peak_host, pss)
+        self.peak_device = max(self.peak_device, used)
         with open("/proc/meminfo") as src:
             free = next(int(x.split()[1]) * 1024 for x in src if x.startswith("MemAvailable:"))
         clocks = subprocess.check_output(
@@ -295,6 +302,8 @@ class Workers:
             "main_rss": peak(),
             "gpu_mib": info,
             "torch_reserved": device,
+            "peak_host": self.peak_host,
+            "peak_device": self.peak_device,
         }
-        check(self.peak_host <= 4 << 30 and self.peak_device <= 4 << 30, "allocation cap")
+        check(fits_memory(self.peak_host, self.peak_device), "allocation cap")
         return report

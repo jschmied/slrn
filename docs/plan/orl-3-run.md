@@ -1,8 +1,8 @@
 # Running the ORL-3 transfer study
 
-Use the [frozen protocol](orl-3.md) at b5d6ceb. The dispatcher owns an
+Use the [frozen protocol](orl-3.md) including its pre-draw host amendment. The dispatcher owns an
 exclusive GB10 with one visible sm_121 GPU, four pinned host cores,
-4 GiB each for host and device, an 8 GiB combined ceiling and a 60-minute
+6 GiB host and 4 GiB device, an 8 GiB combined ceiling and a 60-minute
 wall including intake and audit. Keep clocks and power policy fixed.
 Set `CPUS` to four distinct IDs from the allocation, `L` to the private
 ledger/slrn directory and `RAW` to the retained formal I-038 raw.jsonl.gz.
@@ -34,11 +34,25 @@ measured setting in each tunable family for the continuation, both native
 series, the full grid before shared groups, measured loading and warmup,
 100 seconds plus one probe sweep for selection, I/O and recount, and 25%
 headroom. The second check uses elapsed time and the fixed native winner.
-Smoke is a forecast. The dispatcher enforces the hard limits, including
-context allocations that some unified-memory drivers omit from per-process
-telemetry. The runner samples process PSS, RSS, available system memory,
+Smoke is a forecast. The runner enforces the memory ceilings at sample points. The runner samples process PSS, RSS, available system memory,
 CUDA allocator peaks and nvidia-smi. GPU event intervals include host
 launch gaps. They do not measure SM utilization.
+
+At intake sample the supervisor and checkpoint verifier. At service
+boundaries sample the supervisor and all five resident workers. Host
+usage is summed Linux PSS, with verifier peak RSS also a floor. Device
+usage is the larger of summed CUDA allocator reserved peaks and summed
+numeric nvidia-smi process readings for those PIDs (MiB × 2²⁰). Allocated
+bytes are already included in reserved. Nonnumeric driver readings supply
+no extra bytes. The cap adds the running host and device maxima, even
+if they occur at different times or overlap in unified memory. Some driver context
+bytes and spikes between samples can escape detection. The dispatcher
+checks MemAvailable ≥ mem_gb + 20 GB at admission only (mem_gb 10).
+It has no per-job cgroup cap on this host. The operator reported over
+100 GB headroom before the amendment. Record actual MemAvailable at
+run time. Free memory reduces OOM risk without certifying peak usage.
+The affinity logged by each worker is its main thread's mask. The compiled
+four-thread call separately verifies four distinct singleton CPU masks.
 
 ## Formal execution
 
