@@ -101,6 +101,7 @@ labels; a materialised table is charged in bytes and build time. Verify:
 Competitors are the best own-tuned external pipeline and an exact interpreter. Gate:
 ≥2× total cost at 64 and 1,024 queries at equal risk. Without a native runtime, SLRN gets
 no credit. GPU only through the dispatcher, with a separate go.
+Gate on total cost C = F + D. Report deployment cost D separately without gating on it.
 
 ### S4 · ORL-4: symmetry-aware HALT (deferred)
 

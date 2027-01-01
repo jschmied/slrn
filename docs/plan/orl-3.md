@@ -187,9 +187,12 @@ actual case index. Save every generated permutation and request digest.
   choices may change. No specialized code, result cache, rule-specific
   table or per-ID policy may survive the split. No simulator transitions
   or new acquisition run are needed.
-- Seal the settings and hashes, including timing repetitions and resource
-  forecast, before opening the test root. Then use **only the 48 existing
-  base I-038 submissions** for test timing. No S1 root is touched. Count
+- Before opening the test root, seal the native and direct settings,
+  binaries, timing repetitions, resource forecast and hashes. For the
+  external grid freeze the winners or the complete blind selection
+  procedure in section 6, according to the development result.
+  Use **only the 48 existing base I-038 submissions** for test timing.
+  No S1 root is touched. Count
   eight paired blocks. Relabelings do not add independent replications.
 - For each rule form sixteen shuffled tiles of 64 requests.
   Each tile crosses eight starts, lengths 9, 15, 31 and 63, and END/HIT
@@ -275,10 +278,12 @@ job at the corresponding Q, then summed medians, peak bytes and listed
 grid order. Collapse identical native batch choices at Q=64 for execution,
 charging shared measurements to both settings. Use the median across
 all 24 calibration rules for each Q.
-No test-time choice of device, batch size, checkpoint, method or cutoff.
-Measure the native winner against both direct interpreters and both
-external winners. The stronger alternative at each comparison is the
-cheapest correct one. Publish all curves and failed settings.
+No test result may select a device, batch size, checkpoint, method or
+cutoff. A win requires comparison against both direct interpreters and
+both external winners. Section 6 permits a conclusive negative decision
+against the direct interpreters alone. Publish all measured curves,
+failed settings and omissions. Identify the cheapest correct alternative
+only among the measured pipelines.
 
 **Clock protocol.** Use host monotonic nanoseconds, synchronized at both
 boundaries, from host inputs to complete host outputs. Capture aggregate
@@ -334,6 +339,63 @@ of tuning in the primary comparison.
 
 ## 6. Dispatcher budget and stop rule
 
+**Prior, unmeasured.** Expect **transfer only**. At each hop the frozen
+220-parameter core reads the graph and slot-factored cartridge, embeds
+the state and decodes it. A compiled CPU walk indexes a 24-byte table.
+Expect native D to be orders of magnitude larger and little setup F for
+the direct interpreter. Charge actual compilation, startup and validation
+even there. A native win on C would be surprising. Before accepting one,
+audit the raw timings, standalone F charges, synchronization, actual
+recurrent reads, comparator builds and output consumption. Recount from
+the frozen evidence without changing the gate or rerunning the draw.
+
+### When the direct comparisons suffice
+
+1. **Development first.** On the same 24 records and both Q, run the four
+   native settings and both direct interpreters first. Select native by
+   section 5. Fix each standalone F independently of whether another
+   family runs. The fixed interpreters pay their own setup and checks,
+   never a search over other methods. Exclude study-only timing repetitions
+   from F for every arm. Charge actual selection work in full, including
+   all calibration rounds used to select a setting.
+2. **Choose the schedule.** For each calibration rule, Q and direct
+   interpreter compute the three paired gaps
+   `gᵣ = 2(F_native + D_native,r) − (F_direct + D_direct,r)`,
+   using complete job times per round. Flag a block if any one comparison
+   has all three gaps positive and the median gap exceeds their range
+   (maximum minus minimum). Count distinct blocks once. This conservative
+   spread check only schedules work. It gives no sealed votes.
+   With fewer than two flagged blocks, complete both external searches
+   before test exposure and run all five pipelines together as planned.
+3. **With at least two flagged blocks, defer both external searches.**
+   Freeze their exact grids, toolchains, inputs, selection code, tie breaks
+   and both possible timing schedules before drawing 891855. Run the full
+   sealed transfer, HIT, swap, retention, refusal and fault checks for the
+   native winner and both direct interpreters. Complete all eight blocks,
+   six cases, both Q and seven paired rounds. Use the section 5 C gate
+   without a spread adjustment. Require valid, competent direct controls.
+   Missing or invalid evidence cannot trigger a cost rejection.
+4. **Decide from sealed evidence.** Intersect the passing block sets
+   across both direct interpreters and both Q for all six cases per block.
+   If fewer than seven blocks survive, skip the 36 external settings.
+   Adding competitors can only shrink that intersection. Record exactly
+   which blocks and comparisons failed and mark external costs unmeasured.
+   A development loss alone cannot settle this result. The test requests
+   and four additional checkpoint pairings can reverse it.
+5. **If seven or eight survive, finish the comparison.** Automatically
+   execute the precommitted external searches in isolation on the saved
+   891852 inputs only. Give the selector no sealed records, timings,
+   outputs or operator choices. Bind its two winners by hash before they
+   receive the original sealed requests. Run their full controls and
+   seven paired rounds with the unchanged native winner on those same
+   jobs. Use this second native measurement only for the two external
+   comparisons. Keep the original direct comparisons binding. Intersect
+   all four passing sets on the same blocks. No new draw, timing choice,
+   second tuning charge or replacement of an unfavorable result. If
+   isolation or completion is impossible, mark advantage unresolved.
+
+### Dispatcher allocation
+
 **Planning estimate, unmeasured.** Request one exclusive GB10 allocation,
 up to four pinned host workers, no training, **30–50 minutes** expected
 and **60 minutes hard wall** including calibration and receipt writing.
@@ -351,7 +413,11 @@ work goes through the dispatcher. Log GPU active time as well as wall time.
   Avoid double-counting shared pages. Record the observed high-water mark.
 - At most 42 development settings (4 native, 2 direct, 18 external CPU,
   18 external GPU) give 6,048 timed groups before sharing. Five frozen
-  implementations give 3,360 test groups. Time both Q sizes on smoke,
+  implementations give 3,360 test groups. A direct rejection after
+  deferral takes 864 development and 2,016 test groups. A reversal takes
+  all 6,048 development groups and 4,032 test groups including the second
+  native series. Budget for the full continuation before exposure even
+  when deferring. Time both Q sizes on smoke,
   including the slowest microbatch, complete setup, repetitions and checks.
   Project each group's measured duration times its count, add separately
   projected verification, diagnostics, loading, tuning and I/O, and add
@@ -360,7 +426,7 @@ work goes through the dispatcher. Log GPU active time as well as wall time.
   exceeds the allocation, report infeasible before the next exposure.
   Do not remove competitors, cases or repeats to fit.
 
-**Stop in this order.**
+### Stop in this order
 
 1. Missing provenance, malformed fixtures, failed independent controls,
    contamination, absent native path, unavailable required comparator,
@@ -371,11 +437,12 @@ work goes through the dispatcher. Log GPU active time as well as wall time.
    missed first hit, wrong swap, change to an untouched rule or acceptance
    of an invalid input fails transfer. Stop the advantage claim immediately.
    A failed alternative cannot create a win by disappearing.
-3. If transfer passes but either workload misses the paired gate, record
-   **transfer only** and stop. Report the cheapest competent competitor,
-   ties and any strict classical dominance. A tie gives no advantage.
-4. Only correct native execution with both cost gates earns a **scoped
-   transfer advantage** for these existing rules and request distribution.
+3. If transfer passes but the common block set for both workloads falls
+   below seven, record **transfer only** and stop. Report measured ties
+   and any strict classical dominance. A tie gives no advantage.
+4. Only correct native execution clearing the total C gate at both Q
+   against all four alternatives earns a **scoped transfer advantage**
+   for these existing rules and request distribution.
    Report the frozen core, adapter and exact supplier separately. No
    acquisition, planning, learned HALT, retention under training, LM or
    broader runtime claim follows. S4 requires a new owner decision.
