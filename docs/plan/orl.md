@@ -40,7 +40,10 @@ frozen compact executor, then measured advantage. No single ingredient is new.
 
 ### S0 · ORL-1 design (codex, design only)
 
-One locked design that merges ORL-1 with R-030 RD-1 and reuses the I-036 harness.
+[ORL-1 design lock](orl-1.md) merges ORL-1 with R-030 RD-1 and reuses
+the I-036 refusal checks. S0 contains no draw. The lock separates exact
+mask agreement, independent acquisition and comparative advantage.
+
 - **Worlds:** order-8 states with opaque labels and 2–3 opaque actions. Three families:
   elementary abelian (the RD-1 tier), D4 and Q8 permutation actions, and **twin pairs**.
   Twins agree on each action's individual cycle type but differ on mixed words
