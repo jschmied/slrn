@@ -17,7 +17,7 @@ from .adapter.stage2_trained_foldback_v2 import inputs as i
 from .frozen_study import check
 
 PLAN = Path(__file__).resolve().parents[1] / "docs/plan/r-018-carrier.md"
-LOCK = "789242fcf4136bb7656abbb48e7a2a25c77ef1f6171709e2432bbc51532e752d"
+LOCK = "2b1a56595f0dfd4d5a6e64e01dfc4ebb4ffd33886232c3a5a19b577f1332361a"
 SMOKE, TRAIN, EVAL = 891823, 891857, 891858
 LABELS = ["anatomy", "food", "occupation", "building"]
 CODES = ["alpha", "beta", "gamma", "delta"]

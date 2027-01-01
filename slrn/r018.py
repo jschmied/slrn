@@ -34,6 +34,7 @@ from . import r018_data as d
 from . import r018_eval as ev
 from . import r018_fit as f
 from . import r018_model as m
+from . import r018_resume as rr
 from . import r018_score as sc
 from .adapter.stage2_trained_foldback_v2 import protocol as p
 from .adapter.stage2_trained_foldback_v2 import runner as r
@@ -228,11 +229,12 @@ def recount(out):
     for name, h in info["files"].items():
         check(Path(name).name == name and fs.sha(root / name) == h, "file " + name)
     smoke = info["smoke"]
+    origin = rr.archived(root, info) if "resume" in info else info
     for phase, seed in (("train", d.TRAIN), ("eval", d.EVAL)):
         rec = read(root / f"{phase}-exposure.json")
         check(
             rec["seed"] == (d.SMOKE if smoke else seed)
-            and rec["source_sha256"] == fs.sha(__file__)
+            and rec["source_sha256"] == origin["source"]["r018.py"]
             and rec["mode"] == ("smoke" if smoke else "formal"),
             "exposure",
         )
@@ -277,16 +279,30 @@ def digest_buffers(lm, recon):
     return h.hexdigest()
 
 
+@torch.no_grad()
+def restore_init(tr, losses):
+    # The prefix saved the six training-only validation losses, not the initial tensors.
+    # Replay only the winning deterministic FP64 solve, with the original tie-break.
+    check(
+        [lam for _, lam in losses] == list(p.RIDGE_LAMBDAS)
+        and all(math.isfinite(loss) for loss, _ in losses),
+        "saved ridge choices",
+    )
+    _, lam = min(losses)
+    u = m.bridge.encode_dual_init_fp64(*(x.cpu() for x in tr["taps"]))
+    return m.bridge.fit_centered_ridge_fp64(u, tr["target"].cpu(), lam)
+
+
 def run(args):
     start = time.monotonic()
-    out = args.out
+    resume = args.resume_from_evidence
+    out = resume.with_name("resume.json") if resume else args.out
     root = folder(out)
     smoke = args.smoke
     check(
         not out.exists() and not out.is_symlink() and not root.exists() and not root.is_symlink(),
         "new output",
     )
-    root.mkdir()
     info = {
         "smoke": smoke,
         "complete": False,
@@ -299,9 +315,36 @@ def run(args):
         "host": 0,
         "device": 0,
     }
+    prev = 0
+    if resume:
+        check(resume.is_absolute() and resume.name == "formal.json" and not smoke, "formal path")
+        original = folder(resume)
+        prefix = rr.verify(original, info["source"])
+        proof = rr.receipt(original, prefix, args.exposure_log)
+        for key in ("libraries", "python", "inventory"):
+            check(info[key] == prefix[key], "changed " + key)
+        for key in (
+            "smoke_hash",
+            "smoke_elapsed",
+            "micro",
+            "state",
+            "buffers",
+            "recon",
+            "book_hashes",
+            "tokenizer",
+            "reservations",
+            "host",
+            "device",
+            "costs",
+        ):
+            info[key] = prefix[key]
+        prev = prefix["elapsed"] + prefix["smoke_elapsed"]
+        check(0 < prev < LIMIT, "prefix time")
+        info.update(resume=proof, prior_seconds=prev)
+    # A fixed sibling directory is the exclusive one-use claim, including after failure.
+    root.mkdir()
     fs.save(out, info)
     times = info["timing"]
-    prev = 0
 
     def elapsed():
         return time.monotonic() - start
@@ -348,11 +391,57 @@ def run(args):
         print("R-018", name, round(elapsed(), 2), flush=True)
         fs.save(out, info)
 
+    def branch_bc():
+        t = time.monotonic()
+        decision, scores = score(root, "BC", smoke)
+        times["recount"] = time.monotonic() - t
+        save(
+            "branch",
+            {
+                "decision": decision,
+                "panel": fs.sha(root / "eval.json"),
+                "train": fs.sha(root / "train.json"),
+            },
+        )
+        return decision, scores
+
+    def finish(decision, scores):
+        if resume:
+            rr.verify(original, info["source"])
+            check(rr.receipt(original, prefix, args.exposure_log) == proof, "ledger drift")
+        save("scores", scores)
+        info["decision"] = decision
+        if smoke:
+            info["bf16_ties_resolved"], info["scored_rows"] = lm._ties.tolist()
+        sync_files(out, info)
+        t = time.monotonic()
+        recount(out)
+        times["recount"] += time.monotonic() - t
+        guard(True)
+        info.update(elapsed=elapsed(), recounted=True)
+        if smoke:
+            info["forecast"] = forecast(
+                info["elapsed"], projection(root, info), info["host"], info["device"]
+            )
+            print(
+                json.dumps(
+                    {k: info[k] for k in ("forecast", "costs", "bf16_ties_resolved", "scored_rows")}
+                ),
+                flush=True,
+            )
+            check(
+                info["forecast"]["fits"] and all(z["ok"] for z in info["costs"].values()),
+                "smoke forecast or parity",
+            )
+        info.update(complete=True, stage="complete")
+        fs.save(out, info)
+        print(decision, flush=True)
+
     def alarm(*_):
         raise TimeoutError("R-018 cap")
 
     signal.signal(signal.SIGALRM, alarm)
-    signal.alarm(600 if smoke else LIMIT)
+    signal.alarm(600 if smoke else max(1, int(LIMIT - prev - elapsed())))
     try:
         check(
             info["source"]["plan"] == d.LOCK
@@ -367,8 +456,25 @@ def run(args):
         torch.backends.cuda.matmul.allow_tf32 = False
         torch.backends.cudnn.allow_tf32 = False
         torch.cuda.reset_peak_memory_stats()
-        micro = info["micro"] = microbatch(torch.cuda.mem_get_info()[0])
-        if not smoke:
+        micro = microbatch(torch.cuda.mem_get_info()[0])
+        if resume:
+            check(info["micro"] == micro, "changed microbatch")
+            rr.copy_prefix(original, root)
+            rr.archived(root, info)
+            check(
+                costs(root, "BC", False) == info["costs"]
+                and all(z["ok"] for z in info["costs"].values()),
+                "original parity",
+            )
+            stage("resume-BC")
+            decision, scores = branch_bc()
+            if decision != "RUN_L":
+                finish(decision, scores)
+                return
+            # Keep only the blind decision through the training phase.
+            del scores
+        info["micro"] = micro
+        if not smoke and not resume:
             old = recount(args.smoke_report)
             check(
                 old["smoke"]
@@ -386,13 +492,16 @@ def run(args):
             info["reservations"] = reservations(args.exposure_log, [d.TRAIN, d.EVAL])
         stage("intake")
         log = r.Progress(root)
+        if resume:
+            log.path = root / "resume-progress.jsonl"
         check(r.load_diag_decision(args.diag_report, p.DIAG_REPORT_SHA)["p_branch"] == "P1", "P1")
         with r.small_snapshot(args.snapshot) as view:
             tok = r.Qwen2TokenizerFast.from_pretrained(view, local_files_only=True)
             renderer = d.i.Renderer(tok)
             word = d.token(renderer, "word")
-            pool = d.prepare(renderer, smoke)
-            books = d.read_books(args.books, tok)
+            if not resume:
+                pool = d.prepare(renderer, smoke)
+                books = d.read_books(args.books, tok)
             lm, _ = r.stage(view, "1.5", log)
         recon, meta = r.load_pinned_recon(args.recon_weights, lm, strict_pin=True)
         lm._r018_head = lm.lm_head.weight.detach().float()
@@ -407,6 +516,9 @@ def run(args):
             book_hashes={str(n): fs.sha(args.books / f"pg{n}.txt") for n in d.BOOKS},
             tokenizer=r.PINS["1.5"]["files"]["tokenizer.json"]["sha256"],
         )
+
+        if resume:
+            rr.archived(root, info)
 
         def frozen():
             with r.small_snapshot(args.snapshot):
@@ -465,35 +577,48 @@ def run(args):
             )["seed"]
 
         times["setup"] = elapsed()
-        seed = expose("train", d.TRAIN)
-        t = time.monotonic()
-        train = d.training(renderer, seed, pool)
-        save("train", train)
+        if resume:
+            t = time.monotonic()
+            train = read(root / "train.json")
+        else:
+            seed = expose("train", d.TRAIN)
+            t = time.monotonic()
+            train = d.training(renderer, seed, pool)
+            save("train", train)
         seeds = train["seeds"]
         with f.Trace() as trace:
             tr = f.prepare(lm, recon, train["train"], word, micro)
             va = f.prepare(lm, recon, train["valid"], word, micro, True)
         guard()
         times["prepare"] = time.monotonic() - t
-        stage("ridge")
-        with f.Clock(lm) as c, trace:
-            init, losses = f.ridge(lm, tr, va, seeds, micro)
-        times["ridge"] = c.cost["wall"]
-        save("shared", {"ridge": losses, "trace": trace.report()})
-        with f.Clock(lm) as c:
-            arm = m.Arm("B", 1536, seeds[0], seeds[-1]).to(lm.device).eval()
-            arm.bridge.set_ridge_weights(*init)
-            x, refs = f.batch(tr, slice(16), "copy")
-            check(
-                torch.equal(
-                    x, m.inf.encode_h2_prefix_h10(lm, [row["copy"] for row in train["train"][:16]])
-                ),
-                "prefix cache",
-            )
-            audit = m.audit(lm, x, f.send(arm, tr, slice(16)), refs)
-            save("audit", audit)
-            del arm, x, refs
-        times["audit"] = c.cost["wall"]
+        if resume:
+            stage("restore-init")
+            with f.Clock(lm) as c:
+                init = restore_init(tr, read(root / "shared.json")["ridge"])
+            times["restore_init"] = c.cost["wall"]
+        else:
+            stage("ridge")
+            with f.Clock(lm) as c, trace:
+                init, losses = f.ridge(lm, tr, va, seeds, micro)
+            times["ridge"] = c.cost["wall"]
+            save("shared", {"ridge": losses, "trace": trace.report()})
+            with f.Clock(lm) as c:
+                arm = m.Arm("B", 1536, seeds[0], seeds[-1]).to(lm.device).eval()
+                arm.bridge.set_ridge_weights(*init)
+                x, refs = f.batch(tr, slice(16), "copy")
+                check(
+                    torch.equal(
+                        x,
+                        m.inf.encode_h2_prefix_h10(
+                            lm, [row["copy"] for row in train["train"][:16]]
+                        ),
+                    ),
+                    "prefix cache",
+                )
+                audit = m.audit(lm, x, f.send(arm, tr, slice(16)), refs)
+                save("audit", audit)
+                del arm, x, refs
+            times["audit"] = c.cost["wall"]
 
         def fit_one(name):
             stage("fit-" + name)
@@ -511,31 +636,32 @@ def run(args):
             if not smoke:
                 check(all(z["ok"] for z in info["costs"].values()), "parity")
 
-        fit_one("B")
-        fit_one("C")
-        parity("BC")
-        save(
-            "seal",
-            {
-                name: fs.sha(root / (name + ".json"))
-                for name in ("train", "shared", "B-fit", "C-fit", "audit")
-            },
-        )
-        sync_files(out, info)
-        seed = expose("eval", d.EVAL)
-        t = time.monotonic()
-        panel = d.evaluation(renderer, seed, books, train["words"], pool)
-        save("eval", panel)
-        np.savez(
-            root / "resamples.npz",
-            banks=d.rng(seed, 7).integers(
-                3 if smoke else 30, size=(N, 3 if smoke else 30), dtype=np.uint8
-            ),
-            books=d.rng(seed, 9).integers(32, size=(N, 4, 32), dtype=np.uint8),
-        )
-        common = ev.text(lm, renderer, panel, micro)
-        save("text", common)
-        times["text"] = time.monotonic() - t
+        if not resume:
+            fit_one("B")
+            fit_one("C")
+            parity("BC")
+            save(
+                "seal",
+                {
+                    name: fs.sha(root / (name + ".json"))
+                    for name in ("train", "shared", "B-fit", "C-fit", "audit")
+                },
+            )
+            sync_files(out, info)
+            seed = expose("eval", d.EVAL)
+            t = time.monotonic()
+            panel = d.evaluation(renderer, seed, books, train["words"], pool)
+            save("eval", panel)
+            np.savez(
+                root / "resamples.npz",
+                banks=d.rng(seed, 7).integers(
+                    3 if smoke else 30, size=(N, 3 if smoke else 30), dtype=np.uint8
+                ),
+                books=d.rng(seed, 9).integers(32, size=(N, 4, 32), dtype=np.uint8),
+            )
+            common = ev.text(lm, renderer, panel, micro)
+            save("text", common)
+            times["text"] = time.monotonic() - t
 
         def evaluate(name):
             stage("evaluate-" + name)
@@ -547,23 +673,30 @@ def run(args):
             save(name + "-eval", result)
             frozen()
 
-        evaluate("B")
-        evaluate("C")
-        t = time.monotonic()
-        decision, scores = score(root, "BC", smoke)
-        times["recount"] = time.monotonic() - t
-        save(
-            "branch",
-            {
-                "decision": decision,
-                "panel": fs.sha(root / "eval.json"),
-                "train": fs.sha(root / "train.json"),
-            },
-        )
+        if not resume:
+            evaluate("B")
+            evaluate("C")
+            decision, scores = branch_bc()
+            del panel, common
+            if decision == "RUN_L":
+                del scores
         if decision == "RUN_L":
-            del panel, common, scores
+            if resume:
+                rr.archived(root, info)
+                check(rr.receipt(original, prefix, args.exposure_log) == proof, "ledger drift")
             fit_one("L")
             parity("BCL")
+            if resume:
+                hashes = read(root / "L-fit.json")["hashes"]
+                check(
+                    set(hashes) == {"bridge", "low"}
+                    and all(
+                        fs.sha(root / f"L-{key}.safetensors") == h for key, h in hashes.items()
+                    ),
+                    "L weights before panel",
+                )
+                rr.archived(root, info)
+                check(rr.receipt(original, prefix, args.exposure_log) == proof, "ledger drift")
             branch = read(root / "branch.json")
             check(
                 branch["panel"] == fs.sha(root / "eval.json")
@@ -576,33 +709,7 @@ def run(args):
             t = time.monotonic()
             decision, scores = score(root, "BCL", smoke)
             times["recount"] += time.monotonic() - t
-        save("scores", scores)
-        info["decision"] = decision
-        if smoke:
-            info["bf16_ties_resolved"], info["scored_rows"] = lm._ties.tolist()
-        sync_files(out, info)
-        t = time.monotonic()
-        recount(out)
-        times["recount"] += time.monotonic() - t
-        guard(True)
-        info.update(elapsed=elapsed(), recounted=True)
-        if smoke:
-            info["forecast"] = forecast(
-                info["elapsed"], projection(root, info), info["host"], info["device"]
-            )
-            print(
-                json.dumps(
-                    {k: info[k] for k in ("forecast", "costs", "bf16_ties_resolved", "scored_rows")}
-                ),
-                flush=True,
-            )
-            check(
-                info["forecast"]["fits"] and all(z["ok"] for z in info["costs"].values()),
-                "smoke forecast or parity",
-            )
-        info.update(complete=True, stage="complete")
-        fs.save(out, info)
-        print(decision, flush=True)
+        finish(decision, scores)
     finally:
         signal.alarm(0)
         if not info["complete"]:
@@ -616,6 +723,7 @@ def main():
     mode.add_argument("--smoke", action="store_true")
     mode.add_argument("--recount", type=Path)
     mode.add_argument("--smoke-report", type=Path)
+    mode.add_argument("--resume-from-evidence", type=Path, metavar="ABSOLUTE_FORMAL_JSON")
     for name in ("out", "snapshot", "recon-weights", "diag-report", "books", "exposure-log"):
         parser.add_argument("--" + name, type=Path)
     args = parser.parse_args()
@@ -625,7 +733,8 @@ def main():
         print(info["decision"], "recount passed", flush=True)
         return
     check(
-        all((args.out, args.snapshot, args.recon_weights, args.diag_report, args.books))
+        all((args.snapshot, args.recon_weights, args.diag_report, args.books))
+        and (args.out is None) == (args.resume_from_evidence is not None)
         and args.smoke == (args.exposure_log is None),
         "inputs",
     )

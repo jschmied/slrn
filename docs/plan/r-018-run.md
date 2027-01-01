@@ -47,6 +47,33 @@ isolation, without an OS sandbox. Recount reads saved artifacts, checks
 hashes and recomputes the scores, paired thresholds, branch and parity.
 It performs no fitting, GPU execution or generation.
 
+## One continuation of the interrupted d22caa2 run (#7495)
+
+Use the original dispatcher environment, input paths and absolute `OUT`
+spelling recorded in both DRAWN entries. Keep `formal-prefix-SHA256SUMS`,
+`formal.json` and `formal.json.evidence` together and unchanged. Run only
+the following continuation and recount for this prefix.
+
+```bash
+python -B -m slrn.r018 "${inputs[@]}" --resume-from-evidence "$OUT/formal.json" \
+  --exposure-log "$LEDGER"
+python -B -m slrn.r018 --recount "$OUT/resume.json"
+```
+
+The controller verifies all 17 files against the pinned manifest, checks
+the original reservations and DRAWN entries under a shared lock, and claims
+`resume.json.evidence` once. Preserve that directory and `resume.json`
+even on failure. The ledger stays read-only. The original smoke and formal
+seconds count against the same budget.
+
+Scoring uses copies of the saved B/C evaluations, text and resamples.
+The controller writes `branch.json` before loading any model. Only RUN_L
+rebuilds caches from the saved training and validation rows and reconstructs
+the shared initializer with the single FP64 solve selected by the saved ridge
+losses. The initial weights were never serialized. L follows the original
+fit, reload, parity and saved-panel evaluation path. Recount verifies the
+archived manifest, old source and exposure receipts from disk.
+
 ## Accounting and checks
 
 - The full-size donor SDPA uses the native causal shape to preserve BF16

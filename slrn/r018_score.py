@@ -128,10 +128,11 @@ def controls(ev, common, arms, draws, book_draws):
             add(name + "/" + key, row["pred"], perm if key == "perm" else gold)
         a = name + "/main"
         add(name + "/swapped", data["wrong"]["pred"], gold[opp])
-        check(
-            metrics[name + "/null"]["endpoints"] == 0 and raw[name + "/null"]["joint"].sum() == 0,
-            "NULL hits",
-        )
+        null = name + "/null"
+        quartets = raw[null]["joint"]
+        complete = int(quartets.reshape(-1, 4).all(1).sum())
+        metrics[null]["both_endpoints_correct"] = complete
+        check(quartets.sum() == 0 and complete == 0, "NULL hits")
         if name == "C":
             check(data["closed"] == data["absent"], "closed")
             for key in ("11", "19", "untyped", "all", "closed", "swap11", "swap19"):

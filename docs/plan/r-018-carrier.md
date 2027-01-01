@@ -271,6 +271,8 @@ deployment path gets no speed claim.
 
 ## Controls and blind decision
 
+**Post-draw amendment (2027-01-01, #7495, before score inspection).** Correct the erroneous NULL single-endpoint veto to the registered zero complete quartets (0/240), zero pairs complete across four rotations (0/60) and exact opposing symmetry. Single endpoints are descriptive. Resume only from the hashed evidence without a redraw.
+
 Run all controls on the identical paired panel. B, C and any triggered L
 receive the common legacy battery in [the registered order](../adapter-stage2-trained-foldback-v2.md#integrity-gates-validation-selection-verbatim-tfb1-floors-and-verdicts).
 
