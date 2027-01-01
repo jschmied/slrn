@@ -8,6 +8,8 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import MagicMock
 
 import numpy as np
 import pytest
@@ -44,6 +46,48 @@ def records():
         for c, r in enumerate(fixture())
         for l in d.LABELS
     }
+
+
+@pytest.mark.parametrize("visibility", [None, "2,5"])
+def test_formal_intake_keeps_device_visibility(tmp_path, monkeypatch, records, visibility):
+    # Simulate the intake dependencies, including a fresh import of any launcher.
+    monkeypatch.delitem(sys.modules, "slrn.orl1", raising=False)
+    if visibility is None:
+        monkeypatch.delenv("CUDA_VISIBLE_DEVICES", raising=False)
+    else:
+        monkeypatch.setenv("CUDA_VISIBLE_DEVICES", visibility)
+    monkeypatch.setattr(d, "DEV", 101)
+    monkeypatch.setattr(d, "TEST", 102)
+    ledger = tmp_path / "ledger"
+    original = "101 RESERVED\n102 RESERVED\n"
+    ledger.write_text(original)
+    args = SimpleNamespace(
+        smoke=False,
+        raw=ledger,
+        smoke_report=ledger,
+        exposure_log=ledger,
+        stage1_root=tmp_path,
+        core_root=tmp_path,
+        x1_root=tmp_path,
+    )
+    ctx = MagicMock()
+    ctx.Pool.return_value.__enter__.return_value.apply.return_value = ({}, {})
+    monkeypatch.setattr(orl3.mp, "get_context", lambda mode: ctx)
+    monkeypatch.setattr(d, "export", lambda path: (records, bytes(48)))
+    monkeypatch.setattr(eng, "build", lambda root: {})
+    meta = {"environment": {}}
+    saved = {"complete": True, "smoke": True, "recounted": True, "meta": meta}
+    monkeypatch.setattr(orl3, "json_file", lambda path: saved)
+    monkeypatch.setattr(orl3, "recount", lambda path: {"spec": {"costs": {}}})
+    monkeypatch.setattr(b, "project", lambda spec: {"fits": True})
+    orl3.intake(args, meta, tmp_path)
+    assert os.environ.get("CUDA_VISIBLE_DEVICES") == visibility
+    assert "slrn.orl1" not in sys.modules
+    assert ledger.read_text() == original
+    assert d.reservations(ledger, [102])["102"] == meta["reservations"]["102"]
+    ledger.write_text(original + "102 DRAWN\n")
+    with pytest.raises(ValueError, match="already drawn"):
+        d.reservations(ledger, [102])
 
 
 def test_checkpoint_plan_devices(tmp_path, monkeypatch):

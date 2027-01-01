@@ -132,6 +132,23 @@ def export(raw):
     return records, ambiguous
 
 
+def reservations(path, seeds):
+    """Match ORL-1's ledger digest without importing its CPU-only launcher."""
+    rows = path.read_text().splitlines()
+    result = {}
+    for seed in seeds:
+        matching = [line for line in rows if re.search(rf"\b{seed}\b", line)]
+        check(
+            any(re.search(r"\bRESERVED\b", line) for line in matching)
+            and not any(re.search(r"\bDRAWN\b", line) for line in matching),
+            "reservation missing or already drawn",
+        )
+        result[str(seed)] = sha256(
+            json.dumps(matching, sort_keys=True, separators=(",", ":")).encode()
+        ).hexdigest()
+    return result
+
+
 def checkpoints(s1, s2, x1):
     from . import ec4_run
 

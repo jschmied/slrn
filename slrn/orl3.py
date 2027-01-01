@@ -186,10 +186,8 @@ def formal(tape, meta, records, ambiguous, args=None):
         fs.save(folder(args.out) / "freeze.json", seal)
     check(projected["fits"], "insufficient time before held")
     if args:
-        from .orl1 import reservations
-
         check(
-            reservations(args.exposure_log, [d.TEST])[str(d.TEST)]
+            d.reservations(args.exposure_log, [d.TEST])[str(d.TEST)]
             == meta["reservations"][str(d.TEST)],
             "held reservation changed",
         )
@@ -328,9 +326,7 @@ def intake(args, meta, root):
     meta["clock"] = bench.calibration()
     meta["build"] = eng.build(root)
     if not args.smoke:
-        from .orl1 import reservations
-
-        meta["reservations"] = reservations(args.exposure_log, [d.DEV, d.TEST])
+        meta["reservations"] = d.reservations(args.exposure_log, [d.DEV, d.TEST])
         saved = json_file(args.smoke_report)
         check(
             saved["complete"] and saved["smoke"] and saved["recounted"], "complete smoke required"
