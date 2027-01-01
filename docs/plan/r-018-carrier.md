@@ -146,6 +146,14 @@ same rotation. Eight quartets per bank, **30 paired units**. Count invalid
 text intermediates as misses. Emit one unmasked greedy token. Ties and
 nonfinite logits fail integrity. No forced-choice credit.
 
+**Pre-draw scoring amendment (2027-01-01, #7474).** Project the final
+normalized BF16 state against the frozen tied embedding in FP32 for every
+scored prediction, including validation, text, controls and retention.
+FP32 ties or nonfinite scores stop the run. Count BF16 top ties resolved
+during smoke. Training losses keep their original precision. I-008 and
+I-008s scored BF16 logits, so historical 181 and 152 also differ on this
+axis and serve only as context.
+
 ## Three fits at most
 
 **Shared source.** Keep the [tfb2f sender](../adapter-stage2-trained-foldback-v2.md)
