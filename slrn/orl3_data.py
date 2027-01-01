@@ -154,7 +154,11 @@ def checkpoints(s1, s2, x1):
             and digest == plan["core_final_sha256"] == sha(s2 / f"ec4-s2-{seed}-B6b-A/final.pt"),
             name,
         )
-    eligible = ec4_run.verify_stage2_parity_eligibility(s2, ("B6b-A",), "cpu", stage1_root=s1)
+    # None delegates to each validated EC4 plan's device in both stages.
+    # Recomputing a CUDA SVD on CPU can cross the frozen absolute tolerance.
+    eligible = ec4_run.verify_stage2_parity_eligibility(
+        s2, ("B6b-A",), probe_device=None, stage1_root=s1
+    )
     check(
         eligible["stage1_manifest_sha256"] == S1
         and all(eligible["final_shas"][seed, "B6b-A"] == h for seed, h in pins.items()),

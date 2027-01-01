@@ -2,8 +2,12 @@
 
 import gzip
 import json
+import os
 import platform
 import shutil
+import subprocess
+import sys
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -40,6 +44,49 @@ def records():
         for c, r in enumerate(fixture())
         for l in d.LABELS
     }
+
+
+def test_checkpoint_plan_devices(tmp_path, monkeypatch):
+    from slrn import ec4_run
+
+    pins = {}
+    for line in d.DESIGN.read_text().splitlines():
+        if line.startswith("89160") and len(line.split()) == 2:
+            seed, digest = line.split()
+            pins[int(seed)] = digest
+            cell = tmp_path / f"ec5-x1-{seed}-B6b-A"
+            cell.mkdir()
+            plan = {
+                "seed": int(seed),
+                "core_arm": "B6b-A",
+                "smoke": False,
+                "core_final_sha256": digest,
+                "stage1_manifest_sha256": d.S1,
+            }
+            (cell / "plan.json").write_text(json.dumps(plan))
+            (cell / "report.json").write_text(json.dumps({"plan": plan}))
+
+    def verify(s2, arms, *, probe_device, stage1_root):
+        assert probe_device is None and arms == ("B6b-A",)
+        assert s2 == tmp_path and stage1_root == tmp_path
+        return {
+            "stage1_manifest_sha256": d.S1,
+            "final_shas": {(k, "B6b-A"): v for k, v in pins.items()},
+        }
+
+    real_sha = d.sha
+
+    def sha(path):
+        if path.name == "final.pt":
+            return pins[int(path.parent.name.split("-")[2])]
+        return real_sha(path)
+
+    monkeypatch.setattr(d, "sha", sha)
+    monkeypatch.setattr(ec4_run, "verify_stage2_parity_eligibility", verify)
+    assert d.checkpoints(tmp_path, tmp_path, tmp_path) == pins
+    pins[891601] = "0" * 64
+    with pytest.raises(ValueError, match="ec5-x1-891601"):
+        d.checkpoints(tmp_path, tmp_path, tmp_path)
 
 
 def test_validator():
@@ -107,6 +154,29 @@ def test_stock_forward():
     reason="requires ARM NEON",
 )
 def test_compiled_cpu(tmp_path):
+    if sys.platform != "linux":
+        return _check_compiled_cpu(tmp_path)
+
+    cpus = sorted(os.sched_getaffinity(0))[:4]
+    if len(cpus) < 4:
+        # A pre-bound OpenMP runtime may already have pinned the main thread.
+        if (
+            os.environ.get("OMP_PLACES")
+            and os.environ.get("OMP_PROC_BIND", "false").lower() != "false"
+        ):
+            return _check_compiled_cpu(tmp_path)
+        pytest.skip("four allowed CPUs required for the pinned OpenMP grid")
+
+    # Torch can initialize OpenMP during import. Bind before importing it in
+    # a clean interpreter, leaving the rest of the pytest session untouched.
+    env = os.environ.copy()
+    env.update(orl3.ENV, OMP_PROC_BIND="close", OMP_PLACES=",".join(f"{{{cpu}}}" for cpu in cpus))
+    path = Path(__file__).resolve()
+    env["PYTHONPATH"] = os.pathsep.join(filter(None, (str(path.parents[1]), env.get("PYTHONPATH"))))
+    subprocess.run([sys.executable, "-B", str(path), str(tmp_path)], env=env, check=True)
+
+
+def _check_compiled_cpu(tmp_path):
     eng.build(tmp_path, False, "c++")
     libs = eng.Libraries(tmp_path, False)
     rs = fixture()
@@ -288,3 +358,7 @@ def test_schedules_without_draw(monkeypatch, scenario, expected):
         assert seen[2] == b.LATER and seen[1][0] == seen[3][0] and len(seen) == 4
     else:
         assert seen[1] == b.LATER and len(seen) == 3
+
+
+if __name__ == "__main__":
+    _check_compiled_cpu(Path(sys.argv[1]))

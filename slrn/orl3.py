@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import multiprocessing as mp
 import os
 import platform
 import signal
@@ -281,6 +282,24 @@ def recount(out, raw=None):
         tape.close()
 
 
+def _checkpoint_probe(s1, s2, x1):
+    from . import ec4_run
+
+    ec4_run._setup_determinism("cuda")
+    pins = d.checkpoints(s1, s2, x1)
+    gpu = torch.cuda.is_initialized()
+    if gpu:
+        torch.cuda.synchronize()
+    stats = {
+        "device_policy": "per EC4 cell plan",
+        "rss": peak(),
+        "reserved": torch.cuda.max_memory_reserved() if gpu else 0,
+        "allocated": torch.cuda.max_memory_allocated() if gpu else 0,
+    }
+    check(max(stats["rss"], stats["reserved"]) <= 4 << 30, "checkpoint probe cap")
+    return pins, stats
+
+
 def intake(args, meta, root):
     meta.update(source=source(), design=d.LOCK, raw=d.RAW, formal=d.FORMAL, stage1=d.S1)
     t = time.perf_counter()
@@ -289,7 +308,11 @@ def intake(args, meta, root):
     meta["export_seconds"] = time.perf_counter() - t
     meta["export_bytes"] = args.raw.stat().st_size
     meta["export_rss"] = peak()
-    pins = d.checkpoints(args.stage1_root, args.core_root, args.x1_root)
+    # Release the verifier's CUDA context before launching the timed services.
+    with mp.get_context("spawn").Pool(1) as pool:
+        pins, meta["checkpoint_probe"] = pool.apply(
+            _checkpoint_probe, (args.stage1_root, args.core_root, args.x1_root)
+        )
     meta["pins"] = {str(k): v for k, v in pins.items()}
     meta["parents"] = {
         f"{p.parent.name}/{p.name}": fs.sha(p)
@@ -368,8 +391,8 @@ def run(args):
                 report.update(
                     last=tape.last,
                     gpu_event_ms=tape.active_ms,
-                    peak_host=workers.peak_host,
-                    peak_device=workers.peak_device,
+                    peak_host=max(workers.peak_host, meta["checkpoint_probe"]["rss"]),
+                    peak_device=max(workers.peak_device, meta["checkpoint_probe"]["reserved"]),
                 )
         report.update(
             result=result,
