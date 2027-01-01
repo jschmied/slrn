@@ -88,6 +88,11 @@ Seeds from the ledger after the collision check. One chat line per push or merge
 
 ### S3 · ORL-3: transfer into the frozen executor (after A, or B with owner go)
 
+[ORL-3 transfer-only design](orl-3.md) follows the owner-approved B path
+after [I-038](../results/orl-1-2027-01-01/README.md). Only enumeration
+passed. S2 and the tested acquisition claim stay closed. S3 uses the
+exact-certified submissions and the frozen I-032 B6b-A checkpoints.
+
 Serialise the certified rule into an I-032 cartridge (order 8). No gold rows and no branch
 labels; a materialised table is charged in bytes and build time. Verify:
 - encode/decode, one step and unseen compositions;
