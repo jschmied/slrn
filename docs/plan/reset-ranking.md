@@ -72,7 +72,7 @@ no training beyond the small fits in the ladder.**
   - the E2-style AE in arms (a) reconstruct-then-freeze, (b) joint and
     (c) transition gradients blocked at the encoder;
   - an action-conditioned iVAE/TCL-style encoder, **exploratory** only
-    (its identifiability theorem's prior does not hold in J1-style data,
+    (the required assumptions have not been established for this fixture,
     S-030);
   - a Koopman AE;
   - an **O(2)** group encoder, because at width two a quarter turn and a
