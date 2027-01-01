@@ -1909,7 +1909,8 @@
       "sources": [
         "S-025",
         "S-028",
-        "S-029"
+        "S-029",
+        "S-030"
       ],
       "status": "candidate",
       "title": "Active structure discovery (AS-1 through AS-4)",
@@ -2304,6 +2305,19 @@
         "efficiency"
       ],
       "file": "sources/s-029.md"
+    },
+    {
+      "as_of": "2027-01-02",
+      "evidence": "E2",
+      "id": "S-030",
+      "title": "Active system identification and representation discovery: prior art for AS-1 to AS-4",
+      "tracks": [
+        "representation",
+        "learning",
+        "dynamics",
+        "efficiency"
+      ],
+      "file": "sources/s-030.md"
     }
   ],
   "history": [
@@ -5465,6 +5479,11 @@
     {
       "source": "R-033",
       "target": "S-029",
+      "relation": "sources"
+    },
+    {
+      "source": "R-033",
+      "target": "S-030",
       "relation": "sources"
     },
     {

@@ -229,6 +229,7 @@
 - [S-024](sources/s-024.md) Spinor-Muon — on-manifold unitary/orthogonal PEFT and optimizer —  E2
 - [S-027](sources/s-027.md) Continuous-group state tracking, group-law layers and modular representation prior art (X5) —  E2
 - [S-029](sources/s-029.md) Geometrical Theory of Communication: Cayley–Dickson folding, tight frames and observer irreducibility —  E2
+- [S-030](sources/s-030.md) Active system identification and representation discovery: prior art for AS-1 to AS-4 —  E2
 
 ## Latent representations and positional structure
 
@@ -298,6 +299,7 @@
 - [S-027](sources/s-027.md) Continuous-group state tracking, group-law layers and modular representation prior art (X5) —  E2
 - [S-028](sources/s-028.md) High-mode spectral writes and null-space editing prior art —  E2
 - [S-029](sources/s-029.md) Geometrical Theory of Communication: Cayley–Dickson folding, tight frames and observer irreducibility —  E2
+- [S-030](sources/s-030.md) Active system identification and representation discovery: prior art for AS-1 to AS-4 —  E2
 
 ## Learning, adaptation and optimization
 
@@ -369,6 +371,7 @@
 - [S-027](sources/s-027.md) Continuous-group state tracking, group-law layers and modular representation prior art (X5) —  E2
 - [S-028](sources/s-028.md) High-mode spectral writes and null-space editing prior art —  E2
 - [S-029](sources/s-029.md) Geometrical Theory of Communication: Cayley–Dickson folding, tight frames and observer irreducibility —  E2
+- [S-030](sources/s-030.md) Active system identification and representation discovery: prior art for AS-1 to AS-4 —  E2
 
 ## Compression, quantization and execution
 
@@ -439,6 +442,7 @@
 - [S-027](sources/s-027.md) Continuous-group state tracking, group-law layers and modular representation prior art (X5) —  E2
 - [S-028](sources/s-028.md) High-mode spectral writes and null-space editing prior art —  E2
 - [S-029](sources/s-029.md) Geometrical Theory of Communication: Cayley–Dickson folding, tight frames and observer irreducibility —  E2
+- [S-030](sources/s-030.md) Active system identification and representation discovery: prior art for AS-1 to AS-4 —  E2
 
 ## Language modeling and downstream capability
 

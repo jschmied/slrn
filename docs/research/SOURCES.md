@@ -35,3 +35,4 @@ Levels describe the evidence available, not universal endorsement. See [definiti
 | [S-027](sources/s-027.md) | Continuous-group state tracking, group-law layers and modular representation prior art (X5) | E2 | 2026-12-29 |
 | [S-028](sources/s-028.md) | High-mode spectral writes and null-space editing prior art | E2 | 2026-12-30 |
 | [S-029](sources/s-029.md) | Geometrical Theory of Communication: Cayley–Dickson folding, tight frames and observer irreducibility | E2 | 2026-12-30 |
+| [S-030](sources/s-030.md) | Active system identification and representation discovery: prior art for AS-1 to AS-4 | E2 | 2027-01-02 |
