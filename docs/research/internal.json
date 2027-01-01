@@ -897,6 +897,23 @@
     ]
   },
   {
+    "id": "I-039",
+    "title": "ORL-3 frozen execution of exact-certified rules",
+    "tracks": [
+      "representation",
+      "memory",
+      "routing",
+      "efficiency"
+    ],
+    "status": "mixed",
+    "summary": "Measured TRANSFER_ONLY. Frozen execution of I-038 exact-certified rules passed correctness, swaps, retention and refusal. Direct CPU and CUDA interpreters each beat native total and job cost in all 96 cells. The cost gate passed 0/8 blocks. S3 ends here. The 36 deferred external settings remain unmeasured. S2 remains closed and S4 requires a new owner decision. No learned acquisition claim.",
+    "paths": [
+      "docs/plan/orl-3.md",
+      "docs/plan/orl-3-run.md",
+      "docs/results/orl-3-2027-01-01/README.md"
+    ]
+  },
+  {
     "id": "I-040",
     "title": "Typed K/V carrier and matched receiver LoRA in Qwen",
     "tracks": [

@@ -1,9 +1,42 @@
 # Research frontier and cross-research synthesis
 
-As of 2027-01-01. Sections dated 2026-12-28 and earlier are kept below as written; the [history](HISTORY_INDEX.md) preserves earlier decisions.
+As of 2027-01-02. Sections dated 2026-12-28 and earlier are kept below as written; the [history](HISTORY_INDEX.md) preserves earlier decisions.
 
 Evidence classes used below: **[measured]** controlled SLRN result (E4, with record ID); **[guarantee]** mathematical
 property; **[reported]** external claim (E1-E3, source ID); **[speculation]** untested idea.
+
+## Representation discovery first · 2027-01-02
+
+[Owner steering](../plan/steering-2027-01-02.md) sets the current
+priorities. Earlier rankings below are historical. The evidence and
+experimental dispositions stand. [R-033](ideas/r-033.md) links all four
+directions to their internal studies, external memory work and RFCs.
+
+**P0 · Hypotheses, no run authorization.** [Diagnose RD-J1](../plan/rd-j1-causal-analysis.md)
+and compare known invertible through unknown nonlinear sensors on the
+[representation ladder](../plan/active-structure.md#representation-ladder).
+Test [AS-1 observation efficiency](../plan/active-structure.md#as-1--observation-efficiency),
+[AS-2 intervention](../plan/active-structure.md#as-2--discovery-through-intervention),
+[AS-3 transfer](../plan/active-structure.md#as-3--representation-transfer)
+and [AS-4 analytical extraction](../plan/active-structure.md#as-4--analytical-model-extraction).
+Establish capability independently of speed. Charge the complete cost
+of any claimed savings.
+
+**P1 · Conditional.** After independent acquisition, combine [X2 memory](ideas/r-011.md)
+and [X5 extraction](ideas/r-014.md) for editable, witnessed reasoning.
+For [R-018](ideas/r-018.md) require later Transformer layers to use a
+new rule to derive conclusions. Noun copying and final-answer changes
+alone are insufficient.
+
+**Evidence boundary.** [I-036](../results/rd-j0-2027-01-01/README.md)
+passed the disclosed controls and [I-037](../results/rd-j1-2027-01-01/README.md)
+remains unresolved. Preserve [R-030](ideas/r-030.md), the X4-R hold
+and X5's scoped SU(2) engineering asset. Keep the tested ORL recipes
+([I-038](../results/orl-1-2027-01-01/README.md),
+[I-039](../results/orl-3-2027-01-01/README.md)), the
+[I-040 receivers](../results/i040-2027-01-01/README.md) and
+[I-041 proposer](../results/i041-2027-01-01/README.md) closed.
+No kernel work ahead of a capability advantage.
 
 ## Current priorities (owner steering 2026-12-31)
 

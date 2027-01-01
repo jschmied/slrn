@@ -908,6 +908,23 @@
       ]
     },
     {
+      "id": "I-039",
+      "title": "ORL-3 frozen execution of exact-certified rules",
+      "tracks": [
+        "representation",
+        "memory",
+        "routing",
+        "efficiency"
+      ],
+      "status": "mixed",
+      "summary": "Measured TRANSFER_ONLY. Frozen execution of I-038 exact-certified rules passed correctness, swaps, retention and refusal. Direct CPU and CUDA interpreters each beat native total and job cost in all 96 cells. The cost gate passed 0/8 blocks. S3 ends here. The 36 deferred external settings remain unmeasured. S2 remains closed and S4 requires a new owner decision. No learned acquisition claim.",
+      "paths": [
+        "docs/plan/orl-3.md",
+        "docs/plan/orl-3-run.md",
+        "docs/results/orl-3-2027-01-01/README.md"
+      ]
+    },
+    {
       "id": "I-040",
       "title": "Typed K/V carrier and matched receiver LoRA in Qwen",
       "tracks": [
@@ -1866,6 +1883,45 @@
       ],
       "updated": "2026-12-30",
       "file": "ideas/r-032.md"
+    },
+    {
+      "id": "R-033",
+      "internal": [
+        "I-018",
+        "I-028",
+        "I-029",
+        "I-032",
+        "I-033",
+        "I-034",
+        "I-034j",
+        "I-035d",
+        "I-035e",
+        "I-035h",
+        "I-035i",
+        "I-036",
+        "I-037",
+        "I-038",
+        "I-039",
+        "I-040",
+        "I-041"
+      ],
+      "priority": "P0",
+      "sources": [
+        "S-025",
+        "S-028",
+        "S-029"
+      ],
+      "status": "candidate",
+      "title": "Active structure discovery (AS-1 through AS-4)",
+      "tracks": [
+        "representation",
+        "learning",
+        "dynamics",
+        "memory",
+        "efficiency"
+      ],
+      "updated": "2027-01-02",
+      "file": "ideas/r-033.md"
     }
   ],
   "sources": [
@@ -5394,6 +5450,106 @@
     {
       "source": "R-032",
       "target": "I-035",
+      "relation": "internal"
+    },
+    {
+      "source": "R-033",
+      "target": "S-025",
+      "relation": "sources"
+    },
+    {
+      "source": "R-033",
+      "target": "S-028",
+      "relation": "sources"
+    },
+    {
+      "source": "R-033",
+      "target": "S-029",
+      "relation": "sources"
+    },
+    {
+      "source": "R-033",
+      "target": "I-018",
+      "relation": "internal"
+    },
+    {
+      "source": "R-033",
+      "target": "I-028",
+      "relation": "internal"
+    },
+    {
+      "source": "R-033",
+      "target": "I-029",
+      "relation": "internal"
+    },
+    {
+      "source": "R-033",
+      "target": "I-032",
+      "relation": "internal"
+    },
+    {
+      "source": "R-033",
+      "target": "I-033",
+      "relation": "internal"
+    },
+    {
+      "source": "R-033",
+      "target": "I-034",
+      "relation": "internal"
+    },
+    {
+      "source": "R-033",
+      "target": "I-034j",
+      "relation": "internal"
+    },
+    {
+      "source": "R-033",
+      "target": "I-035d",
+      "relation": "internal"
+    },
+    {
+      "source": "R-033",
+      "target": "I-035e",
+      "relation": "internal"
+    },
+    {
+      "source": "R-033",
+      "target": "I-035h",
+      "relation": "internal"
+    },
+    {
+      "source": "R-033",
+      "target": "I-035i",
+      "relation": "internal"
+    },
+    {
+      "source": "R-033",
+      "target": "I-036",
+      "relation": "internal"
+    },
+    {
+      "source": "R-033",
+      "target": "I-037",
+      "relation": "internal"
+    },
+    {
+      "source": "R-033",
+      "target": "I-038",
+      "relation": "internal"
+    },
+    {
+      "source": "R-033",
+      "target": "I-039",
+      "relation": "internal"
+    },
+    {
+      "source": "R-033",
+      "target": "I-040",
+      "relation": "internal"
+    },
+    {
+      "source": "R-033",
+      "target": "I-041",
       "relation": "internal"
     }
   ]
