@@ -203,6 +203,7 @@
 - [I-035o](DASHBOARD.md#i-035o) Frozen audit of the X5 Stage 1 L-orth checkpoints —  completed
 - [I-035t](DASHBOARD.md#i-035t) Fixed-budget competence screen for U_a1 and D-best_s128 (V_val) —  completed
 - [I-036](DASHBOARD.md#i-036) RD-J0 identifiability and falsification harness —  scoped-pass
+- [I-037](DASHBOARD.md#i-037) RD-J1 blind representation learning and operator extraction —  inconclusive
 
 **External sources**
 
@@ -266,6 +267,7 @@
 - [I-035o](DASHBOARD.md#i-035o) Frozen audit of the X5 Stage 1 L-orth checkpoints —  completed
 - [I-035t](DASHBOARD.md#i-035t) Fixed-budget competence screen for U_a1 and D-best_s128 (V_val) —  completed
 - [I-036](DASHBOARD.md#i-036) RD-J0 identifiability and falsification harness —  scoped-pass
+- [I-037](DASHBOARD.md#i-037) RD-J1 blind representation learning and operator extraction —  inconclusive
 
 **External sources**
 
@@ -327,6 +329,7 @@
 - [I-035o](DASHBOARD.md#i-035o) Frozen audit of the X5 Stage 1 L-orth checkpoints —  completed
 - [I-035t](DASHBOARD.md#i-035t) Fixed-budget competence screen for U_a1 and D-best_s128 (V_val) —  completed
 - [I-036](DASHBOARD.md#i-036) RD-J0 identifiability and falsification harness —  scoped-pass
+- [I-037](DASHBOARD.md#i-037) RD-J1 blind representation learning and operator extraction —  inconclusive
 
 **External sources**
 
@@ -392,6 +395,7 @@
 - [I-035d](DASHBOARD.md#i-035d) Validation accuracy and cost of analytical latent execution —  completed
 - [I-035o](DASHBOARD.md#i-035o) Frozen audit of the X5 Stage 1 L-orth checkpoints —  completed
 - [I-035t](DASHBOARD.md#i-035t) Fixed-budget competence screen for U_a1 and D-best_s128 (V_val) —  completed
+- [I-037](DASHBOARD.md#i-037) RD-J1 blind representation learning and operator extraction —  inconclusive
 
 **External sources**
 

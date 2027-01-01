@@ -27,6 +27,7 @@ classical controls, and negative results kept.
 
 | Status | Finding |
 | --- | --- |
+| Unresolved (RD-J1 / I-037) | [No blind pipeline passed](docs/results/rd-j1-2027-01-01/README.md) at either observation budget. Sparse extraction sped up individual queries on the same encoder but missed accuracy and total-cost gates. Native SLRN execution remains untested. |
 | Harness pass (RD-J0 / I-036) | [Oracle recovery and planted refusals passed](docs/results/rd-j0-2027-01-01/README.md) on one paired CPU fixture. A disclosed-class fit also succeeded with per-cell calibration. Blind discovery and transfer remain open. |
 | Established (synthetic graphs) | **Autonomous routing works with step-wise supervision.** Trained on depth 1-2, the core answers, routes and stops exactly through depth 8 on unseen records in 12/12 D4 seeds; an independent replay confirmed 0 mismatches over 39,960 decisions ([Exp 2+3](docs/results/exp23-long-grid-2026-12-26/README.md)). |
 | Established (Stage 1 D4 swap) | **Zero-gradient swappable operation memory works on D4.** A 1,275-param core with no per-op weights passes held-out whole tables and byte-identical counterfactual answer and route swaps through d8 in 4/4 privileged and 3/4 answer-only seeds (100 % on passing seeds; weights-baked control 0 % post-swap); dual M8b ties hard slots at K_op = 8 ([E-C Stage 1](docs/results/ec1-stage1-2026-12-28/README.md)). |

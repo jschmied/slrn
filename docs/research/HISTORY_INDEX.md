@@ -181,4 +181,5 @@ All level-2 and level-3 headings in [the canonical project history](../history.m
 - [2026-12-28 · I-027 · Classical controls fell short at depth](../history.md?plain=1#L4411-L4416)
 - [2026-12-28 · I-029 · Answer-only controls recovered D4 transfer](../history.md?plain=1#L4417-L4422)
 - [2026-12-31 · I-008s · Semantic selection missed the joint transfer gate](../history.md?plain=1#L4423-L4429)
-- [2026-12-31 · I-035d · Analytical T2 execution on GB10](../history.md?plain=1#L4430-L4435)
+- [2026-12-31 · I-035d · Analytical T2 execution on GB10](../history.md?plain=1#L4430-L4436)
+- [2027-01-01 · I-037 · Blind acquisition and extraction](../history.md?plain=1#L4437-L4444)

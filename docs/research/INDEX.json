@@ -871,6 +871,24 @@
         "docs/plan/rd-j0.md",
         "docs/results/rd-j0-2027-01-01/README.md"
       ]
+    },
+    {
+      "id": "I-037",
+      "title": "RD-J1 blind representation learning and operator extraction",
+      "tracks": [
+        "representation",
+        "learning",
+        "dynamics",
+        "efficiency"
+      ],
+      "status": "inconclusive",
+      "summary": "Measured UNRESOLVED on two paired development worlds (891846, learner 891847). No blind pipeline cleared every gate in any cell at 256 or 1,024 calibration transitions. At 1,024 kernel ridge passed 8/96 free panels. E2 sparse improved fresh d64 p95 over a generic refit on the same map in 8/8 checks, met the all-panel error margin in 2/8 and achieved 1.42× total speedup at 64 queries against 2× required. No compatible native SLRN runtime. Stop J1 without confirmation or J2 promotion.",
+      "paths": [
+        "docs/plan/rd-j1.md",
+        "docs/plan/rd-j1a.md",
+        "docs/plan/rd-j1b.md",
+        "docs/results/rd-j1-2027-01-01/README.md"
+      ]
     }
   ],
   "ideas": [
@@ -1696,7 +1714,8 @@
         "I-034h",
         "I-034i",
         "I-034j",
-        "I-036"
+        "I-036",
+        "I-037"
       ],
       "priority": "P1",
       "sources": [
@@ -3423,8 +3442,15 @@
       "title": "2026-12-31 · I-035d · Analytical T2 execution on GB10",
       "level": 2,
       "first_line": 4430,
-      "last_line": 4435,
+      "last_line": 4436,
       "date": "2026-12-31"
+    },
+    {
+      "title": "2027-01-01 · I-037 · Blind acquisition and extraction",
+      "level": 2,
+      "first_line": 4437,
+      "last_line": 4444,
+      "date": "2027-01-01"
     }
   ],
   "edges": [
@@ -5111,6 +5137,11 @@
     {
       "source": "R-030",
       "target": "I-036",
+      "relation": "internal"
+    },
+    {
+      "source": "R-030",
+      "target": "I-037",
       "relation": "internal"
     },
     {

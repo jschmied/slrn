@@ -1,0 +1,46 @@
+{
+ "complete": true,
+ "cpu_s": 1701.5648567039998,
+ "fits": 1888,
+ "frozen_sha256": "7c1f869fbc0d96751bb775710894834267a505a7a189e58032dd1e2e94401397",
+ "helper_sha256": "6f429dc0d5a7ad38206c0f2b44a9327e5736bfa737b43f1c2a8a3f1cd5a4b0ee",
+ "limit_s": 21600,
+ "manifest_sha256": "eac3e6044d91feb1e9960b11684b836c1f6533885bb2f3648af5497f3715005b",
+ "mode": "formal",
+ "numpy": "2.5.5",
+ "outcome": "FROZEN",
+ "peak_host_bytes": 1023336448,
+ "pins": {
+  "lock": "a8ce7b1e5df3589c898bedaa22aff64ecddae34e67074a2ba55c182fd240fd0f",
+  "modules": {
+   "slrn.rdj1b_compare": "3577593eab6eb89d11b2bf31a921da2a9417a4fb54b57e19f69c8bb6f2751926",
+   "slrn.rdj1b_fit": "ede1b498aa407a684786d1252bbdb8b042430ec80e44896bc4d876713698cfa9",
+   "slrn.rdj1b_net": "a9a1eb3e214805292305948e96ee42e646c96a88b981e5994764d1656c7d86ac",
+   "slrn.rdj1b_program": "886533e0836d31df1b90670be8715bd91ac2184eaa6552ed86950381ecf9df3e",
+   "slrn.rdj1b_score": "41281e67f11d212c918a65b9cffc4d3f954bd077509bbb370a536696a09b9e84"
+  },
+  "runner": "9e079ebd5f806a7bc676053d3391274388b95fd88fb51d9db4a39b857376bdcf",
+  "stage_a": {
+   "j0": "29f1c0dbb6736a5a646e3359833ace7440098819ca3fd3e78f799fe5e689e792",
+   "lock": "5e1599caadade42cb7bcfb513503af366968c472d62f8ffb0421ee2d73941160",
+   "numpy": "2.5.5",
+   "plan": "cb1c593a23067e744238e2494c34d08ce0d220702ae6a00af23303b9914b473b",
+   "runner": "39b8b46c9be23e1caffd7d59f21785a72e874d62173e5903709844f38d73fa62",
+   "scipy": "1.18.1",
+   "slrn.frozen_study": "6f429dc0d5a7ad38206c0f2b44a9327e5736bfa737b43f1c2a8a3f1cd5a4b0ee",
+   "slrn.rdj1a_fit": "8b42de2d74c5a02ddb742f79c7f292e1f3d4ac8848b2ab16e968566b09132fac",
+   "slrn.rdj1a_score": "003cd32c919794b766360139519595fa6a1e99bf3fe6875799c47683b80ad5f6",
+   "slrn.rdj1a_world": "aa0b65c5caea780270422ab2b0ee5f1128cac9a4216013c4b449e4f5f9f0de99",
+   "torch": "2.15.0+cu132"
+  }
+ },
+ "preflight_sha256": "f4de1a9cc16c24f08aa4f18ce8797a0ac6a8394c6be9751befc9efa94deee2af",
+ "refits": 668,
+ "sealed_sha256": "46ecf10b2da71755bab176d7a6469e6f5945bcbb06ca9c75690f19575c7362bd",
+ "seed": 891847,
+ "source_sha256": "9e079ebd5f806a7bc676053d3391274388b95fd88fb51d9db4a39b857376bdcf",
+ "stage_a_sha256": "cf6325c932383a3183e2b7077b656096febd9c34eccdaa83cdcf9e9a233d447a",
+ "study": "RD-J1B",
+ "torch": "2.15.0+cu132",
+ "wall_s": 1702.3134020469151
+}
