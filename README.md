@@ -23,7 +23,12 @@ so that loading a different memory changes what the frozen core computes ([RFC #
 Everything is small and controlled: synthetic data, one GPU, pass/fail rules registered before each run, strong
 classical controls, and negative results kept.
 
-## Current status (2027-01-01)
+## Current status (2027-01-02)
+
+[Current direction](docs/plan/steering-2027-01-02.md) prioritizes learning
+representations and discovering rules from limited observations.
+[AS-1 through AS-4](docs/research/ideas/r-033.md) are proposals.
+The [RD-J1 analysis](docs/plan/rd-j1-causal-analysis.md) uses archived scores.
 
 | Status | Finding |
 | --- | --- |

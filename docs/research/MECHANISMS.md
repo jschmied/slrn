@@ -51,6 +51,7 @@
 - [I-032](DASHBOARD.md#i-032) Exp E-C Phase B convergence recipe transfer and architectural 2x2 on the I-030 core —  scoped-pass
 - [I-033](DASHBOARD.md#i-033) Exp E-C Phase C (X1) goal-conditioned first-hitting semantic HALT on frozen cores —  scoped-pass
 - [I-034](DASHBOARD.md#i-034) Exp E-C Phase D (X4) rule induction of unobserved order-8 transitions into frozen B6b-B cores —  closed-negative
+- [I-039](DASHBOARD.md#i-039) ORL-3 frozen execution of exact-certified rules —  mixed
 - [I-040](DASHBOARD.md#i-040) Typed K/V carrier and matched receiver LoRA in Qwen —  closed-negative
 
 **External sources**
@@ -92,6 +93,7 @@
 - [R-030](ideas/r-030.md) Discover problem representations that make reasoning cheaper (BSD / ATG-inspired X2 follow-up) — P1 conditional
 - [R-031](ideas/r-031.md) Functional-subspace protected writes for rule adaptation and geometry discrimination — P2 conditional
 - [R-032](ideas/r-032.md) Non-associative latent reasoning, complementary observability and self-verifying HALT — P2 conditional
+- [R-033](ideas/r-033.md) Active structure discovery (AS-1 through AS-4) — P0 candidate
 
 **Internal evidence**
 
@@ -125,6 +127,7 @@
 - [I-034h](DASHBOARD.md#i-034h) Frozen X4-R access and query paths on I-034d —  completed
 - [I-034i](DASHBOARD.md#i-034i) X4-R endpoint, spacing and cross-layout exchanges —  completed
 - [I-034j](DASHBOARD.md#i-034j) X4-R fixed spacing on binding and relevant evidence —  closed-negative
+- [I-039](DASHBOARD.md#i-039) ORL-3 frozen execution of exact-certified rules —  mixed
 - [I-040](DASHBOARD.md#i-040) Typed K/V carrier and matched receiver LoRA in Qwen —  closed-negative
 
 **External sources**
@@ -169,6 +172,7 @@
 - [R-028](ideas/r-028.md) Manifold-aware Polar-Muon for learned execution (E-L) — P2 conditional
 - [R-029](ideas/r-029.md) D21-inspired uncertainty and bounded-state follow-up to X1 — P2 conditional
 - [R-032](ideas/r-032.md) Non-associative latent reasoning, complementary observability and self-verifying HALT — P2 conditional
+- [R-033](ideas/r-033.md) Active structure discovery (AS-1 through AS-4) — P0 candidate
 
 **Internal evidence**
 
@@ -225,6 +229,7 @@
 - [S-024](sources/s-024.md) Spinor-Muon — on-manifold unitary/orthogonal PEFT and optimizer —  E2
 - [S-027](sources/s-027.md) Continuous-group state tracking, group-law layers and modular representation prior art (X5) —  E2
 - [S-029](sources/s-029.md) Geometrical Theory of Communication: Cayley–Dickson folding, tight frames and observer irreducibility —  E2
+- [S-030](sources/s-030.md) Active system identification and representation discovery: prior art for AS-1 to AS-4 —  E2
 
 ## Latent representations and positional structure
 
@@ -241,6 +246,7 @@
 - [R-030](ideas/r-030.md) Discover problem representations that make reasoning cheaper (BSD / ATG-inspired X2 follow-up) — P1 conditional
 - [R-031](ideas/r-031.md) Functional-subspace protected writes for rule adaptation and geometry discrimination — P2 conditional
 - [R-032](ideas/r-032.md) Non-associative latent reasoning, complementary observability and self-verifying HALT — P2 conditional
+- [R-033](ideas/r-033.md) Active structure discovery (AS-1 through AS-4) — P0 candidate
 
 **Internal evidence**
 
@@ -272,6 +278,7 @@
 - [I-036](DASHBOARD.md#i-036) RD-J0 identifiability and falsification harness —  scoped-pass
 - [I-037](DASHBOARD.md#i-037) RD-J1 blind representation learning and operator extraction —  inconclusive
 - [I-038](DASHBOARD.md#i-038) ORL-1 passive rule acquisition under a finite prior —  closed-negative
+- [I-039](DASHBOARD.md#i-039) ORL-3 frozen execution of exact-certified rules —  mixed
 - [I-041](DASHBOARD.md#i-041) G3 learned proposer for certified rule acquisition, stage 0 —  closed-negative
 
 **External sources**
@@ -292,6 +299,7 @@
 - [S-027](sources/s-027.md) Continuous-group state tracking, group-law layers and modular representation prior art (X5) —  E2
 - [S-028](sources/s-028.md) High-mode spectral writes and null-space editing prior art —  E2
 - [S-029](sources/s-029.md) Geometrical Theory of Communication: Cayley–Dickson folding, tight frames and observer irreducibility —  E2
+- [S-030](sources/s-030.md) Active system identification and representation discovery: prior art for AS-1 to AS-4 —  E2
 
 ## Learning, adaptation and optimization
 
@@ -310,6 +318,7 @@
 - [R-030](ideas/r-030.md) Discover problem representations that make reasoning cheaper (BSD / ATG-inspired X2 follow-up) — P1 conditional
 - [R-031](ideas/r-031.md) Functional-subspace protected writes for rule adaptation and geometry discrimination — P2 conditional
 - [R-032](ideas/r-032.md) Non-associative latent reasoning, complementary observability and self-verifying HALT — P2 conditional
+- [R-033](ideas/r-033.md) Active structure discovery (AS-1 through AS-4) — P0 candidate
 
 **Internal evidence**
 
@@ -362,6 +371,7 @@
 - [S-027](sources/s-027.md) Continuous-group state tracking, group-law layers and modular representation prior art (X5) —  E2
 - [S-028](sources/s-028.md) High-mode spectral writes and null-space editing prior art —  E2
 - [S-029](sources/s-029.md) Geometrical Theory of Communication: Cayley–Dickson folding, tight frames and observer irreducibility —  E2
+- [S-030](sources/s-030.md) Active system identification and representation discovery: prior art for AS-1 to AS-4 —  E2
 
 ## Compression, quantization and execution
 
@@ -384,6 +394,7 @@
 - [R-030](ideas/r-030.md) Discover problem representations that make reasoning cheaper (BSD / ATG-inspired X2 follow-up) — P1 conditional
 - [R-031](ideas/r-031.md) Functional-subspace protected writes for rule adaptation and geometry discrimination — P2 conditional
 - [R-032](ideas/r-032.md) Non-associative latent reasoning, complementary observability and self-verifying HALT — P2 conditional
+- [R-033](ideas/r-033.md) Active structure discovery (AS-1 through AS-4) — P0 candidate
 
 **Internal evidence**
 
@@ -404,6 +415,7 @@
 - [I-035t](DASHBOARD.md#i-035t) Fixed-budget competence screen for U_a1 and D-best_s128 (V_val) —  completed
 - [I-037](DASHBOARD.md#i-037) RD-J1 blind representation learning and operator extraction —  inconclusive
 - [I-038](DASHBOARD.md#i-038) ORL-1 passive rule acquisition under a finite prior —  closed-negative
+- [I-039](DASHBOARD.md#i-039) ORL-3 frozen execution of exact-certified rules —  mixed
 - [I-040](DASHBOARD.md#i-040) Typed K/V carrier and matched receiver LoRA in Qwen —  closed-negative
 - [I-041](DASHBOARD.md#i-041) G3 learned proposer for certified rule acquisition, stage 0 —  closed-negative
 
@@ -430,6 +442,7 @@
 - [S-027](sources/s-027.md) Continuous-group state tracking, group-law layers and modular representation prior art (X5) —  E2
 - [S-028](sources/s-028.md) High-mode spectral writes and null-space editing prior art —  E2
 - [S-029](sources/s-029.md) Geometrical Theory of Communication: Cayley–Dickson folding, tight frames and observer irreducibility —  E2
+- [S-030](sources/s-030.md) Active system identification and representation discovery: prior art for AS-1 to AS-4 —  E2
 
 ## Language modeling and downstream capability
 

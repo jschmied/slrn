@@ -10,6 +10,29 @@ One map of the evidence, failed directions, external research and next experimen
 - [Machine-readable index](INDEX.json) — stable IDs and graph edges for Claude, Codex and Neon.
 - [Collected cirnosad technical posts](sources/cirnosad-research-2026-12-14-to-27.md) — partial two-week archive, public links and recovered media references.
 
+## Representation discovery first · 2027-01-02
+
+[Owner steering](../plan/steering-2027-01-02.md) sets the current
+priorities. Earlier rankings below are historical. The evidence and
+experimental dispositions stand. [R-033](ideas/r-033.md) links all four
+directions to their internal studies, external memory work and RFCs.
+
+**P0 · Hypotheses, no run authorization.** [Diagnose RD-J1](../plan/rd-j1-causal-analysis.md)
+and compare known invertible through unknown nonlinear sensors on the
+[representation ladder](../plan/active-structure.md#representation-ladder).
+Test [AS-1 observation efficiency](../plan/active-structure.md#as-1--observation-efficiency),
+[AS-2 intervention](../plan/active-structure.md#as-2--discovery-through-intervention),
+[AS-3 transfer](../plan/active-structure.md#as-3--representation-transfer)
+and [AS-4 analytical extraction](../plan/active-structure.md#as-4--analytical-model-extraction).
+Establish capability independently of speed. Charge the complete cost
+of any claimed savings.
+
+**P1 · Conditional.** After independent acquisition, combine [X2 memory](ideas/r-011.md)
+and [X5 extraction](ideas/r-014.md) for editable, witnessed reasoning.
+For [R-018](ideas/r-018.md) require later Transformer layers to use a
+new rule to derive conclusions. Noun copying and final-answer changes
+alone are insufficient.
+
 ## Research steering directive — capability first
 
 **Owner direction, 2026-12-28.** This is the overarching research objective and priority policy, not a new experiment authorization, budget, or additional review gate. It applies to future experimental choices and does not invalidate already registered protocols or alter historical evidence.
