@@ -8,9 +8,9 @@ Use fresh report names. Run from the repository root in Bash.
 
 ```bash
 inputs=(
-  --snapshot "$HOME/.cache/huggingface/hub/models--Qwen--Qwen2.5-1.5B-Instruct/snapshots/989aa7980e4cf806f80c7fef2b1adb7bc71aa306"
-  --recon-weights ledger/slrn/adapter/s2/nr1/RES-RECON.safetensors
-  --diag-report ledger/slrn/adapter/s2/diag1/report.json
+  --snapshot "$HOME/models/Qwen--Qwen2.5-1.5B-Instruct"
+  --recon-weights "$HOME/notes/ledger/slrn/adapter/s2/nr1/RES-RECON.safetensors"
+  --diag-report "$HOME/notes/ledger/slrn/adapter/s2/diag1/report.json"
   --books "$HOME/notes/ledger/slrn/r018/books"
 )
 python -B -m slrn.r018 "${inputs[@]}" --smoke --out "$OUT/smoke.json"
@@ -62,8 +62,9 @@ It performs no fitting, GPU execution or generation.
   Cache preparation, verification, shared fitting and evaluation are
   separately timed. The forecast scales measured fixed phases by work
   count and uses upper empirical p90 for update and control batches.
-- Use the dispatcher wall limit as a backstop. The process samples PSS,
-  peak RSS, allocator high water and process GPU use, reserving 1 GiB
+- Use the dispatcher wall limit as a backstop. The GB10 host gate uses peak
+  sampled PSS. RSS is diagnostic. The device gate uses allocator high
+  water plus context. Check both and their sum, reserving 1 GiB
   for context if the driver omits usage. The 600 s smoke and combined
   9,000 s ceilings include recounters within the controller. Sampling
   and Python alarms can lag a blocking native call.

@@ -188,6 +188,23 @@ def projection(root, info):
     return service
 
 
+def memory_fits(host, device):
+    return 0 < host <= HOST and 0 <= device <= DEVICE and host + device <= 48_000_000_000
+
+
+def host_sample(info, rollup, peak_rss):
+    fields = {
+        row.split(":")[0]: int(row.split()[1]) * 1024
+        for row in rollup
+        if row.startswith(("Pss:", "Rss:"))
+    }
+    check(0 < fields["Pss"] <= fields["Rss"], "invalid PSS")
+    info["rss_peak"] = max(info.get("rss_peak", 0), peak_rss)
+    info["last_smaps"] = fields
+    info["pss"] = info["host"] = max(info["host"], fields["Pss"])
+    info["pss_samples"] = info.get("pss_samples", 0) + 1
+
+
 def forecast(elapsed, service, host, device, remaining=None):
     total = elapsed + 1.25 * math.fsum(
         service[k] for k in (service if remaining is None else remaining)
@@ -198,8 +215,9 @@ def forecast(elapsed, service, host, device, remaining=None):
         "seconds": total,
         "projected_host": h,
         "projected_device": v,
+        "projected_combined": h + v,
         "phases": service,
-        "fits": total <= LIMIT and h <= HOST and v <= DEVICE,
+        "fits": total <= LIMIT and memory_fits(h, v),
     }
 
 
@@ -289,12 +307,9 @@ def run(args):
         return time.monotonic() - start
 
     def guard(sample=False):
-        info["host"] = max(info["host"], resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024)
+        with open("/proc/self/smaps_rollup") as src:
+            host_sample(info, src, resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024)
         if sample:
-            with open("/proc/self/smaps_rollup") as src:
-                pss = next(int(x.split()[1]) * 1024 for x in src if x.startswith("Pss:"))
-            info["pss"] = max(info.get("pss", 0), pss)
-            info["host"] = max(info["host"], info["pss"])
             rows = subprocess.check_output(
                 [
                     "nvidia-smi",
@@ -318,12 +333,9 @@ def run(args):
             info["device"], torch.cuda.max_memory_reserved() + info.get("context", 0)
         )
         info["allocated"] = torch.cuda.max_memory_allocated()
-        check(
-            info["host"] <= HOST
-            and info["device"] <= DEVICE
-            and elapsed() + prev <= (600 if smoke else LIMIT),
-            "resource cap",
-        )
+        info["combined"] = info["host"] + info["device"]
+        check(memory_fits(info["host"], info["device"]), "memory cap")
+        check(elapsed() + prev <= (600 if smoke else LIMIT), "wall cap")
 
     def save(name, obj):
         t = time.monotonic()

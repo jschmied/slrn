@@ -373,6 +373,13 @@ then independent replication. This plan grants no replication draw.
 
 ## Feasibility and stop
 
+**Pre-draw accounting amendment (2027-01-01, #7481).** On the integrated
+GB10, gate the host on peak sampled process PSS at every guard including
+update boundaries. Record peak RSS separately as a diagnostic. Keep the
+16 GB host and 32 GB device ceilings and also gate their sum at 48 GB.
+Apply the same 25% forecast margin. Never subtract an allocator peak
+from an unrelated RSS sample.
+
 **Planning estimates.** CPU intake and audit 10–20 min total. Exclusive
 dispatcher GB10, 90–150 min total including smoke and the possible L,
 16 GB host and request 32 GB device (24 GB only if projected to fit).

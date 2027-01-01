@@ -218,3 +218,18 @@ def test_retention():
     assert sc.retention(x, indices)["passed"]
     x[:, :, 0] = 0.021
     assert not sc.retention(x, indices)["passed"]
+
+
+def test_integrated_host():
+    info = {"host": 0}
+    runner.host_sample(info, ["Rss: 22000000 kB", "Pss: 2500000 kB"], 22719717376)
+    assert info["rss_peak"] > runner.HOST
+    assert info["host"] == 2560000000
+    assert runner.memory_fits(info["host"], 18990759936)
+    assert runner.memory_fits(16_000_000_000, 32_000_000_000)
+    assert not runner.memory_fits(16_000_000_001, 1)
+    assert not runner.memory_fits(1, 32_000_000_001)
+    runner.host_sample(info, ["Rss: 22000000 kB", "Pss: 17500000 kB"], 22719717376)
+    assert not runner.memory_fits(info["host"], 18990759936)
+    with pytest.raises(KeyError):
+        runner.host_sample(info, ["Rss: 1024 kB"], 1024)

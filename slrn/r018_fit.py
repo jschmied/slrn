@@ -264,6 +264,7 @@ def fit(lm, name, tr, va, seeds, init, micro, out, smoke, guard):
         with Clock(lm) as c, trace if step == (-1 if smoke else 1) else nullcontext():
             row = update(lm, arm, tr, order[step], opt, micro, max(step, 0), trace)
         curve.append(dict(step=step, **row, **c.cost))
+    guard()
     del opt
     with Clock(lm) as verification, Trace() as vt:
         orig = validate(lm, arm, va, micro)
