@@ -98,7 +98,13 @@ Start with available sealed artifacts and frozen diagnostics. Any fresh training
 harness passed oracle, deterministic refusal and targeted leakage checks on
 one paired fixture. With the renderer class disclosed, independent fits per
 cell matched 96/96 goal sets each. Blind discovery and transfer remain open.
-J1 requires an equal-information comparison before any capability claim.
+
+**[Measured, I-037 / RD-J1](../results/rd-j1-2027-01-01/README.md).** The
+blind CPU comparison closed **UNRESOLVED**. No pipeline passed all gates
+even in one cell at either budget. Sparse extraction improved fresh d64
+accuracy on the same E2 map but missed the all-panel margin and 2× total
+cost target. No native SLRN runtime participated. Stop J1. Revisit G3 only
+with independent evidence of rule acquisition before testing new goals.
 
 **Capability integration gate (proposal, not run).** Once these components work, compare a frozen pretrained LM with an internal SLRN
 side channel against the unchanged LM, standard retrieval/text or symbolic tools and a matched adapter on novel multi-step tasks.

@@ -4433,3 +4433,12 @@ The legacy verdict remained PARTIAL. Stop for review, no reroll or rescue.
 The structured two-factor matrix exponential preserved native parity and reduced fresh 64-step
 latency by factors of 1.86, 1.79 and 1.75 at batches 1, 16 and 128. Compact approximations missed
 native parity. Warm cache failed the full accuracy screen. No new kernel or X5 verdict change.
+
+## 2027-01-01 · I-037 · Blind acquisition and extraction
+
+[Measured on two development worlds](results/rd-j1-2027-01-01/README.md).
+The CPU comparison paired classical fits (3800c14) with learned maps and
+refitted operators (ff650dd) on the same observations. No blind method
+cleared every gate at either budget. On the primary E2 map, extraction
+improved fresh d64 but missed the cross-panel error and total-cost gates.
+The native SLRN interface was unavailable. Close J1 unresolved and hold J2.
