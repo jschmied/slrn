@@ -204,6 +204,7 @@
 - [I-035t](DASHBOARD.md#i-035t) Fixed-budget competence screen for U_a1 and D-best_s128 (V_val) —  completed
 - [I-036](DASHBOARD.md#i-036) RD-J0 identifiability and falsification harness —  scoped-pass
 - [I-037](DASHBOARD.md#i-037) RD-J1 blind representation learning and operator extraction —  inconclusive
+- [I-038](DASHBOARD.md#i-038) ORL-1 passive rule acquisition under a finite prior —  closed-negative
 
 **External sources**
 
@@ -268,6 +269,7 @@
 - [I-035t](DASHBOARD.md#i-035t) Fixed-budget competence screen for U_a1 and D-best_s128 (V_val) —  completed
 - [I-036](DASHBOARD.md#i-036) RD-J0 identifiability and falsification harness —  scoped-pass
 - [I-037](DASHBOARD.md#i-037) RD-J1 blind representation learning and operator extraction —  inconclusive
+- [I-038](DASHBOARD.md#i-038) ORL-1 passive rule acquisition under a finite prior —  closed-negative
 
 **External sources**
 
@@ -330,6 +332,7 @@
 - [I-035t](DASHBOARD.md#i-035t) Fixed-budget competence screen for U_a1 and D-best_s128 (V_val) —  completed
 - [I-036](DASHBOARD.md#i-036) RD-J0 identifiability and falsification harness —  scoped-pass
 - [I-037](DASHBOARD.md#i-037) RD-J1 blind representation learning and operator extraction —  inconclusive
+- [I-038](DASHBOARD.md#i-038) ORL-1 passive rule acquisition under a finite prior —  closed-negative
 
 **External sources**
 
@@ -396,6 +399,7 @@
 - [I-035o](DASHBOARD.md#i-035o) Frozen audit of the X5 Stage 1 L-orth checkpoints —  completed
 - [I-035t](DASHBOARD.md#i-035t) Fixed-budget competence screen for U_a1 and D-best_s128 (V_val) —  completed
 - [I-037](DASHBOARD.md#i-037) RD-J1 blind representation learning and operator extraction —  inconclusive
+- [I-038](DASHBOARD.md#i-038) ORL-1 passive rule acquisition under a finite prior —  closed-negative
 
 **External sources**
 

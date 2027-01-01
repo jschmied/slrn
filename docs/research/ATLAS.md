@@ -148,6 +148,14 @@ accuracy on the same E2 map but missed the all-panel margin and 2× total
 cost target. No native SLRN runtime participated. Stop J1. Revisit G3 only
 with independent evidence of rule acquisition before testing new goals.
 
+**[Measured, I-038 / ORL-1](../results/orl-1-2027-01-01/README.md).**
+Only exact enumeration passed under the announced finite prior, solving
+40,608/40,608 ordered-64 words on original labels across eight supported
+blocks. The selected GRU, HAE and kernel ridge abstained throughout the
+scored list. Ordered returns improved on shuffled counts in only four
+twin blocks. Outcome B stops this acquisition claim. S2 stays closed.
+Transfer-only S3 needs the owner's decision and separate GPU approval.
+
 ### PhaseAttn — post-hoc shared KV subspaces, portable memory and causal routing (2027-01-01)
 
 **E0 candidate, E2 external reports/static source review, not reproduced.** [RFC #167 — PA-1–PA-5](https://github.com/jschmied/slrn/issues/167), [PhaseAttn pinned source](https://github.com/jacksonjp0311-gif/phase-attn/tree/de8fdf29553c64b7e152aabf3e66c40d7a77299a) (MIT). [v13 receipt](https://github.com/jacksonjp0311-gif/phase-attn/blob/de8fdf29553c64b7e152aabf3e66c40d7a77299a/benchmarks/phaseattn_v13_criticality_mla_and_hypersphere_receipt.json): rank-512 joint V_nope SVD retained 10/10 facts vs 0/10 independent per-head on one 9,045-token vault, but reconstructed full FP16 slots. [v14 receipt](https://github.com/jacksonjp0311-gif/phase-attn/blob/de8fdf29553c64b7e152aabf3e66c40d7a77299a/benchmarks/phaseattn_v14_live_vulkan_mla_receipt.json) reports actual latent allocation 0.951 GiB cache at 256K (55 MiB basis excluded) and separate 14K 9/10 case-sensitive and 5/5 traps. Extreme E8 degrades to 3/10 + 3/5; code 19/24 vs historical FP16 22/24. HF materializes O(T) full cache every decode. Neither compression nor variance establishes reasoning or constant state. Pre-speech threshold calibration uses the evaluated suite; not independent confirmation. Prior art: [RoFormer](https://doi.org/10.1016/j.neucom.2023.127063), [KVQuant](https://arxiv.org/abs/2401.18079), [KIVI](https://proceedings.mlr.press/v235/liu24bz.html), [Palu](https://arxiv.org/abs/2407.21118), [Eigen Attention](https://arxiv.org/abs/2408.05646), [DeepSeek MLA](https://arxiv.org/abs/2405.04434), [QuIP#](https://arxiv.org/abs/2402.04396), [StreamingLLM](https://arxiv.org/abs/2309.17453), [CacheBlend](https://arxiv.org/abs/2405.16444), [semantic entropy](https://doi.org/10.1038/s41586-024-07421-0). Full code anchors, caveats, matched controls and provisional gates in #167.

@@ -878,5 +878,22 @@
       "docs/plan/rd-j1b.md",
       "docs/results/rd-j1-2027-01-01/README.md"
     ]
+  },
+  {
+    "id": "I-038",
+    "title": "ORL-1 passive rule acquisition under a finite prior",
+    "tracks": [
+      "representation",
+      "learning",
+      "dynamics",
+      "efficiency"
+    ],
+    "status": "closed-negative",
+    "summary": "Measured B on eight supported held blocks at ordered 64. Only exact enumeration passed, with 40,608/40,608 identified words on original labels. GRU, HAE and kernel ridge each abstained on all scored words. Ordered returns added four d1 edges per twin over scalar and duplicate in every block, but gained over shuffled counts in only four blocks. Stop the tested acquisition claim. Transfer-only S3 needs an owner decision and separate GPU approval.",
+    "paths": [
+      "docs/plan/orl-1.md",
+      "docs/plan/orl-1-run.md",
+      "docs/results/orl-1-2027-01-01/README.md"
+    ]
   }
 ]
