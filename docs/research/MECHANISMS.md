@@ -272,6 +272,7 @@
 - [I-036](DASHBOARD.md#i-036) RD-J0 identifiability and falsification harness —  scoped-pass
 - [I-037](DASHBOARD.md#i-037) RD-J1 blind representation learning and operator extraction —  inconclusive
 - [I-038](DASHBOARD.md#i-038) ORL-1 passive rule acquisition under a finite prior —  closed-negative
+- [I-041](DASHBOARD.md#i-041) G3 learned proposer for certified rule acquisition, stage 0 —  closed-negative
 
 **External sources**
 
@@ -335,6 +336,7 @@
 - [I-036](DASHBOARD.md#i-036) RD-J0 identifiability and falsification harness —  scoped-pass
 - [I-037](DASHBOARD.md#i-037) RD-J1 blind representation learning and operator extraction —  inconclusive
 - [I-038](DASHBOARD.md#i-038) ORL-1 passive rule acquisition under a finite prior —  closed-negative
+- [I-041](DASHBOARD.md#i-041) G3 learned proposer for certified rule acquisition, stage 0 —  closed-negative
 
 **External sources**
 
@@ -403,6 +405,7 @@
 - [I-037](DASHBOARD.md#i-037) RD-J1 blind representation learning and operator extraction —  inconclusive
 - [I-038](DASHBOARD.md#i-038) ORL-1 passive rule acquisition under a finite prior —  closed-negative
 - [I-040](DASHBOARD.md#i-040) Typed K/V carrier and matched receiver LoRA in Qwen —  closed-negative
+- [I-041](DASHBOARD.md#i-041) G3 learned proposer for certified rule acquisition, stage 0 —  closed-negative
 
 **External sources**
 
