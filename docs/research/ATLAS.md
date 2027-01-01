@@ -154,7 +154,14 @@ Only exact enumeration passed under the announced finite prior, solving
 blocks. The selected GRU, HAE and kernel ridge abstained throughout the
 scored list. Ordered returns improved on shuffled counts in only four
 twin blocks. Outcome B stops this acquisition claim. S2 stays closed.
-Transfer-only S3 needs the owner's decision and separate GPU approval.
+The owner approved a separate transfer-only S3.
+
+**[Measured, I-039 / ORL-3](../results/orl-3-2027-01-01/README.md).**
+Frozen execution passed correctness, swaps, retention and refusal on
+exact-certified rules. Direct CPU and CUDA interpreters beat native on
+total and job cost in all 96 cells each. Zero of eight blocks cleared
+the cost gate. TRANSFER_ONLY ends S3. The 36 deferred external settings
+remain unmeasured. S4 stays closed pending a new owner decision.
 
 ### PhaseAttn — post-hoc shared KV subspaces, portable memory and causal routing (2027-01-01)
 
