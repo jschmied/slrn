@@ -1,0 +1,181 @@
+{
+ "development": {
+  "sha256": "c4f22264857c2eb3b5c26e492d95ce4b1a8b26440518a10c101f2a93bf83cc5d",
+  "worlds": [
+   "0411d17b03e44876ecfe755db8fd7a77fcde600a7fe1d136430130294bcd4380",
+   "237f462b8923f61444f14816b96fa1aa1219eaf74d83e36c0804d8f38bda681c",
+   "25ecfc3b8571598acd46bd93c770e58dc0eec2bb8dc4d72df72095274958c82d",
+   "2d059f822a41d984f88ff9038193d3ae8848b53c919402e65a0314c4ce6f8a48",
+   "3362cf874e5e6252fdc0376442b150b2be82941b6835689d4d1e5ad19edd8473",
+   "3699d67820629066e9196605b49dadf9df8a7979968d81e332440fea5d548bfd",
+   "4a0b21ee8c0336f61e011d3012725db49e452db8cffda8ede592264e718fa21e",
+   "51a4ff3f43a8cb7b2c0890daa3d08c09995fdf5295ebc53018e145f581cd74f0",
+   "5e7bbe18ced56cbf6a8b613ab45539f462fb3fa10a34c0699992deefd14d1644",
+   "7b95e59f47a59890fe3ca1fe80764a06183ca077b7d476cbaada2208579b3588",
+   "80f8094569a48c18a2d2ae1b974ae210a212d1a28d6bee115c42a722fb0c82ae",
+   "84fb0ba6bcd7ddef27e39d0989cb5e1dc6b935193c5d3e826d5f1753051e84a2",
+   "9f6627e31bb1b7ffdeeb87f307b8e250c35a1fc08cc2e4bce027ad09ae87537c",
+   "a0c3d91e5d178a39be2ecd4cd8bfa6a3a4b5fde6a04564f8a6c9a20eb1045b19",
+   "a6371fcd23314c69cd1b8b2e21929c4bbcbaa5f8b2efa19afcb6b838ba2b2413",
+   "a7830fb7a06bdfd942da0e0256f7b255bef6d95ffde231dc19c722afac23e80a",
+   "b43902a12287faf36063a2c00ce532c83b88805a07df0acbdd43c8b6f4d0ef88",
+   "bba377d5f4c5d03883c6d513333bc17eab513a7b14baf96e101c49a348fc4347",
+   "ce8026a07ba445c4a5427154c71f365ed3f58ac5b99f99868d0c4122b934ed64",
+   "d05f35bb210546c1be68bdadb54e965fcb388505895c6cb814fc9957308a41f4",
+   "d7016b85f5936c4035ce1576c145e6c6f4548d4608b9aeb69142d9ace327faf0",
+   "ec07134adc228c7c0880db424c8f75b694eac3a44f58c58fd4006ef53f7f11be",
+   "fa300bd8d6234938255650584f9c6111c868b5a66da61697be9a1d6d9e60afee",
+   "fa33ad4fd5fefa9a15e60d12cec32e6a7fd5c333f05c99af0466d94e63a23a22"
+  ]
+ },
+ "fit_cpu": {
+  "exact": 0.03600079999995387,
+  "exact_index_bytes": 1149984,
+  "gf2": 0.0009994080000410577,
+  "gf2_index_bytes": 40320,
+  "gru": 101.29536780799978,
+  "hae": 102.4944760960001,
+  "kernel": 64.2775376159998
+ },
+ "frozen": {
+  "gru": {
+   "raw": 51268,
+   "sha256": "4f5ccd7267b2c38e2f20d8ef0aa2e6e7b913f9395fbef6e266b700bda3146487",
+   "stored": 54888
+  },
+  "hae": {
+   "raw": 63812,
+   "sha256": "426a3977d7c8ae709b7a71cda75b406dfc3791b2ac9d459ad10b73bbeed65aca",
+   "stored": 66652
+  },
+  "kernel": {
+   "raw": 8165380,
+   "sha256": "0559ff7aed8d877a665c2a1cb21cd20cea420b7648c20f5a5a2b39bd0134bcc5",
+   "stored": 8166130
+  }
+ },
+ "neural": "gru",
+ "nominee": "gru",
+ "selection": {
+  "gru": {
+   "arm": "gru",
+   "bytes": 51268,
+   "counts": {
+    "E": [
+     [
+      0,
+      13392
+     ],
+     [
+      0,
+      6912
+     ]
+    ],
+    "G": [
+     [
+      0,
+      13392
+     ],
+     [
+      0,
+      6912
+     ]
+    ],
+    "T": [
+     [
+      0,
+      13392
+     ],
+     [
+      0,
+      6912
+     ]
+    ]
+   },
+   "cpu": 15.88671464000003,
+   "cut": 0.9,
+   "false": 0,
+   "grid": 2
+  },
+  "hae": {
+   "arm": "hae",
+   "bytes": 63812,
+   "counts": {
+    "E": [
+     [
+      0,
+      13392
+     ],
+     [
+      0,
+      6912
+     ]
+    ],
+    "G": [
+     [
+      0,
+      13392
+     ],
+     [
+      0,
+      6912
+     ]
+    ],
+    "T": [
+     [
+      0,
+      13392
+     ],
+     [
+      0,
+      6912
+     ]
+    ]
+   },
+   "cpu": 16.09609995200006,
+   "cut": 0.9,
+   "false": 0,
+   "grid": 2
+  },
+  "kernel": {
+   "arm": "kernel",
+   "bytes": 8165380,
+   "counts": {
+    "E": [
+     [
+      0,
+      13392
+     ],
+     [
+      0,
+      6912
+     ]
+    ],
+    "G": [
+     [
+      0,
+      13392
+     ],
+     [
+      0,
+      6912
+     ]
+    ],
+    "T": [
+     [
+      0,
+      13392
+     ],
+     [
+      0,
+      6912
+     ]
+    ]
+   },
+   "cpu": 43.35047534400006,
+   "cut": 0.5,
+   "false": 0,
+   "grid": 1
+  }
+ }
+}

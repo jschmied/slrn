@@ -148,6 +148,14 @@ accuracy on the same E2 map but missed the all-panel margin and 2× total
 cost target. No native SLRN runtime participated. Stop J1. Revisit G3 only
 with independent evidence of rule acquisition before testing new goals.
 
+**[Measured, I-038 / ORL-1](../results/orl-1-2027-01-01/README.md).**
+Only exact enumeration passed under the announced finite prior, solving
+40,608/40,608 ordered-64 words on original labels across eight supported
+blocks. The selected GRU, HAE and kernel ridge abstained throughout the
+scored list. Ordered returns improved on shuffled counts in only four
+twin blocks. Outcome B stops this acquisition claim. S2 stays closed.
+Transfer-only S3 needs the owner's decision and separate GPU approval.
+
 ## Current capability review — 2026-12-28
 
 > **Status note (2026-12-28, post-review update):** The review below was added in `83605d1` and describes `main` at `19bb50d` (preserved verbatim). Subsequent merged evidence: `I-032` Stage 2 (G1 forced-start confirmation on 8 fresh seeds, `slot-factored`) was independently recounted and merged `scoped-pass` at `64fc6da` (`docs/results/ec4-phaseB-2026-12-28/README.md`), and `I-033` (Phase C / X1 semantic HALT readout on frozen `I-032` cores) is recorded as `scoped-pass` (`docs/results/ec5-x1-2026-12-28/README.md`, preserving the caveat that `H-sem == decoded-sym` is a `33p` similarity readout on an already exact near-simplex state code, not new multi-step search/recovery).

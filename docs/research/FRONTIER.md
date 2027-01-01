@@ -106,6 +106,14 @@ accuracy on the same E2 map but missed the all-panel margin and 2× total
 cost target. No native SLRN runtime participated. Stop J1. Revisit G3 only
 with independent evidence of rule acquisition before testing new goals.
 
+**[Measured, I-038 / ORL-1](../results/orl-1-2027-01-01/README.md).**
+Only exact enumeration passed under the announced finite prior, solving
+40,608/40,608 ordered-64 words on original labels across eight supported
+blocks. The selected GRU, HAE and kernel ridge abstained throughout the
+scored list. Ordered returns improved on shuffled counts in only four
+twin blocks. Outcome B stops this acquisition claim. S2 stays closed.
+Transfer-only S3 needs the owner's decision and separate GPU approval.
+
 **Capability integration gate (proposal, not run).** Once these components work, compare a frozen pretrained LM with an internal SLRN
 side channel against the unchanged LM, standard retrieval/text or symbolic tools and a matched adapter on novel multi-step tasks.
 A valid gain is better capability at matched cost or equivalent capability at substantially lower measured total cost; require
