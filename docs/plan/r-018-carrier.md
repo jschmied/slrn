@@ -146,6 +146,14 @@ same rotation. Eight quartets per bank, **30 paired units**. Count invalid
 text intermediates as misses. Emit one unmasked greedy token. Ties and
 nonfinite logits fail integrity. No forced-choice credit.
 
+**Pre-draw scoring amendment (2027-01-01, #7474).** Project the final
+normalized BF16 state against the frozen tied embedding in FP32 for every
+scored prediction, including validation, text, controls and retention.
+FP32 ties or nonfinite scores stop the run. Count BF16 top ties resolved
+during smoke. Training losses keep their original precision. I-008 and
+I-008s scored BF16 logits, so historical 181 and 152 also differ on this
+axis and serve only as context.
+
 ## Three fits at most
 
 **Shared source.** Keep the [tfb2f sender](../adapter-stage2-trained-foldback-v2.md)
@@ -263,6 +271,8 @@ deployment path gets no speed claim.
 
 ## Controls and blind decision
 
+**Post-draw amendment (2027-01-01, #7495, before score inspection).** Correct the erroneous NULL single-endpoint veto to the registered zero complete quartets (0/240), zero pairs complete across four rotations (0/60) and exact opposing symmetry. Single endpoints are descriptive. Resume only from the hashed evidence without a redraw.
+
 Run all controls on the identical paired panel. B, C and any triggered L
 receive the common legacy battery in [the registered order](../adapter-stage2-trained-foldback-v2.md#integrity-gates-validation-selection-verbatim-tfb1-floors-and-verdicts).
 
@@ -364,6 +374,13 @@ requires a strictly positive paired joint lower bound versus TEXT-CHAIN,
 then independent replication. This plan grants no replication draw.
 
 ## Feasibility and stop
+
+**Pre-draw accounting amendment (2027-01-01, #7481).** On the integrated
+GB10, gate the host on peak sampled process PSS at every guard including
+update boundaries. Record peak RSS separately as a diagnostic. Keep the
+16 GB host and 32 GB device ceilings and also gate their sum at 48 GB.
+Apply the same 25% forecast margin. Never subtract an allocator peak
+from an unrelated RSS sample.
 
 **Planning estimates.** CPU intake and audit 10–20 min total. Exclusive
 dispatcher GB10, 90–150 min total including smoke and the possible L,
