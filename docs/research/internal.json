@@ -912,5 +912,20 @@
       "docs/plan/r-018-run.md",
       "docs/results/i040-2027-01-01/README.md"
     ]
+  },
+  {
+    "id": "I-041",
+    "title": "G3 learned proposer for certified rule acquisition, stage 0",
+    "tracks": [
+      "learning",
+      "representation",
+      "efficiency"
+    ],
+    "status": "closed-negative",
+    "summary": "Measured STOP before training on 48 development worlds. Direct recovery was fastest in all 48. Cell medians of the optimistic perfect-proposal cost were 1.31–1.55× direct against a 0.50× ceiling. The proxy and projected training cost each missed on 4/4 blocks in all four order-64 cells. Retire this proposer under the tested cost model. No held-family evaluation or optimizer step.",
+    "paths": [
+      "docs/plan/g3-learned-proposer.md",
+      "docs/results/i041-2027-01-01/README.md"
+    ]
   }
 ]

@@ -1,6 +1,6 @@
 # Research frontier and cross-research synthesis
 
-As of 2026-12-31. Sections dated 2026-12-28 and earlier are kept below as written; the [history](HISTORY_INDEX.md) preserves earlier decisions.
+As of 2027-01-01. Sections dated 2026-12-28 and earlier are kept below as written; the [history](HISTORY_INDEX.md) preserves earlier decisions.
 
 Evidence classes used below: **[measured]** controlled SLRN result (E4, with record ID); **[guarantee]** mathematical
 property; **[reported]** external claim (E1-E3, source ID); **[speculation]** untested idea.
@@ -116,7 +116,18 @@ Only exact enumeration passed under the announced finite prior, solving
 blocks. The selected GRU, HAE and kernel ridge abstained throughout the
 scored list. Ordered returns improved on shuffled counts in only four
 twin blocks. Outcome B stops this acquisition claim. S2 stays closed.
-Transfer-only S3 needs the owner's decision and separate GPU approval.
+[I-039](../results/orl-3-2027-01-01/README.md) subsequently closed S3
+with TRANSFER_ONLY. Direct interpreters won the cost comparison.
+
+**[Measured, I-041 / G3 stage 0](../results/i041-2027-01-01/README.md).**
+STOP retires the [learned proposer](../plan/g3-learned-proposer.md)
+under this cost model. Menu construction and serialization alone took
+76.83–80.98% of direct full cost. Even exempting the optimistic proxy
+from that charge, it missed the 50% ceiling in all 48 development worlds.
+Training projected from one dry batch independently exhausted the budget
+at 1,024 acquisitions. No training, selection or sealed study follows.
+Keep 891862–891864 unused. The broader [R-030](ideas/r-030.md) question
+remains open.
 
 **Capability integration gate (proposal, not run).** Once these components work, compare a frozen pretrained LM with an internal SLRN
 side channel against the unchanged LM, standard retrieval/text or symbolic tools and a matched adapter on novel multi-step tasks.
