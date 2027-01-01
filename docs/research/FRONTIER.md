@@ -24,10 +24,14 @@ Start with available sealed artifacts and frozen diagnostics. Any fresh training
    (+3.33 pp versus fresh epoch 1, paired 95% interval −0.83 to +7.92). Category errors affected
    77 of 80 missed quartets. Legacy PARTIAL, with joint, category, PERM-H1 and noninferiority misses.
    **P0.1 decision.** The selection-only test failed. Stop for review. No reroll or rescue.
+   **Measured, [I-040](../results/i040-2027-01-01/README.md).** CLOSE_BOTH. The typed carrier failed
+   copy validation (20/160). Receiver LoRA reached 188/240 against the bridge's 175 and text's 219.
+   The paired lower bound against text and persistent category errors ruled out delivery. Retire
+   both tested recipes. The two mixed-read swaps reused the same donor and are uninterpretable.
    [R-018](ideas/r-018.md) remains conditional. Any receiver or carrier change needs separate review,
    a fresh panel and matched parameter and compute controls. Compare the frozen LM, text-chain and retrieval,
-   absent and swapped carriers and head-only injection. Multi-hop reasoning, distractor robustness,
-   free generation, ordinary language retention and end-to-end costs remain untested here.
+   absent and swapped carriers and head-only injection. The four-book prose check passed. General reasoning, broad
+   retention, distractor robustness and end-to-end costs remain open.
 
 2. **X4-R on hold · Evidence selection on both checkpoint families (I-034c–j / R-030).**
    [Measured, I-034e/f](../results/i034f-2026-12-31/README.md): blocking direct first-layer query access to the three word

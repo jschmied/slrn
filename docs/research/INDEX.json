@@ -906,6 +906,23 @@
         "docs/plan/orl-1-run.md",
         "docs/results/orl-1-2027-01-01/README.md"
       ]
+    },
+    {
+      "id": "I-040",
+      "title": "Typed K/V carrier and matched receiver LoRA in Qwen",
+      "tracks": [
+        "language",
+        "memory",
+        "routing",
+        "efficiency"
+      ],
+      "status": "closed-negative",
+      "summary": "Measured CLOSE_BOTH on 30 paired banks. The typed carrier copied 20/160 on validation and solved 2/240 quartets. Receiver LoRA solved 188 versus 175 for the matched bridge and 219 for TEXT-CHAIN. Its gain over the bridge was +5.42 pp (paired 95% interval +2.50 to +8.75), but the lower bound against text was −18.75 pp and all 52 misses involved category errors. Retire both tested recipes. Two single-site swaps reused the same donor and cannot identify site effects.",
+      "paths": [
+        "docs/plan/r-018-carrier.md",
+        "docs/plan/r-018-run.md",
+        "docs/results/i040-2027-01-01/README.md"
+      ]
     }
   ],
   "ideas": [
@@ -1370,7 +1387,8 @@
         "I-006",
         "I-007",
         "I-008",
-        "I-008s"
+        "I-008s",
+        "I-040"
       ],
       "priority": "P2",
       "sources": [
@@ -1385,7 +1403,7 @@
         "memory",
         "routing"
       ],
-      "updated": "2026-12-31",
+      "updated": "2027-01-01",
       "file": "ideas/r-018.md"
     },
     {
@@ -4370,6 +4388,11 @@
     {
       "source": "R-018",
       "target": "I-008s",
+      "relation": "internal"
+    },
+    {
+      "source": "R-018",
+      "target": "I-040",
       "relation": "internal"
     },
     {

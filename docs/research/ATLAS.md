@@ -124,7 +124,8 @@ The [recovery plan](../plan/recovery-2026-12-31.md) ranks follow-ups and separat
 | X5-G0 · [I-035g](../results/x5g0-2026-12-31/README.md) | HARNESS_PASS separates truth from fidelity on one synthetic world. This releases only a G1 design for one nonorthogonal challenger. No induction claim. |
 | X5-G1 · [I-035h](../results/x5g1-2026-12-31/README.md) | COMPARISON_OPEN. C and three classical controls passed all eight packets. Faster full fits used more storage and arithmetic. No SLRN-specific advantage established. |
 | X5 operator replacement · [I-035i](../results/x5op-2026-12-31/README.md) | UNRESOLVED. Native passed 8/8. Of 56 replacement decisions, 46 abstained and 10 failed after submission. All seven distinct submissions missed d1 fidelity. Pause X5-G pending a different capability question. |
-| R-018 · [I-008s](../results/i008s-2026-12-31/README.md) | The same bridge lost ground on fresh nouns. Fewer noun repeats at epoch 12 coincided with worse forced category discrimination. Close selection for this recipe. The receiver question remains open. |
+| R-018 · [I-008s](../results/i008s-2026-12-31/README.md) | The same bridge lost ground on fresh nouns. Fewer noun repeats at epoch 12 coincided with worse forced category discrimination. Close selection for this recipe. |
+| R-018 · [I-040](../results/i040-2027-01-01/README.md) | Measured CLOSE_BOTH. Typed K/V reads failed validation. Receiver LoRA gained 13 quartets over the bridge but trailed text by 31 and missed the category gate. Exclude both defective mixed-read swaps. |
 
 Keep S32, unchanged M1, Coherence Capital and frozen additive/delta splitting closed.
 
@@ -165,7 +166,7 @@ Transfer-only S3 needs the owner's decision and separate GPU approval.
 | PA-1 | [X4-R / R-030](ideas/r-030.md), [X5 L-orth / R-014](ideas/r-014.md), [L-orth recommendation](../plan/x5-lorth-recommendation.md) | Joint vs per-head and rank-allocated/group PCA, budget matched, held-out task truth and one-hop guards. X4-R HOLD and X5-G PAUSE remain. |
 | PA-2 | [R-005](ideas/r-005.md), [R-014](ideas/r-014.md) | Relative phase checks vs explicit timestamps/full re-encoding; distinguish position from content; no H2-T rerun. |
 | PA-3 | [X2-A / R-030](ideas/r-030.md), [swappable latent memory / R-011](ideas/r-011.md), [protected edits / R-012](ideas/r-012.md) | Independently acquired typed records, order/conflict controls, exact slots and witnessed novel goals; fold into X2-A only. |
-| PA-4 | [R-018](ideas/r-018.md) | Conditional typed native K/V carrier, compare early/mid/final injection, one-shot vs repeated reads and text-chain; no gate reset. |
+| PA-4 | [R-018](ideas/r-018.md) | I-040 closed the tested typed K/V carrier and receiver rank budget. Keep the text and category gates for any new mechanism. |
 | PA-5 | [E-B / FRONTIER](FRONTIER.md), [X1 / R-029](ideas/r-029.md) | Pre-decision calibrated signals vs margin/semantic stop, stable wrong attractors, matched compute; no clean-ceiling rerun. |
 
 Park E0; prefer capability-first integration, not kernel optimization. Keep existing hypotheses, verdicts and authorization unchanged. No I-record until a separately approved experiment is registered. No run, allocation or status change.

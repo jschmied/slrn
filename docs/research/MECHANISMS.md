@@ -51,6 +51,7 @@
 - [I-032](DASHBOARD.md#i-032) Exp E-C Phase B convergence recipe transfer and architectural 2x2 on the I-030 core —  scoped-pass
 - [I-033](DASHBOARD.md#i-033) Exp E-C Phase C (X1) goal-conditioned first-hitting semantic HALT on frozen cores —  scoped-pass
 - [I-034](DASHBOARD.md#i-034) Exp E-C Phase D (X4) rule induction of unobserved order-8 transitions into frozen B6b-B cores —  closed-negative
+- [I-040](DASHBOARD.md#i-040) Typed K/V carrier and matched receiver LoRA in Qwen —  closed-negative
 
 **External sources**
 
@@ -124,6 +125,7 @@
 - [I-034h](DASHBOARD.md#i-034h) Frozen X4-R access and query paths on I-034d —  completed
 - [I-034i](DASHBOARD.md#i-034i) X4-R endpoint, spacing and cross-layout exchanges —  completed
 - [I-034j](DASHBOARD.md#i-034j) X4-R fixed spacing on binding and relevant evidence —  closed-negative
+- [I-040](DASHBOARD.md#i-040) Typed K/V carrier and matched receiver LoRA in Qwen —  closed-negative
 
 **External sources**
 
@@ -400,6 +402,7 @@
 - [I-035t](DASHBOARD.md#i-035t) Fixed-budget competence screen for U_a1 and D-best_s128 (V_val) —  completed
 - [I-037](DASHBOARD.md#i-037) RD-J1 blind representation learning and operator extraction —  inconclusive
 - [I-038](DASHBOARD.md#i-038) ORL-1 passive rule acquisition under a finite prior —  closed-negative
+- [I-040](DASHBOARD.md#i-040) Typed K/V carrier and matched receiver LoRA in Qwen —  closed-negative
 
 **External sources**
 
@@ -443,6 +446,7 @@
 - [I-007](DASHBOARD.md#i-007) LM Stage 2 text gates and readout placement —  mixed
 - [I-008](DASHBOARD.md#i-008) LM Stage 2 writers and native latent communication —  mixed
 - [I-008s](DASHBOARD.md#i-008s) Semantic checkpoint selection for the native LM bridge —  mixed
+- [I-040](DASHBOARD.md#i-040) Typed K/V carrier and matched receiver LoRA in Qwen —  closed-negative
 
 **External sources**
 

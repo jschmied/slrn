@@ -99,3 +99,20 @@ archived manifest, old source and exposure receipts from disk.
   Deltas use the same bootstrap draws. `*_OVER_TEXT` still requires
   independent replication. Only a valid miss can select the next arm.
   No formal result follows from a failed forecast or integrity check.
+
+## I-040 integration and archival recount
+
+Merge the results tip with `--no-ff` into the integration branch based
+on `e73225b`. Its first-parent history from `1766b5f` contains the runner
+(`7fe2705`), pre-draw accounting (`d22caa2`), sealed continuation
+(`60515c6`) and the [I-040 record](../results/i040-2027-01-01/README.md).
+One merge includes the full stack. Keep the G3 design and I-039 entry.
+Check the merged tree with `python -B scripts/build_research_index.py --check`
+and `python -B -m pytest -q tests/test_r018.py tests/test_research_atlas.py`.
+
+Both draws and the one continuation are spent. The earlier commands
+describe provenance. For archival verification use only `--recount` on
+the completed `resume.json` with its evidence at `60515c6`. Preserve
+the original mixed-read outputs as invalid diagnostics. Any future
+correction must pair the same task across donors and test that mapping
+independently. Keep it separate from the source-bound historical runner.
