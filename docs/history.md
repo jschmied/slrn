@@ -4500,3 +4500,10 @@ budget and removes the known frame from inference. Synthetic checks only.
 metric from calibration observations and one stored scalar. On squares
 the first-order decoder expansion already crossed tolerance on all
 1,305 new hybrid misses. A bilinear refit passed 0/20 restart panels.
+
+## 2027-01-02 · Frozen square controls prepared
+
+**Prepared.** [Decoder cycles and observation metrics](plan/reset-square.md)
+follow I-048 on squareD and squareC. Reuse pinned open fits. Separate
+raw ambiguity, restricted identification and the best attainable
+output-ray accuracy. Synthetic checks only so far.

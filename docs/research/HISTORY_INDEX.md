@@ -189,4 +189,5 @@ All level-2 and level-3 headings in [the canonical project history](../history.m
 - [2027-01-02 · Prepare frozen rollout checks after I-045](../history.md?plain=1#L4474-L4480)
 - [2027-01-02 · I-047 · Decoder replacement and radial drift](../history.md?plain=1#L4481-L4488)
 - [2027-01-02 · Prepare local transition and blind metric checks](../history.md?plain=1#L4489-L4495)
-- [2027-01-02 · I-048 · Calibration metric and local transition errors](../history.md?plain=1#L4496-L4502)
+- [2027-01-02 · I-048 · Calibration metric and local transition errors](../history.md?plain=1#L4496-L4503)
+- [2027-01-02 · Frozen square controls prepared](../history.md?plain=1#L4504-L4509)
