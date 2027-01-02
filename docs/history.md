@@ -4632,3 +4632,9 @@ conditional guesses despite paying for a synchronized repeat.
 **[Measured](results/i058-2027-01-02/README.md).** Joint fitting solved 16/16 open worlds after a fresh action fit.
 Conservation solved 13. An exploratory validation choice between
 conservation and kernel solved 15. The sensor family was supplied.
+
+## 2027-01-02 · I-059 · Verified finite rules in frozen X2 memory
+
+**[Measured](results/i059-2027-01-02/README.md).** The frozen core matched direct execution on 36,720 programs.
+Editing B changed 900 answers per layout and preserved every unrelated
+answer. Search was external and the program supplied stop flags.

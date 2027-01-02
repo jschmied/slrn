@@ -1219,6 +1219,21 @@
         "docs/plan/reset-joint.md",
         "docs/results/i058-2027-01-02/README.md"
       ]
+    },
+    {
+      "id": "I-059",
+      "title": "Verified finite rules in frozen X2 memory",
+      "tracks": [
+        "memory",
+        "dynamics",
+        "efficiency"
+      ],
+      "status": "completed",
+      "summary": "Measured DIAGNOSTIC. Across three open layouts all 36,720 programs matched direct execution. Four B entries and 900 primary answers changed per layout. Unrelated answers stayed fixed, both bad writes were refused and restore succeeded. Enumeration and stopping cues were supplied.",
+      "paths": [
+        "docs/plan/reset-interface.md",
+        "docs/results/i059-2027-01-02/README.md"
+      ]
     }
   ],
   "ideas": [
@@ -1487,7 +1502,8 @@
         "I-032",
         "I-033",
         "I-034",
-        "I-034c"
+        "I-034c",
+        "I-059"
       ],
       "priority": "P2",
       "sources": [
@@ -1508,7 +1524,7 @@
         "language",
         "representation"
       ],
-      "updated": "2026-12-29",
+      "updated": "2027-01-02",
       "file": "ideas/r-011.md"
     },
     {
@@ -1588,7 +1604,8 @@
         "I-055",
         "I-056",
         "I-057",
-        "I-058"
+        "I-058",
+        "I-059"
       ],
       "priority": "P2",
       "sources": [
@@ -2072,7 +2089,8 @@
         "I-055",
         "I-056",
         "I-057",
-        "I-058"
+        "I-058",
+        "I-059"
       ],
       "priority": "P1",
       "sources": [
@@ -2110,7 +2128,8 @@
         "I-033",
         "I-034",
         "I-034c",
-        "I-035"
+        "I-035",
+        "I-059"
       ],
       "priority": "P2",
       "sources": [
@@ -2130,7 +2149,7 @@
         "representation",
         "efficiency"
       ],
-      "updated": "2026-12-30",
+      "updated": "2027-01-02",
       "file": "ideas/r-031.md"
     },
     {
@@ -2208,7 +2227,8 @@
         "I-055",
         "I-056",
         "I-057",
-        "I-058"
+        "I-058",
+        "I-059"
       ],
       "priority": "P0",
       "sources": [
@@ -4082,7 +4102,14 @@
       "title": "2027-01-02 · I-058 · Joint acquisition with composed sensors",
       "level": 2,
       "first_line": 4630,
-      "last_line": 4634,
+      "last_line": 4635,
+      "date": "2027-01-02"
+    },
+    {
+      "title": "2027-01-02 · I-059 · Verified finite rules in frozen X2 memory",
+      "level": 2,
+      "first_line": 4636,
+      "last_line": 4640,
       "date": "2027-01-02"
     }
   ],
@@ -4618,6 +4645,11 @@
       "relation": "internal"
     },
     {
+      "source": "R-011",
+      "target": "I-059",
+      "relation": "internal"
+    },
+    {
       "source": "R-012",
       "target": "S-003",
       "relation": "sources"
@@ -4860,6 +4892,11 @@
     {
       "source": "R-014",
       "target": "I-058",
+      "relation": "internal"
+    },
+    {
+      "source": "R-014",
+      "target": "I-059",
       "relation": "internal"
     },
     {
@@ -5913,6 +5950,11 @@
       "relation": "internal"
     },
     {
+      "source": "R-030",
+      "target": "I-059",
+      "relation": "internal"
+    },
+    {
       "source": "R-031",
       "target": "S-004",
       "relation": "sources"
@@ -6000,6 +6042,11 @@
     {
       "source": "R-031",
       "target": "I-035",
+      "relation": "internal"
+    },
+    {
+      "source": "R-031",
+      "target": "I-059",
       "relation": "internal"
     },
     {
@@ -6285,6 +6332,11 @@
     {
       "source": "R-033",
       "target": "I-058",
+      "relation": "internal"
+    },
+    {
+      "source": "R-033",
+      "target": "I-059",
       "relation": "internal"
     },
     {

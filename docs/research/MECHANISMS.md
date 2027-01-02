@@ -131,6 +131,7 @@
 - [I-039](DASHBOARD.md#i-039) ORL-3 frozen execution of exact-certified rules —  mixed
 - [I-040](DASHBOARD.md#i-040) Typed K/V carrier and matched receiver LoRA in Qwen —  closed-negative
 - [I-051](DASHBOARD.md#i-051) AS-2 intervention twins —  completed
+- [I-059](DASHBOARD.md#i-059) Verified finite rules in frozen X2 memory —  completed
 
 **External sources**
 
@@ -229,6 +230,7 @@
 - [I-056](DASHBOARD.md#i-056) AS-3 calibrated readers under rule edits —  completed
 - [I-057](DASHBOARD.md#i-057) AS-3 pooling under persistent sensor shifts —  completed
 - [I-058](DASHBOARD.md#i-058) Joint acquisition with composed sensors —  completed
+- [I-059](DASHBOARD.md#i-059) Verified finite rules in frozen X2 memory —  completed
 
 **External sources**
 
@@ -484,6 +486,7 @@
 - [I-056](DASHBOARD.md#i-056) AS-3 calibrated readers under rule edits —  completed
 - [I-057](DASHBOARD.md#i-057) AS-3 pooling under persistent sensor shifts —  completed
 - [I-058](DASHBOARD.md#i-058) Joint acquisition with composed sensors —  completed
+- [I-059](DASHBOARD.md#i-059) Verified finite rules in frozen X2 memory —  completed
 
 **External sources**
 

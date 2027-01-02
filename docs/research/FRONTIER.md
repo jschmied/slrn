@@ -105,6 +105,11 @@ Joint fitting solved 16/16 open worlds after a fresh action fit.
 Conservation solved 13. An exploratory validation choice between
 conservation and kernel solved 15. The sensor family was supplied.
 
+**[Measured · I-059](../results/i059-2027-01-02/README.md).**
+The frozen core matched direct execution on 36,720 programs.
+Editing B changed 900 answers per layout and preserved every unrelated
+answer. Search was external and the program supplied stop flags.
+
 **Recommendation.** Keep these finite [intervention controls](../plan/as2-twins.md)
 as a classical baseline. The [square fixture](../plan/reset-ranking.md)
 remains retired. Independent acquisition evidence remains a prerequisite
