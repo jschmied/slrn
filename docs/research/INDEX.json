@@ -2209,6 +2209,37 @@
       ],
       "updated": "2027-01-02",
       "file": "ideas/r-033.md"
+    },
+    {
+      "id": "R-034",
+      "internal": [
+        "I-026",
+        "I-032",
+        "I-033",
+        "I-034",
+        "I-034e",
+        "I-035",
+        "I-035s",
+        "I-035o"
+      ],
+      "priority": "P2",
+      "sources": [
+        "S-026",
+        "S-027",
+        "S-029",
+        "S-031"
+      ],
+      "status": "conditional",
+      "title": "Grouped Clifford-inspired interactions for compact recurrent reasoning",
+      "tracks": [
+        "memory",
+        "dynamics",
+        "representation",
+        "learning",
+        "efficiency"
+      ],
+      "updated": "2026-12-31",
+      "file": "ideas/r-034.md"
     }
   ],
   "sources": [
@@ -2604,6 +2635,20 @@
         "efficiency"
       ],
       "file": "sources/s-030.md"
+    },
+    {
+      "as_of": "2026-12-31",
+      "evidence": "E2",
+      "id": "S-031",
+      "title": "CliffordNet and Subspace Clifford Networks: grouped bivector interactions",
+      "tracks": [
+        "memory",
+        "dynamics",
+        "representation",
+        "learning",
+        "efficiency"
+      ],
+      "file": "sources/s-031.md"
     }
   ],
   "history": [
@@ -6199,6 +6244,66 @@
     {
       "source": "R-033",
       "target": "I-057",
+      "relation": "internal"
+    },
+    {
+      "source": "R-034",
+      "target": "S-026",
+      "relation": "sources"
+    },
+    {
+      "source": "R-034",
+      "target": "S-027",
+      "relation": "sources"
+    },
+    {
+      "source": "R-034",
+      "target": "S-029",
+      "relation": "sources"
+    },
+    {
+      "source": "R-034",
+      "target": "S-031",
+      "relation": "sources"
+    },
+    {
+      "source": "R-034",
+      "target": "I-026",
+      "relation": "internal"
+    },
+    {
+      "source": "R-034",
+      "target": "I-032",
+      "relation": "internal"
+    },
+    {
+      "source": "R-034",
+      "target": "I-033",
+      "relation": "internal"
+    },
+    {
+      "source": "R-034",
+      "target": "I-034",
+      "relation": "internal"
+    },
+    {
+      "source": "R-034",
+      "target": "I-034e",
+      "relation": "internal"
+    },
+    {
+      "source": "R-034",
+      "target": "I-035",
+      "relation": "internal"
+    },
+    {
+      "source": "R-034",
+      "target": "I-035s",
+      "relation": "internal"
+    },
+    {
+      "source": "R-034",
+      "target": "I-035o",
       "relation": "internal"
     }
   ]
