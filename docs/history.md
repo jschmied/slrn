@@ -4500,3 +4500,18 @@ budget and removes the known frame from inference. Synthetic checks only.
 metric from calibration observations and one stored scalar. On squares
 the first-order decoder expansion already crossed tolerance on all
 1,305 new hybrid misses. A bilinear refit passed 0/20 restart panels.
+
+## 2027-01-02 · Frozen square controls prepared
+
+**Prepared.** [Decoder cycles and observation metrics](plan/reset-square.md)
+follow I-048 on squareD and squareC. Reuse pinned open fits. Separate
+raw ambiguity, restricted identification and the best attainable
+output-ray accuracy. Synthetic checks only so far.
+
+## 2027-01-02 · I-049 · Square sensor cycles and output scaling
+
+**Measured.** The [fresh replays](results/i049-2027-01-02/README.md)
+(b442daf) supersede the invalid metric attempt for scoring. A restricted
+metric recovered calibration radius. Even optimal nonnegative output
+scaling failed all 20 hybrid square restart panels. Neither a final
+decoder cycle nor recurrent feedback passed the full evaluator.

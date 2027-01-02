@@ -46,10 +46,16 @@ stored scalar recovered the full hiddenD hybrid task with both readers.
 The first-order expansion already missed all 1,305 new hybrid failures
 on square sensors. A bilinear refit recovered 0/20 restart panels.
 
-**Recommendation.** Keep the hiddenD result scoped to the open linear
-frame and supplied invariant family. Separate encoder distortion from
-transition error on squares. Keep greedy information gain as a baseline.
-Ranks 4 and above remain pending.
+**[Measured · I-049](../results/i049-2027-01-02/README.md).**
+The restricted square metric recovered calibration radius and improved
+hybrid polynomial restart hits to 1,584/2,560. Even target-optimal
+nonnegative output scaling passed 0/20 restart panels. Decoder cycling
+also failed every restart panel.
+
+**Recommendation.** Separate direction error from inconsistent decoded
+features on squares. Keep the hiddenD result scoped to the open linear
+frame and supplied invariant family. Keep greedy information gain as
+a baseline. Ranks 4 and above remain pending.
 
 **P0 · Research questions.** [Diagnose RD-J1](../plan/rd-j1-causal-analysis.md)
 and compare known invertible through unknown nonlinear sensors on the

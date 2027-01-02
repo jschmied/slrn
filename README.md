@@ -42,6 +42,9 @@ with a privileged radius correction. On the same open fixture, a
 [quadratic metric fitted from observed pairs](docs/results/i048-2027-01-02/README.md)
 also recovered the full hybrid task with one stored scalar. A transition
 refit left both square sensors below threshold.
+[Square sensor checks](docs/results/i049-2027-01-02/README.md) recovered
+calibration radius, but even the best nonnegative output scaling missed
+all 20 hybrid restart gates.
 
 | Status | Finding |
 | --- | --- |

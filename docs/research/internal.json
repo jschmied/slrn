@@ -1052,5 +1052,20 @@
       "docs/plan/reset-local.md",
       "docs/results/i048-2027-01-02/README.md"
     ]
+  },
+  {
+    "id": "I-049",
+    "title": "Square sensor cycles and output scaling",
+    "tracks": [
+      "representation",
+      "dynamics",
+      "learning"
+    ],
+    "status": "completed",
+    "summary": "Measured DIAGNOSTIC. On squareD and squareC the restricted observation metric recovered calibration radius. Hybrid polynomial restart hits rose from 1,247 to 1,584 of 2,560. Even target-optimal nonnegative output scaling passed 0/20 restart panels. Decoder cycles passed all fresh hybrid panels but no restarts. Every full rollout failed.",
+    "paths": [
+      "docs/plan/reset-square.md",
+      "docs/results/i049-2027-01-02/README.md"
+    ]
   }
 ]
