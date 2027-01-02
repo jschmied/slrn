@@ -152,6 +152,7 @@
 - [I-060](DASHBOARD.md#i-060) Multistart acquisition comparison —  completed
 - [I-069](DASHBOARD.md#i-069) Factorised representation discovery —  completed
 - [I-070](DASHBOARD.md#i-070) Selective residual correction and protected stopping —  completed
+- [I-071](DASHBOARD.md#i-071) Matched restarts on fresh systems —  completed
 
 **External sources**
 
@@ -372,6 +373,7 @@
 - [I-067](DASHBOARD.md#i-067) IG-4S support and approximation audit —  completed
 - [I-068](DASHBOARD.md#i-068) Visible execution beyond four ticks —  completed
 - [I-069](DASHBOARD.md#i-069) Factorised representation discovery —  completed
+- [I-071](DASHBOARD.md#i-071) Matched restarts on fresh systems —  completed
 
 **External sources**
 
@@ -476,6 +478,7 @@
 - [I-068](DASHBOARD.md#i-068) Visible execution beyond four ticks —  completed
 - [I-069](DASHBOARD.md#i-069) Factorised representation discovery —  completed
 - [I-070](DASHBOARD.md#i-070) Selective residual correction and protected stopping —  completed
+- [I-071](DASHBOARD.md#i-071) Matched restarts on fresh systems —  completed
 
 **External sources**
 
@@ -567,6 +570,7 @@
 - [I-059](DASHBOARD.md#i-059) Verified finite rules in frozen X2 memory —  completed
 - [I-060](DASHBOARD.md#i-060) Multistart acquisition comparison —  completed
 - [I-069](DASHBOARD.md#i-069) Factorised representation discovery —  completed
+- [I-071](DASHBOARD.md#i-071) Matched restarts on fresh systems —  completed
 
 **External sources**
 

@@ -1409,6 +1409,22 @@
         "docs/plan/ig-correction.md",
         "docs/results/i070-2027-01-02/README.md"
       ]
+    },
+    {
+      "id": "I-071",
+      "title": "Matched restarts on fresh systems",
+      "tracks": [
+        "representation",
+        "learning",
+        "memory",
+        "efficiency"
+      ],
+      "status": "completed",
+      "summary": "Measured DIAGNOSTIC. Cubic at 32 passed all eight pooled gates with 16212/16384 outside and 2016/2048 on each long test. Geometric was perfect at 32. Joint passed only with nine starts. The structured prior leaves sensor transfer open.",
+      "paths": [
+        "docs/plan/ig-restarts.md",
+        "docs/results/i071-2027-01-02/README.md"
+      ]
     }
   ],
   "ideas": [
@@ -2481,7 +2497,8 @@
         "I-067",
         "I-068",
         "I-069",
-        "I-070"
+        "I-070",
+        "I-071"
       ],
       "priority": "P0",
       "sources": [
@@ -2520,7 +2537,8 @@
         "I-067",
         "I-068",
         "I-069",
-        "I-070"
+        "I-070",
+        "I-071"
       ],
       "priority": "P0",
       "sources": [
@@ -2710,7 +2728,8 @@
         "I-065",
         "I-066",
         "I-067",
-        "I-069"
+        "I-069",
+        "I-071"
       ],
       "priority": "P0",
       "sources": [
@@ -4694,7 +4713,14 @@
       "title": "2027-01-02 · I-070 · Selective residual correction and protected stopping",
       "level": 2,
       "first_line": 4692,
-      "last_line": 4694,
+      "last_line": 4695,
+      "date": "2027-01-02"
+    },
+    {
+      "title": "2027-01-02 · I-071 · Matched restarts on fresh systems",
+      "level": 2,
+      "first_line": 4696,
+      "last_line": 4698,
       "date": "2027-01-02"
     }
   ],
@@ -7125,6 +7151,11 @@
       "relation": "internal"
     },
     {
+      "source": "R-035",
+      "target": "I-071",
+      "relation": "internal"
+    },
+    {
       "source": "R-036",
       "target": "S-020",
       "relation": "sources"
@@ -7227,6 +7258,11 @@
     {
       "source": "R-036",
       "target": "I-070",
+      "relation": "internal"
+    },
+    {
+      "source": "R-036",
+      "target": "I-071",
       "relation": "internal"
     },
     {
@@ -7647,6 +7683,11 @@
     {
       "source": "R-042",
       "target": "I-069",
+      "relation": "internal"
+    },
+    {
+      "source": "R-042",
+      "target": "I-071",
       "relation": "internal"
     },
     {

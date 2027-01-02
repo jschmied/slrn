@@ -4692,3 +4692,7 @@ conditional tests. See [roadmap](plan/roadmap-ig.md) and
 ## 2027-01-02 · I-070 · Selective residual correction and protected stopping
 
 **[Measured IG-C · STOP](results/i070-2027-01-02/README.md).** Selective correction rescued 5459 queries without damaging a joint solution but lost 15 previously correct HALTs. STOP under the registered rule. Preserve operator-only execution.
+
+## 2027-01-02 · I-071 · Matched restarts on fresh systems
+
+**[Measured IG-4F](results/i071-2027-01-02/README.md).** Cubic at 32 passed all eight pooled gates with 16212/16384 outside and 2016/2048 on each long test. Geometric was perfect at 32. Joint passed only with nine starts. The structured prior leaves sensor transfer open.
