@@ -8,9 +8,9 @@ property; **[reported]** external claim (E1-E3, source ID); **[speculation]** un
 ## After I-067
 
 **Current priority.** [IG-4S](ideas/r-040.md) measured the support
-plateau and packing cost. Dispatch [IG-2V](ideas/r-041.md) on frozen
-visible checkpoints and [IG-4F](ideas/r-042.md) on shared coordinates
-as separate P0 diagnostics. [IG-C](ideas/r-043.md) tests selective
+plateau and packing cost. [IG-2V](ideas/r-041.md) measured visible
+depth in [I-068](../results/i068-2027-01-02/README.md). Next test
+[IG-4F](ideas/r-042.md) on shared coordinates at P0. [IG-C](ideas/r-043.md) tests selective
 correction and editable records at P1. The [Option D](../plan/integrated-bridge.md)
 wiring check can proceed independently. See the [compute proposal and
 smoke limits](../plan/ig-priorities.md). Prior STOPs stand.
@@ -55,6 +55,8 @@ The earlier priorities below retain their original scope.
 **[Measured · I-066 · STOP](../results/i066-2027-01-02/README.md).** Indexed hidden hits rose from 162 to 212 to 211 at 32, 64 and 128 pairs. At 128, unpacked degree ten solved 255/256 versus 212/256 for unpacked degree six. No learned arm passed. Stop escalating support.
 
 **[Measured · I-067 · IG-4S](../results/i067-2027-01-02/README.md).** At 128 pairs, degree ten reached 97.51% inside the hidden calibration disk and 48.17% outside. Identity through 64 fixed operations fell from 1024/1024 to 775/1024 after degree-six coefficient packing. No new training.
+
+**[Measured · I-068 · IG-2V](../results/i068-2027-01-02/README.md).** On 446 visible first hits beyond four ticks, unpacked indexed solved 446, packed indexed 319 and GRU 122 versus 108 with hidden state frozen. No arm recovered the strict perturbed path at cap 64. Prior joint STOPs stand.
 
 ## Representation discovery first · 2027-01-02
 

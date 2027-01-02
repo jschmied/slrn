@@ -1350,5 +1350,21 @@
       "docs/plan/ig-polynomial.md",
       "docs/results/i067-2027-01-02/README.md"
     ]
+  },
+  {
+    "id": "I-068",
+    "title": "Visible execution beyond four ticks",
+    "tracks": [
+      "routing",
+      "learning",
+      "representation",
+      "dynamics"
+    ],
+    "status": "completed",
+    "summary": "Measured DIAGNOSTIC. On 446 visible first hits beyond four ticks, unpacked indexed solved 446, packed indexed 319 and GRU 122 versus 108 with hidden state frozen. No arm recovered the strict perturbed path at cap 64. Prior joint STOPs stand.",
+    "paths": [
+      "docs/plan/ig-visible.md",
+      "docs/results/i068-2027-01-02/README.md"
+    ]
   }
 ]

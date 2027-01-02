@@ -215,4 +215,5 @@ All level-2 and level-3 headings in [the canonical project history](../history.m
 - [2027-01-02 · I-064 · Assisted execution](../history.md?plain=1#L4668-L4671)
 - [2027-01-02 · I-065 · Blind acquisition from visible pairs](../history.md?plain=1#L4672-L4675)
 - [2027-01-02 · I-066 · Nested support and polynomial approximation](../history.md?plain=1#L4676-L4679)
-- [2027-01-02 · I-067 · IG-4S support and approximation audit](../history.md?plain=1#L4680-L4682)
+- [2027-01-02 · I-067 · IG-4S support and approximation audit](../history.md?plain=1#L4680-L4683)
+- [2027-01-02 · I-068 · Visible execution beyond four ticks](../history.md?plain=1#L4684-L4686)

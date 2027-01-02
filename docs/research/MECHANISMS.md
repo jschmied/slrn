@@ -28,7 +28,7 @@
 - [R-032](ideas/r-032.md) Non-associative latent reasoning, complementary observability and self-verifying HALT — P2 conditional
 - [R-036](ideas/r-036.md) IG-2 · Productive recurrent depth and autonomous stopping — P0 candidate
 - [R-039](ideas/r-039.md) IG-5 · Analytical distillation of iterative reasoning — P1 conditional
-- [R-041](ideas/r-041.md) IG-2V · Visible execution beyond four ticks — P0 candidate
+- [R-041](ideas/r-041.md) IG-2V · Visible execution beyond four ticks — P0 existing
 
 **Internal evidence**
 
@@ -63,6 +63,7 @@
 - [I-065](DASHBOARD.md#i-065) Blind shallow acquisition from 32 visible pairs —  completed
 - [I-066](DASHBOARD.md#i-066) Nested support and polynomial approximation —  completed
 - [I-067](DASHBOARD.md#i-067) IG-4S support and approximation audit —  completed
+- [I-068](DASHBOARD.md#i-068) Visible execution beyond four ticks —  completed
 
 **External sources**
 
@@ -200,7 +201,7 @@
 - [R-037](ideas/r-037.md) IG-3 · Resonant spectral computation — P1 conditional
 - [R-038](ideas/r-038.md) IG-4 · Selecting computational algebras from observations — P1 conditional
 - [R-039](ideas/r-039.md) IG-5 · Analytical distillation of iterative reasoning — P1 conditional
-- [R-041](ideas/r-041.md) IG-2V · Visible execution beyond four ticks — P0 candidate
+- [R-041](ideas/r-041.md) IG-2V · Visible execution beyond four ticks — P0 existing
 - [R-043](ideas/r-043.md) IG-C · Selective residual correction and editable operators — P1 candidate
 
 **Internal evidence**
@@ -263,6 +264,7 @@
 - [I-065](DASHBOARD.md#i-065) Blind shallow acquisition from 32 visible pairs —  completed
 - [I-066](DASHBOARD.md#i-066) Nested support and polynomial approximation —  completed
 - [I-067](DASHBOARD.md#i-067) IG-4S support and approximation audit —  completed
+- [I-068](DASHBOARD.md#i-068) Visible execution beyond four ticks —  completed
 
 **External sources**
 
@@ -364,6 +366,7 @@
 - [I-065](DASHBOARD.md#i-065) Blind shallow acquisition from 32 visible pairs —  completed
 - [I-066](DASHBOARD.md#i-066) Nested support and polynomial approximation —  completed
 - [I-067](DASHBOARD.md#i-067) IG-4S support and approximation audit —  completed
+- [I-068](DASHBOARD.md#i-068) Visible execution beyond four ticks —  completed
 
 **External sources**
 
@@ -411,7 +414,7 @@
 - [R-037](ideas/r-037.md) IG-3 · Resonant spectral computation — P1 conditional
 - [R-038](ideas/r-038.md) IG-4 · Selecting computational algebras from observations — P1 conditional
 - [R-040](ideas/r-040.md) IG-4S · Support and approximation limits — P0 existing
-- [R-041](ideas/r-041.md) IG-2V · Visible execution beyond four ticks — P0 candidate
+- [R-041](ideas/r-041.md) IG-2V · Visible execution beyond four ticks — P0 existing
 - [R-042](ideas/r-042.md) IG-4F · Factorised representation discovery — P0 candidate
 - [R-043](ideas/r-043.md) IG-C · Selective residual correction and editable operators — P1 candidate
 
@@ -465,6 +468,7 @@
 - [I-065](DASHBOARD.md#i-065) Blind shallow acquisition from 32 visible pairs —  completed
 - [I-066](DASHBOARD.md#i-066) Nested support and polynomial approximation —  completed
 - [I-067](DASHBOARD.md#i-067) IG-4S support and approximation audit —  completed
+- [I-068](DASHBOARD.md#i-068) Visible execution beyond four ticks —  completed
 
 **External sources**
 
