@@ -1022,5 +1022,20 @@
       "docs/plan/reset-next.md",
       "docs/results/i046-2027-01-02/README.md"
     ]
+  },
+  {
+    "id": "I-047",
+    "title": "Frozen decoder replacement and radius drift",
+    "tracks": [
+      "representation",
+      "dynamics",
+      "learning"
+    ],
+    "status": "completed",
+    "summary": "Measured DIAGNOSTIC. On both square sensors the hybrid polynomial readout passed fresh reconstruction on 20/20 evaluation panels and last-step restart on 0/20. On hiddenD both hybrid readers passed the full task with a privileged scalar radius correction. All blind fits and every Adam variant missed. Preserve the blind verdict.",
+    "paths": [
+      "docs/plan/reset-rollout.md",
+      "docs/results/i047-2027-01-02/README.md"
+    ]
   }
 ]
