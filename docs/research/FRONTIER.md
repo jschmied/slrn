@@ -14,8 +14,9 @@ found an extrapolation advantage but no formal qualifier in
 [I-069](../results/i069-2027-01-02/README.md). [IG-C](ideas/r-043.md)
 stopped on 15 lost HALTs in [I-070](../results/i070-2027-01-02/README.md).
 [Matched restarts](../results/i071-2027-01-02/README.md) qualified cubic,
-geometric and joint in class. Next assess the [paired sensor transfer
-check](../plan/ig-restarts.md) separately under the [compute proposal](../plan/ig-priorities.md). Keep
+geometric and joint in class. [Paired sensor transfer](../results/i072-2027-01-02/README.md)
+failed for every blind arm on the twist. Next compare [blind and supervised
+chart fitting](../plan/ig-chart-fit.md) on disposable systems. Keep
 [Option D](../plan/integrated-bridge.md) independent. Prior STOPs stand.
 
 **Evidence chain.** [I-047](DASHBOARD.md#i-047), [I-048](DASHBOARD.md#i-048),
@@ -65,7 +66,9 @@ The earlier priorities below retain their original scope.
 
 **[Measured · I-070 · IG-C · STOP](../results/i070-2027-01-02/README.md).** Selective correction rescued 5459 queries without damaging a joint solution but lost 15 previously correct HALTs. STOP under the registered rule. Preserve operator-only execution.
 
-**[Measured · I-071 · IG-4F](../results/i071-2027-01-02/README.md).** Cubic at 32 passed all eight pooled gates with 16212/16384 outside and 2016/2048 on each long test. Geometric was perfect at 32. Joint passed only with nine starts. The structured prior leaves sensor transfer open.
+**[Measured · I-071 · IG-4F](../results/i071-2027-01-02/README.md).** Cubic at 32 passed all eight pooled gates with 16212/16384 outside and 2016/2048 on each long test. Geometric was perfect at 32. Joint passed only with nine starts. I-072 tests the same procedure on a different sensor.
+
+**[Measured · I-072 · IG-4F](../results/i072-2027-01-02/README.md).** At 32 pairs cubic fell from 16384/16384 outside on the original sensor to 36/16384 on the twist. Every blind arm failed on every twisted system at all three sizes. Factorisation helps in class. Blind chart discovery remains unsolved.
 
 ## Representation discovery first · 2027-01-02
 

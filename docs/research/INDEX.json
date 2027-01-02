@@ -1425,6 +1425,23 @@
         "docs/plan/ig-restarts.md",
         "docs/results/i071-2027-01-02/README.md"
       ]
+    },
+    {
+      "id": "I-072",
+      "title": "Paired sensor transfer",
+      "tracks": [
+        "representation",
+        "learning",
+        "memory",
+        "efficiency"
+      ],
+      "status": "completed",
+      "summary": "Measured DIAGNOSTIC. At 32 pairs cubic fell from 16384/16384 outside on the original sensor to 36/16384 on the twist. Every blind arm failed on every twisted system at all three sizes. Factorisation helps in class. Blind chart discovery remains unsolved.",
+      "paths": [
+        "docs/plan/ig-restarts.md",
+        "docs/results/i072-2027-01-02/README.md",
+        "docs/plan/ig-chart-fit.md"
+      ]
     }
   ],
   "ideas": [
@@ -2498,7 +2515,8 @@
         "I-068",
         "I-069",
         "I-070",
-        "I-071"
+        "I-071",
+        "I-072"
       ],
       "priority": "P0",
       "sources": [
@@ -2538,7 +2556,8 @@
         "I-068",
         "I-069",
         "I-070",
-        "I-071"
+        "I-071",
+        "I-072"
       ],
       "priority": "P0",
       "sources": [
@@ -2729,7 +2748,8 @@
         "I-066",
         "I-067",
         "I-069",
-        "I-071"
+        "I-071",
+        "I-072"
       ],
       "priority": "P0",
       "sources": [
@@ -4720,7 +4740,14 @@
       "title": "2027-01-02 · I-071 · Matched restarts on fresh systems",
       "level": 2,
       "first_line": 4696,
-      "last_line": 4698,
+      "last_line": 4699,
+      "date": "2027-01-02"
+    },
+    {
+      "title": "2027-01-02 · I-072 · Paired sensor transfer",
+      "level": 2,
+      "first_line": 4700,
+      "last_line": 4702,
       "date": "2027-01-02"
     }
   ],
@@ -7156,6 +7183,11 @@
       "relation": "internal"
     },
     {
+      "source": "R-035",
+      "target": "I-072",
+      "relation": "internal"
+    },
+    {
       "source": "R-036",
       "target": "S-020",
       "relation": "sources"
@@ -7263,6 +7295,11 @@
     {
       "source": "R-036",
       "target": "I-071",
+      "relation": "internal"
+    },
+    {
+      "source": "R-036",
+      "target": "I-072",
       "relation": "internal"
     },
     {
@@ -7688,6 +7725,11 @@
     {
       "source": "R-042",
       "target": "I-071",
+      "relation": "internal"
+    },
+    {
+      "source": "R-042",
+      "target": "I-072",
       "relation": "internal"
     },
     {

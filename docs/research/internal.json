@@ -1414,5 +1414,22 @@
       "docs/plan/ig-restarts.md",
       "docs/results/i071-2027-01-02/README.md"
     ]
+  },
+  {
+    "id": "I-072",
+    "title": "Paired sensor transfer",
+    "tracks": [
+      "representation",
+      "learning",
+      "memory",
+      "efficiency"
+    ],
+    "status": "completed",
+    "summary": "Measured DIAGNOSTIC. At 32 pairs cubic fell from 16384/16384 outside on the original sensor to 36/16384 on the twist. Every blind arm failed on every twisted system at all three sizes. Factorisation helps in class. Blind chart discovery remains unsolved.",
+    "paths": [
+      "docs/plan/ig-restarts.md",
+      "docs/results/i072-2027-01-02/README.md",
+      "docs/plan/ig-chart-fit.md"
+    ]
   }
 ]
