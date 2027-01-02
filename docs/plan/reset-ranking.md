@@ -1,10 +1,10 @@
-# Research priorities after I-055
+# Research priorities after I-056
 
 [Owner steering](steering-2027-01-02.md) · [D1 analysis](rd-j1-causal-analysis.md)
 · [S-030](../research/sources/s-030.md) · [Active structure plan](active-structure.md)
 · [R-030](../research/ideas/r-030.md) · [R-033](../research/ideas/r-033.md)
 
-## January 2 steering · I-042 through I-055
+## January 2 steering · I-042 through I-056
 
 **What did we acquire?** I-042 separated realizability (5/5) from
 optimization (0/40 learned fits). I-044 improved all 1,024 paired
@@ -26,6 +26,13 @@ answers over the fingerprint at two merges but gave two false unique
 answers outside the family at four. [I-055](../results/i055-2027-01-02/README.md)
 disproved both, certified 23,879/29,032 and left 5,153 with alternatives
 that agree under every word. Those cases need new information.
+
+**What transferred?** [I-056](../results/i056-2027-01-02/README.md)
+reused a calibrated sensor. Frozen least squares and classical
+differences both needed one synchronized repeat. Target-only fitting
+needed two or four. Including calibration at equal prices saved 6.17%
+across 48 paired worlds and cost more on a single target. The reader
+saw no source dynamics. Generalization to unfamiliar laws remains open.
 
 **When should policy choice matter?** Hard caps exposed two gains over
 fixed orders. At three calls [I-043](../results/i043-2027-01-02/policies.csv)
@@ -67,12 +74,16 @@ work. Preserve the closed recipes.
 
 ## D4 · Current order
 
-**Next · [AS-3 calibrated reader and rule edits](as3-reader.md).**
-Measure how much calibration reuse saves when a commuting and an
-inverting rule produce identical passive readings. Charge a synchronized
-repeat and compare exact target-only recovery with two frozen readers.
-This open control can isolate what transferred before risking the held
-families. Keep the square fixture retired.
+**Recommendation · change the observation map.** Retain a known
+identifiable control and the indistinguishable channel pair. Compare
+against both frozen differences and a solver allowed to pool earlier
+target observations. A static calibration tie gives no reason to train
+a policy. Keep the six-state holdout sealed and the square fixture retired.
+
+**Completed · [AS-3 calibrated reader and rule edits](as3-reader.md).**
+The strongest calibrated methods tied at every cap. A commuting-only
+library and a stale channel choice each missed half the worlds.
+Keep certification separate from conditional guesses.
 
 **Completed · [AS-2 separating words](as2-suffix.md).**
 Retain greedy as the practical baseline for the two-merge menu.

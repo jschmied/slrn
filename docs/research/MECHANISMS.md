@@ -223,6 +223,7 @@
 - [I-053](DASHBOARD.md#i-053) AS-4 finite prior census —  completed
 - [I-054](DASHBOARD.md#i-054) AS-4 ambiguous sensor readings —  completed
 - [I-055](DASHBOARD.md#i-055) AS-2 separating words and policy costs —  completed
+- [I-056](DASHBOARD.md#i-056) AS-3 calibrated readers under rule edits —  completed
 
 **External sources**
 
@@ -306,6 +307,7 @@
 - [I-053](DASHBOARD.md#i-053) AS-4 finite prior census —  completed
 - [I-054](DASHBOARD.md#i-054) AS-4 ambiguous sensor readings —  completed
 - [I-055](DASHBOARD.md#i-055) AS-2 separating words and policy costs —  completed
+- [I-056](DASHBOARD.md#i-056) AS-3 calibrated readers under rule edits —  completed
 
 **External sources**
 
@@ -386,6 +388,7 @@
 - [I-053](DASHBOARD.md#i-053) AS-4 finite prior census —  completed
 - [I-054](DASHBOARD.md#i-054) AS-4 ambiguous sensor readings —  completed
 - [I-055](DASHBOARD.md#i-055) AS-2 separating words and policy costs —  completed
+- [I-056](DASHBOARD.md#i-056) AS-3 calibrated readers under rule edits —  completed
 
 **External sources**
 
@@ -463,6 +466,7 @@
 - [I-051](DASHBOARD.md#i-051) AS-2 intervention twins —  completed
 - [I-052](DASHBOARD.md#i-052) AS-4 finite generator extraction —  completed
 - [I-055](DASHBOARD.md#i-055) AS-2 separating words and policy costs —  completed
+- [I-056](DASHBOARD.md#i-056) AS-3 calibrated readers under rule edits —  completed
 
 **External sources**
 

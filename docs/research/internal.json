@@ -1160,5 +1160,21 @@
       "docs/plan/as2-suffix.md",
       "docs/results/i055-2027-01-02/README.md"
     ]
+  },
+  {
+    "id": "I-056",
+    "title": "AS-3 calibrated readers under rule edits",
+    "tracks": [
+      "representation",
+      "dynamics",
+      "learning",
+      "efficiency"
+    ],
+    "status": "completed",
+    "summary": "Measured DIAGNOSTIC. Frozen least squares and classical differences both certified all 48 worlds at 17 transitions. Independent target fitting needed 18 or 20. Both calibrated arms cost 1,216 units each versus 1,296 from scratch with equally priced resets and transitions. Calibration reuse helped on the batch. The classical reader tied the fitted one.",
+    "paths": [
+      "docs/plan/as3-reader.md",
+      "docs/results/i056-2027-01-02/README.md"
+    ]
   }
 ]

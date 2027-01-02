@@ -1,5 +1,8 @@
 # AS-3 · What survives a rule edit when the reader transfers?
 
+**Completed · [I-056 open result](../results/i056-2027-01-02/README.md).**
+The original engineering protocol follows.
+
 **Prepared · open engineering control.** [Ranking](reset-ranking.md) ·
 [AS-3 gates](active-structure.md#as-3--representation-transfer) ·
 [Runner](../../slrn/reset_as3_reader.py)

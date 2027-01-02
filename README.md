@@ -67,6 +67,9 @@ joint cycle fingerprint. These predictions depend on the prior.
 certified 23,879 of 29,032 rules. The rest had alternatives that
 agree on every word. Optimal adaptation saved 2.574% of calls
 over the best fixed order at two merges.
+[Reusing sensor calibration](docs/results/i056-2027-01-02/README.md)
+cut mean transitions from 19 to 17. A classical difference reader
+matched the fitted reader. A single target cost more after calibration.
 
 | Status | Finding |
 | --- | --- |

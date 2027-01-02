@@ -4607,3 +4607,13 @@ At two merges the adaptive optimum used 375,620 calls across
 127,680 candidate instances versus 385,544 for the best fixed order
 and 379,732 for greedy. Retain the distinction between separating
 a twin and identifying the complete named table.
+
+## 2027-01-02 · I-056 · AS-3 calibrated readers under rule edits
+
+**Measured.** The [reader screen](results/i056-2027-01-02/README.md)
+(6e29d55) certified 48/48 worlds at 17 transitions with either
+calibrated reader. Target-only fitting averaged 19. Including
+calibration, the batch saved 6.17% at equal prices. Preserve the
+classical difference reader as a baseline for sensor shifts. The
+[steering synthesis](plan/reset-ranking.md) separates calibration
+reuse from discovery of new rules.
