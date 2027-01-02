@@ -1431,5 +1431,21 @@
       "docs/results/i072-2027-01-02/README.md",
       "docs/plan/ig-chart-fit.md"
     ]
+  },
+  {
+    "id": "I-073",
+    "title": "Direct supervision of the neural chart",
+    "tracks": [
+      "representation",
+      "learning",
+      "memory",
+      "efficiency"
+    ],
+    "status": "completed",
+    "summary": "Exploratory smoke. On eight disposable systems, supervised twisted support reached 17/1024 then 22/1024 with a wider, deeper chart. All 64 selected neural fits exhausted 80 iterations. Pause blind expansion. Capacity remains unresolved.",
+    "paths": [
+      "docs/plan/ig-chart-fit.md",
+      "docs/results/i073-2027-01-02/README.md"
+    ]
   }
 ]

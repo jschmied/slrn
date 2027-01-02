@@ -4700,3 +4700,7 @@ conditional tests. See [roadmap](plan/roadmap-ig.md) and
 ## 2027-01-02 · I-072 · Paired sensor transfer
 
 **[Measured IG-4F](results/i072-2027-01-02/README.md).** At 32 pairs cubic fell from 16384/16384 outside on the original sensor to 36/16384 on the twist. Every blind arm failed on every twisted system at all three sizes. Factorisation helps in class. Blind chart discovery remains unsolved.
+
+## 2027-01-02 · I-073 · Direct supervision of the neural chart
+
+**[Exploratory IG-4F](results/i073-2027-01-02/README.md).** On eight disposable systems, supervised twisted support reached 17/1024 then 22/1024 with a wider, deeper chart. All 64 selected neural fits exhausted 80 iterations. Pause blind expansion. Capacity remains unresolved.

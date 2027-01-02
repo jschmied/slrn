@@ -20,8 +20,8 @@ found an extrapolation advantage but no formal qualifier in
 stopped on 15 lost HALTs in [I-070](../results/i070-2027-01-02/README.md).
 [Matched restarts](../results/i071-2027-01-02/README.md) qualified cubic,
 geometric and joint in class. [Paired sensor transfer](../results/i072-2027-01-02/README.md)
-failed for every blind arm on the twist. Next compare [blind and supervised
-chart fitting](../plan/ig-chart-fit.md) on disposable systems. Keep
+failed for every blind arm on the twist. [Direct supervision](../results/i073-2027-01-02/README.md)
+also failed on disposable systems. Pause blind IG-4F expansion. Keep
 [Option D](../plan/integrated-bridge.md) independent. Prior STOPs stand.
 
 **Evidence chain.** [I-047](DASHBOARD.md#i-047), [I-048](DASHBOARD.md#i-048),
@@ -74,6 +74,8 @@ The earlier priorities below retain their original scope.
 **[Measured · I-071 · IG-4F](../results/i071-2027-01-02/README.md).** Cubic at 32 passed all eight pooled gates with 16212/16384 outside and 2016/2048 on each long test. Geometric was perfect at 32. Joint passed only with nine starts. I-072 tests the same procedure on a different sensor.
 
 **[Measured · I-072 · IG-4F](../results/i072-2027-01-02/README.md).** At 32 pairs cubic fell from 16384/16384 outside on the original sensor to 36/16384 on the twist. Every blind arm failed on every twisted system at all three sizes. Factorisation helps in class. Blind chart discovery remains unsolved.
+
+**[Exploratory · I-073 · IG-4F](../results/i073-2027-01-02/README.md).** On eight disposable systems, supervised twisted support reached 17/1024 then 22/1024 with a wider, deeper chart. All 64 selected neural fits exhausted 80 iterations. Pause blind expansion. Capacity remains unresolved.
 
 ## Representation discovery first · 2027-01-02
 
