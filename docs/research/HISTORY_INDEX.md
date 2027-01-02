@@ -183,4 +183,5 @@ All level-2 and level-3 headings in [the canonical project history](../history.m
 - [2026-12-31 · I-008s · Semantic selection missed the joint transfer gate](../history.md?plain=1#L4423-L4429)
 - [2026-12-31 · I-035d · Analytical T2 execution on GB10](../history.md?plain=1#L4430-L4436)
 - [2027-01-01 · I-037 · Blind acquisition and extraction](../history.md?plain=1#L4437-L4445)
-- [2027-01-02 · I-042 to I-044 · CPU diagnostics](../history.md?plain=1#L4446-L4455)
+- [2027-01-02 · I-042 to I-044 · CPU diagnostics](../history.md?plain=1#L4446-L4456)
+- [2027-01-02 · Prepare optimizer, probe and noisy observation checks](../history.md?plain=1#L4457-L4463)

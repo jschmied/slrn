@@ -4453,3 +4453,11 @@ saved 8.397% of calls at full recovery, below 20%.
 (fda9374) improved reconstruction on all four E2 maps but missed the
 gate. Check optimization and probe adequacy before an active learner.
 No held confirmation or change to I-037.
+
+## 2027-01-02 · Prepare optimizer, probe and noisy observation checks
+
+**Proposed.** [Two CPU screens](plan/reset-next.md) follow I-042 to
+I-044. Compare optimization at a shared gradient budget, check readout
+adequacy on known frames, and measure classical planning under partial
+endpoint observations with independently verifiable refusals. Synthetic
+checks only. No new measured study, held data or learner decision.

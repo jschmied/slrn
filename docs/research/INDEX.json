@@ -3632,7 +3632,14 @@
       "title": "2027-01-02 · I-042 to I-044 · CPU diagnostics",
       "level": 2,
       "first_line": 4446,
-      "last_line": 4455,
+      "last_line": 4456,
+      "date": "2027-01-02"
+    },
+    {
+      "title": "2027-01-02 · Prepare optimizer, probe and noisy observation checks",
+      "level": 2,
+      "first_line": 4457,
+      "last_line": 4463,
       "date": "2027-01-02"
     }
   ],
