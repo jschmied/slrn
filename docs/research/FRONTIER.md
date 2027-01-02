@@ -29,9 +29,15 @@ hybrid square-sensor maps. Neither blind recipe passed the full task.
 used 889 noisy calls versus 879 for greedy information gain at full
 free-C sample recovery.
 
-**Recommendation.** Separate decoder replacement from rollout drift.
-Keep greedy information gain as a baseline. No learner expansion follows
-from these screens. Ranks 4 and above remain pending.
+**[Measured · I-047](../results/i047-2027-01-02/README.md).**
+Hybrid polynomial readouts recovered freshly encoded observations on
+all 20 square-sensor panels. One local transition missed the gate on
+every panel. The hiddenD hybrid passed with a privileged scalar radius
+correction under both readers. The blind verdict stands.
+
+**Recommendation.** Isolate local update error and test whether calibration
+pairs reveal the radius metric. Keep greedy information gain as a baseline.
+Ranks 4 and above remain pending.
 
 **P0 · Research questions.** [Diagnose RD-J1](../plan/rd-j1-causal-analysis.md)
 and compare known invertible through unknown nonlinear sensors on the

@@ -185,4 +185,6 @@ All level-2 and level-3 headings in [the canonical project history](../history.m
 - [2027-01-01 · I-037 · Blind acquisition and extraction](../history.md?plain=1#L4437-L4445)
 - [2027-01-02 · I-042 to I-044 · CPU diagnostics](../history.md?plain=1#L4446-L4456)
 - [2027-01-02 · Prepare optimizer, probe and noisy observation checks](../history.md?plain=1#L4457-L4464)
-- [2027-01-02 · I-045 and I-046 · Matched training and noisy observations](../history.md?plain=1#L4465-L4472)
+- [2027-01-02 · I-045 and I-046 · Matched training and noisy observations](../history.md?plain=1#L4465-L4473)
+- [2027-01-02 · Prepare frozen rollout checks after I-045](../history.md?plain=1#L4474-L4480)
+- [2027-01-02 · I-047 · Decoder replacement and radial drift](../history.md?plain=1#L4481-L4487)

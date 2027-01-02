@@ -4470,3 +4470,18 @@ fa44e6e. Only hiddenD met the training target. Polynomial probes found
 usable information in both hybrid square-sensor maps. Two-step planning
 used ten more calls than greedy information gain on free-C at full sample
 recovery. Separate readout and rollout effects before expanding the learner.
+
+## 2027-01-02 · Prepare frozen rollout checks after I-045
+
+**Proposed.** [Two CPU diagnostics](plan/reset-rollout.md) compare
+decoders on the same square-sensor trajectories and isolate radial
+drift in hiddenD. Replay pins both original receipts and checks model
+identity. Synthetic checks only. The original task verdict stands.
+
+## 2027-01-02 · I-047 · Decoder replacement and radial drift
+
+**Measured.** The [frozen rollout checks](results/i047-2027-01-02/README.md)
+(393d017) found a one-step miss on all 20 hybrid square panels despite
+accurate fresh readout. A privileged one-scalar correction recovered
+the full hiddenD hybrid task. Investigate local updates and blind metric
+estimation. No change to the original blind result.

@@ -36,6 +36,9 @@ found partial readout gains on all four frozen RD-J1 maps.
 target only on the hidden linear frame. In [noisy AS-1](docs/results/i046-2027-01-02/README.md),
 greedy information gain used fewer calls than two-step planning at full
 sample recovery on the free-C prior.
+[Frozen rollouts](docs/results/i047-2027-01-02/README.md) isolated
+one-step errors on square sensors. The hidden linear hybrid passed
+with a privileged radius correction. Blind recovery remains open.
 
 | Status | Finding |
 | --- | --- |

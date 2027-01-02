@@ -1033,6 +1033,21 @@
         "docs/plan/reset-next.md",
         "docs/results/i046-2027-01-02/README.md"
       ]
+    },
+    {
+      "id": "I-047",
+      "title": "Frozen decoder replacement and radius drift",
+      "tracks": [
+        "representation",
+        "dynamics",
+        "learning"
+      ],
+      "status": "completed",
+      "summary": "Measured DIAGNOSTIC. On both square sensors the hybrid polynomial readout passed fresh reconstruction on 20/20 evaluation panels and last-step restart on 0/20. On hiddenD both hybrid readers passed the full task with a privileged scalar radius correction. All blind fits and every Adam variant missed. Preserve the blind verdict.",
+      "paths": [
+        "docs/plan/reset-rollout.md",
+        "docs/results/i047-2027-01-02/README.md"
+      ]
     }
   ],
   "ideas": [
@@ -1867,7 +1882,8 @@
         "I-043",
         "I-044",
         "I-045",
-        "I-046"
+        "I-046",
+        "I-047"
       ],
       "priority": "P1",
       "sources": [
@@ -1991,7 +2007,8 @@
         "I-043",
         "I-044",
         "I-045",
-        "I-046"
+        "I-046",
+        "I-047"
       ],
       "priority": "P0",
       "sources": [
@@ -3680,7 +3697,21 @@
       "title": "2027-01-02 · I-045 and I-046 · Matched training and noisy observations",
       "level": 2,
       "first_line": 4465,
-      "last_line": 4472,
+      "last_line": 4473,
+      "date": "2027-01-02"
+    },
+    {
+      "title": "2027-01-02 · Prepare frozen rollout checks after I-045",
+      "level": 2,
+      "first_line": 4474,
+      "last_line": 4480,
+      "date": "2027-01-02"
+    },
+    {
+      "title": "2027-01-02 · I-047 · Decoder replacement and radial drift",
+      "level": 2,
+      "first_line": 4481,
+      "last_line": 4487,
       "date": "2027-01-02"
     }
   ],
@@ -5416,6 +5447,11 @@
       "relation": "internal"
     },
     {
+      "source": "R-030",
+      "target": "I-047",
+      "relation": "internal"
+    },
+    {
       "source": "R-031",
       "target": "S-004",
       "relation": "sources"
@@ -5728,6 +5764,11 @@
     {
       "source": "R-033",
       "target": "I-046",
+      "relation": "internal"
+    },
+    {
+      "source": "R-033",
+      "target": "I-047",
       "relation": "internal"
     }
   ]
