@@ -4515,3 +4515,10 @@ output-ray accuracy. Synthetic checks only so far.
 metric recovered calibration radius. Even optimal nonnegative output
 scaling failed all 20 hybrid square restart panels. Neither a final
 decoder cycle nor recurrent feedback passed the full evaluator.
+
+## 2027-01-02 · Prepare final square coordinate comparison
+
+**Prepared.** The [D6 runner](plan/reset-ranking.md#reproduce-the-comparison)
+compares a direct action fit in the two I-049 coordinates with projected
+hybrid outputs through a common reader. Use original inputs and frozen
+fits. Synthetic checks only so far. AS-2 follows regardless of outcome.

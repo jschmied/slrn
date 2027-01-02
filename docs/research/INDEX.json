@@ -3773,7 +3773,14 @@
       "title": "2027-01-02 · I-049 · Square sensor cycles and output scaling",
       "level": 2,
       "first_line": 4511,
-      "last_line": 4517,
+      "last_line": 4518,
+      "date": "2027-01-02"
+    },
+    {
+      "title": "2027-01-02 · Prepare final square coordinate comparison",
+      "level": 2,
+      "first_line": 4519,
+      "last_line": 4524,
       "date": "2027-01-02"
     }
   ],

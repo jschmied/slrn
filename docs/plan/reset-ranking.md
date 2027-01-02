@@ -13,8 +13,8 @@ action representation even where the hybrid rollout fails.
 
 Then retire this open fixture and move to **AS-2**. Stop tuning output
 scales, decoder cycles and AS-1 policies on the current families.
-The proposal below is a design for a future runner. No new run or
-seed is allocated here.
+The [CPU runner](../../slrn/reset_coordinates.py) is prepared.
+No new seed or held evaluation is needed.
 
 ## What changed the ranking
 
@@ -129,6 +129,35 @@ predictions.
 After this comparison, move to AS-2 regardless of the square outcome.
 Archive partial results by law. No additional square sweep, AS-4 claim
 or automatic move to P1 follows.
+
+### Reproduce the comparison
+
+Use the original environment and fresh output paths. Supply uncompressed
+I-042, I-045 and **corrected** I-049 square metric receipts. The last
+input has SHA-256 `8cce2bf95061f46dfe793935870643568b7d2f37ec9a7e48a438bdc63d205110`.
+The runner checks its pins and compares the re-estimated metric with it.
+No stored factor or prior score enters fitting.
+
+```sh
+python -m slrn.reset_coordinates --smoke --out coords-smoke.json
+python -m slrn.reset_coordinates --ladder "$I042_JSON" --opt "$I045_JSON" --metric "$I049_METRIC_JSON" --out coords.json
+```
+
+The synthetic 891823 smoke exercises the interfaces only. Require exit
+zero and a complete DIAGNOSTIC for open replay. Under each cell's
+`hybrid` entry, read `fresh_passes`, `local_passes` and `scores`
+separately. The primary method is `direct`. The three common-reader
+hybrid paths are `projected` (no anchor), `observed` (observed start)
+and `decoded` (decoded start). The two original paths are `plain` and
+`restricted`. Keep `shifted` and the separate `oracle` as controls.
+
+`comparisons` gives per-panel restart and endpoint scores, per-row
+normalized errors, paired changes and coordinate errors before the
+common reader. The unit-direction distance is a chord length. Radial
+errors use B's training normalization. Fresh control scores always use
+.005. Null errors count as misses. Read coverage alongside quantiles.
+The standard replay reproduces both optimizers for parity. Only the
+hybrid enters this comparison.
 
 ---
 
