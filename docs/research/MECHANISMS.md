@@ -211,6 +211,8 @@
 - [I-036](DASHBOARD.md#i-036) RD-J0 identifiability and falsification harness —  scoped-pass
 - [I-037](DASHBOARD.md#i-037) RD-J1 blind representation learning and operator extraction —  inconclusive
 - [I-038](DASHBOARD.md#i-038) ORL-1 passive rule acquisition under a finite prior —  closed-negative
+- [I-042](DASHBOARD.md#i-042) Open representation ladder, rungs 0–2 —  completed
+- [I-044](DASHBOARD.md#i-044) Frozen I-037 E2 maps on the original development split —  completed
 
 **External sources**
 
@@ -280,6 +282,9 @@
 - [I-038](DASHBOARD.md#i-038) ORL-1 passive rule acquisition under a finite prior —  closed-negative
 - [I-039](DASHBOARD.md#i-039) ORL-3 frozen execution of exact-certified rules —  mixed
 - [I-041](DASHBOARD.md#i-041) G3 learned proposer for certified rule acquisition, stage 0 —  closed-negative
+- [I-042](DASHBOARD.md#i-042) Open representation ladder, rungs 0–2 —  completed
+- [I-043](DASHBOARD.md#i-043) Classical AS-1 adaptive identification —  completed
+- [I-044](DASHBOARD.md#i-044) Frozen I-037 E2 maps on the original development split —  completed
 
 **External sources**
 
@@ -346,6 +351,9 @@
 - [I-037](DASHBOARD.md#i-037) RD-J1 blind representation learning and operator extraction —  inconclusive
 - [I-038](DASHBOARD.md#i-038) ORL-1 passive rule acquisition under a finite prior —  closed-negative
 - [I-041](DASHBOARD.md#i-041) G3 learned proposer for certified rule acquisition, stage 0 —  closed-negative
+- [I-042](DASHBOARD.md#i-042) Open representation ladder, rungs 0–2 —  completed
+- [I-043](DASHBOARD.md#i-043) Classical AS-1 adaptive identification —  completed
+- [I-044](DASHBOARD.md#i-044) Frozen I-037 E2 maps on the original development split —  completed
 
 **External sources**
 
@@ -418,6 +426,7 @@
 - [I-039](DASHBOARD.md#i-039) ORL-3 frozen execution of exact-certified rules —  mixed
 - [I-040](DASHBOARD.md#i-040) Typed K/V carrier and matched receiver LoRA in Qwen —  closed-negative
 - [I-041](DASHBOARD.md#i-041) G3 learned proposer for certified rule acquisition, stage 0 —  closed-negative
+- [I-043](DASHBOARD.md#i-043) Classical AS-1 adaptive identification —  completed
 
 **External sources**
 

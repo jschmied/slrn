@@ -1,0 +1,9 @@
+cell,exact,linear,quadratic,oracle_fit,broken,shuffled,passing_arms
+fifthC,True,False,True,True,False,False,
+fifthD,True,False,True,True,False,False,
+givenD,True,True,True,True,False,False,dmdc edmd ica ica_rbf pca pca_rbf raw sindy
+hiddenD,True,True,True,True,False,False,dmdc edmd ica ica_rbf pca pca_rbf raw sindy
+plainC,True,True,True,True,False,False,dmdc raw sindy
+plainD,True,True,True,True,False,False,dmdc edmd ica ica_rbf pca pca_rbf raw sindy
+squareC,True,True,True,True,False,False,
+squareD,True,True,True,True,False,False,

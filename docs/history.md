@@ -4442,3 +4442,14 @@ refitted operators (ff650dd) on the same observations. No blind method
 cleared every gate at either budget. On the primary E2 map, extraction
 improved fresh d64 but missed the cross-panel error and total-cost gates.
 The native SLRN interface was unavailable. Close J1 unresolved and hold J2.
+
+## 2027-01-02 · I-042 to I-044 · CPU diagnostics
+
+**Measured.** The [open ladder](results/i042-2027-01-02/README.md)
+(2dfe73f) found a training gap on all five joint fits.
+[Classical AS-1](results/i043-2027-01-02/README.md) (030bb75)
+saved 8.397% of calls at full recovery, below 20%.
+[Frozen development probes](results/i044-2027-01-02/README.md)
+(fda9374) improved reconstruction on all four E2 maps but missed the
+gate. Check optimization and probe adequacy before an active learner.
+No held confirmation or change to I-037.
