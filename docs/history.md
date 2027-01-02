@@ -4703,4 +4703,4 @@ conditional tests. See [roadmap](plan/roadmap-ig.md) and
 
 ## 2027-01-02 · I-073 · Direct supervision of the neural chart
 
-**[Exploratory IG-4F](results/i073-2027-01-02/README.md).** On eight disposable systems, supervised twisted support reached 17/1024 then 22/1024 with a wider, deeper chart. All 64 selected neural fits exhausted 80 iterations. Pause blind expansion. Capacity remains unresolved.
+**[Exploratory IG-4F](results/i073-2027-01-02/README.md).** With 800 supervised iterations the small chart fit 1015/1024 original and 44/1024 twisted support points. Neither view passed. Seven of eight twisted winners converged. Keep blind IG-4F paused.
