@@ -1,5 +1,7 @@
 # IG · Blind shallow acquisition from visible support
 
+**[I-065 · STOP](../results/i065-2027-01-02/README.md).** See the hidden transition audit. The original lock follows.
+
 **Development lock after [I-064](../results/i064-2027-01-02/README.md).**
 One new paired draw 891900. Can a generic transition estimator support
 accurate composition without the generating chart family? Here blind
