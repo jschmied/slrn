@@ -1297,6 +1297,22 @@
         "docs/plan/ig-curriculum.md",
         "docs/results/i063-2027-01-02/README.md"
       ]
+    },
+    {
+      "id": "I-064",
+      "title": "IG assisted execution with a supplied chart family",
+      "tracks": [
+        "routing",
+        "learning",
+        "representation",
+        "dynamics"
+      ],
+      "status": "completed",
+      "summary": "Measured DIAGNOSTIC. STOP. Assisted execution with the chart family supplied. Indexed solved 256/242 identity and hidden hits. IG solved 243/227. No learned arm passed both views. The post hoc public goal test would pass four arms. Prefer blind acquisition next.",
+      "paths": [
+        "docs/plan/ig-operator.md",
+        "docs/results/i064-2027-01-02/README.md"
+      ]
     }
   ],
   "ideas": [
@@ -2362,7 +2378,8 @@
         "I-060",
         "I-061",
         "I-062",
-        "I-063"
+        "I-063",
+        "I-064"
       ],
       "priority": "P0",
       "sources": [
@@ -2394,7 +2411,8 @@
         "I-059",
         "I-061",
         "I-062",
-        "I-063"
+        "I-063",
+        "I-064"
       ],
       "priority": "P0",
       "sources": [
@@ -4375,7 +4393,14 @@
       "title": "2027-01-02 · I-063 · Supervised routing and prefix curriculum",
       "level": 2,
       "first_line": 4664,
-      "last_line": 4666,
+      "last_line": 4667,
+      "date": "2027-01-02"
+    },
+    {
+      "title": "2027-01-02 · I-064 · Assisted execution",
+      "level": 2,
+      "first_line": 4668,
+      "last_line": 4670,
       "date": "2027-01-02"
     }
   ],
@@ -6771,6 +6796,11 @@
       "relation": "internal"
     },
     {
+      "source": "R-035",
+      "target": "I-064",
+      "relation": "internal"
+    },
+    {
       "source": "R-036",
       "target": "S-020",
       "relation": "sources"
@@ -6838,6 +6868,11 @@
     {
       "source": "R-036",
       "target": "I-063",
+      "relation": "internal"
+    },
+    {
+      "source": "R-036",
+      "target": "I-064",
       "relation": "internal"
     },
     {

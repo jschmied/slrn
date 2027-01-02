@@ -1286,5 +1286,21 @@
       "docs/plan/ig-curriculum.md",
       "docs/results/i063-2027-01-02/README.md"
     ]
+  },
+  {
+    "id": "I-064",
+    "title": "IG assisted execution with a supplied chart family",
+    "tracks": [
+      "routing",
+      "learning",
+      "representation",
+      "dynamics"
+    ],
+    "status": "completed",
+    "summary": "Measured DIAGNOSTIC. STOP. Assisted execution with the chart family supplied. Indexed solved 256/242 identity and hidden hits. IG solved 243/227. No learned arm passed both views. The post hoc public goal test would pass four arms. Prefer blind acquisition next.",
+    "paths": [
+      "docs/plan/ig-operator.md",
+      "docs/results/i064-2027-01-02/README.md"
+    ]
   }
 ]
