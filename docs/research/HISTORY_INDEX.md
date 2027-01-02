@@ -204,4 +204,5 @@ All level-2 and level-3 headings in [the canonical project history](../history.m
 - [2027-01-02 · I-054 · AS-4 ambiguous sensor readings](../history.md?plain=1#L4593-L4601)
 - [2027-01-02 · I-055 · AS-2 separating words and policy costs](../history.md?plain=1#L4602-L4610)
 - [2027-01-02 · I-056 · AS-3 calibrated readers under rule edits](../history.md?plain=1#L4611-L4620)
-- [2027-01-02 · I-057 · AS-3 pooling under persistent sensor shifts](../history.md?plain=1#L4621-L4628)
+- [2027-01-02 · I-057 · AS-3 pooling under persistent sensor shifts](../history.md?plain=1#L4621-L4629)
+- [2027-01-02 · I-058 · Joint acquisition with composed sensors](../history.md?plain=1#L4630-L4634)

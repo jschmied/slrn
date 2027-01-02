@@ -1,10 +1,10 @@
-# Research priorities after I-057
+# Research priorities after I-058
 
 [Owner decision memo](owner-decision-2027-01-02.md) · [Owner steering](steering-2027-01-02.md) · [D1 analysis](rd-j1-causal-analysis.md)
 · [S-030](../research/sources/s-030.md) · [Active structure plan](active-structure.md)
 · [R-030](../research/ideas/r-030.md) · [R-033](../research/ideas/r-033.md)
 
-## January 2 steering · I-042 through I-057
+## January 2 steering · I-042 through I-058
 
 **What did we acquire?** I-042 separated realizability (5/5) from
 optimization (0/40 learned fits). I-044 improved all 1,024 paired
@@ -14,8 +14,7 @@ fresh decoding and recovered radius from one-step directional errors.
 In [I-050](../results/i050-2027-01-02/README.md) direct bilinear dynamics
 in the recovered coordinates passed both square tasks. The projected
 hybrid missed every restart panel. The supplied invariant and coordinate
-families mattered. General discovery and joint versus separate fitting
-remain open.
+families mattered. General discovery remains open.
 
 **Where does acquisition stop?** [I-052](../results/i052-2027-01-02/README.md)
 verified all 60 eligible classical exports at fourteen calls.
@@ -77,6 +76,10 @@ work. Preserve the closed recipes.
 | [I-043](../results/i043-2027-01-02/README.md) found 240 versus 262 calls at full recovery on the clean coupled prior, an 8.397% saving for optimal adaptation over the best fixed order. [I-046](../results/i046-2027-01-02/README.md) used 889 calls for two-step planning versus 879 for greedy information gain at 128/128 noisy free-C recovery. Noisy coupled totals were 602 versus 595. | Neither screen cleared 20%. Only the clean comparison gives an exact adaptive ceiling on its objective. The noisy sample shows little observed headroom and leaves the optimum unknown. Keep greedy information gain as a baseline. Require a materially different observation regime before policy training. |
 
 ## D4 · Current order
+
+**[Completed · I-058](../results/i058-2027-01-02/README.md).** Joint fitting solved 16/16 open worlds after a fresh action fit.
+Conservation solved 13. An exploratory validation choice between
+conservation and kernel solved 15. The sensor family was supplied. See the [confirmation price](joint-confirmation.md).
 
 **Recommendation · retain pooled target identification.** Under
 these schedules one repeat already reaches the information limit

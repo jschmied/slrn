@@ -1192,5 +1192,21 @@
       "docs/plan/as3-shift.md",
       "docs/results/i057-2027-01-02/README.md"
     ]
+  },
+  {
+    "id": "I-058",
+    "title": "Joint acquisition with composed sensors",
+    "tracks": [
+      "representation",
+      "dynamics",
+      "learning",
+      "efficiency"
+    ],
+    "status": "completed",
+    "summary": "Measured DIAGNOSTIC. Joint solved 16/16 after common refit versus conservation 13, kernel 7, separate density and retrieval 0. An exploratory validation selector solved 15. The open gate passed. Multistart confirmation remains proposed.",
+    "paths": [
+      "docs/plan/reset-joint.md",
+      "docs/results/i058-2027-01-02/README.md"
+    ]
   }
 ]

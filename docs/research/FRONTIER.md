@@ -100,6 +100,11 @@ and order. Source calibration saved 43 repeats across 80 streams,
 all in first episodes, at a cost of 1,280 resets per calibrated
 reader. The fitted and classical readers tied.
 
+**[Measured · I-058](../results/i058-2027-01-02/README.md).**
+Joint fitting solved 16/16 open worlds after a fresh action fit.
+Conservation solved 13. An exploratory validation choice between
+conservation and kernel solved 15. The sensor family was supplied.
+
 **Recommendation.** Keep these finite [intervention controls](../plan/as2-twins.md)
 as a classical baseline. The [square fixture](../plan/reset-ranking.md)
 remains retired. Independent acquisition evidence remains a prerequisite
