@@ -1393,6 +1393,22 @@
         "docs/plan/ig-factor.md",
         "docs/results/i069-2027-01-02/README.md"
       ]
+    },
+    {
+      "id": "I-070",
+      "title": "Selective residual correction and protected stopping",
+      "tracks": [
+        "memory",
+        "learning",
+        "dynamics",
+        "routing"
+      ],
+      "status": "completed",
+      "summary": "Measured DIAGNOSTIC. Selective correction rescued 5459 queries without damaging a joint solution but lost 15 previously correct HALTs. STOP under the registered rule. Preserve operator-only execution.",
+      "paths": [
+        "docs/plan/ig-correction.md",
+        "docs/results/i070-2027-01-02/README.md"
+      ]
     }
   ],
   "ideas": [
@@ -2464,7 +2480,8 @@
         "I-066",
         "I-067",
         "I-068",
-        "I-069"
+        "I-069",
+        "I-070"
       ],
       "priority": "P0",
       "sources": [
@@ -2502,7 +2519,8 @@
         "I-066",
         "I-067",
         "I-068",
-        "I-069"
+        "I-069",
+        "I-070"
       ],
       "priority": "P0",
       "sources": [
@@ -2728,7 +2746,8 @@
         "I-064",
         "I-065",
         "I-066",
-        "I-067"
+        "I-067",
+        "I-070"
       ],
       "priority": "P1",
       "sources": [
@@ -2736,7 +2755,7 @@
         "S-030",
         "S-032"
       ],
-      "status": "candidate",
+      "status": "closed-negative",
       "title": "IG-C · Selective residual correction and editable operators",
       "tracks": [
         "memory",
@@ -4668,7 +4687,14 @@
       "title": "2027-01-02 · I-069 · Factorised representation discovery",
       "level": 2,
       "first_line": 4688,
-      "last_line": 4690,
+      "last_line": 4691,
+      "date": "2027-01-02"
+    },
+    {
+      "title": "2027-01-02 · I-070 · Selective residual correction and protected stopping",
+      "level": 2,
+      "first_line": 4692,
+      "last_line": 4694,
       "date": "2027-01-02"
     }
   ],
@@ -7094,6 +7120,11 @@
       "relation": "internal"
     },
     {
+      "source": "R-035",
+      "target": "I-070",
+      "relation": "internal"
+    },
+    {
       "source": "R-036",
       "target": "S-020",
       "relation": "sources"
@@ -7191,6 +7222,11 @@
     {
       "source": "R-036",
       "target": "I-069",
+      "relation": "internal"
+    },
+    {
+      "source": "R-036",
+      "target": "I-070",
       "relation": "internal"
     },
     {
@@ -7701,6 +7737,11 @@
     {
       "source": "R-043",
       "target": "I-067",
+      "relation": "internal"
+    },
+    {
+      "source": "R-043",
+      "target": "I-070",
       "relation": "internal"
     }
   ]

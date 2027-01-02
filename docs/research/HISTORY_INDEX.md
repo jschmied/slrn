@@ -217,4 +217,5 @@ All level-2 and level-3 headings in [the canonical project history](../history.m
 - [2027-01-02 · I-066 · Nested support and polynomial approximation](../history.md?plain=1#L4676-L4679)
 - [2027-01-02 · I-067 · IG-4S support and approximation audit](../history.md?plain=1#L4680-L4683)
 - [2027-01-02 · I-068 · Visible execution beyond four ticks](../history.md?plain=1#L4684-L4687)
-- [2027-01-02 · I-069 · Factorised representation discovery](../history.md?plain=1#L4688-L4690)
+- [2027-01-02 · I-069 · Factorised representation discovery](../history.md?plain=1#L4688-L4691)
+- [2027-01-02 · I-070 · Selective residual correction and protected stopping](../history.md?plain=1#L4692-L4694)

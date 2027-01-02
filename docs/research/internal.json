@@ -1382,5 +1382,21 @@
       "docs/plan/ig-factor.md",
       "docs/results/i069-2027-01-02/README.md"
     ]
+  },
+  {
+    "id": "I-070",
+    "title": "Selective residual correction and protected stopping",
+    "tracks": [
+      "memory",
+      "learning",
+      "dynamics",
+      "routing"
+    ],
+    "status": "completed",
+    "summary": "Measured DIAGNOSTIC. Selective correction rescued 5459 queries without damaging a joint solution but lost 15 previously correct HALTs. STOP under the registered rule. Preserve operator-only execution.",
+    "paths": [
+      "docs/plan/ig-correction.md",
+      "docs/results/i070-2027-01-02/README.md"
+    ]
   }
 ]

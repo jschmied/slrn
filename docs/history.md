@@ -4688,3 +4688,7 @@ conditional tests. See [roadmap](plan/roadmap-ig.md) and
 ## 2027-01-02 · I-069 · Factorised representation discovery
 
 **[Measured IG-4F](results/i069-2027-01-02/README.md).** Cubic at 32 pairs reached 3842/4096 outside and 480/512 on each long test. No blind fit passed every 95% threshold. More starts resolved one failed system post hoc. Replication remains open.
+
+## 2027-01-02 · I-070 · Selective residual correction and protected stopping
+
+**[Measured IG-C · STOP](results/i070-2027-01-02/README.md).** Selective correction rescued 5459 queries without damaging a joint solution but lost 15 previously correct HALTs. STOP under the registered rule. Preserve operator-only execution.
