@@ -196,6 +196,11 @@ that family. They still quantify what expensive observations can buy.
 
 ## AS-2 · Discovery through intervention
 
+**Proposed engineering screen.** The [intervention twins design](as2-twins.md)
+specifies the finite menus, impossible and inconsistent logs, contingent
+probes, component certificates and paired edits for the first classical
+comparison. Learned policies and editable learned state remain future arms.
+
 **Hypothesis.** A policy can detect a consequential ambiguity, request
 a separating experiment and update its representation without disturbing
 unrelated facts. Use four named states (b,h), two bits. A passive sensor

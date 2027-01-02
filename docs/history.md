@@ -4531,3 +4531,11 @@ with observed radius the projected hybrid missed all 20 restart
 gates. The chart supports both laws under the supplied prior. The
 contrast cannot isolate the transition. Retire this open fixture
 and proceed to AS-2.
+
+## 2027-01-02 · AS-2 · Intervention twins
+
+**Proposed · E0.** The [classical engineering design](plan/as2-twins.md)
+specifies 32 pairs across four layouts. It separates temporary
+ambiguity from permanent indistinguishability, component recovery
+and contradiction. It compares six policies and checks updates on
+paired logs. No pilot, training or held evaluation has run.
