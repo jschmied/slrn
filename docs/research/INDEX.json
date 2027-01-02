@@ -1063,6 +1063,21 @@
         "docs/plan/reset-local.md",
         "docs/results/i048-2027-01-02/README.md"
       ]
+    },
+    {
+      "id": "I-049",
+      "title": "Square sensor cycles and output scaling",
+      "tracks": [
+        "representation",
+        "dynamics",
+        "learning"
+      ],
+      "status": "completed",
+      "summary": "Measured DIAGNOSTIC. On squareD and squareC the restricted observation metric recovered calibration radius. Hybrid polynomial restart hits rose from 1,247 to 1,584 of 2,560. Even target-optimal nonnegative output scaling passed 0/20 restart panels. Decoder cycles passed all fresh hybrid panels but no restarts. Every full rollout failed.",
+      "paths": [
+        "docs/plan/reset-square.md",
+        "docs/results/i049-2027-01-02/README.md"
+      ]
     }
   ],
   "ideas": [
@@ -1899,7 +1914,8 @@
         "I-045",
         "I-046",
         "I-047",
-        "I-048"
+        "I-048",
+        "I-049"
       ],
       "priority": "P1",
       "sources": [
@@ -2025,7 +2041,8 @@
         "I-045",
         "I-046",
         "I-047",
-        "I-048"
+        "I-048",
+        "I-049"
       ],
       "priority": "P0",
       "sources": [
@@ -3749,7 +3766,14 @@
       "title": "2027-01-02 · Frozen square controls prepared",
       "level": 2,
       "first_line": 4504,
-      "last_line": 4509,
+      "last_line": 4510,
+      "date": "2027-01-02"
+    },
+    {
+      "title": "2027-01-02 · I-049 · Square sensor cycles and output scaling",
+      "level": 2,
+      "first_line": 4511,
+      "last_line": 4517,
       "date": "2027-01-02"
     }
   ],
@@ -5495,6 +5519,11 @@
       "relation": "internal"
     },
     {
+      "source": "R-030",
+      "target": "I-049",
+      "relation": "internal"
+    },
+    {
       "source": "R-031",
       "target": "S-004",
       "relation": "sources"
@@ -5817,6 +5846,11 @@
     {
       "source": "R-033",
       "target": "I-048",
+      "relation": "internal"
+    },
+    {
+      "source": "R-033",
+      "target": "I-049",
       "relation": "internal"
     }
   ]
