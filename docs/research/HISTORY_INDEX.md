@@ -196,4 +196,5 @@ All level-2 and level-3 headings in [the canonical project history](../history.m
 - [2027-01-02 · I-050 · Action prediction in recovered square coordinates](../history.md?plain=1#L4526-L4534)
 - [2027-01-02 · AS-2 · Intervention twins](../history.md?plain=1#L4535-L4542)
 - [2027-01-02 · AS-2 · Exact CPU runner](../history.md?plain=1#L4543-L4549)
-- [2027-01-02 · I-051 · AS-2 intervention twins](../history.md?plain=1#L4550-L4558)
+- [2027-01-02 · I-051 · AS-2 intervention twins](../history.md?plain=1#L4550-L4559)
+- [2027-01-02 · Ranking after I-051](../history.md?plain=1#L4560-L4565)
