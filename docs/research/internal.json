@@ -1082,5 +1082,21 @@
       "docs/plan/reset-ranking.md",
       "docs/results/i050-2027-01-02/README.md"
     ]
+  },
+  {
+    "id": "I-051",
+    "title": "AS-2 intervention twins",
+    "tracks": [
+      "representation",
+      "learning",
+      "memory",
+      "efficiency"
+    ],
+    "status": "completed",
+    "summary": "Measured DIAGNOSTIC. Greedy information gain, EC² and minimax qualified in all four layouts. Two adaptive calls identified 4/4 contingent rules versus 2/4 for a fixed pair. The selected fixed order reached full recovery at three calls but passed 1/2 or 0/2 paired edits depending on public IDs. Permanent ambiguity and conflict checks passed.",
+    "paths": [
+      "docs/plan/as2-twins.md",
+      "docs/results/i051-2027-01-02/README.md"
+    ]
   }
 ]

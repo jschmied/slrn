@@ -1,0 +1,121 @@
+layout,family,objective,cap,adaptive_solved,fixed_solved,fixed_total_calls,fixed_order
+bh-forward,direct,rule,0,0,0,0,
+bh-forward,direct,rule,1,2,2,2,U
+bh-forward,direct,rule,2,2,2,2,U V
+bh-forward,direct,rule,3,2,2,2,U V reset10
+bh-forward,direct,rule,4,2,2,2,U V reset10 U01
+bh-forward,exchange,rule,0,0,0,0,
+bh-forward,exchange,rule,1,2,2,2,UW
+bh-forward,exchange,rule,2,2,2,2,UW V
+bh-forward,exchange,rule,3,2,2,2,UW V reset10
+bh-forward,exchange,rule,4,2,2,2,UW V reset10 U01
+bh-forward,hidden,,0,0,0,0,
+bh-forward,hidden,,1,0,0,0,
+bh-forward,hidden,,2,0,0,0,
+bh-forward,hidden,,3,0,0,0,
+bh-forward,hidden,,4,0,0,0,
+bh-forward,conflict,,0,0,0,0,
+bh-forward,conflict,,1,0,0,0,
+bh-forward,conflict,,2,0,0,0,
+bh-forward,conflict,,3,0,0,0,
+bh-forward,conflict,,4,0,0,0,
+bh-forward,contingent,rule,0,0,0,0,
+bh-forward,contingent,rule,1,1,1,4,BW
+bh-forward,contingent,rule,2,4,2,7,BW AW
+bh-forward,contingent,rule,3,4,4,9,BW AW CW
+bh-forward,contingent,rule,4,4,4,9,BW AW CW V
+bh-forward,partial,i,0,0,0,0,
+bh-forward,partial,i,1,4,4,4,AW
+bh-forward,partial,i,2,4,4,4,AW V
+bh-forward,partial,i,3,4,4,4,AW V reset10
+bh-forward,partial,i,4,4,4,4,AW V reset10 A01
+bh-reverse,direct,rule,0,0,0,0,
+bh-reverse,direct,rule,1,2,2,2,UW
+bh-reverse,direct,rule,2,2,2,2,UW W
+bh-reverse,direct,rule,3,2,2,2,UW W U
+bh-reverse,direct,rule,4,2,2,2,UW W U reset01
+bh-reverse,exchange,rule,0,0,0,0,
+bh-reverse,exchange,rule,1,2,2,2,UW
+bh-reverse,exchange,rule,2,2,2,2,UW W
+bh-reverse,exchange,rule,3,2,2,2,UW W reset01
+bh-reverse,exchange,rule,4,2,2,2,UW W reset01 U01
+bh-reverse,hidden,,0,0,0,0,
+bh-reverse,hidden,,1,0,0,0,
+bh-reverse,hidden,,2,0,0,0,
+bh-reverse,hidden,,3,0,0,0,
+bh-reverse,hidden,,4,0,0,0,
+bh-reverse,conflict,,0,0,0,0,
+bh-reverse,conflict,,1,0,0,0,
+bh-reverse,conflict,,2,0,0,0,
+bh-reverse,conflict,,3,0,0,0,
+bh-reverse,conflict,,4,0,0,0,
+bh-reverse,contingent,rule,0,0,0,0,
+bh-reverse,contingent,rule,1,1,1,4,CW
+bh-reverse,contingent,rule,2,4,2,7,CW BW
+bh-reverse,contingent,rule,3,4,4,9,CW BW AW
+bh-reverse,contingent,rule,4,4,4,9,CW BW AW W
+bh-reverse,partial,i,0,0,0,0,
+bh-reverse,partial,i,1,4,4,4,AW
+bh-reverse,partial,i,2,4,4,4,AW W
+bh-reverse,partial,i,3,4,4,4,AW W reset01
+bh-reverse,partial,i,4,4,4,4,AW W reset01 A01
+hb-forward,direct,rule,0,0,0,0,
+hb-forward,direct,rule,1,2,2,2,U
+hb-forward,direct,rule,2,2,2,2,U V
+hb-forward,direct,rule,3,2,2,2,U V reset10
+hb-forward,direct,rule,4,2,2,2,U V reset10 U01
+hb-forward,exchange,rule,0,0,0,0,
+hb-forward,exchange,rule,1,2,2,2,UW
+hb-forward,exchange,rule,2,2,2,2,UW V
+hb-forward,exchange,rule,3,2,2,2,UW V reset10
+hb-forward,exchange,rule,4,2,2,2,UW V reset10 U01
+hb-forward,hidden,,0,0,0,0,
+hb-forward,hidden,,1,0,0,0,
+hb-forward,hidden,,2,0,0,0,
+hb-forward,hidden,,3,0,0,0,
+hb-forward,hidden,,4,0,0,0,
+hb-forward,conflict,,0,0,0,0,
+hb-forward,conflict,,1,0,0,0,
+hb-forward,conflict,,2,0,0,0,
+hb-forward,conflict,,3,0,0,0,
+hb-forward,conflict,,4,0,0,0,
+hb-forward,contingent,rule,0,0,0,0,
+hb-forward,contingent,rule,1,1,1,4,BW
+hb-forward,contingent,rule,2,4,2,7,BW AW
+hb-forward,contingent,rule,3,4,4,9,BW AW CW
+hb-forward,contingent,rule,4,4,4,9,BW AW CW V
+hb-forward,partial,i,0,0,0,0,
+hb-forward,partial,i,1,4,4,4,AW
+hb-forward,partial,i,2,4,4,4,AW V
+hb-forward,partial,i,3,4,4,4,AW V reset10
+hb-forward,partial,i,4,4,4,4,AW V reset10 A01
+hb-reverse,direct,rule,0,0,0,0,
+hb-reverse,direct,rule,1,2,2,2,UW
+hb-reverse,direct,rule,2,2,2,2,UW W
+hb-reverse,direct,rule,3,2,2,2,UW W U
+hb-reverse,direct,rule,4,2,2,2,UW W U reset01
+hb-reverse,exchange,rule,0,0,0,0,
+hb-reverse,exchange,rule,1,2,2,2,UW
+hb-reverse,exchange,rule,2,2,2,2,UW W
+hb-reverse,exchange,rule,3,2,2,2,UW W reset01
+hb-reverse,exchange,rule,4,2,2,2,UW W reset01 U01
+hb-reverse,hidden,,0,0,0,0,
+hb-reverse,hidden,,1,0,0,0,
+hb-reverse,hidden,,2,0,0,0,
+hb-reverse,hidden,,3,0,0,0,
+hb-reverse,hidden,,4,0,0,0,
+hb-reverse,conflict,,0,0,0,0,
+hb-reverse,conflict,,1,0,0,0,
+hb-reverse,conflict,,2,0,0,0,
+hb-reverse,conflict,,3,0,0,0,
+hb-reverse,conflict,,4,0,0,0,
+hb-reverse,contingent,rule,0,0,0,0,
+hb-reverse,contingent,rule,1,1,1,4,CW
+hb-reverse,contingent,rule,2,4,2,7,CW BW
+hb-reverse,contingent,rule,3,4,4,9,CW BW AW
+hb-reverse,contingent,rule,4,4,4,9,CW BW AW W
+hb-reverse,partial,i,0,0,0,0,
+hb-reverse,partial,i,1,4,4,4,AW
+hb-reverse,partial,i,2,4,4,4,AW W
+hb-reverse,partial,i,3,4,4,4,AW W reset01
+hb-reverse,partial,i,4,4,4,4,AW W reset01 A01

@@ -129,6 +129,7 @@
 - [I-034j](DASHBOARD.md#i-034j) X4-R fixed spacing on binding and relevant evidence —  closed-negative
 - [I-039](DASHBOARD.md#i-039) ORL-3 frozen execution of exact-certified rules —  mixed
 - [I-040](DASHBOARD.md#i-040) Typed K/V carrier and matched receiver LoRA in Qwen —  closed-negative
+- [I-051](DASHBOARD.md#i-051) AS-2 intervention twins —  completed
 
 **External sources**
 
@@ -296,6 +297,7 @@
 - [I-048](DASHBOARD.md#i-048) Calibration metric and local transition errors —  completed
 - [I-049](DASHBOARD.md#i-049) Square sensor cycles and output scaling —  completed
 - [I-050](DASHBOARD.md#i-050) Action prediction in recovered square coordinates —  completed
+- [I-051](DASHBOARD.md#i-051) AS-2 intervention twins —  completed
 
 **External sources**
 
@@ -371,6 +373,7 @@
 - [I-048](DASHBOARD.md#i-048) Calibration metric and local transition errors —  completed
 - [I-049](DASHBOARD.md#i-049) Square sensor cycles and output scaling —  completed
 - [I-050](DASHBOARD.md#i-050) Action prediction in recovered square coordinates —  completed
+- [I-051](DASHBOARD.md#i-051) AS-2 intervention twins —  completed
 
 **External sources**
 
@@ -445,6 +448,7 @@
 - [I-041](DASHBOARD.md#i-041) G3 learned proposer for certified rule acquisition, stage 0 —  closed-negative
 - [I-043](DASHBOARD.md#i-043) Classical AS-1 adaptive identification —  completed
 - [I-046](DASHBOARD.md#i-046) Noisy AS-1 classical identification with exact refusals —  completed
+- [I-051](DASHBOARD.md#i-051) AS-2 intervention twins —  completed
 
 **External sources**
 

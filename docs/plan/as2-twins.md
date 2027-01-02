@@ -1,5 +1,8 @@
 # AS-2 · Intervention twins and verifiable refusals
 
+**Completed · [I-051 open result](../results/i051-2027-01-02/README.md).**
+The original design and decision criteria follow.
+
 **Proposed · E0 · 2027-01-02.** [Owner priorities](steering-2027-01-02.md)
 · [AS-2 hypothesis and gates](active-structure.md#as-2--discovery-through-intervention)
 · [R-033](../research/ideas/r-033.md) · [R-030](../research/ideas/r-030.md)
@@ -282,3 +285,75 @@ the simpler solver. No learned-policy, held transfer or efficiency
 claim follows. A later learned comparison needs separately priced
 training, the [common contract](active-structure.md#common-contract)
 and a meaningful advantage left open by these classical controls.
+
+## Running the E0 screen
+
+**Prepared.** The [CPU runner](../../slrn/reset_as2.py) uses the Python
+3.12 standard library. Run under the one-core, 4 GiB, 600 s outer
+limits with a fresh path for each command. No seed or network is
+required. Inputs are deterministic and the random policy enumerates
+all legal choices without replacement.
+
+```sh
+python -m slrn.reset_as2 --smoke --out as2-smoke.json
+python -m slrn.reset_as2 --open --out as2.json
+```
+
+Smoke exercises one layout and all six policies. Only a zero exit
+with `complete=true`, `mode=open`, `outcome=DIAGNOSTIC` and all
+four layouts is an open result. The runner saves each completed
+layout atomically. An interrupted or invalid comparison cannot
+support a verdict. The wall alarm reserves ten seconds for saving.
+The last timing sample includes the checkpoint of the full payload
+and precedes the final metadata write. Compare `artifact_bytes` to
+the uncompressed file size. Source hashes cover the four runner
+modules. `input_sha256` covers each `public` object serialized as
+sorted compact ASCII JSON without a newline.
+
+### Reading a receipt
+
+Under each layout, inspect `families` separately. `direct` allows
+either revealing operation. `hidden` withholds both. `conflict`
+counts two parent logs with no consistent truth. Within `public`
+the state integer is twice the first coordinate plus the second.
+Tests are `[start, action_ids, coordinate_index]`. Candidate tables
+index action then state. `ordinary` gives the visible coordinate.
+All IDs start at zero. Passive records pair a test with its reply.
+The [solver](../../slrn/reset_twins.py) only uses these public
+definitions and paid returns. The [Boolean checker](../../slrn/reset_twin_check.py)
+works backwards from each queried coordinate. `check` records
+its partition audit and corrupted submissions rejected.
+
+- `search` gives the [policy search](../../slrn/reset_twin_search.py)
+  counts. `adaptive` and `fixed` optimize the stated objective
+  separately at each cap. Counts are worlds, with calls summed across
+  worlds. Partial optimizes i. The hidden and conflicting families
+  have no actionable objective.
+- `policies` holds the six cap-four trees and their prefix curves.
+  Start at `nodes[0]`. A node is `[submission_id, choices]`, with
+  equiprobable `[probe_id, child_if_zero, child_if_one]` choices.
+  A null child means an impossible observation. An empty list means
+  stop and retain the same submission through cap four. In contrast,
+  each `search.fixed` row may choose a new order for that cap.
+- `submissions` stores the exact surviving IDs, query classes,
+  posterior numerator/denominator pairs, answers or witnesses and
+  Brier scores by possible true ID. An inconsistent submission cites
+  zero-based log positions. `curve` gives uniform means or fractions
+  through each prefix. Rational strings can be read with
+  `fractions.Fraction`. `within_one` requires success by the exact
+  tree's call count plus one. `matched_cost` counts an unresolved
+  attempt at that prefix as cap plus one.
+- `canonical` and `edit_comparisons` give controlled edits and
+  deduplicated branch comparisons. Policy `edits` reference the
+  actual first divergence, both submissions by returned bit and
+  the deletion prefix. The frozen store always emits its passive
+  submission. Its unchanged output fails any required flip.
+  `probability` is conditional on the pair, before averaging over
+  pairs. `paired_edit`, `inconclusive` and `absent` partition this
+  mass. Eventual recovery can coexist with an inconclusive first
+  split. A layout's `qualified` list requires every solvable stratum
+  to clear all three thresholds and complete i recovery in partial.
+  Invalid certificates or failed controls abort the comparison.
+
+These are open engineering controls. No learned method or held
+family enters the screen.
