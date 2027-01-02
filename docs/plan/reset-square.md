@@ -136,6 +136,28 @@ eight-coordinate lift. Require `independent_half` on formal receipts.
 The short synthetic 891823 smoke reuses the full support for its
 24-pair half. Tests exercise full identification on synthetic halves.
 
+**Numerical correction · 2027-01-02.** The original x86_64 metric
+replay at `66aa228` was INVALID at the quadratic relation check.
+Keep that receipt separate. The follow-up computes null vectors and
+singular values together with LAPACK GESVD (QR iteration). GESDD
+inflated a numerical zero enough to fail the gap check on x86_64.
+Both original rank thresholds and all downstream controls stand.
+Use new output paths for replay.
+
+**Mathematical check.** In square coordinates the six polynomial
+features and their products span 18 distinct monomials. The two
+sines, their 12 products with polynomial features and their three
+pairwise products add 17 functions. Thus the 44-column design has
+35 independent functions on an open domain and nine identities.
+This count follows by expanding the sines into exponentials with
+distinct frequencies and collecting polynomial coefficients.
+A finite sample can be less informative. In a synthetic 891823
+range check, tripling the state radius raised the weakest retained
+singular value relative to the leading value from about 2e−9 to
+2e−6 on both laws. The nine discarded values stayed below 1e−15.
+This check used synthetic observations only and does not change
+calibration or evaluation in either runner.
+
 **Decision.** For each reader compare plain, Euclidean, inverse
 second moment and restricted length. Store one FP64 scalar from the
 decoded start. Multiply the decoded output by the stored length over

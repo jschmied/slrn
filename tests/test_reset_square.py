@@ -32,6 +32,20 @@ def test_graded_fit_on_synthetic_training_pairs(key, dimension):
     np.testing.assert_allclose(scale**2 * factor @ factor.T, lift @ lift.T, rtol=0, atol=1e-4)
 
 
+@pytest.mark.parametrize("scale", [1e-8, 1.0, 1e8])
+def test_relation_gap_preserves_small_independent_direction(scale):
+    # The 44-column design has nine zeros and a weak independent direction.
+    spectrum = np.r_[np.ones(34), 2e-9, np.zeros(9)]
+    design = scale * np.diag(spectrum)
+    null = metric.kernel(design, 9, "relations")
+    np.testing.assert_allclose(null.T @ null, np.diag(spectrum == 0), atol=1e-13)
+    # A resolved tenth zero or a ninth direction without the required gap must fail.
+    for keep, drop in [(1e-12, 0.0), (2e-9, 4e-15)]:
+        design[34, 34], design[35, 35] = scale * keep, scale * drop
+        with pytest.raises(metric.Unidentified, match="retained=.*discarded="):
+            metric.kernel(design, 9, "relations")
+
+
 def test_refuse_missing_support_and_unidentifiable_pairs():
     _, p = rr.ladder.prepared("squareC", rr.cpu.SMOKE, True)
     x, _, y, _ = rr.ladder.train_arrays(p)

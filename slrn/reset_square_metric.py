@@ -3,6 +3,7 @@
 # isort: off
 from . import reset_replay as rr
 import numpy as np
+from scipy.linalg import svd
 
 cpu = rr.cpu
 ladder = rr.ladder
@@ -19,8 +20,14 @@ def require(ok, reason):
 
 def kernel(a, dim, name, tol=1e-6):
     require(a.shape[0] >= a.shape[1] and np.isfinite(a).all(), name)
-    _, s, v = np.linalg.svd(a, full_matrices=False)
-    require(s[-dim - 1] > 1e-11 * s[0] and s[-dim] < tol * s[-dim - 1], name)
+    # GESDD can inflate the first numerical zero when returning vectors.
+    # Use QR iteration for the values and vectors together, keeping both rank gates.
+    _, s, v = svd(a, full_matrices=False, lapack_driver="gesvd")
+    keep, drop = s[-dim - 1], s[-dim]
+    require(
+        keep > 1e-11 * s[0] and drop < tol * keep,
+        f"{name} {a.shape} leading={s[0]:.6g} retained={keep:.6g} discarded={drop:.6g}",
+    )
     return v[-dim:]
 
 
