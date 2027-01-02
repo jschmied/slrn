@@ -45,6 +45,10 @@ refit left both square sensors below threshold.
 [Square sensor checks](docs/results/i049-2027-01-02/README.md) recovered
 calibration radius, but even the best nonnegative output scaling missed
 all 20 hybrid restart gates.
+[A direct bilinear fit](docs/results/i050-2027-01-02/README.md) in
+the recovered coordinates passed both full square tasks. Projecting
+the hybrid predictions into those coordinates still missed every
+restart gate.
 
 | Status | Finding |
 | --- | --- |

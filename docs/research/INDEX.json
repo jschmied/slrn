@@ -1078,6 +1078,21 @@
         "docs/plan/reset-square.md",
         "docs/results/i049-2027-01-02/README.md"
       ]
+    },
+    {
+      "id": "I-050",
+      "title": "Action prediction in recovered square coordinates",
+      "tracks": [
+        "representation",
+        "dynamics",
+        "learning"
+      ],
+      "status": "completed",
+      "summary": "Measured DIAGNOSTIC. A direct bilinear fit in the I-049 chart passed both full square tasks and all 20 restart panels. The projected hybrid with observed radius passed 0/20 under the common reader. The contrast implicates the hybrid prediction path without isolating the transition.",
+      "paths": [
+        "docs/plan/reset-ranking.md",
+        "docs/results/i050-2027-01-02/README.md"
+      ]
     }
   ],
   "ideas": [
@@ -1915,7 +1930,8 @@
         "I-046",
         "I-047",
         "I-048",
-        "I-049"
+        "I-049",
+        "I-050"
       ],
       "priority": "P1",
       "sources": [
@@ -2042,7 +2058,8 @@
         "I-046",
         "I-047",
         "I-048",
-        "I-049"
+        "I-049",
+        "I-050"
       ],
       "priority": "P0",
       "sources": [
@@ -3780,7 +3797,14 @@
       "title": "2027-01-02 · Prepare final square coordinate comparison",
       "level": 2,
       "first_line": 4519,
-      "last_line": 4524,
+      "last_line": 4525,
+      "date": "2027-01-02"
+    },
+    {
+      "title": "2027-01-02 · I-050 · Action prediction in recovered square coordinates",
+      "level": 2,
+      "first_line": 4526,
+      "last_line": 4533,
       "date": "2027-01-02"
     }
   ],
@@ -5531,6 +5555,11 @@
       "relation": "internal"
     },
     {
+      "source": "R-030",
+      "target": "I-050",
+      "relation": "internal"
+    },
+    {
       "source": "R-031",
       "target": "S-004",
       "relation": "sources"
@@ -5858,6 +5887,11 @@
     {
       "source": "R-033",
       "target": "I-049",
+      "relation": "internal"
+    },
+    {
+      "source": "R-033",
+      "target": "I-050",
       "relation": "internal"
     }
   ]

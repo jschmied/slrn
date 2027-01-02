@@ -4522,3 +4522,12 @@ decoder cycle nor recurrent feedback passed the full evaluator.
 compares a direct action fit in the two I-049 coordinates with projected
 hybrid outputs through a common reader. Use original inputs and frozen
 fits. Synthetic checks only so far. AS-2 follows regardless of outcome.
+
+## 2027-01-02 · I-050 · Action prediction in recovered square coordinates
+
+**Measured.** The [coordinate comparison](results/i050-2027-01-02/README.md)
+(9ba6db3) passed both full tasks with a direct bilinear fit. Even
+with observed radius the projected hybrid missed all 20 restart
+gates. The chart supports both laws under the supplied prior. The
+contrast cannot isolate the transition. Retire this open fixture
+and proceed to AS-2.

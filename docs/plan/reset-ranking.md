@@ -1,20 +1,18 @@
-# Research priorities after I-049
+# Research priorities after I-050
 
 [Owner steering](steering-2027-01-02.md) · [D1 analysis](rd-j1-causal-analysis.md)
 · [S-030](../research/sources/s-030.md) · [Active structure plan](active-structure.md)
 · [R-030](../research/ideas/r-030.md) · [R-033](../research/ideas/r-033.md)
 
-**Recommendation · 2027-01-02.** Run one final square-sensor diagnostic.
-Use the two coordinates already estimated in I-049 to predict the next
-observation. Compare the direction supplied by the frozen hybrid with
-a transition fitted directly in those coordinates. Give both the same
-decoder. This can tell us whether the observation contains a usable
-action representation even where the hybrid rollout fails.
+**Measured · [I-050](../results/i050-2027-01-02/README.md).**
+The direct bilinear fit in the I-049 coordinates passed both full
+tasks. With the same final reader, the projected hybrid missed every
+restart panel even with observed radius. Direction errors persist.
+The failed component within the hybrid remains unresolved.
 
-Then retire this open fixture and move to **AS-2**. Stop tuning output
-scales, decoder cycles and AS-1 policies on the current families.
-The [CPU runner](../../slrn/reset_coordinates.py) is prepared.
-No new seed or held evaluation is needed.
+**Recommendation · 2027-01-02.** Retire this open fixture and move
+to **AS-2**. Stop tuning output scales, decoder cycles and AS-1 policies
+on the current families.
 
 ## What changed the ranking
 
@@ -29,16 +27,13 @@ No new seed or held evaluation is needed.
 
 ## D4 · Current order
 
-1. **Square coordinates.** One paired replay can distinguish a bad
-   feature readout from a bad predicted direction and test a direct
-   classical alternative. It needs no new observations.
-2. **[AS-2 intervention twins](active-structure.md#as-2--discovery-through-intervention).**
+1. **[AS-2 intervention twins](active-structure.md#as-2--discovery-through-intervention).**
    Next independent P0 question. Check whether a paid observation
    resolves a consequential ambiguity, whether unrelated answers
    survive an edit, and whether the solver refuses impossible cases.
    Exact separation sets and EC² set the classical bar. This question
    survives the small AS-1 savings.
-3. **AS-4, then AS-3.** Extraction needs a verified input chart and
+2. **AS-4, then AS-3.** Extraction needs a verified input chart and
    matched direct and symbolic baselines. Transfer needs a locked
    acquisition procedure and independent families. A single open
    success cannot meet either evidence requirement.
@@ -51,6 +46,9 @@ separate design question. The [closed decisions](../research/CLOSED.md)
 and [I-041](../results/i041-2027-01-01/README.md) cost verdict stand.
 
 ## D6 · One final diagnostic on squareD and squareC
+
+**Completed.** The following protocol predates the
+[measured result](../results/i050-2027-01-02/README.md).
 
 **Question.** Does the two-column factor that supplied I-049's scalar
 also support a full rollout? I-048 refitted a transition on the learned

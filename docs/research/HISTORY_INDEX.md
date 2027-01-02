@@ -192,4 +192,5 @@ All level-2 and level-3 headings in [the canonical project history](../history.m
 - [2027-01-02 · I-048 · Calibration metric and local transition errors](../history.md?plain=1#L4496-L4503)
 - [2027-01-02 · Frozen square controls prepared](../history.md?plain=1#L4504-L4510)
 - [2027-01-02 · I-049 · Square sensor cycles and output scaling](../history.md?plain=1#L4511-L4518)
-- [2027-01-02 · Prepare final square coordinate comparison](../history.md?plain=1#L4519-L4524)
+- [2027-01-02 · Prepare final square coordinate comparison](../history.md?plain=1#L4519-L4525)
+- [2027-01-02 · I-050 · Action prediction in recovered square coordinates](../history.md?plain=1#L4526-L4533)

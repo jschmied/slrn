@@ -217,6 +217,7 @@
 - [I-047](DASHBOARD.md#i-047) Frozen decoder replacement and radius drift —  completed
 - [I-048](DASHBOARD.md#i-048) Calibration metric and local transition errors —  completed
 - [I-049](DASHBOARD.md#i-049) Square sensor cycles and output scaling —  completed
+- [I-050](DASHBOARD.md#i-050) Action prediction in recovered square coordinates —  completed
 
 **External sources**
 
@@ -294,6 +295,7 @@
 - [I-047](DASHBOARD.md#i-047) Frozen decoder replacement and radius drift —  completed
 - [I-048](DASHBOARD.md#i-048) Calibration metric and local transition errors —  completed
 - [I-049](DASHBOARD.md#i-049) Square sensor cycles and output scaling —  completed
+- [I-050](DASHBOARD.md#i-050) Action prediction in recovered square coordinates —  completed
 
 **External sources**
 
@@ -368,6 +370,7 @@
 - [I-047](DASHBOARD.md#i-047) Frozen decoder replacement and radius drift —  completed
 - [I-048](DASHBOARD.md#i-048) Calibration metric and local transition errors —  completed
 - [I-049](DASHBOARD.md#i-049) Square sensor cycles and output scaling —  completed
+- [I-050](DASHBOARD.md#i-050) Action prediction in recovered square coordinates —  completed
 
 **External sources**
 
