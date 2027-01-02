@@ -28,6 +28,7 @@
 - [R-032](ideas/r-032.md) Non-associative latent reasoning, complementary observability and self-verifying HALT — P2 conditional
 - [R-036](ideas/r-036.md) IG-2 · Productive recurrent depth and autonomous stopping — P0 candidate
 - [R-039](ideas/r-039.md) IG-5 · Analytical distillation of iterative reasoning — P1 conditional
+- [R-041](ideas/r-041.md) IG-2V · Visible execution beyond four ticks — P0 candidate
 
 **Internal evidence**
 
@@ -107,6 +108,8 @@
 - [R-034](ideas/r-034.md) Grouped Clifford-inspired interactions for compact recurrent reasoning — P2 conditional
 - [R-035](ideas/r-035.md) IG-1 · Integrated geometric reasoning cell — P0 candidate
 - [R-037](ideas/r-037.md) IG-3 · Resonant spectral computation — P1 conditional
+- [R-042](ideas/r-042.md) IG-4F · Factorised representation discovery — P0 candidate
+- [R-043](ideas/r-043.md) IG-C · Selective residual correction and editable operators — P1 candidate
 
 **Internal evidence**
 
@@ -197,6 +200,8 @@
 - [R-037](ideas/r-037.md) IG-3 · Resonant spectral computation — P1 conditional
 - [R-038](ideas/r-038.md) IG-4 · Selecting computational algebras from observations — P1 conditional
 - [R-039](ideas/r-039.md) IG-5 · Analytical distillation of iterative reasoning — P1 conditional
+- [R-041](ideas/r-041.md) IG-2V · Visible execution beyond four ticks — P0 candidate
+- [R-043](ideas/r-043.md) IG-C · Selective residual correction and editable operators — P1 candidate
 
 **Internal evidence**
 
@@ -300,6 +305,8 @@
 - [R-035](ideas/r-035.md) IG-1 · Integrated geometric reasoning cell — P0 candidate
 - [R-038](ideas/r-038.md) IG-4 · Selecting computational algebras from observations — P1 conditional
 - [R-039](ideas/r-039.md) IG-5 · Analytical distillation of iterative reasoning — P1 conditional
+- [R-040](ideas/r-040.md) IG-4S · Support and approximation limits — P0 existing
+- [R-042](ideas/r-042.md) IG-4F · Factorised representation discovery — P0 candidate
 
 **Internal evidence**
 
@@ -403,6 +410,10 @@
 - [R-036](ideas/r-036.md) IG-2 · Productive recurrent depth and autonomous stopping — P0 candidate
 - [R-037](ideas/r-037.md) IG-3 · Resonant spectral computation — P1 conditional
 - [R-038](ideas/r-038.md) IG-4 · Selecting computational algebras from observations — P1 conditional
+- [R-040](ideas/r-040.md) IG-4S · Support and approximation limits — P0 existing
+- [R-041](ideas/r-041.md) IG-2V · Visible execution beyond four ticks — P0 candidate
+- [R-042](ideas/r-042.md) IG-4F · Factorised representation discovery — P0 candidate
+- [R-043](ideas/r-043.md) IG-C · Selective residual correction and editable operators — P1 candidate
 
 **Internal evidence**
 
@@ -509,6 +520,8 @@
 - [R-036](ideas/r-036.md) IG-2 · Productive recurrent depth and autonomous stopping — P0 candidate
 - [R-038](ideas/r-038.md) IG-4 · Selecting computational algebras from observations — P1 conditional
 - [R-039](ideas/r-039.md) IG-5 · Analytical distillation of iterative reasoning — P1 conditional
+- [R-040](ideas/r-040.md) IG-4S · Support and approximation limits — P0 existing
+- [R-042](ideas/r-042.md) IG-4F · Factorised representation discovery — P0 candidate
 
 **Internal evidence**
 
