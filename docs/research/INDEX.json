@@ -1249,6 +1249,22 @@
         "docs/plan/joint-confirmation.md",
         "docs/results/i060-2027-01-02/README.md"
       ]
+    },
+    {
+      "id": "I-061",
+      "title": "IG task difficulty before learning",
+      "tracks": [
+        "routing",
+        "learning",
+        "representation",
+        "dynamics"
+      ],
+      "status": "completed",
+      "summary": "Measured SHALLOW_REVIEW. Structured solved 120/128 hidden queries at depth 5–8 and 386/412 changed hits. It retained 122/122 initially correct untouched cases. Two systems account for all original structured misses. No eligible arm reached the ceiling.",
+      "paths": [
+        "docs/plan/ig-task-check.md",
+        "docs/results/i061-2027-01-02/README.md"
+      ]
     }
   ],
   "ideas": [
@@ -2311,7 +2327,8 @@
         "I-050",
         "I-058",
         "I-059",
-        "I-060"
+        "I-060",
+        "I-061"
       ],
       "priority": "P0",
       "sources": [
@@ -2340,7 +2357,8 @@
         "I-032",
         "I-033",
         "I-034j",
-        "I-059"
+        "I-059",
+        "I-061"
       ],
       "priority": "P0",
       "sources": [
@@ -4300,7 +4318,14 @@
       "title": "2027-01-02 · Proposed integrated reasoning program",
       "level": 2,
       "first_line": 4648,
-      "last_line": 4654,
+      "last_line": 4655,
+      "date": "2027-01-02"
+    },
+    {
+      "title": "2027-01-02 · I-061 · First-entry task difficulty",
+      "level": 2,
+      "first_line": 4656,
+      "last_line": 4658,
       "date": "2027-01-02"
     }
   ],
@@ -6681,6 +6706,11 @@
       "relation": "internal"
     },
     {
+      "source": "R-035",
+      "target": "I-061",
+      "relation": "internal"
+    },
+    {
       "source": "R-036",
       "target": "S-020",
       "relation": "sources"
@@ -6733,6 +6763,11 @@
     {
       "source": "R-036",
       "target": "I-059",
+      "relation": "internal"
+    },
+    {
+      "source": "R-036",
+      "target": "I-061",
       "relation": "internal"
     },
     {

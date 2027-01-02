@@ -4652,3 +4652,7 @@ beyond training depth. [IG-3 to IG-5](plan/integrated-mechanisms.md)
 and the [frozen receiver](plan/integrated-bridge.md) have separate
 conditional tests. See [roadmap](plan/roadmap-ig.md) and
 [prior art](research/sources/s-032.md). No IG outcome is claimed.
+
+## 2027-01-02 · I-061 · First-entry task difficulty
+
+**[Measured](results/i061-2027-01-02/README.md).** Structured solved 120/128 hidden queries at depth 5–8 and 386/412 changed hits. It retained 122/122 initially correct untouched cases. Two systems account for all original structured misses. No eligible arm reached the ceiling.

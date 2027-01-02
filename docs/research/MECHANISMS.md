@@ -55,6 +55,7 @@
 - [I-034](DASHBOARD.md#i-034) Exp E-C Phase D (X4) rule induction of unobserved order-8 transitions into frozen B6b-B cores —  closed-negative
 - [I-039](DASHBOARD.md#i-039) ORL-3 frozen execution of exact-certified rules —  mixed
 - [I-040](DASHBOARD.md#i-040) Typed K/V carrier and matched receiver LoRA in Qwen —  closed-negative
+- [I-061](DASHBOARD.md#i-061) IG task difficulty before learning —  completed
 
 **External sources**
 
@@ -244,6 +245,7 @@
 - [I-058](DASHBOARD.md#i-058) Joint acquisition with composed sensors —  completed
 - [I-059](DASHBOARD.md#i-059) Verified finite rules in frozen X2 memory —  completed
 - [I-060](DASHBOARD.md#i-060) Multistart acquisition comparison —  completed
+- [I-061](DASHBOARD.md#i-061) IG task difficulty before learning —  completed
 
 **External sources**
 
@@ -336,6 +338,7 @@
 - [I-056](DASHBOARD.md#i-056) AS-3 calibrated readers under rule edits —  completed
 - [I-057](DASHBOARD.md#i-057) AS-3 pooling under persistent sensor shifts —  completed
 - [I-058](DASHBOARD.md#i-058) Joint acquisition with composed sensors —  completed
+- [I-061](DASHBOARD.md#i-061) IG task difficulty before learning —  completed
 
 **External sources**
 
@@ -426,6 +429,7 @@
 - [I-056](DASHBOARD.md#i-056) AS-3 calibrated readers under rule edits —  completed
 - [I-057](DASHBOARD.md#i-057) AS-3 pooling under persistent sensor shifts —  completed
 - [I-058](DASHBOARD.md#i-058) Joint acquisition with composed sensors —  completed
+- [I-061](DASHBOARD.md#i-061) IG task difficulty before learning —  completed
 
 **External sources**
 
