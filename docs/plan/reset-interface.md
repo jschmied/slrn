@@ -1,5 +1,9 @@
 # C · X2 × X5 interface checks
 
+**[Completed · I-059](../results/i059-2027-01-02/README.md).** The frozen core matched direct execution on 36,720 programs.
+Editing B changed 900 answers per layout and preserved every unrelated
+answer. Search was external and the program supplied stop flags.
+
 [Owner decision](owner-decision-2027-01-02.md) · [R-014](../research/ideas/r-014.md)
 · [R-033](../research/ideas/r-033.md) · [Runner](../../slrn/reset_interface.py)
 
