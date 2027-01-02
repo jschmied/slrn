@@ -46,6 +46,20 @@ certified outcomes separately in future extraction comparisons.
 
 ## D4 · Current order
 
+**Next CPU screen · [AS-4 ambiguous sensors](as4-alias.md).**
+I-053 found no advantage over short cycles on its named logs.
+Remove successor labels and fit a linear reader from paired resets.
+Check it independently before asking whether the full two-sided
+prior resolves more transitions than the joint cycle fingerprint.
+Two merged state pairs give the first comparison where parity
+alone leaves multiple answers. Preserve indistinguishable twins.
+One core, 4 GiB, 720 s, no seed.
+
+**Why first.** This isolates sensor error and rule ambiguity on
+the same examples before investing in learned execution or transfer.
+Neither more labels on the earlier fixture nor a wider executor
+would separate those causes.
+
 **Completed · [AS-4 finite prior census](as4-census.md).**
 Retain short cycles and signed pairing as baselines for this domain.
 A learned comparison needs to distinguish extra family coverage from
