@@ -1366,5 +1366,21 @@
       "docs/plan/ig-visible.md",
       "docs/results/i068-2027-01-02/README.md"
     ]
+  },
+  {
+    "id": "I-069",
+    "title": "Factorised representation discovery",
+    "tracks": [
+      "representation",
+      "learning",
+      "memory",
+      "efficiency"
+    ],
+    "status": "completed",
+    "summary": "Measured DIAGNOSTIC. Cubic at 32 pairs reached 3842/4096 outside and 480/512 on each long test. No blind fit passed every 95% threshold. More starts resolved one failed system post hoc. Replication remains open.",
+    "paths": [
+      "docs/plan/ig-factor.md",
+      "docs/results/i069-2027-01-02/README.md"
+    ]
   }
 ]
