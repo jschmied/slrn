@@ -132,6 +132,7 @@
 - [I-040](DASHBOARD.md#i-040) Typed K/V carrier and matched receiver LoRA in Qwen —  closed-negative
 - [I-051](DASHBOARD.md#i-051) AS-2 intervention twins —  completed
 - [I-059](DASHBOARD.md#i-059) Verified finite rules in frozen X2 memory —  completed
+- [I-060](DASHBOARD.md#i-060) Multistart acquisition comparison —  completed
 
 **External sources**
 
@@ -231,6 +232,7 @@
 - [I-057](DASHBOARD.md#i-057) AS-3 pooling under persistent sensor shifts —  completed
 - [I-058](DASHBOARD.md#i-058) Joint acquisition with composed sensors —  completed
 - [I-059](DASHBOARD.md#i-059) Verified finite rules in frozen X2 memory —  completed
+- [I-060](DASHBOARD.md#i-060) Multistart acquisition comparison —  completed
 
 **External sources**
 
@@ -487,6 +489,7 @@
 - [I-057](DASHBOARD.md#i-057) AS-3 pooling under persistent sensor shifts —  completed
 - [I-058](DASHBOARD.md#i-058) Joint acquisition with composed sensors —  completed
 - [I-059](DASHBOARD.md#i-059) Verified finite rules in frozen X2 memory —  completed
+- [I-060](DASHBOARD.md#i-060) Multistart acquisition comparison —  completed
 
 **External sources**
 

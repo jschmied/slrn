@@ -1,6 +1,10 @@
-# B confirmation · development first
+# B confirmation · stopped after development
 
-**Approved in stages.** [I-058](../results/i058-2027-01-02/README.md)
+**[Completed · I-060](../results/i060-2027-01-02/README.md).** Joint and multistart conservation each solved 128/128.
+All ten single-start conservation misses were recovered. The apparent
+I-058 advantage disappears with multistart. STOP before confirmation.
+
+**Original staged approval.** [I-058](../results/i058-2027-01-02/README.md)
 met the [open criterion](reset-joint.md). First ask if the gain survives
 competent optimization. Use the [AS design](active-structure.md).
 Only the development stage is implemented. Confirmation requires

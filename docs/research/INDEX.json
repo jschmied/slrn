@@ -1234,6 +1234,21 @@
         "docs/plan/reset-interface.md",
         "docs/results/i059-2027-01-02/README.md"
       ]
+    },
+    {
+      "id": "I-060",
+      "title": "Multistart acquisition comparison",
+      "tracks": [
+        "memory",
+        "dynamics",
+        "efficiency"
+      ],
+      "status": "completed",
+      "summary": "Measured DIAGNOSTIC. STOP. Joint0 and multistart structured both solved 128/128. All ten single-start conservation misses were recovered with no losses. Zero gain supersedes the acquisition advantage suggested by I-058. Confirmation stays sealed.",
+      "paths": [
+        "docs/plan/joint-confirmation.md",
+        "docs/results/i060-2027-01-02/README.md"
+      ]
     }
   ],
   "ideas": [
@@ -1605,7 +1620,8 @@
         "I-056",
         "I-057",
         "I-058",
-        "I-059"
+        "I-059",
+        "I-060"
       ],
       "priority": "P2",
       "sources": [
@@ -2090,7 +2106,8 @@
         "I-056",
         "I-057",
         "I-058",
-        "I-059"
+        "I-059",
+        "I-060"
       ],
       "priority": "P1",
       "sources": [
@@ -2228,7 +2245,8 @@
         "I-056",
         "I-057",
         "I-058",
-        "I-059"
+        "I-059",
+        "I-060"
       ],
       "priority": "P0",
       "sources": [
@@ -4109,7 +4127,14 @@
       "title": "2027-01-02 · I-059 · Verified finite rules in frozen X2 memory",
       "level": 2,
       "first_line": 4636,
-      "last_line": 4640,
+      "last_line": 4641,
+      "date": "2027-01-02"
+    },
+    {
+      "title": "2027-01-02 · I-060 · Multistart acquisition comparison",
+      "level": 2,
+      "first_line": 4642,
+      "last_line": 4646,
       "date": "2027-01-02"
     }
   ],
@@ -4897,6 +4922,11 @@
     {
       "source": "R-014",
       "target": "I-059",
+      "relation": "internal"
+    },
+    {
+      "source": "R-014",
+      "target": "I-060",
       "relation": "internal"
     },
     {
@@ -5955,6 +5985,11 @@
       "relation": "internal"
     },
     {
+      "source": "R-030",
+      "target": "I-060",
+      "relation": "internal"
+    },
+    {
       "source": "R-031",
       "target": "S-004",
       "relation": "sources"
@@ -6337,6 +6372,11 @@
     {
       "source": "R-033",
       "target": "I-059",
+      "relation": "internal"
+    },
+    {
+      "source": "R-033",
+      "target": "I-060",
       "relation": "internal"
     },
     {

@@ -13,7 +13,7 @@ documents (R-035 onward); this page links them as they land and never overrides 
 | I-043, I-046, I-051, I-055 (AS-1, AS-2) | Adaptive querying beats fixed, rarely greedy | Query-conditioned retrieval in IG-1 must earn its place against greedy |
 | I-052–I-054 (AS-4) | Two-sided finite extraction covers more than either arm; twins block unconditional discovery | IG-5 extraction must report refusals, not only fits |
 | I-056, I-057 (AS-3) | Reader reuse saves 6–10 %, no learned advantage | Transfer is not a selling point yet |
-| I-058 and B development (record pending) | +18.75 pp single-start; **0 pp** once the comparator gets multistart | A learned-representation win must survive a competently optimized classical baseline |
+| I-058 and [I-060](../results/i060-2027-01-02/README.md) | +18.75 pp single-start; **0 pp** once the comparator gets multistart | A learned-representation win must survive a competently optimized classical baseline |
 | I-059 (C interface) | Extracted rules write into the frozen I-032 core and edit reversibly | X2 memory is usable as IG-1's editable memory; interface credit only |
 
 ## Order

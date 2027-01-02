@@ -81,6 +81,10 @@ conservation and kernel solved 15. The sensor family was supplied.
 The frozen core matched direct execution on 36,720 programs.
 Editing B changed 900 answers per layout and preserved every unrelated
 answer. Search was external and the program supplied stop flags.
+[Multistart acquisition comparison](docs/results/i060-2027-01-02/README.md)
+Joint and multistart conservation each solved 128/128.
+All ten single-start conservation misses were recovered. The apparent
+I-058 advantage disappears with multistart. STOP before confirmation.
 
 | Status | Finding |
 | --- | --- |
