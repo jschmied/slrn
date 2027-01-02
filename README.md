@@ -73,6 +73,10 @@ matched the fitted reader. A single target cost more after calibration.
 [Pooling earlier targets](docs/results/i057-2027-01-02/README.md)
 gave the lowest unit cost under persistent sensor shifts. The source
 readers saved repeats only on the first episode of some streams.
+[Joint acquisition with composed sensors](docs/results/i058-2027-01-02/README.md)
+Joint fitting solved 16/16 open worlds after a fresh action fit.
+Conservation solved 13. An exploratory validation choice between
+conservation and kernel solved 15. The sensor family was supplied.
 
 | Status | Finding |
 | --- | --- |

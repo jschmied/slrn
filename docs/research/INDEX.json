@@ -1203,6 +1203,22 @@
         "docs/plan/as3-shift.md",
         "docs/results/i057-2027-01-02/README.md"
       ]
+    },
+    {
+      "id": "I-058",
+      "title": "Joint acquisition with composed sensors",
+      "tracks": [
+        "representation",
+        "dynamics",
+        "learning",
+        "efficiency"
+      ],
+      "status": "completed",
+      "summary": "Measured DIAGNOSTIC. Joint solved 16/16 after common refit versus conservation 13, kernel 7, separate density and retrieval 0. An exploratory validation selector solved 15. The open gate passed. Multistart confirmation remains proposed.",
+      "paths": [
+        "docs/plan/reset-joint.md",
+        "docs/results/i058-2027-01-02/README.md"
+      ]
     }
   ],
   "ideas": [
@@ -1571,7 +1587,8 @@
         "I-054",
         "I-055",
         "I-056",
-        "I-057"
+        "I-057",
+        "I-058"
       ],
       "priority": "P2",
       "sources": [
@@ -2054,7 +2071,8 @@
         "I-054",
         "I-055",
         "I-056",
-        "I-057"
+        "I-057",
+        "I-058"
       ],
       "priority": "P1",
       "sources": [
@@ -2189,7 +2207,8 @@
         "I-054",
         "I-055",
         "I-056",
-        "I-057"
+        "I-057",
+        "I-058"
       ],
       "priority": "P0",
       "sources": [
@@ -4011,7 +4030,14 @@
       "title": "2027-01-02 · I-057 · AS-3 pooling under persistent sensor shifts",
       "level": 2,
       "first_line": 4621,
-      "last_line": 4628,
+      "last_line": 4629,
+      "date": "2027-01-02"
+    },
+    {
+      "title": "2027-01-02 · I-058 · Joint acquisition with composed sensors",
+      "level": 2,
+      "first_line": 4630,
+      "last_line": 4634,
       "date": "2027-01-02"
     }
   ],
@@ -4784,6 +4810,11 @@
     {
       "source": "R-014",
       "target": "I-057",
+      "relation": "internal"
+    },
+    {
+      "source": "R-014",
+      "target": "I-058",
       "relation": "internal"
     },
     {
@@ -5832,6 +5863,11 @@
       "relation": "internal"
     },
     {
+      "source": "R-030",
+      "target": "I-058",
+      "relation": "internal"
+    },
+    {
       "source": "R-031",
       "target": "S-004",
       "relation": "sources"
@@ -6199,6 +6235,11 @@
     {
       "source": "R-033",
       "target": "I-057",
+      "relation": "internal"
+    },
+    {
+      "source": "R-033",
+      "target": "I-058",
       "relation": "internal"
     }
   ]

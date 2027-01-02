@@ -225,6 +225,7 @@
 - [I-055](DASHBOARD.md#i-055) AS-2 separating words and policy costs —  completed
 - [I-056](DASHBOARD.md#i-056) AS-3 calibrated readers under rule edits —  completed
 - [I-057](DASHBOARD.md#i-057) AS-3 pooling under persistent sensor shifts —  completed
+- [I-058](DASHBOARD.md#i-058) Joint acquisition with composed sensors —  completed
 
 **External sources**
 
@@ -310,6 +311,7 @@
 - [I-055](DASHBOARD.md#i-055) AS-2 separating words and policy costs —  completed
 - [I-056](DASHBOARD.md#i-056) AS-3 calibrated readers under rule edits —  completed
 - [I-057](DASHBOARD.md#i-057) AS-3 pooling under persistent sensor shifts —  completed
+- [I-058](DASHBOARD.md#i-058) Joint acquisition with composed sensors —  completed
 
 **External sources**
 
@@ -392,6 +394,7 @@
 - [I-055](DASHBOARD.md#i-055) AS-2 separating words and policy costs —  completed
 - [I-056](DASHBOARD.md#i-056) AS-3 calibrated readers under rule edits —  completed
 - [I-057](DASHBOARD.md#i-057) AS-3 pooling under persistent sensor shifts —  completed
+- [I-058](DASHBOARD.md#i-058) Joint acquisition with composed sensors —  completed
 
 **External sources**
 
@@ -471,6 +474,7 @@
 - [I-055](DASHBOARD.md#i-055) AS-2 separating words and policy costs —  completed
 - [I-056](DASHBOARD.md#i-056) AS-3 calibrated readers under rule edits —  completed
 - [I-057](DASHBOARD.md#i-057) AS-3 pooling under persistent sensor shifts —  completed
+- [I-058](DASHBOARD.md#i-058) Joint acquisition with composed sensors —  completed
 
 **External sources**
 

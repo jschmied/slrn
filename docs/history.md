@@ -4626,3 +4626,9 @@ identification cost 32,160 units versus 33,397 per calibrated reader.
 All 43 repeats saved by source calibration came in first episodes.
 Retain target history as a baseline. The stale reader made 152 wrong
 conditional guesses despite paying for a synchronized repeat.
+
+## 2027-01-02 · I-058 · Joint acquisition with composed sensors
+
+**[Measured](results/i058-2027-01-02/README.md).** Joint fitting solved 16/16 open worlds after a fresh action fit.
+Conservation solved 13. An exploratory validation choice between
+conservation and kernel solved 15. The sensor family was supplied.

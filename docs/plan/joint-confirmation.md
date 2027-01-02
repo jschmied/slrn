@@ -1,0 +1,47 @@
+# Proposed B confirmation · owner decision pending
+
+**Proposal only.** [I-058](../results/i058-2027-01-02/README.md)
+met the [open criterion](reset-joint.md). First ask if the gain survives
+competent optimization. Use the [AS design](active-structure.md).
+No seed reservation, implementation or held access here.
+
+1. Develop on four fresh blocks × 32 worlds of the same sensor class.
+   Balance signs within block. Disjoint families of sensor parameters,
+   starts and action aliases stay grouped by parent. Preserve the 256+64
+   paid transitions and the entire per-world gate. Compare joint,
+   Gaussian-only, the same joint computation with transition gradients
+   blocked to the chart (check equivalence to density after scaling),
+   conservation, direct kernel and retrieval. Retain the single-start
+   versions. For nonlinear fits allow zero plus three fixed interior
+   starts per arm, 100 solver evaluations each. Freeze the same refit
+   and validation selector for every method. Include the validation
+   minimum across all non-joint candidates as a competing policy.
+   Charge its entire search. Report single arms as well.
+2. Select by development solved count, breaking ties by total cost and
+   then registered order. Record the strongest comparator, code hashes,
+   all starts, tie policy, margins and independent verification before
+   opening anything. Stop if the paired gain falls below five points
+   or any reference fails. Never tune on failed confirmation.
+3. Only on a separate release use eight independent blocks × 32 worlds.
+   Require ≥5 points pooled over the locked comparator **and** over
+   separate and blocked arms, positive gains in ≥7/8 blocks per contrast
+   and paired 95% whole-block bootstrap lower bounds above zero.
+   Resample eight whole blocks together across methods, 20,000 draws,
+   percentile intervals. Publish each block and discordant pairs.
+   Report every baseline, flag any stronger held competitor and withhold
+   superiority if it erases the margin. A broken control, incomplete
+   matrix or unauthorized exposure invalidates the comparison.
+4. A separate replication would need new smooth sensor programs, e.g.
+   bounded sine shears, with declared access to a common richer chart
+   dictionary and an inverse reference. Keep it separate from familiar
+   family interpolation. Price and lock this only after the first result.
+
+**Estimate per stratum.** 3.168 CPU s / 16 worlds × 384 ≈ 76 CPU s at
+pilot workload. Allow 6× for starts, blocked fits and verification,
+then 2× contingency, ≈15.2 CPU min. Request at most **6 CPU min development**
+and, separately, **12 CPU min confirmation**, one thread, 4 GiB, no GPU.
+This buys 40,960 and 81,920 unique paid transitions respectively across
+paired arms. Measure the first development block, include startup,
+logging and checks, stop if projected cost exceeds allocation. Publish
+fit and inference time, memory and sample use separately. These caps
+are estimates, with no transfer of unused pilot time.

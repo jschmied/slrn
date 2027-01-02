@@ -1,5 +1,9 @@
 # B · Joint acquisition in composed polynomial sensors
 
+**[Completed · I-058](../results/i058-2027-01-02/README.md).** Joint fitting solved 16/16 open worlds after a fresh action fit.
+Conservation solved 13. An exploratory validation choice between
+conservation and kernel solved 15. The sensor family was supplied.
+
 [Owner decision](owner-decision-2027-01-02.md) · [Ladder](active-structure.md#representation-ladder)
 · [R-033](../research/ideas/r-033.md) · [R-030](../research/ideas/r-030.md)
 · [S-030](../research/sources/s-030.md) · [Runner](../../slrn/reset_joint.py)
