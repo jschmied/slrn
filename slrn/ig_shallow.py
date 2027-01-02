@@ -16,7 +16,7 @@ from . import frozen_study as fs
 from . import ig_cells as cells
 from . import ig_shallow_data as batches
 
-SEED = 891894
+SEED = 891897
 SMOKE = 891823
 LIMIT = 180
 GIB = 1024**3
