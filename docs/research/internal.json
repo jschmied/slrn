@@ -1398,5 +1398,21 @@
       "docs/plan/ig-correction.md",
       "docs/results/i070-2027-01-02/README.md"
     ]
+  },
+  {
+    "id": "I-071",
+    "title": "Matched restarts on fresh systems",
+    "tracks": [
+      "representation",
+      "learning",
+      "memory",
+      "efficiency"
+    ],
+    "status": "completed",
+    "summary": "Measured DIAGNOSTIC. Cubic at 32 passed all eight pooled gates with 16212/16384 outside and 2016/2048 on each long test. Geometric was perfect at 32. Joint passed only with nine starts. The structured prior leaves sensor transfer open.",
+    "paths": [
+      "docs/plan/ig-restarts.md",
+      "docs/results/i071-2027-01-02/README.md"
+    ]
   }
 ]

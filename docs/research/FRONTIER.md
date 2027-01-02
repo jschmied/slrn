@@ -13,8 +13,9 @@ depth in [I-068](../results/i068-2027-01-02/README.md). [IG-4F](ideas/r-042.md)
 found an extrapolation advantage but no formal qualifier in
 [I-069](../results/i069-2027-01-02/README.md). [IG-C](ideas/r-043.md)
 stopped on 15 lost HALTs in [I-070](../results/i070-2027-01-02/README.md).
-The [compute proposal](../plan/ig-priorities.md) prioritizes matched
-restarts on fresh systems and a separate sensor transfer test. Keep
+[Matched restarts](../results/i071-2027-01-02/README.md) qualified cubic,
+geometric and joint in class. Next assess the [paired sensor transfer
+check](../plan/ig-restarts.md) separately under the [compute proposal](../plan/ig-priorities.md). Keep
 [Option D](../plan/integrated-bridge.md) independent. Prior STOPs stand.
 
 **Evidence chain.** [I-047](DASHBOARD.md#i-047), [I-048](DASHBOARD.md#i-048),
@@ -60,9 +61,11 @@ The earlier priorities below retain their original scope.
 
 **[Measured · I-068 · IG-2V](../results/i068-2027-01-02/README.md).** On 446 visible first hits beyond four ticks, unpacked indexed solved 446, packed indexed 319 and GRU 122 versus 108 with hidden state frozen. No arm recovered the strict perturbed path at cap 64. Prior joint STOPs stand.
 
-**[Measured · I-069 · IG-4F](../results/i069-2027-01-02/README.md).** Cubic at 32 pairs reached 3842/4096 outside and 480/512 on each long test. No blind fit passed every 95% threshold. More starts resolved one failed system post hoc. Replication remains open.
+**[Measured · I-069 · IG-4F](../results/i069-2027-01-02/README.md).** Cubic at 32 pairs reached 3842/4096 outside and 480/512 on each long test. No blind fit passed every 95% threshold. More starts resolved one failed system post hoc. I-071 tests replication on fresh systems.
 
 **[Measured · I-070 · IG-C · STOP](../results/i070-2027-01-02/README.md).** Selective correction rescued 5459 queries without damaging a joint solution but lost 15 previously correct HALTs. STOP under the registered rule. Preserve operator-only execution.
+
+**[Measured · I-071 · IG-4F](../results/i071-2027-01-02/README.md).** Cubic at 32 passed all eight pooled gates with 16212/16384 outside and 2016/2048 on each long test. Geometric was perfect at 32. Joint passed only with nine starts. The structured prior leaves sensor transfer open.
 
 ## Representation discovery first · 2027-01-02
 
