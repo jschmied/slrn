@@ -57,6 +57,7 @@
 - [I-040](DASHBOARD.md#i-040) Typed K/V carrier and matched receiver LoRA in Qwen —  closed-negative
 - [I-061](DASHBOARD.md#i-061) IG task difficulty before learning —  completed
 - [I-062](DASHBOARD.md#i-062) IG shallow feasibility across seven paired cells —  completed
+- [I-063](DASHBOARD.md#i-063) IG supervised routing and prefix curriculum —  completed
 
 **External sources**
 
@@ -248,6 +249,7 @@
 - [I-060](DASHBOARD.md#i-060) Multistart acquisition comparison —  completed
 - [I-061](DASHBOARD.md#i-061) IG task difficulty before learning —  completed
 - [I-062](DASHBOARD.md#i-062) IG shallow feasibility across seven paired cells —  completed
+- [I-063](DASHBOARD.md#i-063) IG supervised routing and prefix curriculum —  completed
 
 **External sources**
 
@@ -342,6 +344,7 @@
 - [I-058](DASHBOARD.md#i-058) Joint acquisition with composed sensors —  completed
 - [I-061](DASHBOARD.md#i-061) IG task difficulty before learning —  completed
 - [I-062](DASHBOARD.md#i-062) IG shallow feasibility across seven paired cells —  completed
+- [I-063](DASHBOARD.md#i-063) IG supervised routing and prefix curriculum —  completed
 
 **External sources**
 
@@ -434,6 +437,7 @@
 - [I-058](DASHBOARD.md#i-058) Joint acquisition with composed sensors —  completed
 - [I-061](DASHBOARD.md#i-061) IG task difficulty before learning —  completed
 - [I-062](DASHBOARD.md#i-062) IG shallow feasibility across seven paired cells —  completed
+- [I-063](DASHBOARD.md#i-063) IG supervised routing and prefix curriculum —  completed
 
 **External sources**
 

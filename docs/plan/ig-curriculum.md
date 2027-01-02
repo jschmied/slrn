@@ -1,5 +1,7 @@
 # IG · Second shallow feasibility screen
 
+**[I-063 · STOP](../results/i063-2027-01-02/README.md).** See the per-tick error audit. The original lock follows.
+
 **Development lock after [I-062](../results/i062-2027-01-02/README.md).**
 One new paired draw 891898. This is a joint intervention to see whether
 the first-step failure can be relieved within 21 accelerator minutes.

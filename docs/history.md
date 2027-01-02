@@ -4660,3 +4660,7 @@ conditional tests. See [roadmap](plan/roadmap-ig.md) and
 ## 2027-01-02 · I-062 · Paired shallow screen
 
 **[Measured STOP](results/i062-2027-01-02/README.md).** All seven arms solved 0/256 shallow hits per view at both checkpoints. Every arm missed all 256 first transitions on identity at the selected checkpoint. The additive first read cannot reverse the token ordering across starts when roles swap. Depth stays closed.
+
+## 2027-01-02 · I-063 · Supervised routing and prefix curriculum
+
+**[Measured STOP](results/i063-2027-01-02/README.md).** No arm passed. IG got the first route right on 251/256 identity and 252/256 hidden hits. Median first-state errors of .131 and .185 exceeded .020. All arms scored zero at depths 3–4 in both views. Depth stays closed.

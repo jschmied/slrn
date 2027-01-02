@@ -210,4 +210,5 @@ All level-2 and level-3 headings in [the canonical project history](../history.m
 - [2027-01-02 · I-060 · Multistart acquisition comparison](../history.md?plain=1#L4642-L4647)
 - [2027-01-02 · Proposed integrated reasoning program](../history.md?plain=1#L4648-L4655)
 - [2027-01-02 · I-061 · First-entry task difficulty](../history.md?plain=1#L4656-L4659)
-- [2027-01-02 · I-062 · Paired shallow screen](../history.md?plain=1#L4660-L4662)
+- [2027-01-02 · I-062 · Paired shallow screen](../history.md?plain=1#L4660-L4663)
+- [2027-01-02 · I-063 · Supervised routing and prefix curriculum](../history.md?plain=1#L4664-L4666)
