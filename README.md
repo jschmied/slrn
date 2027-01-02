@@ -27,8 +27,11 @@ classical controls, and negative results kept.
 
 [Current direction](docs/plan/steering-2027-01-02.md) prioritizes learning
 representations and discovering rules from limited observations.
-[AS-1 through AS-4](docs/research/ideas/r-033.md) are proposals.
-The [RD-J1 analysis](docs/plan/rd-j1-causal-analysis.md) uses archived scores.
+[Active structure discovery](docs/research/ideas/r-033.md) remains open.
+The [ladder](docs/results/i042-2027-01-02/README.md) found training gaps.
+[Classical AS-1](docs/results/i043-2027-01-02/README.md) saved 8.4% of calls
+at full recovery. [Development replay](docs/results/i044-2027-01-02/README.md)
+found partial readout gains on all four frozen RD-J1 maps.
 
 | Status | Finding |
 | --- | --- |

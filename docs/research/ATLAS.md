@@ -17,7 +17,20 @@ priorities. Earlier rankings below are historical. The evidence and
 experimental dispositions stand. [R-033](ideas/r-033.md) links all four
 directions to their internal studies, external memory work and RFCs.
 
-**P0 · Hypotheses, no run authorization.** [Diagnose RD-J1](../plan/rd-j1-causal-analysis.md)
+**Measured · CPU diagnostics.** [I-042](../results/i042-2027-01-02/README.md)
+found an optimization gap on all five open ladder cells. Decoder refits
+recovered initial observations on seven of eight hidden linear maps.
+[I-043](../results/i043-2027-01-02/README.md) measured 8.397% fewer
+calls for optimal adaptation at full recovery, below 20%.
+[I-044](../results/i044-2027-01-02/README.md) replayed the original
+I-037 development split. All four frozen maps missed the reconstruction
+gate after refitting. Encoder information loss remains unresolved.
+
+**Recommendation.** Check optimization and decoder adequacy before
+training an active learner. Require headroom against feasible classical
+policies on a different observation model. Ranks 4 and above remain pending.
+
+**P0 · Research questions.** [Diagnose RD-J1](../plan/rd-j1-causal-analysis.md)
 and compare known invertible through unknown nonlinear sensors on the
 [representation ladder](../plan/active-structure.md#representation-ladder).
 Test [AS-1 observation efficiency](../plan/active-structure.md#as-1--observation-efficiency),
