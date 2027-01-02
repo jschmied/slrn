@@ -1,15 +1,148 @@
-# Steering 2027-01-02 · ranking and smallest decisive next experiment (D4, D6)
+# Research priorities after I-049
 
-[Owner steering](steering-2027-01-02.md) · [RD-J1 analysis, D1](rd-j1-causal-analysis.md)
-· [Prior art, S-030, D2](../research/sources/s-030.md) · [AS plan, D3](active-structure.md)
-· [R-033, D5](../research/ideas/r-033.md)
+[Owner steering](steering-2027-01-02.md) · [D1 analysis](rd-j1-causal-analysis.md)
+· [S-030](../research/sources/s-030.md) · [Active structure plan](active-structure.md)
+· [R-030](../research/ideas/r-030.md) · [R-033](../research/ideas/r-033.md)
+
+**Recommendation · 2027-01-02.** Run one final square-sensor diagnostic.
+Use the two coordinates already estimated in I-049 to predict the next
+observation. Compare the direction supplied by the frozen hybrid with
+a transition fitted directly in those coordinates. Give both the same
+decoder. This can tell us whether the observation contains a usable
+action representation even where the hybrid rollout fails.
+
+Then retire this open fixture and move to **AS-2**. Stop tuning output
+scales, decoder cycles and AS-1 policies on the current families.
+The proposal below is a design for a future runner. No new run or
+seed is allocated here.
+
+## What changed the ranking
+
+| Evidence on the tested fixtures | Decision |
+|---|---|
+| [I-042](../results/i042-2027-01-02/README.md) passed all five realizable references and none of 40 learned alternatives. [I-045](../results/i045-2027-01-02/README.md) met the hybrid training target only on hiddenD. A degree-five reader recovered fresh observations on both hybrid square maps. | Preserve the optimization gap. The stronger reader shows that an earlier probe miss can coexist with accessible information. The fifth-power cells remain unresolved. |
+| [I-044](../results/i044-2027-01-02/README.md) improved all 1,024 paired validation readouts on the original I-037 maps. All four still missed the gate. | Keep RD-J1 unresolved. Only I-044 directly probes those maps. The open ladder cannot establish whether those encoders lost information. |
+| [I-047](../results/i047-2027-01-02/README.md) rescued hiddenD using the known frame. [I-048](../results/i048-2027-01-02/README.md) recovered the full hybrid task under both readers using a quadratic metric from 256 observation pairs and one stored scalar. Adam and the simpler metric controls failed. | Close the radius question on this open linear fixture. The correction was blind to the frame. The quadratic invariant family was supplied. Transfer and general representation discovery remain open. |
+| [I-047](../results/i047-2027-01-02/README.md) passed 20/20 fresh hybrid square panels and 0/20 last-step restarts. [I-048](../results/i048-2027-01-02/README.md) found all 1,305 new misses already crossed tolerance at first order. Refitting the operator in the frozen code passed 0/20. | A single transition suffices to expose the error. A long-horizon-only explanation fails. Change the coordinates used for the transition. |
+| [I-049](../results/i049-2027-01-02/README.md) recovered calibration radius under a restricted polynomial prior. Cycling failed. Scaling raised restart hits from 1,247 to 1,584 of 2,560. Even a target-aware scalar reached only 1,623, with at most 115/128 in any panel against 122 required. | The residual has a directional component in **observation space**. This rules out nonnegative rescaling of these predictions alone. It leaves open whether the two-coordinate direction is wrong or the eight decoded features are mutually inconsistent. |
+| [I-043](../results/i043-2027-01-02/README.md) found 240 versus 262 calls at full recovery on the clean coupled prior, an 8.397% saving for optimal adaptation over the best fixed order. [I-046](../results/i046-2027-01-02/README.md) used 889 calls for two-step planning versus 879 for greedy information gain at 128/128 noisy free-C recovery. Noisy coupled totals were 602 versus 595. | Neither screen cleared 20%. Only the clean comparison gives an exact adaptive ceiling on its objective. The noisy sample shows little observed headroom and leaves the optimum unknown. Keep greedy information gain as a baseline. Require a materially different observation regime before policy training. |
+
+## D4 · Current order
+
+1. **Square coordinates.** One paired replay can distinguish a bad
+   feature readout from a bad predicted direction and test a direct
+   classical alternative. It needs no new observations.
+2. **[AS-2 intervention twins](active-structure.md#as-2--discovery-through-intervention).**
+   Next independent P0 question. Check whether a paid observation
+   resolves a consequential ambiguity, whether unrelated answers
+   survive an edit, and whether the solver refuses impossible cases.
+   Exact separation sets and EC² set the classical bar. This question
+   survives the small AS-1 savings.
+3. **AS-4, then AS-3.** Extraction needs a verified input chart and
+   matched direct and symbolic baselines. Transfer needs a locked
+   acquisition procedure and independent families. A single open
+   success cannot meet either evidence requirement.
+
+**Deferred.** P1 X2 × X5 needs independently verified acquisition of
+an unknown rule. Neither a supplied feature class nor executing a
+provided rule establishes that capability. Preserve the frozen
+executor and analytical extraction assets. The LLM bridge remains a
+separate design question. The [closed decisions](../research/CLOSED.md)
+and [I-041](../results/i041-2027-01-01/README.md) cost verdict stand.
+
+## D6 · One final diagnostic on squareD and squareC
+
+**Question.** Does the two-column factor that supplied I-049's scalar
+also support a full rollout? I-048 refitted a transition on the learned
+code. I-049 used only the length of the projected output. Neither used
+the two projected coordinates as the state of a new transition.
+
+**Budget and boundary.** One CPU core, 4 GiB, 900 s wall including
+replay and verification. Reuse open 891871, the original 64 four-step
+calibration snippets per law and unchanged [panels](reset-ladder-run.md).
+Use [I-049's corrected protocol](reset-square.md) and fresh output
+paths. Reproduce the pinned I-042 and I-045 inputs, hybrid weights,
+polynomial readout and I-049 pair digest, controls and baseline scores.
+No optimizer changes, held inputs, new seed, validation selection or
+extra training. Charge the replay, matrix solves, controls, storage
+and scoring. A timeout is incomplete.
+
+**Freeze before evaluation.** For row observation o, let z(o) = oB
+where B is the 8 × 2 restricted factor re-estimated from calibration
+observation pairs alone. Keep the disclosed square degree pattern.
+Require the independent half, reversal, frame, identity and shifted
+controls. Compare BBᵀ with the I-049 form in the same normalization.
+Use relative Frobenius error below 1e−4. The two columns may rotate
+or reflect together. No true state, frame, shear, action names or
+evaluation labels enter this identification.
+
+Fit one common reader R from z to observations on the 256 training
+predecessors using the unchanged [degree-five solver](../../slrn/reset_replay.py).
+Require rank 21. Fit a separate transition by least squares from
+all products zᵢaⱼ of coordinates and public action components to
+the next z, with no intercept. Require full design rank (6 discrete,
+4 continuous), use FP64 and relative cutoff 1e−11. Record condition
+numbers, residuals and hashes. No true operations enter the solve.
+
+**Mathematical motivation.** If the recovered coordinates equal the
+true state up to one scale and orthogonal basis, conjugation preserves
+linearity in the state. One-hot public actions select a matrix. For
+continuous rotations the public pair is an invertible linear mixture
+of cosine and sine, so matrix entries remain linear in the pair.
+Full rank then identifies the bilinear coefficients in exact arithmetic.
+Calibration length agreement alone does not establish this premise.
+
+| Paired path | What is held fixed and what changes |
+|---|---|
+| Replayed hybrid | Preserve the I-049 plain and restricted-scaling rows. Let p be its unscaled polynomial prediction and o₀ the observed start of this restart or free path. |
+| Common readout | Report R(z(p)) and R(z(p) × ‖z(o₀)‖ / ‖z(p)‖). The first checks whether decoding consistent features helps. The second keeps the projected direction and anchors radius to the observed start. Also repeat the second with the decoded start length used in I-049 to isolate the anchor change. No correction feeds back into the hybrid. |
+| Direct coordinates, primary | Start at z(o₀), apply the fitted transition for each public action, then read with R. Use no radius correction. Compare against the same reader on the hybrid projection. |
+| Adequacy and negative controls | Score R(z(y)) on each true target y to measure reader error. Keep y strictly in the evaluator. Verify the existing exact rollout positive. Cyclically shift calibration action rows by one, refit and require the negative to miss the full task. |
+
+**Scoring.** Compare last-step restarts on true predecessors separately
+from free rollouts. Record paired gains and losses, p95 observation
+errors, and radial and unit-direction errors against z(y) before R.
+Score every invalid or zero direction as a miss. Keep the 8 discrete,
+8 inside-angle and 4 outside-angle panels separate. Require ≥122/128
+within .005 on every restart panel of a law for local recovery. Full
+recovery requires the unchanged ladder evaluator including initial,
+depth, radius, dot and order checks. For output-only projections,
+apply the same readout at initialization and score it separately.
+Compare unit directions by p95 Euclidean distance on each panel.
+
+**Decision and stop.** Failed pins, leakage or broken controls invalidate
+the comparison. If fewer than 122 fresh target readouts fall within .005 on a
+panel, leave the readout attribution there unresolved. Where fresh R passes, compare paired
+predictions.
+
+- If re-reading alone recovers the gate, changing the observation
+  readout suffices on that panel. If only anchoring helps, the
+  projected radial error also matters.
+- If the direct path passes and the anchored hybrid misses with higher
+  p95 direction error, the recovered coordinates support the law on
+  that panel and the hybrid prediction loses useful direction. This
+  cannot isolate the encoder from its transition or decoder.
+- If the direct path misses, inspect coordinate residuals before and
+  after composition. Retain the restricted chart as unverified for
+  that law. Do not infer impossibility from one finite calibration fit.
+
+After this comparison, move to AS-2 regardless of the square outcome.
+Archive partial results by law. No additional square sweep, AS-4 claim
+or automatic move to P1 follows.
+
+---
+
+## Historical D4 and D6 before I-042
+
+The original ranks below preserve the designs referenced by I-042,
+I-043 and I-044. Their scheduling and allocation notes are historical.
 
 **Proposal, 2027-01-02.** Rankings are judgements about expected
 information, not results. Costs are the unmeasured ceilings from the
 [AS plan](active-structure.md#gates-and-price). No seed, run or training
 allocation follows from this page.
 
-## D4 · Ranked by expected information per cost
+### Original D4 · Ranked by expected information per cost
 
 The ranking asks one question per candidate: how many plausible outcomes
 would change what we do next, and how cheaply do we learn which one holds?
@@ -37,7 +170,7 @@ establish non-identifiability. That needs transcript-equivalent
 alternative models that disagree on a query. If rung 3 produces such a
 pair, AS-2 interventions become the lever.
 
-## D6 · Smallest decisive next experiment
+### Original D6 · Smallest decisive next experiment
 
 **Representation ladder, rungs 0–2, one CPU core, ≤20 minutes, no GPU and
 no training beyond the small fits in the ladder.**
