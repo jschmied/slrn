@@ -64,6 +64,7 @@
 - [I-066](DASHBOARD.md#i-066) Nested support and polynomial approximation —  completed
 - [I-067](DASHBOARD.md#i-067) IG-4S support and approximation audit —  completed
 - [I-068](DASHBOARD.md#i-068) Visible execution beyond four ticks —  completed
+- [I-070](DASHBOARD.md#i-070) Selective residual correction and protected stopping —  completed
 
 **External sources**
 
@@ -110,7 +111,7 @@
 - [R-035](ideas/r-035.md) IG-1 · Integrated geometric reasoning cell — P0 candidate
 - [R-037](ideas/r-037.md) IG-3 · Resonant spectral computation — P1 conditional
 - [R-042](ideas/r-042.md) IG-4F · Factorised representation discovery — P0 existing
-- [R-043](ideas/r-043.md) IG-C · Selective residual correction and editable operators — P1 candidate
+- [R-043](ideas/r-043.md) IG-C · Selective residual correction and editable operators — P1 closed-negative
 
 **Internal evidence**
 
@@ -150,6 +151,7 @@
 - [I-059](DASHBOARD.md#i-059) Verified finite rules in frozen X2 memory —  completed
 - [I-060](DASHBOARD.md#i-060) Multistart acquisition comparison —  completed
 - [I-069](DASHBOARD.md#i-069) Factorised representation discovery —  completed
+- [I-070](DASHBOARD.md#i-070) Selective residual correction and protected stopping —  completed
 
 **External sources**
 
@@ -203,7 +205,7 @@
 - [R-038](ideas/r-038.md) IG-4 · Selecting computational algebras from observations — P1 conditional
 - [R-039](ideas/r-039.md) IG-5 · Analytical distillation of iterative reasoning — P1 conditional
 - [R-041](ideas/r-041.md) IG-2V · Visible execution beyond four ticks — P0 existing
-- [R-043](ideas/r-043.md) IG-C · Selective residual correction and editable operators — P1 candidate
+- [R-043](ideas/r-043.md) IG-C · Selective residual correction and editable operators — P1 closed-negative
 
 **Internal evidence**
 
@@ -266,6 +268,7 @@
 - [I-066](DASHBOARD.md#i-066) Nested support and polynomial approximation —  completed
 - [I-067](DASHBOARD.md#i-067) IG-4S support and approximation audit —  completed
 - [I-068](DASHBOARD.md#i-068) Visible execution beyond four ticks —  completed
+- [I-070](DASHBOARD.md#i-070) Selective residual correction and protected stopping —  completed
 
 **External sources**
 
@@ -418,7 +421,7 @@
 - [R-040](ideas/r-040.md) IG-4S · Support and approximation limits — P0 existing
 - [R-041](ideas/r-041.md) IG-2V · Visible execution beyond four ticks — P0 existing
 - [R-042](ideas/r-042.md) IG-4F · Factorised representation discovery — P0 existing
-- [R-043](ideas/r-043.md) IG-C · Selective residual correction and editable operators — P1 candidate
+- [R-043](ideas/r-043.md) IG-C · Selective residual correction and editable operators — P1 closed-negative
 
 **Internal evidence**
 
@@ -472,6 +475,7 @@
 - [I-067](DASHBOARD.md#i-067) IG-4S support and approximation audit —  completed
 - [I-068](DASHBOARD.md#i-068) Visible execution beyond four ticks —  completed
 - [I-069](DASHBOARD.md#i-069) Factorised representation discovery —  completed
+- [I-070](DASHBOARD.md#i-070) Selective residual correction and protected stopping —  completed
 
 **External sources**
 

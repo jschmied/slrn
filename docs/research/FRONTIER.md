@@ -9,11 +9,13 @@ property; **[reported]** external claim (E1-E3, source ID); **[speculation]** un
 
 **Current priority.** [IG-4S](ideas/r-040.md) measured the support
 plateau and packing cost. [IG-2V](ideas/r-041.md) measured visible
-depth in [I-068](../results/i068-2027-01-02/README.md). Next test
-[IG-4F](ideas/r-042.md) on shared coordinates at P0. [IG-C](ideas/r-043.md) tests selective
-correction and editable records at P1. The [Option D](../plan/integrated-bridge.md)
-wiring check can proceed independently. See the [compute proposal and
-smoke limits](../plan/ig-priorities.md). Prior STOPs stand.
+depth in [I-068](../results/i068-2027-01-02/README.md). [IG-4F](ideas/r-042.md)
+found an extrapolation advantage but no formal qualifier in
+[I-069](../results/i069-2027-01-02/README.md). [IG-C](ideas/r-043.md)
+stopped on 15 lost HALTs in [I-070](../results/i070-2027-01-02/README.md).
+The [compute proposal](../plan/ig-priorities.md) prioritizes matched
+restarts on fresh systems and a separate sensor transfer test. Keep
+[Option D](../plan/integrated-bridge.md) independent. Prior STOPs stand.
 
 **Evidence chain.** [I-047](DASHBOARD.md#i-047), [I-048](DASHBOARD.md#i-048),
 [I-049](DASHBOARD.md#i-049) and [I-050](DASHBOARD.md#i-050) separate decoder,
@@ -59,6 +61,8 @@ The earlier priorities below retain their original scope.
 **[Measured · I-068 · IG-2V](../results/i068-2027-01-02/README.md).** On 446 visible first hits beyond four ticks, unpacked indexed solved 446, packed indexed 319 and GRU 122 versus 108 with hidden state frozen. No arm recovered the strict perturbed path at cap 64. Prior joint STOPs stand.
 
 **[Measured · I-069 · IG-4F](../results/i069-2027-01-02/README.md).** Cubic at 32 pairs reached 3842/4096 outside and 480/512 on each long test. No blind fit passed every 95% threshold. More starts resolved one failed system post hoc. Replication remains open.
+
+**[Measured · I-070 · IG-C · STOP](../results/i070-2027-01-02/README.md).** Selective correction rescued 5459 queries without damaging a joint solution but lost 15 previously correct HALTs. STOP under the registered rule. Preserve operator-only execution.
 
 ## Representation discovery first · 2027-01-02
 
