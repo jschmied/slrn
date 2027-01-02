@@ -4644,3 +4644,11 @@ answer. Search was external and the program supplied stop flags.
 **[Measured](results/i060-2027-01-02/README.md).** Joint and multistart conservation each solved 128/128.
 All ten single-start conservation misses were recovered. The apparent
 I-058 advantage disappears with multistart. STOP before confirmation.
+
+## 2027-01-02 · Proposed integrated reasoning program
+
+[IG-1 and IG-2](plan/integrated-reasoning.md) first test computation
+beyond training depth. [IG-3 to IG-5](plan/integrated-mechanisms.md)
+and the [frozen receiver](plan/integrated-bridge.md) have separate
+conditional tests. See [roadmap](plan/roadmap-ig.md) and
+[prior art](research/sources/s-032.md). No IG outcome is claimed.

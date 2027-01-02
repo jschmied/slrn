@@ -6,7 +6,7 @@ losing others and stop on the first valid solution. Start with real
 coordinates. Geometry earns its place only through paired interventions.
 No new run, seed, or change to B, C or the X5 verdict.
 
-[Roadmap](roadmap-ig.md) · [Costs](#compute-envelope)
+[Roadmap](roadmap-ig.md) · [Mechanisms](integrated-mechanisms.md) · [Option D](integrated-bridge.md) · [Prior art](../research/sources/s-032.md) · [Costs](#compute-envelope)
 
 ## Evidence that changes this test
 

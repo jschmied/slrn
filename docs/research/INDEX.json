@@ -1730,7 +1730,9 @@
       "sources": [
         "S-005",
         "S-008",
-        "S-009"
+        "S-009",
+        "S-010",
+        "S-032"
       ],
       "status": "conditional",
       "title": "Native LM memory bridge before remaining layers",
@@ -1739,7 +1741,7 @@
         "memory",
         "routing"
       ],
-      "updated": "2027-01-01",
+      "updated": "2027-01-02",
       "file": "ideas/r-018.md"
     },
     {
@@ -2297,6 +2299,147 @@
       ],
       "updated": "2026-12-31",
       "file": "ideas/r-034.md"
+    },
+    {
+      "id": "R-035",
+      "internal": [
+        "I-018",
+        "I-032",
+        "I-047",
+        "I-048",
+        "I-049",
+        "I-050",
+        "I-058",
+        "I-059",
+        "I-060"
+      ],
+      "priority": "P0",
+      "sources": [
+        "S-025",
+        "S-027",
+        "S-030",
+        "S-032"
+      ],
+      "status": "candidate",
+      "title": "IG-1 · Integrated geometric reasoning cell",
+      "tracks": [
+        "representation",
+        "memory",
+        "dynamics",
+        "learning"
+      ],
+      "updated": "2027-01-02",
+      "file": "ideas/r-035.md"
+    },
+    {
+      "id": "R-036",
+      "internal": [
+        "I-023",
+        "I-025",
+        "I-029",
+        "I-032",
+        "I-033",
+        "I-034j",
+        "I-059"
+      ],
+      "priority": "P0",
+      "sources": [
+        "S-020",
+        "S-021",
+        "S-029",
+        "S-032"
+      ],
+      "status": "candidate",
+      "title": "IG-2 · Productive recurrent depth and autonomous stopping",
+      "tracks": [
+        "routing",
+        "dynamics",
+        "learning",
+        "efficiency"
+      ],
+      "updated": "2027-01-02",
+      "file": "ideas/r-036.md"
+    },
+    {
+      "id": "R-037",
+      "internal": [
+        "I-012",
+        "I-020",
+        "I-026",
+        "I-049",
+        "I-059"
+      ],
+      "priority": "P1",
+      "sources": [
+        "S-028",
+        "S-029",
+        "S-032"
+      ],
+      "status": "conditional",
+      "title": "IG-3 · Resonant spectral computation",
+      "tracks": [
+        "dynamics",
+        "learning",
+        "memory"
+      ],
+      "updated": "2027-01-02",
+      "file": "ideas/r-037.md"
+    },
+    {
+      "id": "R-038",
+      "internal": [
+        "I-030",
+        "I-032",
+        "I-035",
+        "I-035s",
+        "I-035o",
+        "I-052",
+        "I-060"
+      ],
+      "priority": "P1",
+      "sources": [
+        "S-027",
+        "S-031",
+        "S-032"
+      ],
+      "status": "conditional",
+      "title": "IG-4 · Selecting computational algebras from observations",
+      "tracks": [
+        "representation",
+        "learning",
+        "dynamics",
+        "efficiency"
+      ],
+      "updated": "2027-01-02",
+      "file": "ideas/r-038.md"
+    },
+    {
+      "id": "R-039",
+      "internal": [
+        "I-032",
+        "I-035e",
+        "I-035h",
+        "I-035i",
+        "I-052",
+        "I-059"
+      ],
+      "priority": "P1",
+      "sources": [
+        "S-027",
+        "S-030",
+        "S-031",
+        "S-032"
+      ],
+      "status": "conditional",
+      "title": "IG-5 · Analytical distillation of iterative reasoning",
+      "tracks": [
+        "representation",
+        "dynamics",
+        "routing",
+        "efficiency"
+      ],
+      "updated": "2027-01-02",
+      "file": "ideas/r-039.md"
     }
   ],
   "sources": [
@@ -4150,7 +4293,14 @@
       "title": "2027-01-02 · I-060 · Multistart acquisition comparison",
       "level": 2,
       "first_line": 4642,
-      "last_line": 4646,
+      "last_line": 4647,
+      "date": "2027-01-02"
+    },
+    {
+      "title": "2027-01-02 · Proposed integrated reasoning program",
+      "level": 2,
+      "first_line": 4648,
+      "last_line": 4654,
       "date": "2027-01-02"
     }
   ],
@@ -5083,6 +5233,16 @@
     {
       "source": "R-018",
       "target": "S-009",
+      "relation": "sources"
+    },
+    {
+      "source": "R-018",
+      "target": "S-010",
+      "relation": "sources"
+    },
+    {
+      "source": "R-018",
+      "target": "S-032",
       "relation": "sources"
     },
     {
@@ -6453,6 +6613,266 @@
     {
       "source": "R-034",
       "target": "I-035o",
+      "relation": "internal"
+    },
+    {
+      "source": "R-035",
+      "target": "S-025",
+      "relation": "sources"
+    },
+    {
+      "source": "R-035",
+      "target": "S-027",
+      "relation": "sources"
+    },
+    {
+      "source": "R-035",
+      "target": "S-030",
+      "relation": "sources"
+    },
+    {
+      "source": "R-035",
+      "target": "S-032",
+      "relation": "sources"
+    },
+    {
+      "source": "R-035",
+      "target": "I-018",
+      "relation": "internal"
+    },
+    {
+      "source": "R-035",
+      "target": "I-032",
+      "relation": "internal"
+    },
+    {
+      "source": "R-035",
+      "target": "I-047",
+      "relation": "internal"
+    },
+    {
+      "source": "R-035",
+      "target": "I-048",
+      "relation": "internal"
+    },
+    {
+      "source": "R-035",
+      "target": "I-049",
+      "relation": "internal"
+    },
+    {
+      "source": "R-035",
+      "target": "I-050",
+      "relation": "internal"
+    },
+    {
+      "source": "R-035",
+      "target": "I-058",
+      "relation": "internal"
+    },
+    {
+      "source": "R-035",
+      "target": "I-059",
+      "relation": "internal"
+    },
+    {
+      "source": "R-035",
+      "target": "I-060",
+      "relation": "internal"
+    },
+    {
+      "source": "R-036",
+      "target": "S-020",
+      "relation": "sources"
+    },
+    {
+      "source": "R-036",
+      "target": "S-021",
+      "relation": "sources"
+    },
+    {
+      "source": "R-036",
+      "target": "S-029",
+      "relation": "sources"
+    },
+    {
+      "source": "R-036",
+      "target": "S-032",
+      "relation": "sources"
+    },
+    {
+      "source": "R-036",
+      "target": "I-023",
+      "relation": "internal"
+    },
+    {
+      "source": "R-036",
+      "target": "I-025",
+      "relation": "internal"
+    },
+    {
+      "source": "R-036",
+      "target": "I-029",
+      "relation": "internal"
+    },
+    {
+      "source": "R-036",
+      "target": "I-032",
+      "relation": "internal"
+    },
+    {
+      "source": "R-036",
+      "target": "I-033",
+      "relation": "internal"
+    },
+    {
+      "source": "R-036",
+      "target": "I-034j",
+      "relation": "internal"
+    },
+    {
+      "source": "R-036",
+      "target": "I-059",
+      "relation": "internal"
+    },
+    {
+      "source": "R-037",
+      "target": "S-028",
+      "relation": "sources"
+    },
+    {
+      "source": "R-037",
+      "target": "S-029",
+      "relation": "sources"
+    },
+    {
+      "source": "R-037",
+      "target": "S-032",
+      "relation": "sources"
+    },
+    {
+      "source": "R-037",
+      "target": "I-012",
+      "relation": "internal"
+    },
+    {
+      "source": "R-037",
+      "target": "I-020",
+      "relation": "internal"
+    },
+    {
+      "source": "R-037",
+      "target": "I-026",
+      "relation": "internal"
+    },
+    {
+      "source": "R-037",
+      "target": "I-049",
+      "relation": "internal"
+    },
+    {
+      "source": "R-037",
+      "target": "I-059",
+      "relation": "internal"
+    },
+    {
+      "source": "R-038",
+      "target": "S-027",
+      "relation": "sources"
+    },
+    {
+      "source": "R-038",
+      "target": "S-031",
+      "relation": "sources"
+    },
+    {
+      "source": "R-038",
+      "target": "S-032",
+      "relation": "sources"
+    },
+    {
+      "source": "R-038",
+      "target": "I-030",
+      "relation": "internal"
+    },
+    {
+      "source": "R-038",
+      "target": "I-032",
+      "relation": "internal"
+    },
+    {
+      "source": "R-038",
+      "target": "I-035",
+      "relation": "internal"
+    },
+    {
+      "source": "R-038",
+      "target": "I-035s",
+      "relation": "internal"
+    },
+    {
+      "source": "R-038",
+      "target": "I-035o",
+      "relation": "internal"
+    },
+    {
+      "source": "R-038",
+      "target": "I-052",
+      "relation": "internal"
+    },
+    {
+      "source": "R-038",
+      "target": "I-060",
+      "relation": "internal"
+    },
+    {
+      "source": "R-039",
+      "target": "S-027",
+      "relation": "sources"
+    },
+    {
+      "source": "R-039",
+      "target": "S-030",
+      "relation": "sources"
+    },
+    {
+      "source": "R-039",
+      "target": "S-031",
+      "relation": "sources"
+    },
+    {
+      "source": "R-039",
+      "target": "S-032",
+      "relation": "sources"
+    },
+    {
+      "source": "R-039",
+      "target": "I-032",
+      "relation": "internal"
+    },
+    {
+      "source": "R-039",
+      "target": "I-035e",
+      "relation": "internal"
+    },
+    {
+      "source": "R-039",
+      "target": "I-035h",
+      "relation": "internal"
+    },
+    {
+      "source": "R-039",
+      "target": "I-035i",
+      "relation": "internal"
+    },
+    {
+      "source": "R-039",
+      "target": "I-052",
+      "relation": "internal"
+    },
+    {
+      "source": "R-039",
+      "target": "I-059",
       "relation": "internal"
     }
   ]

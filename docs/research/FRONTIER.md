@@ -5,9 +5,23 @@ As of 2027-01-02. Sections dated 2026-12-28 and earlier are kept below as writte
 Evidence classes used below: **[measured]** controlled SLRN result (E4, with record ID); **[guarantee]** mathematical
 property; **[reported]** external claim (E1-E3, source ID); **[speculation]** untested idea.
 
+## Integrated reasoning · 2027-01-02 afternoon
+
+**Proposed, E0.** [Current roadmap](../plan/roadmap-ig.md).
+First test [IG-2 productive depth](ideas/r-036.md) in the minimal
+[IG-1 cell](ideas/r-035.md). [IG-3 spectral computation](ideas/r-037.md),
+[IG-4 operator selection](ideas/r-038.md), [IG-5 extraction](ideas/r-039.md)
+and [Option D](../plan/integrated-bridge.md) remain conditional.
+[Prior art](sources/s-032.md) · [Costs](../plan/integrated-reasoning.md#compute-envelope).
+
+**Measured.** [I-060](../results/i060-2027-01-02/README.md) closed B
+before confirmation. [I-059](../results/i059-2027-01-02/README.md)
+verified the finite interface. Neither demonstrates productive depth.
+The earlier priorities below retain their original scope.
+
 ## Representation discovery first · 2027-01-02
 
-[Owner steering](../plan/steering-2027-01-02.md) sets the current
+[Owner steering](../plan/steering-2027-01-02.md) set the morning
 priorities. Earlier rankings below are historical. The evidence and
 experimental dispositions stand. [R-033](ideas/r-033.md) links all four
 directions to their internal studies, external memory work and RFCs.

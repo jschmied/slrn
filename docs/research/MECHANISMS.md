@@ -26,6 +26,8 @@
 - [R-029](ideas/r-029.md) D21-inspired uncertainty and bounded-state follow-up to X1 — P2 conditional
 - [R-030](ideas/r-030.md) Discover problem representations that make reasoning cheaper (BSD / ATG-inspired X2 follow-up) — P1 conditional
 - [R-032](ideas/r-032.md) Non-associative latent reasoning, complementary observability and self-verifying HALT — P2 conditional
+- [R-036](ideas/r-036.md) IG-2 · Productive recurrent depth and autonomous stopping — P0 candidate
+- [R-039](ideas/r-039.md) IG-5 · Analytical distillation of iterative reasoning — P1 conditional
 
 **Internal evidence**
 
@@ -96,6 +98,8 @@
 - [R-032](ideas/r-032.md) Non-associative latent reasoning, complementary observability and self-verifying HALT — P2 conditional
 - [R-033](ideas/r-033.md) Active structure discovery (AS-1 through AS-4) — P0 candidate
 - [R-034](ideas/r-034.md) Grouped Clifford-inspired interactions for compact recurrent reasoning — P2 conditional
+- [R-035](ideas/r-035.md) IG-1 · Integrated geometric reasoning cell — P0 candidate
+- [R-037](ideas/r-037.md) IG-3 · Resonant spectral computation — P1 conditional
 
 **Internal evidence**
 
@@ -181,6 +185,11 @@
 - [R-032](ideas/r-032.md) Non-associative latent reasoning, complementary observability and self-verifying HALT — P2 conditional
 - [R-033](ideas/r-033.md) Active structure discovery (AS-1 through AS-4) — P0 candidate
 - [R-034](ideas/r-034.md) Grouped Clifford-inspired interactions for compact recurrent reasoning — P2 conditional
+- [R-035](ideas/r-035.md) IG-1 · Integrated geometric reasoning cell — P0 candidate
+- [R-036](ideas/r-036.md) IG-2 · Productive recurrent depth and autonomous stopping — P0 candidate
+- [R-037](ideas/r-037.md) IG-3 · Resonant spectral computation — P1 conditional
+- [R-038](ideas/r-038.md) IG-4 · Selecting computational algebras from observations — P1 conditional
+- [R-039](ideas/r-039.md) IG-5 · Analytical distillation of iterative reasoning — P1 conditional
 
 **Internal evidence**
 
@@ -274,6 +283,9 @@
 - [R-032](ideas/r-032.md) Non-associative latent reasoning, complementary observability and self-verifying HALT — P2 conditional
 - [R-033](ideas/r-033.md) Active structure discovery (AS-1 through AS-4) — P0 candidate
 - [R-034](ideas/r-034.md) Grouped Clifford-inspired interactions for compact recurrent reasoning — P2 conditional
+- [R-035](ideas/r-035.md) IG-1 · Integrated geometric reasoning cell — P0 candidate
+- [R-038](ideas/r-038.md) IG-4 · Selecting computational algebras from observations — P1 conditional
+- [R-039](ideas/r-039.md) IG-5 · Analytical distillation of iterative reasoning — P1 conditional
 
 **Internal evidence**
 
@@ -366,6 +378,10 @@
 - [R-032](ideas/r-032.md) Non-associative latent reasoning, complementary observability and self-verifying HALT — P2 conditional
 - [R-033](ideas/r-033.md) Active structure discovery (AS-1 through AS-4) — P0 candidate
 - [R-034](ideas/r-034.md) Grouped Clifford-inspired interactions for compact recurrent reasoning — P2 conditional
+- [R-035](ideas/r-035.md) IG-1 · Integrated geometric reasoning cell — P0 candidate
+- [R-036](ideas/r-036.md) IG-2 · Productive recurrent depth and autonomous stopping — P0 candidate
+- [R-037](ideas/r-037.md) IG-3 · Resonant spectral computation — P1 conditional
+- [R-038](ideas/r-038.md) IG-4 · Selecting computational algebras from observations — P1 conditional
 
 **Internal evidence**
 
@@ -462,6 +478,9 @@
 - [R-032](ideas/r-032.md) Non-associative latent reasoning, complementary observability and self-verifying HALT — P2 conditional
 - [R-033](ideas/r-033.md) Active structure discovery (AS-1 through AS-4) — P0 candidate
 - [R-034](ideas/r-034.md) Grouped Clifford-inspired interactions for compact recurrent reasoning — P2 conditional
+- [R-036](ideas/r-036.md) IG-2 · Productive recurrent depth and autonomous stopping — P0 candidate
+- [R-038](ideas/r-038.md) IG-4 · Selecting computational algebras from observations — P1 conditional
+- [R-039](ideas/r-039.md) IG-5 · Analytical distillation of iterative reasoning — P1 conditional
 
 **Internal evidence**
 
