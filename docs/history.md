@@ -4617,3 +4617,12 @@ calibration, the batch saved 6.17% at equal prices. Preserve the
 classical difference reader as a baseline for sensor shifts. The
 [steering synthesis](plan/reset-ranking.md) separates calibration
 reuse from discovery of new rules.
+
+## 2027-01-02 · I-057 · AS-3 pooling under persistent sensor shifts
+
+**Measured.** The [sensor shift screen](results/i057-2027-01-02/README.md)
+(88b0001) certified 1,280 episodes with each exact method. Pooled target
+identification cost 32,160 units versus 33,397 per calibrated reader.
+All 43 repeats saved by source calibration came in first episodes.
+Retain target history as a baseline. The stale reader made 152 wrong
+conditional guesses despite paying for a synchronized repeat.

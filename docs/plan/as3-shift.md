@@ -1,5 +1,8 @@
 # AS-3 · Can target history replace calibration after a sensor shift?
 
+**Completed · [I-057 open result](../results/i057-2027-01-02/README.md).**
+The original engineering protocol follows.
+
 **Prepared · open CPU control.** [Ranking](reset-ranking.md) ·
 [Protocol family](active-structure.md#as-3--representation-transfer) ·
 [Runner](../../slrn/reset_as3_shift.py) · [Tests](../../tests/test_reset_as3_shift.py)

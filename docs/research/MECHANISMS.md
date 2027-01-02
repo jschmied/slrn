@@ -224,6 +224,7 @@
 - [I-054](DASHBOARD.md#i-054) AS-4 ambiguous sensor readings —  completed
 - [I-055](DASHBOARD.md#i-055) AS-2 separating words and policy costs —  completed
 - [I-056](DASHBOARD.md#i-056) AS-3 calibrated readers under rule edits —  completed
+- [I-057](DASHBOARD.md#i-057) AS-3 pooling under persistent sensor shifts —  completed
 
 **External sources**
 
@@ -308,6 +309,7 @@
 - [I-054](DASHBOARD.md#i-054) AS-4 ambiguous sensor readings —  completed
 - [I-055](DASHBOARD.md#i-055) AS-2 separating words and policy costs —  completed
 - [I-056](DASHBOARD.md#i-056) AS-3 calibrated readers under rule edits —  completed
+- [I-057](DASHBOARD.md#i-057) AS-3 pooling under persistent sensor shifts —  completed
 
 **External sources**
 
@@ -389,6 +391,7 @@
 - [I-054](DASHBOARD.md#i-054) AS-4 ambiguous sensor readings —  completed
 - [I-055](DASHBOARD.md#i-055) AS-2 separating words and policy costs —  completed
 - [I-056](DASHBOARD.md#i-056) AS-3 calibrated readers under rule edits —  completed
+- [I-057](DASHBOARD.md#i-057) AS-3 pooling under persistent sensor shifts —  completed
 
 **External sources**
 
@@ -467,6 +470,7 @@
 - [I-052](DASHBOARD.md#i-052) AS-4 finite generator extraction —  completed
 - [I-055](DASHBOARD.md#i-055) AS-2 separating words and policy costs —  completed
 - [I-056](DASHBOARD.md#i-056) AS-3 calibrated readers under rule edits —  completed
+- [I-057](DASHBOARD.md#i-057) AS-3 pooling under persistent sensor shifts —  completed
 
 **External sources**
 
