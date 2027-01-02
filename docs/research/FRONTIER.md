@@ -47,10 +47,11 @@ hybrid polynomial restart hits to 1,584/2,560. Even target-optimal
 nonnegative output scaling passed 0/20 restart panels. Decoder cycling
 also failed every restart panel.
 
-**Recommendation.** Separate direction error from inconsistent decoded
-features on squares. Keep the hiddenD result scoped to the open linear
-frame and supplied invariant family. Keep greedy information gain as
-a baseline. Ranks 4 and above remain pending.
+**Recommendation.** [One final square diagnostic](../plan/reset-ranking.md)
+would compare the frozen hybrid direction with a transition fitted in the
+two recovered coordinates under a common reader. Then move to AS-2
+intervention twins. Keep greedy information gain as the AS-1 baseline.
+Independent acquisition evidence remains a prerequisite for P1 X2 × X5.
 
 **P0 · Research questions.** [Diagnose RD-J1](../plan/rd-j1-causal-analysis.md)
 and compare known invertible through unknown nonlinear sensors on the
