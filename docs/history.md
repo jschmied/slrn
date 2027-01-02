@@ -4656,3 +4656,7 @@ conditional tests. See [roadmap](plan/roadmap-ig.md) and
 ## 2027-01-02 · I-061 · First-entry task difficulty
 
 **[Measured](results/i061-2027-01-02/README.md).** Structured solved 120/128 hidden queries at depth 5–8 and 386/412 changed hits. It retained 122/122 initially correct untouched cases. Two systems account for all original structured misses. No eligible arm reached the ceiling.
+
+## 2027-01-02 · I-062 · Paired shallow screen
+
+**[Measured STOP](results/i062-2027-01-02/README.md).** All seven arms solved 0/256 shallow hits per view at both checkpoints. Every arm missed all 256 first transitions on identity at the selected checkpoint. The additive first read cannot reverse the token ordering across starts when roles swap. Depth stays closed.

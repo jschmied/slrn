@@ -1254,5 +1254,21 @@
       "docs/plan/ig-task-check.md",
       "docs/results/i061-2027-01-02/README.md"
     ]
+  },
+  {
+    "id": "I-062",
+    "title": "IG shallow feasibility across seven paired cells",
+    "tracks": [
+      "routing",
+      "learning",
+      "representation",
+      "dynamics"
+    ],
+    "status": "completed",
+    "summary": "Measured DIAGNOSTIC. STOP. All seven arms solved 0/256 shallow hits per view at both checkpoints. Every arm missed all 256 first transitions on identity at the selected checkpoint. The additive first read cannot reverse the token ordering across starts when roles swap. Depth stays closed.",
+    "paths": [
+      "docs/plan/ig-shallow.md",
+      "docs/results/i062-2027-01-02/README.md"
+    ]
   }
 ]
