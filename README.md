@@ -38,7 +38,10 @@ greedy information gain used fewer calls than two-step planning at full
 sample recovery on the free-C prior.
 [Frozen rollouts](docs/results/i047-2027-01-02/README.md) isolated
 one-step errors on square sensors. The hidden linear hybrid passed
-with a privileged radius correction. Blind recovery remains open.
+with a privileged radius correction. On the same open fixture, a
+[quadratic metric fitted from observed pairs](docs/results/i048-2027-01-02/README.md)
+also recovered the full hybrid task with one stored scalar. A transition
+refit left both square sensors below threshold.
 
 | Status | Finding |
 | --- | --- |

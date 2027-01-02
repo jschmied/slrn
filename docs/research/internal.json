@@ -1037,5 +1037,20 @@
       "docs/plan/reset-rollout.md",
       "docs/results/i047-2027-01-02/README.md"
     ]
+  },
+  {
+    "id": "I-048",
+    "title": "Calibration metric and local transition errors",
+    "tracks": [
+      "representation",
+      "dynamics",
+      "learning"
+    ],
+    "status": "completed",
+    "summary": "Measured DIAGNOSTIC. On open hiddenD both hybrid readers passed the full task with a quadratic metric fitted from calibration observation pairs and one stored scalar. Euclidean, whitening, plain and all Adam controls failed. On squares the first-order expansion already missed all 1,305 new hybrid failures. Learned and refitted steps each passed 0/20 restart panels.",
+    "paths": [
+      "docs/plan/reset-local.md",
+      "docs/results/i048-2027-01-02/README.md"
+    ]
   }
 ]
