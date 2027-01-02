@@ -4598,3 +4598,12 @@ constraint than the joint cycle fingerprint at two merges. The union
 won on shared classes but gave 42 wrong answers on extra classes at
 this level. The exact reader preserved ties. Twin errors show that
 the rule predictions still depend on the assumed family.
+
+## 2027-01-02 · I-055 · AS-2 separating words and policy costs
+
+**Measured.** The [sequence screen](results/i055-2027-01-02/README.md)
+(097c5b2) certified 23,879 named rules and verified 5,153 refusals.
+At two merges the adaptive optimum used 375,620 calls across
+127,680 candidate instances versus 385,544 for the best fixed order
+and 379,732 for greedy. Retain the distinction between separating
+a twin and identifying the complete named table.

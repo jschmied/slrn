@@ -1,4 +1,4 @@
-# Research priorities after I-054
+# Research priorities after I-055
 
 [Owner steering](steering-2027-01-02.md) · [D1 analysis](rd-j1-causal-analysis.md)
 · [S-030](../research/sources/s-030.md) · [Active structure plan](active-structure.md)
@@ -36,6 +36,13 @@ cycle fingerprint. The fitted reader preserved every tied label set.
 Identical observations admitted outside twins. At four merges the
 two-sided fit gave two unique wrong answers on the outside control.
 
+**[Measured · I-055](../results/i055-2027-01-02/README.md).**
+Action sequences certified 23,879 of 29,032 named rules and disproved
+both I-054 outside errors. The 5,153 refusals retained alternatives
+indistinguishable under every word. At two merges the adaptive optimum
+saved 2.574% of calls over the best fixed order and 1.083% over
+greedy to identify the observable class.
+
 **Recommendation · 2027-01-02.** Keep the square fixture retired
 and AS-2 twins as engineering controls. Preserve conditional and
 certified outcomes separately in future extraction comparisons.
@@ -53,17 +60,12 @@ certified outcomes separately in future extraction comparisons.
 
 ## D4 · Current order
 
-**Next CPU screen · [AS-2 separating words](as2-suffix.md).**
-Keep the I-054 sensor and allow sequences before the terminal read.
-Determine which named tables can be certified without an action
-family prior and which twins agree on every word. Compare fixed,
-adaptive and greedy calls at two merged pairs. One core, 4 GiB,
-720 s, no seed.
-
-**Why first.** I-054 already recovered the visible sets. A more
-accurate reader cannot split identical readings. Test whether a
-change in the observed action sequence supplies the missing evidence
-before spending on policy training or changing the sensor.
+**Completed · [AS-2 separating words](as2-suffix.md).**
+Retain greedy as the practical baseline for the two-merge menu.
+The small gap to the exact optimum leaves little scope for policy
+training on this objective. More words under the same sensor cannot
+resolve the remaining named ambiguities. A different observation
+would be necessary for those cases.
 
 **Completed · [AS-4 ambiguous sensors](as4-alias.md).**
 Preserve the exact linear reader and projection checks as controls.

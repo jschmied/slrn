@@ -1155,6 +1155,22 @@
         "docs/plan/as4-alias.md",
         "docs/results/i054-2027-01-02/README.md"
       ]
+    },
+    {
+      "id": "I-055",
+      "title": "AS-2 separating words and policy costs",
+      "tracks": [
+        "representation",
+        "dynamics",
+        "learning",
+        "efficiency"
+      ],
+      "status": "completed",
+      "summary": "Measured DIAGNOSTIC. Terminal readings after action sequences certified 23,879 of 29,032 named tables and justified 5,153 refusals. Both I-054 outside errors were disproved. At two merges the adaptive optimum saved 2.574% of calls over the best fixed order and 1.083% over greedy to identify the observable class.",
+      "paths": [
+        "docs/plan/as2-suffix.md",
+        "docs/results/i055-2027-01-02/README.md"
+      ]
     }
   ],
   "ideas": [
@@ -1520,7 +1536,8 @@
         "I-035i",
         "I-052",
         "I-053",
-        "I-054"
+        "I-054",
+        "I-055"
       ],
       "priority": "P2",
       "sources": [
@@ -2000,7 +2017,8 @@
         "I-051",
         "I-052",
         "I-053",
-        "I-054"
+        "I-054",
+        "I-055"
       ],
       "priority": "P1",
       "sources": [
@@ -2132,7 +2150,8 @@
         "I-051",
         "I-052",
         "I-053",
-        "I-054"
+        "I-054",
+        "I-055"
       ],
       "priority": "P0",
       "sources": [
@@ -3933,7 +3952,14 @@
       "title": "2027-01-02 · I-054 · AS-4 ambiguous sensor readings",
       "level": 2,
       "first_line": 4593,
-      "last_line": 4600,
+      "last_line": 4601,
+      "date": "2027-01-02"
+    },
+    {
+      "title": "2027-01-02 · I-055 · AS-2 separating words and policy costs",
+      "level": 2,
+      "first_line": 4602,
+      "last_line": 4609,
       "date": "2027-01-02"
     }
   ],
@@ -4691,6 +4717,11 @@
     {
       "source": "R-014",
       "target": "I-054",
+      "relation": "internal"
+    },
+    {
+      "source": "R-014",
+      "target": "I-055",
       "relation": "internal"
     },
     {
@@ -5724,6 +5755,11 @@
       "relation": "internal"
     },
     {
+      "source": "R-030",
+      "target": "I-055",
+      "relation": "internal"
+    },
+    {
       "source": "R-031",
       "target": "S-004",
       "relation": "sources"
@@ -6076,6 +6112,11 @@
     {
       "source": "R-033",
       "target": "I-054",
+      "relation": "internal"
+    },
+    {
+      "source": "R-033",
+      "target": "I-055",
       "relation": "internal"
     }
   ]

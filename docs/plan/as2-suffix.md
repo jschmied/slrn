@@ -1,5 +1,8 @@
 # AS-2 · Can action sequences separate the I-054 twins?
 
+**Completed · [I-055 open result](../results/i055-2027-01-02/README.md).**
+The original engineering protocol follows.
+
 **Prepared · 2027-01-02.** [Ranking](reset-ranking.md) · [R-033](../research/ideas/r-033.md)
 · [R-030](../research/ideas/r-030.md) · [S-030](../research/sources/s-030.md)
 · [Runner](../../slrn/reset_as2_suffix.py) · [Policy comparison](../../slrn/reset_probe_policy.py)
