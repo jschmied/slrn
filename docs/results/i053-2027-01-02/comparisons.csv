@@ -1,0 +1,13 @@
+group,other,different,only_both,only_other
+all,blocks,0,0,0
+all,cycles,0,0,0
+all,fingerprint,0,0,0
+all,union,1288,1222,0
+extra,blocks,0,0,0
+extra,cycles,0,0,0
+extra,fingerprint,0,0,0
+extra,union,1288,1222,0
+shared,blocks,0,0,0
+shared,cycles,0,0,0
+shared,fingerprint,0,0,0
+shared,union,0,0,0

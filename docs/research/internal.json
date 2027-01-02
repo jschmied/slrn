@@ -1114,5 +1114,20 @@
       "docs/plan/as4-finite.md",
       "docs/results/i052-2027-01-02/README.md"
     ]
+  },
+  {
+    "id": "I-053",
+    "title": "AS-4 finite prior census",
+    "tracks": [
+      "representation",
+      "dynamics",
+      "learning"
+    ],
+    "status": "completed",
+    "summary": "Measured DIAGNOSTIC. The two-sided model gave 1,982 correct conditional singletons on 2,072 logs. All 1,222 gains over the union came from extra classes. Both short-cycle filters and the exact signed-pairing prior matched the full two-sided sets on all tested logs. The cycle tie fails on an outside counterexample.",
+    "paths": [
+      "docs/plan/as4-census.md",
+      "docs/results/i053-2027-01-02/README.md"
+    ]
   }
 ]

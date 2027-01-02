@@ -1,4 +1,4 @@
-# Research priorities after I-052
+# Research priorities after I-053
 
 [Owner steering](steering-2027-01-02.md) · [D1 analysis](rd-j1-causal-analysis.md)
 · [S-030](../research/sources/s-030.md) · [Active structure plan](active-structure.md)
@@ -22,6 +22,13 @@ at ten calls but chose the wrong impostor pair. All 60 eligible
 classical exports passed at fourteen calls. The tested completion
 sets matched the union of two simpler baselines.
 
+**[Measured · I-053](../results/i053-2027-01-02/README.md).**
+The finite census found 1,982 correct conditional singletons in
+2,072 logs. All 1,222 gains over the union came from the 23 extra
+classes. Short-cycle checks matched the two-sided sets here but
+admit an outside counterexample. Signed pairing is exact throughout
+this eight-state family.
+
 **Recommendation · 2027-01-02.** Keep the square fixture retired
 and AS-2 twins as engineering controls. Preserve conditional and
 certified outcomes separately in future extraction comparisons.
@@ -39,19 +46,12 @@ certified outcomes separately in future extraction comparisons.
 
 ## D4 · Current order
 
-**Next CPU screen · [AS-4 finite prior census](as4-census.md).**
-I-052 left a tie on selected worlds. Test all two-sided classes
-up to relabeling and every shared five-source mask. Separate added
-coverage from new ambiguity, compare short cycle constraints and
-count indistinguishable alternatives outside the family. An exact
-signed-pairing baseline tests whether quaternion arithmetic is
-necessary here. One core, 4 GiB, 720 s, no seed.
-
-**Why first.** A learner trained on the original fixtures could
-match the structured model by recognizing a simpler family.
-Resolve the scope of that shortcut before selecting a learned
-extraction comparison. Keep AS-3 behind a locked acquisition
-procedure and AS-2 policy training behind evidence of headroom.
+**Completed · [AS-4 finite prior census](as4-census.md).**
+Retain short cycles and signed pairing as baselines for this domain.
+A learned comparison needs to distinguish extra family coverage from
+improved identification on shared worlds. Keep AS-3 behind a locked
+acquisition procedure and AS-2 policy training behind evidence of
+headroom.
 
 **Completed · [AS-4 E0, finite generator extraction](as4-finite.md).**
 The fixed-log control covers classical arms 1 and 5. Retain the

@@ -1,5 +1,8 @@
 # AS-4 · Which finite priors distinguish the same rules?
 
+**Completed · [I-053 open result](../results/i053-2027-01-02/README.md).**
+The original engineering protocol follows.
+
 **Prepared · 2027-01-02.** [Ranking](reset-ranking.md) · [R-033](../research/ideas/r-033.md)
 · [R-014](../research/ideas/r-014.md) · [S-030](../research/sources/s-030.md)
 · [E0](as4-finite.md) · [Runner](../../slrn/reset_as4_census.py)
