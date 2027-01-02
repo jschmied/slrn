@@ -4419,3 +4419,210 @@ Runner `87fbb7d` tested 80 fits after the `b8581d3` width amendment. Neither bud
 Registration `c37d345` and runner `ea4f354` tested 80 fits. Both combined treatments reached 8/8. Positive initialization alone sufficed for the scalar gate. Full coverage alone did not predict success.
 
 [Measured results and scope](results/eb-selector-2026-12-28/README.md)
+
+## 2026-12-31 · I-008s · Semantic selection missed the joint transfer gate
+
+[Measured on one replay of tfb2f](results/i008s-2026-12-31/README.md), runner `5a5193f`, seed 891834.
+The bitwise-matched epoch-1 bridge fell from 181/240 historical quartets to 152/240 on fresh nouns.
+Epoch 12 won semantic validation and scored 160/240 (+3.33 pp, paired 95% interval −0.83 to +7.92).
+The legacy verdict remained PARTIAL. Stop for review, no reroll or rescue.
+
+## 2026-12-31 · I-035d · Analytical T2 execution on GB10
+
+[Measured on validation traces](results/i035d-2026-12-31/README.md), seed 891835 at `86d534f`.
+The structured two-factor matrix exponential preserved native parity and reduced fresh 64-step
+latency by factors of 1.86, 1.79 and 1.75 at batches 1, 16 and 128. Compact approximations missed
+native parity. Warm cache failed the full accuracy screen. No new kernel or X5 verdict change.
+
+## 2027-01-01 · I-037 · Blind acquisition and extraction
+
+[Measured on two development worlds](results/rd-j1-2027-01-01/README.md).
+The CPU comparison paired classical fits (3800c14) with learned maps and
+refitted operators (ff650dd) on the same observations. No blind method
+cleared every gate at either budget. On the primary E2 map, extraction
+improved fresh d64 but missed the cross-panel error and total-cost gates.
+The native SLRN interface was unavailable. Close J1 unresolved and hold J2.
+
+## 2027-01-02 · I-042 to I-044 · CPU diagnostics
+
+**Measured.** The [open ladder](results/i042-2027-01-02/README.md)
+(2dfe73f) found a training gap on all five joint fits.
+[Classical AS-1](results/i043-2027-01-02/README.md) (030bb75)
+saved 8.397% of calls at full recovery, below 20%.
+[Frozen development probes](results/i044-2027-01-02/README.md)
+(fda9374) improved reconstruction on all four E2 maps but missed the
+gate. Check optimization and probe adequacy before an active learner.
+No held confirmation or change to I-037.
+
+## 2027-01-02 · Prepare optimizer, probe and noisy observation checks
+
+**Proposed.** [Two CPU screens](plan/reset-next.md) follow I-042 to
+I-044. Compare optimization at a shared gradient budget, check readout
+adequacy on known frames, and measure classical planning under partial
+endpoint observations with independently verifiable refusals. Synthetic
+checks only. No new measured study, held data or learner decision.
+
+## 2027-01-02 · I-045 and I-046 · Matched training and noisy observations
+
+**Measured.** The [optimizer comparison](results/i045-2027-01-02/README.md)
+and [noisy classical screen](results/i046-2027-01-02/README.md) used
+fa44e6e. Only hiddenD met the training target. Polynomial probes found
+usable information in both hybrid square-sensor maps. Two-step planning
+used ten more calls than greedy information gain on free-C at full sample
+recovery. Separate readout and rollout effects before expanding the learner.
+
+## 2027-01-02 · Prepare frozen rollout checks after I-045
+
+**Proposed.** [Two CPU diagnostics](plan/reset-rollout.md) compare
+decoders on the same square-sensor trajectories and isolate radial
+drift in hiddenD. Replay pins both original receipts and checks model
+identity. Synthetic checks only. The original task verdict stands.
+
+## 2027-01-02 · I-047 · Decoder replacement and radial drift
+
+**Measured.** The [frozen rollout checks](results/i047-2027-01-02/README.md)
+(393d017) found a one-step miss on all 20 hybrid square panels despite
+accurate fresh readout. A privileged one-scalar correction recovered
+the full hiddenD hybrid task. Investigate local updates and blind metric
+estimation. No change to the original blind result.
+
+## 2027-01-02 · Prepare local transition and blind metric checks
+
+**Proposed.** [Two I-047 follow-ups](plan/reset-local.md) decompose
+last-step residuals on the square sensors and test a quadratic form
+estimated from observed hiddenD pairs. The latter preserves the scalar
+budget and removes the known frame from inference. Synthetic checks only.
+
+## 2027-01-02 · I-048 · Calibration metric and local transition errors
+
+**Measured.** The [open replay](results/i048-2027-01-02/README.md)
+(16b6487) recovered the full hiddenD hybrid task using a quadratic
+metric from calibration observations and one stored scalar. On squares
+the first-order decoder expansion already crossed tolerance on all
+1,305 new hybrid misses. A bilinear refit passed 0/20 restart panels.
+
+## 2027-01-02 · Frozen square controls prepared
+
+**Prepared.** [Decoder cycles and observation metrics](plan/reset-square.md)
+follow I-048 on squareD and squareC. Reuse pinned open fits. Separate
+raw ambiguity, restricted identification and the best attainable
+output-ray accuracy. Synthetic checks only so far.
+
+## 2027-01-02 · I-049 · Square sensor cycles and output scaling
+
+**Measured.** The [fresh replays](results/i049-2027-01-02/README.md)
+(b442daf) supersede the invalid metric attempt for scoring. A restricted
+metric recovered calibration radius. Even optimal nonnegative output
+scaling failed all 20 hybrid square restart panels. Neither a final
+decoder cycle nor recurrent feedback passed the full evaluator.
+
+## 2027-01-02 · Prepare final square coordinate comparison
+
+**Prepared.** The [D6 runner](plan/reset-ranking.md#reproduce-the-comparison)
+compares a direct action fit in the two I-049 coordinates with projected
+hybrid outputs through a common reader. Use original inputs and frozen
+fits. Synthetic checks only so far. AS-2 follows regardless of outcome.
+
+## 2027-01-02 · I-050 · Action prediction in recovered square coordinates
+
+**Measured.** The [coordinate comparison](results/i050-2027-01-02/README.md)
+(9ba6db3) passed both full tasks with a direct bilinear fit. Even
+with observed radius the projected hybrid missed all 20 restart
+gates. The chart supports both laws under the supplied prior. The
+contrast cannot isolate the transition. Retire this open fixture
+and proceed to AS-2.
+
+## 2027-01-02 · AS-2 · Intervention twins
+
+**Proposed · E0.** The [classical engineering design](plan/as2-twins.md)
+specifies 32 pairs across four layouts. It separates temporary
+ambiguity from permanent indistinguishability, component recovery
+and contradiction. It compares six policies and checks updates on
+paired logs. No pilot, training or held evaluation has run.
+
+## 2027-01-02 · AS-2 · Exact CPU runner
+
+**Prepared · E0.** The [intervention runner](plan/as2-twins.md#running-the-e0-screen)
+adds table and independent Boolean checks, exact policy trees and
+paired edit controls. The smoke covers one layout. A complete
+four-layout open receipt is required for a measured record.
+
+## 2027-01-02 · I-051 · AS-2 intervention twins
+
+**Measured.** The [open screen](results/i051-2027-01-02/README.md)
+(0138a2d) qualified greedy information gain, EC² and minimax in
+all four layouts. Two adaptive calls identified four contingent
+rules versus two for a common pair. The selected fixed order used
+nine calls across four worlds and passed one or zero paired edits
+depending on numbering. A separate exact check found a ten-call
+fixed order passing both. Keep these fixtures as classical controls.
+
+## 2027-01-02 · Ranking after I-051
+
+**Proposed · E0.** [Finite generator extraction](plan/reset-ranking.md#d4--current-order)
+comes next. Compare missing transitions under several priors, then
+separate export fidelity from acquisition. Keep AS-2 twins as controls
+and reserve independent families for a locked transfer procedure.
+
+## 2027-01-02 · AS-4 · Finite generator runner
+
+**Prepared · E0.** The [fixed-log classical screen](plan/as4-finite.md)
+compares permutation, parity, symbolic and quaternion completions.
+A shared-prefix impostor tests conditional predictions. After unrestricted
+certification the runner verifies exports and shortest goal witnesses.
+The smoke uses a separate identity layout.
+
+## 2027-01-02 · I-052 · AS-4 finite generator extraction
+
+**Measured.** The [open screen](results/i052-2027-01-02/README.md)
+(2ecf2ae) verified every eligible classical export at fourteen calls.
+The two-sided prior recovered four action pairs per layout at ten
+calls but gave a unique wrong answer on the impostor. Its completion
+sets matched the union of two simpler baselines on this panel.
+Retain the distinction between conditional prediction and certification.
+
+## 2027-01-02 · I-053 · AS-4 finite prior census
+
+**Measured.** The [ten-call census](results/i053-2027-01-02/README.md)
+(d91fa75) covered all 37 two-sided classes under all 56 shared
+five-source masks. All 1,222 additional unique answers over the
+union came from extra classes. Short-cycle checks matched all
+2,072 two-sided sets. The audit gives a counterexample to extending
+that cycle tie beyond these logs.
+
+## 2027-01-02 · I-054 · AS-4 ambiguous sensor readings
+
+**Measured.** The [sensor comparison](results/i054-2027-01-02/README.md)
+(264dadb) found 252 more unique in-family answers under the two-sided
+constraint than the joint cycle fingerprint at two merges. The union
+won on shared classes but gave 42 wrong answers on extra classes at
+this level. The exact reader preserved ties. Twin errors show that
+the rule predictions still depend on the assumed family.
+
+## 2027-01-02 · I-055 · AS-2 separating words and policy costs
+
+**Measured.** The [sequence screen](results/i055-2027-01-02/README.md)
+(097c5b2) certified 23,879 named rules and verified 5,153 refusals.
+At two merges the adaptive optimum used 375,620 calls across
+127,680 candidate instances versus 385,544 for the best fixed order
+and 379,732 for greedy. Retain the distinction between separating
+a twin and identifying the complete named table.
+
+## 2027-01-02 · I-056 · AS-3 calibrated readers under rule edits
+
+**Measured.** The [reader screen](results/i056-2027-01-02/README.md)
+(6e29d55) certified 48/48 worlds at 17 transitions with either
+calibrated reader. Target-only fitting averaged 19. Including
+calibration, the batch saved 6.17% at equal prices. Preserve the
+classical difference reader as a baseline for sensor shifts. The
+[steering synthesis](plan/reset-ranking.md) separates calibration
+reuse from discovery of new rules.
+
+## 2027-01-02 · I-057 · AS-3 pooling under persistent sensor shifts
+
+**Measured.** The [sensor shift screen](results/i057-2027-01-02/README.md)
+(88b0001) certified 1,280 episodes with each exact method. Pooled target
+identification cost 32,160 units versus 33,397 per calibrated reader.
+All 43 repeats saved by source calibration came in first episodes.
+Retain target history as a baseline. The stale reader made 152 wrong
+conditional guesses despite paying for a synchronized repeat.

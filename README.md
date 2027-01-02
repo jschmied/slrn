@@ -23,10 +23,61 @@ so that loading a different memory changes what the frozen core computes ([RFC #
 Everything is small and controlled: synthetic data, one GPU, pass/fail rules registered before each run, strong
 classical controls, and negative results kept.
 
-## Current status (2026-12-31)
+## Current status (2027-01-02)
+
+[Current direction](docs/plan/steering-2027-01-02.md) prioritizes learning
+representations and discovering rules from limited observations.
+[Active structure discovery](docs/research/ideas/r-033.md) remains open.
+The [ladder](docs/results/i042-2027-01-02/README.md) found training gaps.
+[Classical AS-1](docs/results/i043-2027-01-02/README.md) saved 8.4% of calls
+at full recovery. [Development replay](docs/results/i044-2027-01-02/README.md)
+found partial readout gains on all four frozen RD-J1 maps.
+[Matched training](docs/results/i045-2027-01-02/README.md) met the training
+target only on the hidden linear frame. In [noisy AS-1](docs/results/i046-2027-01-02/README.md),
+greedy information gain used fewer calls than two-step planning at full
+sample recovery on the free-C prior.
+[Frozen rollouts](docs/results/i047-2027-01-02/README.md) isolated
+one-step errors on square sensors. The hidden linear hybrid passed
+with a privileged radius correction. On the same open fixture, a
+[quadratic metric fitted from observed pairs](docs/results/i048-2027-01-02/README.md)
+also recovered the full hybrid task with one stored scalar. A transition
+refit left both square sensors below threshold.
+[Square sensor checks](docs/results/i049-2027-01-02/README.md) recovered
+calibration radius, but even the best nonnegative output scaling missed
+all 20 hybrid restart gates.
+[A direct bilinear fit](docs/results/i050-2027-01-02/README.md) in
+the recovered coordinates passed both full square tasks. Projecting
+the hybrid predictions into those coordinates still missed every
+restart gate.
+On [AS-2 intervention twins](docs/results/i051-2027-01-02/README.md),
+greedy information gain, EC² and minimax qualified in all four layouts.
+Two adaptive calls identified all four contingent rules versus two
+for a fixed pair.
+[Finite AS-4 extraction](docs/results/i052-2027-01-02/README.md)
+verified all 60 eligible classical exports at fourteen calls.
+At ten calls the two-sided prior made a unique wrong prediction
+on an impostor with the same observations.
+The [finite census](docs/results/i053-2027-01-02/README.md)
+found that short-cycle checks matched the two-sided model on all
+2,072 ten-call logs. The tie fails on an outside example.
+With [two merged state pairs](docs/results/i054-2027-01-02/README.md)
+the two-sided model recovered 252 more in-family rules than the
+joint cycle fingerprint. These predictions depend on the prior.
+[Action sequences](docs/results/i055-2027-01-02/README.md)
+certified 23,879 of 29,032 rules. The rest had alternatives that
+agree on every word. Optimal adaptation saved 2.574% of calls
+over the best fixed order at two merges.
+[Reusing sensor calibration](docs/results/i056-2027-01-02/README.md)
+cut mean transitions from 19 to 17. A classical difference reader
+matched the fitted reader. A single target cost more after calibration.
+[Pooling earlier targets](docs/results/i057-2027-01-02/README.md)
+gave the lowest unit cost under persistent sensor shifts. The source
+readers saved repeats only on the first episode of some streams.
 
 | Status | Finding |
 | --- | --- |
+| Unresolved (RD-J1 / I-037) | [No blind pipeline passed](docs/results/rd-j1-2027-01-01/README.md) at either observation budget. Sparse extraction sped up individual queries on the same encoder but missed accuracy and total-cost gates. Native SLRN execution remains untested. |
+| Harness pass (RD-J0 / I-036) | [Oracle recovery and planted refusals passed](docs/results/rd-j0-2027-01-01/README.md) on one paired CPU fixture. A disclosed-class fit also succeeded with per-cell calibration. Blind discovery and transfer remain open. |
 | Established (synthetic graphs) | **Autonomous routing works with step-wise supervision.** Trained on depth 1-2, the core answers, routes and stops exactly through depth 8 on unseen records in 12/12 D4 seeds; an independent replay confirmed 0 mismatches over 39,960 decisions ([Exp 2+3](docs/results/exp23-long-grid-2026-12-26/README.md)). |
 | Established (Stage 1 D4 swap) | **Zero-gradient swappable operation memory works on D4.** A 1,275-param core with no per-op weights passes held-out whole tables and byte-identical counterfactual answer and route swaps through d8 in 4/4 privileged and 3/4 answer-only seeds (100 % on passing seeds; weights-baked control 0 % post-swap); dual M8b ties hard slots at K_op = 8 ([E-C Stage 1](docs/results/ec1-stage1-2026-12-28/README.md)). |
 | Closed-negative (Stage 2 unseen algebras) | **Stage 2 gate NOT met (`1/4` `cayley-B`, `1/4` `group-only-B`, `0/4` `cayley-A`, `0/4` `gru-cayley-B` vs `>= 3/4`).** Outcome was bimodal: both passing `891501` fits reached 100 % on unseen Q8, Z4xZ2, and the sampled d1–8 panel covering 52 loops overall under frozen dual M8b (even for `group-only-B`), while post-hoc replay showed all 14 failing fits already failed `d2` on their own training distribution; all 5 stores matched on joint and pair-joint counts and gate outcomes (one 891503-cayley-B d5 side-A answer-only difference), with `slot-factored` smaller and faster to build than M8b ([E-C Stage 2](docs/results/ec2-stage2-2026-12-28/README.md)). |

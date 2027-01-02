@@ -30,6 +30,7 @@
 **Internal evidence**
 
 - [I-008](DASHBOARD.md#i-008) LM Stage 2 writers and native latent communication —  mixed
+- [I-008s](DASHBOARD.md#i-008s) Semantic checkpoint selection for the native LM bridge —  mixed
 - [I-009](DASHBOARD.md#i-009) Track B real orthogonal, quaternion and SO(4) lanes —  mixed
 - [I-010](DASHBOARD.md#i-010) Track B tied latent iterations and STOP identity —  mixed
 - [I-015](DASHBOARD.md#i-015) M7 S5 tracking —  inconclusive
@@ -50,6 +51,8 @@
 - [I-032](DASHBOARD.md#i-032) Exp E-C Phase B convergence recipe transfer and architectural 2x2 on the I-030 core —  scoped-pass
 - [I-033](DASHBOARD.md#i-033) Exp E-C Phase C (X1) goal-conditioned first-hitting semantic HALT on frozen cores —  scoped-pass
 - [I-034](DASHBOARD.md#i-034) Exp E-C Phase D (X4) rule induction of unobserved order-8 transitions into frozen B6b-B cores —  closed-negative
+- [I-039](DASHBOARD.md#i-039) ORL-3 frozen execution of exact-certified rules —  mixed
+- [I-040](DASHBOARD.md#i-040) Typed K/V carrier and matched receiver LoRA in Qwen —  closed-negative
 
 **External sources**
 
@@ -90,7 +93,8 @@
 - [R-030](ideas/r-030.md) Discover problem representations that make reasoning cheaper (BSD / ATG-inspired X2 follow-up) — P1 conditional
 - [R-031](ideas/r-031.md) Functional-subspace protected writes for rule adaptation and geometry discrimination — P2 conditional
 - [R-032](ideas/r-032.md) Non-associative latent reasoning, complementary observability and self-verifying HALT — P2 conditional
-- [R-033](ideas/r-033.md) Grouped Clifford-inspired interactions for compact recurrent reasoning — P2 conditional
+- [R-033](ideas/r-033.md) Active structure discovery (AS-1 through AS-4) — P0 candidate
+- [R-034](ideas/r-034.md) Grouped Clifford-inspired interactions for compact recurrent reasoning — P2 conditional
 
 **Internal evidence**
 
@@ -102,6 +106,7 @@
 - [I-006](DASHBOARD.md#i-006) Frozen LM adapter Stage 0–1 —  mixed
 - [I-007](DASHBOARD.md#i-007) LM Stage 2 text gates and readout placement —  mixed
 - [I-008](DASHBOARD.md#i-008) LM Stage 2 writers and native latent communication —  mixed
+- [I-008s](DASHBOARD.md#i-008s) Semantic checkpoint selection for the native LM bridge —  mixed
 - [I-011](DASHBOARD.md#i-011) M1 bounded two-sided write —  closed-negative
 - [I-017](DASHBOARD.md#i-017) M8 protected read/write CPU stress —  scoped-pass
 - [I-018](DASHBOARD.md#i-018) M8b learned selective operations —  scoped-pass
@@ -118,6 +123,14 @@
 - [I-034c](DASHBOARD.md#i-034c) X4-R train-family binding and early learning diagnostics —  completed
 - [I-034d](DASHBOARD.md#i-034d) X4-R off-query two-operation words in training (train-family development screen) —  closed-negative
 - [I-034e](DASHBOARD.md#i-034e) Frozen paired sensitivity study of the X4-R distractor failure —  completed
+- [I-034f](DASHBOARD.md#i-034f) X4-R Stage B1 frozen layer and head localization —  completed
+- [I-034g](DASHBOARD.md#i-034g) Frozen first-query path exchanges on X4-R —  completed
+- [I-034h](DASHBOARD.md#i-034h) Frozen X4-R access and query paths on I-034d —  completed
+- [I-034i](DASHBOARD.md#i-034i) X4-R endpoint, spacing and cross-layout exchanges —  completed
+- [I-034j](DASHBOARD.md#i-034j) X4-R fixed spacing on binding and relevant evidence —  closed-negative
+- [I-039](DASHBOARD.md#i-039) ORL-3 frozen execution of exact-certified rules —  mixed
+- [I-040](DASHBOARD.md#i-040) Typed K/V carrier and matched receiver LoRA in Qwen —  closed-negative
+- [I-051](DASHBOARD.md#i-051) AS-2 intervention twins —  completed
 
 **External sources**
 
@@ -139,7 +152,7 @@
 - [S-026](sources/s-026.md) In-Context Algebra, certified identifiability and neural constraint/executor prior art —  E2
 - [S-028](sources/s-028.md) High-mode spectral writes and null-space editing prior art —  E2
 - [S-029](sources/s-029.md) Geometrical Theory of Communication: Cayley–Dickson folding, tight frames and observer irreducibility —  E2
-- [S-030](sources/s-030.md) CliffordNet and Subspace Clifford Networks: grouped bivector interactions —  E2
+- [S-031](sources/s-031.md) CliffordNet and Subspace Clifford Networks: grouped bivector interactions —  E2
 
 ## Spectral, spinor and manifold dynamics
 
@@ -162,7 +175,8 @@
 - [R-028](ideas/r-028.md) Manifold-aware Polar-Muon for learned execution (E-L) — P2 conditional
 - [R-029](ideas/r-029.md) D21-inspired uncertainty and bounded-state follow-up to X1 — P2 conditional
 - [R-032](ideas/r-032.md) Non-associative latent reasoning, complementary observability and self-verifying HALT — P2 conditional
-- [R-033](ideas/r-033.md) Grouped Clifford-inspired interactions for compact recurrent reasoning — P2 conditional
+- [R-033](ideas/r-033.md) Active structure discovery (AS-1 through AS-4) — P0 candidate
+- [R-034](ideas/r-034.md) Grouped Clifford-inspired interactions for compact recurrent reasoning — P2 conditional
 
 **Internal evidence**
 
@@ -189,7 +203,31 @@
 - [I-033](DASHBOARD.md#i-033) Exp E-C Phase C (X1) goal-conditioned first-hitting semantic HALT on frozen cores —  scoped-pass
 - [I-035](DASHBOARD.md#i-035) Exp E-C Phase E (X5) geometry discriminator: built-in product, learned law, and persistent-bit compression —  inconclusive
 - [I-035s](DASHBOARD.md#i-035s) Exp E-C Phase E-s (X5 equal-capacity screen): 128-bit four-way mechanism screen on T2_SU2 V_val —  completed
+- [I-035c](DASHBOARD.md#i-035c) Frozen T1 restart, trajectory and plane diagnostics —  completed
+- [I-035e](DASHBOARD.md#i-035e) Frozen T2 generator extraction and replacement —  completed
+- [I-035f](DASHBOARD.md#i-035f) T1 conditioning and isolated defect transport —  completed
+- [I-035g](DASHBOARD.md#i-035g) X5-G0 blind transition harness —  scoped-pass
+- [I-035h](DASHBOARD.md#i-035h) X5-G1 paired affine compilation screen —  scoped-pass
+- [I-035i](DASHBOARD.md#i-035i) X5 paired action-feature replacement —  inconclusive
+- [I-035d](DASHBOARD.md#i-035d) Validation accuracy and cost of analytical latent execution —  completed
 - [I-035o](DASHBOARD.md#i-035o) Frozen audit of the X5 Stage 1 L-orth checkpoints —  completed
+- [I-035t](DASHBOARD.md#i-035t) Fixed-budget competence screen for U_a1 and D-best_s128 (V_val) —  completed
+- [I-036](DASHBOARD.md#i-036) RD-J0 identifiability and falsification harness —  scoped-pass
+- [I-037](DASHBOARD.md#i-037) RD-J1 blind representation learning and operator extraction —  inconclusive
+- [I-038](DASHBOARD.md#i-038) ORL-1 passive rule acquisition under a finite prior —  closed-negative
+- [I-042](DASHBOARD.md#i-042) Open representation ladder, rungs 0–2 —  completed
+- [I-044](DASHBOARD.md#i-044) Frozen I-037 E2 maps on the original development split —  completed
+- [I-045](DASHBOARD.md#i-045) Open ladder optimization and probe adequacy —  completed
+- [I-047](DASHBOARD.md#i-047) Frozen decoder replacement and radius drift —  completed
+- [I-048](DASHBOARD.md#i-048) Calibration metric and local transition errors —  completed
+- [I-049](DASHBOARD.md#i-049) Square sensor cycles and output scaling —  completed
+- [I-050](DASHBOARD.md#i-050) Action prediction in recovered square coordinates —  completed
+- [I-052](DASHBOARD.md#i-052) AS-4 finite generator extraction —  completed
+- [I-053](DASHBOARD.md#i-053) AS-4 finite prior census —  completed
+- [I-054](DASHBOARD.md#i-054) AS-4 ambiguous sensor readings —  completed
+- [I-055](DASHBOARD.md#i-055) AS-2 separating words and policy costs —  completed
+- [I-056](DASHBOARD.md#i-056) AS-3 calibrated readers under rule edits —  completed
+- [I-057](DASHBOARD.md#i-057) AS-3 pooling under persistent sensor shifts —  completed
 
 **External sources**
 
@@ -208,7 +246,8 @@
 - [S-024](sources/s-024.md) Spinor-Muon — on-manifold unitary/orthogonal PEFT and optimizer —  E2
 - [S-027](sources/s-027.md) Continuous-group state tracking, group-law layers and modular representation prior art (X5) —  E2
 - [S-029](sources/s-029.md) Geometrical Theory of Communication: Cayley–Dickson folding, tight frames and observer irreducibility —  E2
-- [S-030](sources/s-030.md) CliffordNet and Subspace Clifford Networks: grouped bivector interactions —  E2
+- [S-030](sources/s-030.md) Active system identification and representation discovery: prior art for AS-1 to AS-4 —  E2
+- [S-031](sources/s-031.md) CliffordNet and Subspace Clifford Networks: grouped bivector interactions —  E2
 
 ## Latent representations and positional structure
 
@@ -225,7 +264,8 @@
 - [R-030](ideas/r-030.md) Discover problem representations that make reasoning cheaper (BSD / ATG-inspired X2 follow-up) — P1 conditional
 - [R-031](ideas/r-031.md) Functional-subspace protected writes for rule adaptation and geometry discrimination — P2 conditional
 - [R-032](ideas/r-032.md) Non-associative latent reasoning, complementary observability and self-verifying HALT — P2 conditional
-- [R-033](ideas/r-033.md) Grouped Clifford-inspired interactions for compact recurrent reasoning — P2 conditional
+- [R-033](ideas/r-033.md) Active structure discovery (AS-1 through AS-4) — P0 candidate
+- [R-034](ideas/r-034.md) Grouped Clifford-inspired interactions for compact recurrent reasoning — P2 conditional
 
 **Internal evidence**
 
@@ -238,9 +278,43 @@
 - [I-034c](DASHBOARD.md#i-034c) X4-R train-family binding and early learning diagnostics —  completed
 - [I-034d](DASHBOARD.md#i-034d) X4-R off-query two-operation words in training (train-family development screen) —  closed-negative
 - [I-034e](DASHBOARD.md#i-034e) Frozen paired sensitivity study of the X4-R distractor failure —  completed
+- [I-034f](DASHBOARD.md#i-034f) X4-R Stage B1 frozen layer and head localization —  completed
+- [I-034g](DASHBOARD.md#i-034g) Frozen first-query path exchanges on X4-R —  completed
+- [I-034h](DASHBOARD.md#i-034h) Frozen X4-R access and query paths on I-034d —  completed
+- [I-034i](DASHBOARD.md#i-034i) X4-R endpoint, spacing and cross-layout exchanges —  completed
+- [I-034j](DASHBOARD.md#i-034j) X4-R fixed spacing on binding and relevant evidence —  closed-negative
 - [I-035](DASHBOARD.md#i-035) Exp E-C Phase E (X5) geometry discriminator: built-in product, learned law, and persistent-bit compression —  inconclusive
 - [I-035s](DASHBOARD.md#i-035s) Exp E-C Phase E-s (X5 equal-capacity screen): 128-bit four-way mechanism screen on T2_SU2 V_val —  completed
+- [I-035c](DASHBOARD.md#i-035c) Frozen T1 restart, trajectory and plane diagnostics —  completed
+- [I-035e](DASHBOARD.md#i-035e) Frozen T2 generator extraction and replacement —  completed
+- [I-035f](DASHBOARD.md#i-035f) T1 conditioning and isolated defect transport —  completed
+- [I-035g](DASHBOARD.md#i-035g) X5-G0 blind transition harness —  scoped-pass
+- [I-035h](DASHBOARD.md#i-035h) X5-G1 paired affine compilation screen —  scoped-pass
+- [I-035i](DASHBOARD.md#i-035i) X5 paired action-feature replacement —  inconclusive
+- [I-035d](DASHBOARD.md#i-035d) Validation accuracy and cost of analytical latent execution —  completed
 - [I-035o](DASHBOARD.md#i-035o) Frozen audit of the X5 Stage 1 L-orth checkpoints —  completed
+- [I-035t](DASHBOARD.md#i-035t) Fixed-budget competence screen for U_a1 and D-best_s128 (V_val) —  completed
+- [I-036](DASHBOARD.md#i-036) RD-J0 identifiability and falsification harness —  scoped-pass
+- [I-037](DASHBOARD.md#i-037) RD-J1 blind representation learning and operator extraction —  inconclusive
+- [I-038](DASHBOARD.md#i-038) ORL-1 passive rule acquisition under a finite prior —  closed-negative
+- [I-039](DASHBOARD.md#i-039) ORL-3 frozen execution of exact-certified rules —  mixed
+- [I-041](DASHBOARD.md#i-041) G3 learned proposer for certified rule acquisition, stage 0 —  closed-negative
+- [I-042](DASHBOARD.md#i-042) Open representation ladder, rungs 0–2 —  completed
+- [I-043](DASHBOARD.md#i-043) Classical AS-1 adaptive identification —  completed
+- [I-044](DASHBOARD.md#i-044) Frozen I-037 E2 maps on the original development split —  completed
+- [I-045](DASHBOARD.md#i-045) Open ladder optimization and probe adequacy —  completed
+- [I-046](DASHBOARD.md#i-046) Noisy AS-1 classical identification with exact refusals —  completed
+- [I-047](DASHBOARD.md#i-047) Frozen decoder replacement and radius drift —  completed
+- [I-048](DASHBOARD.md#i-048) Calibration metric and local transition errors —  completed
+- [I-049](DASHBOARD.md#i-049) Square sensor cycles and output scaling —  completed
+- [I-050](DASHBOARD.md#i-050) Action prediction in recovered square coordinates —  completed
+- [I-051](DASHBOARD.md#i-051) AS-2 intervention twins —  completed
+- [I-052](DASHBOARD.md#i-052) AS-4 finite generator extraction —  completed
+- [I-053](DASHBOARD.md#i-053) AS-4 finite prior census —  completed
+- [I-054](DASHBOARD.md#i-054) AS-4 ambiguous sensor readings —  completed
+- [I-055](DASHBOARD.md#i-055) AS-2 separating words and policy costs —  completed
+- [I-056](DASHBOARD.md#i-056) AS-3 calibrated readers under rule edits —  completed
+- [I-057](DASHBOARD.md#i-057) AS-3 pooling under persistent sensor shifts —  completed
 
 **External sources**
 
@@ -260,7 +334,8 @@
 - [S-027](sources/s-027.md) Continuous-group state tracking, group-law layers and modular representation prior art (X5) —  E2
 - [S-028](sources/s-028.md) High-mode spectral writes and null-space editing prior art —  E2
 - [S-029](sources/s-029.md) Geometrical Theory of Communication: Cayley–Dickson folding, tight frames and observer irreducibility —  E2
-- [S-030](sources/s-030.md) CliffordNet and Subspace Clifford Networks: grouped bivector interactions —  E2
+- [S-030](sources/s-030.md) Active system identification and representation discovery: prior art for AS-1 to AS-4 —  E2
+- [S-031](sources/s-031.md) CliffordNet and Subspace Clifford Networks: grouped bivector interactions —  E2
 
 ## Learning, adaptation and optimization
 
@@ -279,7 +354,8 @@
 - [R-030](ideas/r-030.md) Discover problem representations that make reasoning cheaper (BSD / ATG-inspired X2 follow-up) — P1 conditional
 - [R-031](ideas/r-031.md) Functional-subspace protected writes for rule adaptation and geometry discrimination — P2 conditional
 - [R-032](ideas/r-032.md) Non-associative latent reasoning, complementary observability and self-verifying HALT — P2 conditional
-- [R-033](ideas/r-033.md) Grouped Clifford-inspired interactions for compact recurrent reasoning — P2 conditional
+- [R-033](ideas/r-033.md) Active structure discovery (AS-1 through AS-4) — P0 candidate
+- [R-034](ideas/r-034.md) Grouped Clifford-inspired interactions for compact recurrent reasoning — P2 conditional
 
 **Internal evidence**
 
@@ -294,9 +370,35 @@
 - [I-034c](DASHBOARD.md#i-034c) X4-R train-family binding and early learning diagnostics —  completed
 - [I-034d](DASHBOARD.md#i-034d) X4-R off-query two-operation words in training (train-family development screen) —  closed-negative
 - [I-034e](DASHBOARD.md#i-034e) Frozen paired sensitivity study of the X4-R distractor failure —  completed
+- [I-034f](DASHBOARD.md#i-034f) X4-R Stage B1 frozen layer and head localization —  completed
+- [I-034g](DASHBOARD.md#i-034g) Frozen first-query path exchanges on X4-R —  completed
+- [I-034h](DASHBOARD.md#i-034h) Frozen X4-R access and query paths on I-034d —  completed
+- [I-034i](DASHBOARD.md#i-034i) X4-R endpoint, spacing and cross-layout exchanges —  completed
+- [I-034j](DASHBOARD.md#i-034j) X4-R fixed spacing on binding and relevant evidence —  closed-negative
 - [I-035](DASHBOARD.md#i-035) Exp E-C Phase E (X5) geometry discriminator: built-in product, learned law, and persistent-bit compression —  inconclusive
 - [I-035s](DASHBOARD.md#i-035s) Exp E-C Phase E-s (X5 equal-capacity screen): 128-bit four-way mechanism screen on T2_SU2 V_val —  completed
 - [I-035o](DASHBOARD.md#i-035o) Frozen audit of the X5 Stage 1 L-orth checkpoints —  completed
+- [I-035t](DASHBOARD.md#i-035t) Fixed-budget competence screen for U_a1 and D-best_s128 (V_val) —  completed
+- [I-036](DASHBOARD.md#i-036) RD-J0 identifiability and falsification harness —  scoped-pass
+- [I-037](DASHBOARD.md#i-037) RD-J1 blind representation learning and operator extraction —  inconclusive
+- [I-038](DASHBOARD.md#i-038) ORL-1 passive rule acquisition under a finite prior —  closed-negative
+- [I-041](DASHBOARD.md#i-041) G3 learned proposer for certified rule acquisition, stage 0 —  closed-negative
+- [I-042](DASHBOARD.md#i-042) Open representation ladder, rungs 0–2 —  completed
+- [I-043](DASHBOARD.md#i-043) Classical AS-1 adaptive identification —  completed
+- [I-044](DASHBOARD.md#i-044) Frozen I-037 E2 maps on the original development split —  completed
+- [I-045](DASHBOARD.md#i-045) Open ladder optimization and probe adequacy —  completed
+- [I-046](DASHBOARD.md#i-046) Noisy AS-1 classical identification with exact refusals —  completed
+- [I-047](DASHBOARD.md#i-047) Frozen decoder replacement and radius drift —  completed
+- [I-048](DASHBOARD.md#i-048) Calibration metric and local transition errors —  completed
+- [I-049](DASHBOARD.md#i-049) Square sensor cycles and output scaling —  completed
+- [I-050](DASHBOARD.md#i-050) Action prediction in recovered square coordinates —  completed
+- [I-051](DASHBOARD.md#i-051) AS-2 intervention twins —  completed
+- [I-052](DASHBOARD.md#i-052) AS-4 finite generator extraction —  completed
+- [I-053](DASHBOARD.md#i-053) AS-4 finite prior census —  completed
+- [I-054](DASHBOARD.md#i-054) AS-4 ambiguous sensor readings —  completed
+- [I-055](DASHBOARD.md#i-055) AS-2 separating words and policy costs —  completed
+- [I-056](DASHBOARD.md#i-056) AS-3 calibrated readers under rule edits —  completed
+- [I-057](DASHBOARD.md#i-057) AS-3 pooling under persistent sensor shifts —  completed
 
 **External sources**
 
@@ -322,7 +424,8 @@
 - [S-027](sources/s-027.md) Continuous-group state tracking, group-law layers and modular representation prior art (X5) —  E2
 - [S-028](sources/s-028.md) High-mode spectral writes and null-space editing prior art —  E2
 - [S-029](sources/s-029.md) Geometrical Theory of Communication: Cayley–Dickson folding, tight frames and observer irreducibility —  E2
-- [S-030](sources/s-030.md) CliffordNet and Subspace Clifford Networks: grouped bivector interactions —  E2
+- [S-030](sources/s-030.md) Active system identification and representation discovery: prior art for AS-1 to AS-4 —  E2
+- [S-031](sources/s-031.md) CliffordNet and Subspace Clifford Networks: grouped bivector interactions —  E2
 
 ## Compression, quantization and execution
 
@@ -345,7 +448,8 @@
 - [R-030](ideas/r-030.md) Discover problem representations that make reasoning cheaper (BSD / ATG-inspired X2 follow-up) — P1 conditional
 - [R-031](ideas/r-031.md) Functional-subspace protected writes for rule adaptation and geometry discrimination — P2 conditional
 - [R-032](ideas/r-032.md) Non-associative latent reasoning, complementary observability and self-verifying HALT — P2 conditional
-- [R-033](ideas/r-033.md) Grouped Clifford-inspired interactions for compact recurrent reasoning — P2 conditional
+- [R-033](ideas/r-033.md) Active structure discovery (AS-1 through AS-4) — P0 candidate
+- [R-034](ideas/r-034.md) Grouped Clifford-inspired interactions for compact recurrent reasoning — P2 conditional
 
 **Internal evidence**
 
@@ -355,7 +459,27 @@
 - [I-026](DASHBOARD.md#i-026) Exp 6 noisy op lookup at K=40 vs explicit and slot controls —  closed-negative
 - [I-035](DASHBOARD.md#i-035) Exp E-C Phase E (X5) geometry discriminator: built-in product, learned law, and persistent-bit compression —  inconclusive
 - [I-035s](DASHBOARD.md#i-035s) Exp E-C Phase E-s (X5 equal-capacity screen): 128-bit four-way mechanism screen on T2_SU2 V_val —  completed
+- [I-035c](DASHBOARD.md#i-035c) Frozen T1 restart, trajectory and plane diagnostics —  completed
+- [I-035e](DASHBOARD.md#i-035e) Frozen T2 generator extraction and replacement —  completed
+- [I-035f](DASHBOARD.md#i-035f) T1 conditioning and isolated defect transport —  completed
+- [I-035g](DASHBOARD.md#i-035g) X5-G0 blind transition harness —  scoped-pass
+- [I-035h](DASHBOARD.md#i-035h) X5-G1 paired affine compilation screen —  scoped-pass
+- [I-035i](DASHBOARD.md#i-035i) X5 paired action-feature replacement —  inconclusive
+- [I-035d](DASHBOARD.md#i-035d) Validation accuracy and cost of analytical latent execution —  completed
 - [I-035o](DASHBOARD.md#i-035o) Frozen audit of the X5 Stage 1 L-orth checkpoints —  completed
+- [I-035t](DASHBOARD.md#i-035t) Fixed-budget competence screen for U_a1 and D-best_s128 (V_val) —  completed
+- [I-037](DASHBOARD.md#i-037) RD-J1 blind representation learning and operator extraction —  inconclusive
+- [I-038](DASHBOARD.md#i-038) ORL-1 passive rule acquisition under a finite prior —  closed-negative
+- [I-039](DASHBOARD.md#i-039) ORL-3 frozen execution of exact-certified rules —  mixed
+- [I-040](DASHBOARD.md#i-040) Typed K/V carrier and matched receiver LoRA in Qwen —  closed-negative
+- [I-041](DASHBOARD.md#i-041) G3 learned proposer for certified rule acquisition, stage 0 —  closed-negative
+- [I-043](DASHBOARD.md#i-043) Classical AS-1 adaptive identification —  completed
+- [I-046](DASHBOARD.md#i-046) Noisy AS-1 classical identification with exact refusals —  completed
+- [I-051](DASHBOARD.md#i-051) AS-2 intervention twins —  completed
+- [I-052](DASHBOARD.md#i-052) AS-4 finite generator extraction —  completed
+- [I-055](DASHBOARD.md#i-055) AS-2 separating words and policy costs —  completed
+- [I-056](DASHBOARD.md#i-056) AS-3 calibrated readers under rule edits —  completed
+- [I-057](DASHBOARD.md#i-057) AS-3 pooling under persistent sensor shifts —  completed
 
 **External sources**
 
@@ -380,7 +504,8 @@
 - [S-027](sources/s-027.md) Continuous-group state tracking, group-law layers and modular representation prior art (X5) —  E2
 - [S-028](sources/s-028.md) High-mode spectral writes and null-space editing prior art —  E2
 - [S-029](sources/s-029.md) Geometrical Theory of Communication: Cayley–Dickson folding, tight frames and observer irreducibility —  E2
-- [S-030](sources/s-030.md) CliffordNet and Subspace Clifford Networks: grouped bivector interactions —  E2
+- [S-030](sources/s-030.md) Active system identification and representation discovery: prior art for AS-1 to AS-4 —  E2
+- [S-031](sources/s-031.md) CliffordNet and Subspace Clifford Networks: grouped bivector interactions —  E2
 
 ## Language modeling and downstream capability
 
@@ -399,6 +524,8 @@
 - [I-006](DASHBOARD.md#i-006) Frozen LM adapter Stage 0–1 —  mixed
 - [I-007](DASHBOARD.md#i-007) LM Stage 2 text gates and readout placement —  mixed
 - [I-008](DASHBOARD.md#i-008) LM Stage 2 writers and native latent communication —  mixed
+- [I-008s](DASHBOARD.md#i-008s) Semantic checkpoint selection for the native LM bridge —  mixed
+- [I-040](DASHBOARD.md#i-040) Typed K/V carrier and matched receiver LoRA in Qwen —  closed-negative
 
 **External sources**
 

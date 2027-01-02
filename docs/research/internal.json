@@ -125,6 +125,21 @@
     ]
   },
   {
+    "id": "I-008s",
+    "title": "Semantic checkpoint selection for the native LM bridge",
+    "tracks": [
+      "language",
+      "memory",
+      "routing"
+    ],
+    "status": "mixed",
+    "summary": "Measured on 891834, one frozen-receiver tfb2f training trajectory. Semantic KL chose epoch 12. On fresh nouns it scored 160/240 joint quartets against 152 at epoch 1 (+3.33 pp, paired 95% interval −0.83 to +7.92). The identical epoch-1 bridge scored 181 on the historical panel. The panel shift limits lexical transfer claims. From epoch 1 to 12, noun repeats fell from 30 to 24 while forced category hits fell from 417 to 411/480. Legacy PARTIAL with four PASS misses. The selection gate failed. Stop for review, no reroll or rescue.",
+    "paths": [
+      "docs/exp-i008s.md",
+      "docs/results/i008s-2026-12-31/README.md"
+    ]
+  },
+  {
     "id": "I-009",
     "title": "Track B real orthogonal, quaternion and SO(4) lanes",
     "tracks": [
@@ -585,6 +600,81 @@
     ]
   },
   {
+    "id": "I-034f",
+    "title": "X4-R Stage B1 frozen layer and head localization",
+    "tracks": [
+      "memory",
+      "learning",
+      "representation"
+    ],
+    "status": "completed",
+    "summary": "Frozen CPU localization (panel 891825, 32 pairs, 0 exclusions, replay parity 0) on the I-034c 891691/891692 checkpoints, 100k primary: UNRESOLVED, no B2. The largest single-layer rescue came from blocking the query's layer-1 read of the word slots with post-mask totals of 31 / 31 of 32 on 891691 and 28.25 / 28.5 of 32 on 891692 at 13 / 20 records. Layer-2-only gains were 0 and +7.5 pairs respectively at both sizes. Neither view met the layer-2 screen; no single layer-2 head is implicated; controls quiet. In the 12-13 pairs with wrong commits every wrong commit matched a word or anchor endpoint (union excess +0.36 to +0.37), below the registered 16-pair support. On 891691 the held-out linear probe failed the 75 % calibration after block 1. A layer-1 follow-up needs its own design. Relay not excluded; I-034b hold stands.",
+    "paths": [
+      "docs/exp-i034f.md",
+      "docs/results/i034f-2026-12-31/README.md"
+    ]
+  },
+  {
+    "id": "I-034g",
+    "title": "Frozen first-query path exchanges on X4-R",
+    "tracks": [
+      "memory",
+      "learning",
+      "representation"
+    ],
+    "status": "completed",
+    "summary": "Frozen CPU paired exchanges (panel 891827, 32 pairs, 0 exclusions, float64 identities < 1e-6, fp32 decisions identical) on the I-034c 100k checkpoints: UNRESOLVED, no single path. Rescue of W3 needs layer-2 selection and residual together (S+R +27 / +27.75 on 891691, +21 / +19.25 on 891692; S alone +0.75 to +9.75, R alone +1.5 to +5.75; S x R +12.5 to +16.5); self value and self key have small isolated effects; relay-only masks give 0 to +3. In disruption the paths overlap on 891691 and the effect is R-dominated on 891692. One layer-1 head per seed makes the dominant contribution. All line records outrank words in 0 % / 6.25 % of W3 queries in that head, so the sparsemax precondition fails. The intervention implicates selection and residual together without isolating binding or composition. Leading candidate: a mechanism on the layer-1 query update, needing its own design; I-034b hold stands.",
+    "paths": [
+      "docs/exp-i034g.md",
+      "docs/results/i034g-2026-12-31/README.md"
+    ]
+  },
+  {
+    "id": "I-034h",
+    "title": "Frozen X4-R access and query paths on I-034d",
+    "tracks": [
+      "memory",
+      "learning",
+      "representation"
+    ],
+    "status": "completed",
+    "summary": "Measured on panel 891833, 32 train-family pairs, four frozen I-034d checkpoints. Moving one filler from slot 14 to 20 with the same records raised offq W3 by 20.25 and 31 pairs. Spacing 13 core records over 20 slots gave 30.75 and 31.75 without fillers. Position, span and gaps remain confounded. Readout distinguishes abstentions from wrong commits and scores forced choices separately. Masking all seven appended fillers at the query collapsed both formats only on 891816-offq. No access or relay mask preserved all relevant successes (0/23). DESCRIPTIVE, no path nomination. I-034b hold stands.",
+    "paths": [
+      "docs/exp-i034h.md",
+      "docs/results/i034h-2026-12-31/README.md"
+    ]
+  },
+  {
+    "id": "I-034i",
+    "title": "X4-R endpoint, spacing and cross-layout exchanges",
+    "tracks": [
+      "memory",
+      "learning",
+      "representation"
+    ],
+    "status": "completed",
+    "summary": "Measured on 891836, 32 train-family pairs. With only the filler moving to 18/19/20, offq W3 scored 25/25.75/24.75 on 891815 and 31.25/0/31.25 on 891816. Translated patterns ending at 19 scored ≥30.25 on both. Fixed-span gap placement mattered on 891815. Neither layout pair passed joint query transfer across fits. Record-only swaps transferred most of the effect on 891815, query swaps on 891816. No B2 or change to the I-034b hold.",
+    "paths": [
+      "docs/exp-i034i.md",
+      "docs/results/i034i-2026-12-31/README.md"
+    ]
+  },
+  {
+    "id": "I-034j",
+    "title": "X4-R fixed spacing on binding and relevant evidence",
+    "tracks": [
+      "memory",
+      "learning",
+      "representation"
+    ],
+    "status": "closed-negative",
+    "summary": "Measured on 891843, 32 train-family pairs. Fixed spacing raised offq W3 from 2.5 to 27 on 891815 and 0 to 31.75 on 891816. Both W0 gains were nonnegative. Only 891816 cleared the 28/32 W3 floor. All guard rows moved. All four fits lost one-hop successes and both offq fits lost changed-query successes. Hold X4-R until the capability question changes. I-034b stays on hold and B2 is unselected.",
+    "paths": [
+      "docs/plan/x4r-formatter.md",
+      "docs/results/i034j-2026-12-31/README.md"
+    ]
+  },
+  {
     "id": "I-035",
     "title": "Exp E-C Phase E (X5) geometry discriminator: built-in product, learned law, and persistent-bit compression",
     "tracks": [
@@ -620,6 +710,111 @@
     ]
   },
   {
+    "id": "I-035c",
+    "title": "Frozen T1 restart, trajectory and plane diagnostics",
+    "tracks": [
+      "dynamics",
+      "representation",
+      "efficiency"
+    ],
+    "status": "completed",
+    "summary": "Frozen CPU drift diagnosis (panel 891829, B_val only, 8 T1 L-orth checkpoints, controls <= 4.4e-13, accounting closure <= 4.3e-15). Re-encoded single steps are accurate (restart 0.05-0.39 deg p95) while uninterrupted rollouts reach 5.0-34.9 deg at d64 (891704, no usable plane, 178.5 deg). Changing state precision shifts d64 p95 by only 0.012-0.037 deg in the fp32 shadow. Transported learned-map terms dominate the accounting and largely cancel. Plane contrasts are mixed (projection costs 7-19 deg at d0; init-to-project material on 2 of 6 reliable fits, project-to-ideal on 4), so the mechanism within the state is not identified. T1 adoption stays open; X5 verdict unchanged.",
+    "paths": [
+      "docs/exp-i035c.md",
+      "docs/results/i035c-2026-12-31/README.md"
+    ]
+  },
+  {
+    "id": "I-035e",
+    "title": "Frozen T2 generator extraction and replacement",
+    "tracks": [
+      "dynamics",
+      "representation",
+      "efficiency"
+    ],
+    "status": "completed",
+    "summary": "Frozen CPU generator extraction (panel 891830, V_val only, calibration disjoint from held ops) on the eight T2 L-orth checkpoints. Calibration: three principal directions carry 0.999999 of generator energy, fitted-G brackets close as su(2) (constants within 0.00135). Held: the generator lies almost entirely in one commuting su(2) factor (0.08-0.12 % outside), A^2 = -r^2 I to 0.18-0.26 %. Level 1 (MLP + exact two-factor closed-form exp) passes native parity 8/8. Level 2 (18-coefficient linear approximation vs 646 MLP parameters) misses the registered screen 8/8 on native discrepancy (0.22-0.32 deg at d1, 1.89-3.33 deg SU(2) at d64). Despite the parity miss, its d64 SU(2) truth p95 on V_val is 0.49-0.74 deg vs native 2.04-3.38. Known-law reference 0.03-0.05 deg. Generalization beyond V_val untested; X5 verdict unchanged.",
+    "paths": [
+      "docs/exp-i035e.md",
+      "docs/results/i035e-2026-12-31/README.md"
+    ]
+  },
+  {
+    "id": "I-035f",
+    "title": "T1 conditioning and isolated defect transport",
+    "tracks": [
+      "dynamics",
+      "representation",
+      "efficiency"
+    ],
+    "status": "completed",
+    "summary": "Measured on 891837, 512 T1 validation paths per fit. No step or prefix singular-value flags across eight fits. The first defect stayed near unit relative gain while its decoded transverse component increased. At d64, decoupling helped materially on 3/6 reliable planes, removing stretch on 0/6 and correcting phase on 2/6. Effects overlap. Keep T1 as an X5-G negative control. No adoption or verdict change.",
+    "paths": [
+      "docs/exp-i035f.md",
+      "docs/results/i035f-2026-12-31/README.md"
+    ]
+  },
+  {
+    "id": "I-035g",
+    "title": "X5-G0 blind transition harness",
+    "tracks": [
+      "dynamics",
+      "representation",
+      "efficiency"
+    ],
+    "status": "scoped-pass",
+    "summary": "Measured X5-G0 HARNESS_PASS on 891838, one synthetic world in two gauges. Five positive certificates, zero false certificates. A and C solved both gauges. B abstained in the condition-3 gauge. Biased copies failed truth and calibration-identical nonlinear dynamics broke fidelity. Releases only a G1 design for one nonorthogonal challenger. No induction or efficiency claim.",
+    "paths": [
+      "docs/exp-x5g0.md",
+      "docs/results/x5g0-2026-12-31/README.md"
+    ]
+  },
+  {
+    "id": "I-035h",
+    "title": "X5-G1 paired affine compilation screen",
+    "tracks": [
+      "dynamics",
+      "representation",
+      "efficiency"
+    ],
+    "status": "scoped-pass",
+    "summary": "Measured I-035h COMPARISON_OPEN on two development worlds. C, untruncated C, joint affine and joint SVD passed all eight rotation and affine packets. Both full fits were faster at every horizon but larger. Direct rules and OMP passed all four affine packets and missed rotation fidelity. Affine state dependence was supplied. No extraction advantage, SLRN-specific capability or promotion established.",
+    "paths": [
+      "docs/exp-x5g1.md",
+      "docs/results/x5g1-2026-12-31/README.md"
+    ]
+  },
+  {
+    "id": "I-035i",
+    "title": "X5 paired action-feature replacement",
+    "tracks": [
+      "dynamics",
+      "representation",
+      "efficiency"
+    ],
+    "status": "inconclusive",
+    "summary": "Measured I-035i UNRESOLVED on T2 validation seed 891842. Native passed 8/8. All seven replacement procedures passed 0/8. Of 56 procedure–checkpoint pairs, 46 abstained and 10 failed after submission, including three reused regression results. All seven distinct submissions missed native fidelity at d1. Frozen never submitted. Adapt submitted three times. Neither learned-feature necessity nor classical sufficiency is settled.",
+    "paths": [
+      "docs/exp-x5op.md",
+      "docs/results/x5op-2026-12-31/README.md"
+    ]
+  },
+  {
+    "id": "I-035d",
+    "title": "Validation accuracy and cost of analytical latent execution",
+    "tracks": [
+      "dynamics",
+      "representation",
+      "efficiency"
+    ],
+    "status": "completed",
+    "summary": "Measured on 891835, validation only. T2 structured and quaternion execution met numerical parity with native and beat native in all 120 fit, batch and workload comparisons each. Structured fresh 64-step speedups were 1.86×, 1.79× and 1.75× for batches 1, 16 and 128. Compact maps missed native parity. T2 cache beat native only at cold B16/B128 and mixed B1. Full warm cache failed accuracy in both tasks. No stable warm break-even, custom kernel or X5 verdict change.",
+    "paths": [
+      "docs/exp-i035d.md",
+      "docs/results/i035d-2026-12-31/README.md"
+    ]
+  },
+  {
     "id": "I-035o",
     "title": "Frozen audit of the X5 Stage 1 L-orth checkpoints",
     "tracks": [
@@ -633,6 +828,369 @@
     "paths": [
       "docs/exp-i035o.md",
       "docs/results/i035o-2026-12-31/README.md"
+    ]
+  },
+  {
+    "id": "I-035t",
+    "title": "Fixed-budget competence screen for U_a1 and D-best_s128 (V_val)",
+    "tracks": [
+      "dynamics",
+      "representation",
+      "learning",
+      "efficiency"
+    ],
+    "status": "completed",
+    "summary": "Development screen (V_val; seeds 891813/891814, 48 fits, all valid; the formal verifier reports 48/48 replays verified) of U_a1 and D-best_s128 at their 128-bit I-035s specs over updates {10k, 40k} x lr {3e-4, 1e-3, 3e-3} x d=0 reconstruction aux {none, 0.25}: NONE_COMPETENT_IN_GRID for both arms (competent: valid, zero-vector free and seen-d4 SU(2) p95 <= 25 deg on both seeds). Seen-d4 SU(2) p95 was 127.8-146.6 deg (U) and 103.98-143.8 deg (D-best); SO(3) p95 172-176 deg in every fit. The d0 aux improves start reconstruction in all 24 matched comparisons (SU(2) p95 8.4-60.8 deg vs 26.3-142.8 without) without reaching seen-d4 competence; 40k beats 10k in 11/12 (U) and 9/12 (D-best) matched fits. No setting to select; I-035 V1 stays INCONCLUSIVE_INELIGIBLE_COMPETITOR and the I-035s pairs with these arms stay UNRESOLVED. A wider grid is not ruled out; any paired test needs its own registration and fresh seeds.",
+    "paths": [
+      "docs/exp-i035t.md",
+      "docs/results/i035t-2026-12-31/README.md"
+    ]
+  },
+  {
+    "id": "I-036",
+    "title": "RD-J0 identifiability and falsification harness",
+    "tracks": [
+      "dynamics",
+      "representation",
+      "learning"
+    ],
+    "status": "scoped-pass",
+    "summary": "Measured HARNESS_PASS on 891844, one paired CPU fixture. Oracle recovery and finite ambiguity, contradiction and leakage controls passed in four law × sensor cells. Known inverse, random frame and disclosed renderer class each passed 160/160 panel rows and 96/96 two-order goal sets per cell. The disclosed class was refitted per sensor and law. No blind discovery, transfer or planning result.",
+    "paths": [
+      "docs/plan/rd-j0.md",
+      "docs/results/rd-j0-2027-01-01/README.md"
+    ]
+  },
+  {
+    "id": "I-037",
+    "title": "RD-J1 blind representation learning and operator extraction",
+    "tracks": [
+      "representation",
+      "learning",
+      "dynamics",
+      "efficiency"
+    ],
+    "status": "inconclusive",
+    "summary": "Measured UNRESOLVED on two paired development worlds (891846, learner 891847). No blind pipeline cleared every gate in any cell at 256 or 1,024 calibration transitions. At 1,024 kernel ridge passed 8/96 free panels. E2 sparse improved fresh d64 p95 over a generic refit on the same map in 8/8 checks, met the all-panel error margin in 2/8 and achieved 1.42× total speedup at 64 queries against 2× required. No compatible native SLRN runtime. Stop J1 without confirmation or J2 promotion.",
+    "paths": [
+      "docs/plan/rd-j1.md",
+      "docs/plan/rd-j1a.md",
+      "docs/plan/rd-j1b.md",
+      "docs/results/rd-j1-2027-01-01/README.md"
+    ]
+  },
+  {
+    "id": "I-038",
+    "title": "ORL-1 passive rule acquisition under a finite prior",
+    "tracks": [
+      "representation",
+      "learning",
+      "dynamics",
+      "efficiency"
+    ],
+    "status": "closed-negative",
+    "summary": "Measured B on eight supported held blocks at ordered 64. Only exact enumeration passed, with 40,608/40,608 identified words on original labels. GRU, HAE and kernel ridge each abstained on all scored words. Ordered returns added four d1 edges per twin over scalar and duplicate in every block, but gained over shuffled counts in only four blocks. Stop the tested acquisition claim. Transfer-only S3 needs an owner decision and separate GPU approval.",
+    "paths": [
+      "docs/plan/orl-1.md",
+      "docs/plan/orl-1-run.md",
+      "docs/results/orl-1-2027-01-01/README.md"
+    ]
+  },
+  {
+    "id": "I-039",
+    "title": "ORL-3 frozen execution of exact-certified rules",
+    "tracks": [
+      "representation",
+      "memory",
+      "routing",
+      "efficiency"
+    ],
+    "status": "mixed",
+    "summary": "Measured TRANSFER_ONLY. Frozen execution of I-038 exact-certified rules passed correctness, swaps, retention and refusal. Direct CPU and CUDA interpreters each beat native total and job cost in all 96 cells. The cost gate passed 0/8 blocks. S3 ends here. The 36 deferred external settings remain unmeasured. S2 remains closed and S4 requires a new owner decision. No learned acquisition claim.",
+    "paths": [
+      "docs/plan/orl-3.md",
+      "docs/plan/orl-3-run.md",
+      "docs/results/orl-3-2027-01-01/README.md"
+    ]
+  },
+  {
+    "id": "I-040",
+    "title": "Typed K/V carrier and matched receiver LoRA in Qwen",
+    "tracks": [
+      "language",
+      "memory",
+      "routing",
+      "efficiency"
+    ],
+    "status": "closed-negative",
+    "summary": "Measured CLOSE_BOTH on 30 paired banks. The typed carrier copied 20/160 on validation and solved 2/240 quartets. Receiver LoRA solved 188 versus 175 for the matched bridge and 219 for TEXT-CHAIN. Its gain over the bridge was +5.42 pp (paired 95% interval +2.50 to +8.75), but the lower bound against text was −18.75 pp and all 52 misses involved category errors. Retire both tested recipes. Two single-site swaps reused the same donor and cannot identify site effects.",
+    "paths": [
+      "docs/plan/r-018-carrier.md",
+      "docs/plan/r-018-run.md",
+      "docs/results/i040-2027-01-01/README.md"
+    ]
+  },
+  {
+    "id": "I-041",
+    "title": "G3 learned proposer for certified rule acquisition, stage 0",
+    "tracks": [
+      "learning",
+      "representation",
+      "efficiency"
+    ],
+    "status": "closed-negative",
+    "summary": "Measured STOP before training on 48 development worlds. Direct recovery was fastest in all 48. Cell medians of the optimistic perfect-proposal cost were 1.31–1.55× direct against a 0.50× ceiling. The proxy and projected training cost each missed on 4/4 blocks in all four order-64 cells. Retire this proposer under the tested cost model. No held-family evaluation or optimizer step.",
+    "paths": [
+      "docs/plan/g3-learned-proposer.md",
+      "docs/results/i041-2027-01-01/README.md"
+    ]
+  },
+  {
+    "id": "I-042",
+    "title": "Open representation ladder, rungs 0–2",
+    "tracks": [
+      "representation",
+      "learning",
+      "dynamics"
+    ],
+    "status": "completed",
+    "summary": "Measured DIAGNOSTIC. All eight control cells behaved as expected. Decoder refits recovered initial observations on 7/8 hidden-frame maps and 0/32 nonlinear maps. No learned alternative passed the full task. All five joint fits missed the realizable training objective. Prioritize optimization and probe calibration. This open fixture cannot attribute I-037.",
+    "paths": [
+      "docs/plan/reset-ranking.md",
+      "docs/plan/reset-ladder-run.md",
+      "docs/results/i042-2027-01-02/README.md"
+    ]
+  },
+  {
+    "id": "I-043",
+    "title": "Classical AS-1 adaptive identification",
+    "tracks": [
+      "representation",
+      "learning",
+      "efficiency"
+    ],
+    "status": "completed",
+    "summary": "Measured DIAGNOSTIC. Optimal adaptive and fixed policies both recovered 72/72 coupled rules at cap nine. Adaptive saved 8.397% of calls, below 20%. At three calls recovery was 51 versus 30. Both minimax depths were four. Free-C optimality and learned policies remain open.",
+    "paths": [
+      "docs/plan/active-structure.md",
+      "docs/plan/reset-as1-run.md",
+      "docs/results/i043-2027-01-02/README.md"
+    ]
+  },
+  {
+    "id": "I-044",
+    "title": "Frozen I-037 E2 maps on the original development split",
+    "tracks": [
+      "representation",
+      "learning",
+      "dynamics"
+    ],
+    "status": "completed",
+    "summary": "Measured DIAGNOSTIC. All four archived parity checks passed. A Gaussian decoder reduced all 1,024 paired predecessor errors, but no E2 map reached 244/256 within .005 on direct or re-rendered reconstruction. Composite encoder/decoder miss. The probes leave information loss unresolved. Preserve I-037.",
+    "paths": [
+      "docs/plan/rd-j1-causal-analysis.md",
+      "docs/plan/reset-d1-run.md",
+      "docs/results/i044-2027-01-02/README.md"
+    ]
+  },
+  {
+    "id": "I-045",
+    "title": "Open ladder optimization and probe adequacy",
+    "tracks": [
+      "learning",
+      "representation",
+      "dynamics"
+    ],
+    "status": "completed",
+    "summary": "Measured DIAGNOSTIC. Only hiddenD met the training target under the matched hybrid optimizer. Neither blind recipe passed any full cell. All five privileged local fits passed. Degree-five probes cleared both readout gates on both hybrid square sensors. Information loss remains open on the fifth-power sensors.",
+    "paths": [
+      "docs/plan/reset-next.md",
+      "docs/results/i045-2027-01-02/README.md"
+    ]
+  },
+  {
+    "id": "I-046",
+    "title": "Noisy AS-1 classical identification with exact refusals",
+    "tracks": [
+      "representation",
+      "learning",
+      "efficiency"
+    ],
+    "status": "completed",
+    "summary": "Measured DIAGNOSTIC. At cap 16 on free-C both two-step planning and greedy information gain certified 128/128 worlds. Two-step used 889 calls versus 879, missing the 20% savings gate. All 26 refusals across both priors were valid. No demonstrated case for deeper planning or an active learner.",
+    "paths": [
+      "docs/plan/reset-next.md",
+      "docs/results/i046-2027-01-02/README.md"
+    ]
+  },
+  {
+    "id": "I-047",
+    "title": "Frozen decoder replacement and radius drift",
+    "tracks": [
+      "representation",
+      "dynamics",
+      "learning"
+    ],
+    "status": "completed",
+    "summary": "Measured DIAGNOSTIC. On both square sensors the hybrid polynomial readout passed fresh reconstruction on 20/20 evaluation panels and last-step restart on 0/20. On hiddenD both hybrid readers passed the full task with a privileged scalar radius correction. All blind fits and every Adam variant missed. Preserve the blind verdict.",
+    "paths": [
+      "docs/plan/reset-rollout.md",
+      "docs/results/i047-2027-01-02/README.md"
+    ]
+  },
+  {
+    "id": "I-048",
+    "title": "Calibration metric and local transition errors",
+    "tracks": [
+      "representation",
+      "dynamics",
+      "learning"
+    ],
+    "status": "completed",
+    "summary": "Measured DIAGNOSTIC. On open hiddenD both hybrid readers passed the full task with a quadratic metric fitted from calibration observation pairs and one stored scalar. Euclidean, whitening, plain and all Adam controls failed. On squares the first-order expansion already missed all 1,305 new hybrid failures. Learned and refitted steps each passed 0/20 restart panels.",
+    "paths": [
+      "docs/plan/reset-local.md",
+      "docs/results/i048-2027-01-02/README.md"
+    ]
+  },
+  {
+    "id": "I-049",
+    "title": "Square sensor cycles and output scaling",
+    "tracks": [
+      "representation",
+      "dynamics",
+      "learning"
+    ],
+    "status": "completed",
+    "summary": "Measured DIAGNOSTIC. On squareD and squareC the restricted observation metric recovered calibration radius. Hybrid polynomial restart hits rose from 1,247 to 1,584 of 2,560. Even target-optimal nonnegative output scaling passed 0/20 restart panels. Decoder cycles passed all fresh hybrid panels but no restarts. Every full rollout failed.",
+    "paths": [
+      "docs/plan/reset-square.md",
+      "docs/results/i049-2027-01-02/README.md"
+    ]
+  },
+  {
+    "id": "I-050",
+    "title": "Action prediction in recovered square coordinates",
+    "tracks": [
+      "representation",
+      "dynamics",
+      "learning"
+    ],
+    "status": "completed",
+    "summary": "Measured DIAGNOSTIC. A direct bilinear fit in the I-049 chart passed both full square tasks and all 20 restart panels. The projected hybrid with observed radius passed 0/20 under the common reader. The contrast implicates the hybrid prediction path without isolating the transition.",
+    "paths": [
+      "docs/plan/reset-ranking.md",
+      "docs/results/i050-2027-01-02/README.md"
+    ]
+  },
+  {
+    "id": "I-051",
+    "title": "AS-2 intervention twins",
+    "tracks": [
+      "representation",
+      "learning",
+      "memory",
+      "efficiency"
+    ],
+    "status": "completed",
+    "summary": "Measured DIAGNOSTIC. Greedy information gain, EC² and minimax qualified in all four layouts. Two adaptive calls identified 4/4 contingent rules versus 2/4 for a fixed pair. The selected fixed order reached full recovery at three calls but passed 1/2 or 0/2 paired edits depending on public IDs. Permanent ambiguity and conflict checks passed.",
+    "paths": [
+      "docs/plan/as2-twins.md",
+      "docs/results/i051-2027-01-02/README.md"
+    ]
+  },
+  {
+    "id": "I-052",
+    "title": "AS-4 finite generator extraction",
+    "tracks": [
+      "representation",
+      "dynamics",
+      "learning",
+      "efficiency"
+    ],
+    "status": "completed",
+    "summary": "Measured DIAGNOSTIC. At ten calls the two-sided quaternion prior uniquely recovered four representable pairs per layout and made a wrong conditional prediction on the impostor. Its completion sets matched the union of relation and left-only sets on all 54 prefixes. At fourteen calls all 60 eligible exports passed across 90 attempted fits.",
+    "paths": [
+      "docs/plan/as4-finite.md",
+      "docs/results/i052-2027-01-02/README.md"
+    ]
+  },
+  {
+    "id": "I-053",
+    "title": "AS-4 finite prior census",
+    "tracks": [
+      "representation",
+      "dynamics",
+      "learning"
+    ],
+    "status": "completed",
+    "summary": "Measured DIAGNOSTIC. The two-sided model gave 1,982 correct conditional singletons on 2,072 logs. All 1,222 gains over the union came from extra classes. Both short-cycle filters and the exact signed-pairing prior matched the full two-sided sets on all tested logs. The cycle tie fails on an outside counterexample.",
+    "paths": [
+      "docs/plan/as4-census.md",
+      "docs/results/i053-2027-01-02/README.md"
+    ]
+  },
+  {
+    "id": "I-054",
+    "title": "AS-4 ambiguous sensor readings",
+    "tracks": [
+      "representation",
+      "dynamics",
+      "learning"
+    ],
+    "status": "completed",
+    "summary": "Measured DIAGNOSTIC. With two merged pairs the two-sided prior uniquely recovered 6,840 of 7,770 in-family rules versus 6,588 for the joint cycle fingerprint. The narrower union won on shared classes but gave 42 wrong singletons on extra classes at this level. The two-sided model gave two wrong singletons on the outside control at four merges. Twins preclude unconditional identification.",
+    "paths": [
+      "docs/plan/as4-alias.md",
+      "docs/results/i054-2027-01-02/README.md"
+    ]
+  },
+  {
+    "id": "I-055",
+    "title": "AS-2 separating words and policy costs",
+    "tracks": [
+      "representation",
+      "dynamics",
+      "learning",
+      "efficiency"
+    ],
+    "status": "completed",
+    "summary": "Measured DIAGNOSTIC. Terminal readings after action sequences certified 23,879 of 29,032 named tables and justified 5,153 refusals. Both I-054 outside errors were disproved. At two merges the adaptive optimum saved 2.574% of calls over the best fixed order and 1.083% over greedy to identify the observable class.",
+    "paths": [
+      "docs/plan/as2-suffix.md",
+      "docs/results/i055-2027-01-02/README.md"
+    ]
+  },
+  {
+    "id": "I-056",
+    "title": "AS-3 calibrated readers under rule edits",
+    "tracks": [
+      "representation",
+      "dynamics",
+      "learning",
+      "efficiency"
+    ],
+    "status": "completed",
+    "summary": "Measured DIAGNOSTIC. Frozen least squares and classical differences both certified all 48 worlds at 17 transitions. Independent target fitting needed 18 or 20. Both calibrated arms cost 1,216 units each versus 1,296 from scratch with equally priced resets and transitions. Calibration reuse helped on the batch. The classical reader tied the fitted one.",
+    "paths": [
+      "docs/plan/as3-reader.md",
+      "docs/results/i056-2027-01-02/README.md"
+    ]
+  },
+  {
+    "id": "I-057",
+    "title": "AS-3 pooling under persistent sensor shifts",
+    "tracks": [
+      "representation",
+      "dynamics",
+      "learning",
+      "efficiency"
+    ],
+    "status": "completed",
+    "summary": "Measured DIAGNOSTIC. Pooling target evidence cost 32,160 units versus 33,397 per calibrated reader and 34,560 for independent fits. All 43 repeats saved by the bounded source methods came in first episodes and cost 1,280 source resets per method. The stale reader made 152 wrong guesses and refused 936 cases. All five exact methods certified all 1,280 episodes.",
+    "paths": [
+      "docs/plan/as3-shift.md",
+      "docs/results/i057-2027-01-02/README.md"
     ]
   }
 ]

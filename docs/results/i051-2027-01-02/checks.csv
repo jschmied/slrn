@@ -1,0 +1,25 @@
+layout,family,input_sha256,pairs,checked_states,rejected_corruptions,canonical_records,submissions,policy_nodes,objective,minimax_depth,minimax_total_calls
+bh-forward,direct,e5991ae013aaca9a3c497ac671c9c2c07d08afbe80226726a9582ceaef80b582,1,17,conflict separator survivor table,2,3,563,rule,1,2
+bh-forward,exchange,19ba0213064be5ccffbea2dd93a09997c0b158f35ed9fa0d0af2cee27c751d66,1,17,conflict separator survivor table,1,3,391,rule,1,2
+bh-forward,hidden,e9a6f600b775c699beec7284ca85f59cf25cd9e80d84a055eafba0b34edc8537,1,9,conflict survivor,1,1,6,,0,0
+bh-forward,conflict,75f890b6fb3ca72e93fc49ecad6da5608603c9b472ec770d229ab55c3325f5ee,1,5,conflict,1,2,6,,0,0
+bh-forward,contingent,f9b15135d86afca6ae970cd36c0274a0e0fc6cba2f36e03511297d34f74266eb,2,42,conflict separator survivor table,2,10,3227,rule,2,8
+bh-forward,partial,3ec1aac8ae629e164943a0cc3456b94d97336a3c1d3f2a2666652fa839f4e2fb,2,17,conflict survivor,2,3,391,i,1,4
+bh-reverse,direct,cd4ce975ea03832822e94c7d7b1131ccb961967bb2d9e9c1ce93dc93edfba8b9,1,17,conflict separator survivor table,2,3,563,rule,1,2
+bh-reverse,exchange,d8dd9aa85be97f3d45f46366c4128373afc148d2a5e1e2f862e4e0b58070a84c,1,17,conflict separator survivor table,1,3,391,rule,1,2
+bh-reverse,hidden,d231e97a2405e05507ea48c443033468da64adb6e759813a1cf9e253d34c874b,1,9,conflict survivor,1,1,6,,0,0
+bh-reverse,conflict,db797c03f7b4cba63357876b82165af2f4d7f5426ebf905aca5ca69e270fb37f,1,5,conflict,1,2,6,,0,0
+bh-reverse,contingent,ff72ec752b888b731151b5b0f9dcf29bf63fa89ae6c32803feb2a098836de1ba,2,42,conflict separator survivor table,2,10,3227,rule,2,8
+bh-reverse,partial,cfd5606f328fc874f53ce1bcad8fa4bad730be39be652ab83901eda933754a6d,2,17,conflict survivor,2,3,391,i,1,4
+hb-forward,direct,77b7bd250e8e4fb5d8a2728f4523c3afc50b6daa82dae25777df3c827255f84c,1,17,conflict separator survivor table,2,3,563,rule,1,2
+hb-forward,exchange,e4d36cede2ddb4c7d42c75a1abebfb10c02f1fba4b1d93f59b65db150b259a89,1,17,conflict separator survivor table,1,3,391,rule,1,2
+hb-forward,hidden,037bd1a18c5b6c86bb5b78ef5a2d2a6eb0256de80741564de335dd1673353437,1,9,conflict survivor,1,1,6,,0,0
+hb-forward,conflict,c9f3d68003cc4fdb832350356beb010540d093694c5e418e52751f22ee8c831f,1,5,conflict,1,2,6,,0,0
+hb-forward,contingent,0cdea5ca3213f850f048e9ceb978be97f81110e0fdffd53408554a061be2650c,2,42,conflict separator survivor table,2,10,3227,rule,2,8
+hb-forward,partial,2d6645ab83d154cf8804efb5e74d474b1ccfeccbc498b619d20a3b9d1508b50e,2,17,conflict survivor,2,3,391,i,1,4
+hb-reverse,direct,e9029c96254e92dfde380e8e0286be6c34d71f5d009e5bfa2a31c895964cfa6c,1,17,conflict separator survivor table,2,3,563,rule,1,2
+hb-reverse,exchange,615d15e07812f3f75a0fd90af6bae74080ce6628b85e787efe7785cbb5ef1acc,1,17,conflict separator survivor table,1,3,391,rule,1,2
+hb-reverse,hidden,0d608077a8150caee89c446c73b380423152627b8e907ca0f4f4c7f39a4cd564,1,9,conflict survivor,1,1,6,,0,0
+hb-reverse,conflict,7b505d55f28f07b4bade019ac636dbff8017a645d3bff52ca54c3703dd11ceba,1,5,conflict,1,2,6,,0,0
+hb-reverse,contingent,bead95b0141a56b9ec12d13318c5020e8a6ff772c20c57196b999054835a683a,2,42,conflict separator survivor table,2,10,3227,rule,2,8
+hb-reverse,partial,5fb3ef2cc3332f864c09d1e15bf2354d031a785d83de6674d48b576cae1ec6cd,2,17,conflict survivor,2,3,391,i,1,4

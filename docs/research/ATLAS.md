@@ -10,6 +10,122 @@ One map of the evidence, failed directions, external research and next experimen
 - [Machine-readable index](INDEX.json) — stable IDs and graph edges for Claude, Codex and Neon.
 - [Collected cirnosad technical posts](sources/cirnosad-research-2026-12-14-to-27.md) — partial two-week archive, public links and recovered media references.
 
+## Representation discovery first · 2027-01-02
+
+[Owner steering](../plan/steering-2027-01-02.md) sets the current
+priorities. Earlier rankings below are historical. The evidence and
+experimental dispositions stand. [R-033](ideas/r-033.md) links all four
+directions to their internal studies, external memory work and RFCs.
+
+**Measured · CPU diagnostics.** [I-042](../results/i042-2027-01-02/README.md)
+found an optimization gap on all five open ladder cells. Decoder refits
+recovered initial observations on seven of eight hidden linear maps.
+[I-043](../results/i043-2027-01-02/README.md) measured 8.397% fewer
+calls for optimal adaptation at full recovery, below 20%.
+[I-044](../results/i044-2027-01-02/README.md) replayed the original
+I-037 development split. All four frozen maps missed the reconstruction
+gate after refitting. Encoder information loss remains unresolved.
+
+**Measured · [Follow-up design](../plan/reset-next.md).**
+[I-045](../results/i045-2027-01-02/README.md) met the training target
+only on the hidden linear frame. A polynomial reader recovered both
+hybrid square-sensor maps. Neither blind recipe passed the full task.
+[I-046](../results/i046-2027-01-02/README.md) found two-step planning
+used 889 noisy calls versus 879 for greedy information gain at full
+free-C sample recovery.
+
+**[Measured · I-047](../results/i047-2027-01-02/README.md).**
+Hybrid polynomial readouts recovered freshly encoded observations on
+all 20 square-sensor panels. One local transition missed the gate on
+every panel. The hiddenD hybrid passed with a privileged scalar radius
+correction under both readers.
+
+**[Measured · I-048](../results/i048-2027-01-02/README.md).**
+A quadratic metric fitted to calibration observation pairs plus one
+stored scalar recovered the full hiddenD hybrid task with both readers.
+The first-order expansion already missed all 1,305 new hybrid failures
+on square sensors. A bilinear refit recovered 0/20 restart panels.
+
+**[Measured · I-049](../results/i049-2027-01-02/README.md).**
+The restricted square metric recovered calibration radius and improved
+hybrid polynomial restart hits to 1,584/2,560. Even target-optimal
+nonnegative output scaling passed 0/20 restart panels. Decoder cycling
+also failed every restart panel.
+
+**[Measured · I-050](../results/i050-2027-01-02/README.md).**
+A direct bilinear fit in the recovered coordinates passed both full
+square tasks. Even with observed radius the projected hybrid passed
+0/20 restart panels. The comparison leaves the component responsible
+for the direction error unresolved.
+
+**[Measured · I-051](../results/i051-2027-01-02/README.md).**
+Greedy information gain, EC² and minimax qualified on all four AS-2
+layouts. Two adaptive calls identified all four contingent rules
+versus two for a fixed pair. The selected fixed order reached full
+recovery at three calls. Its paired edit rate depended on ID order.
+
+**[Measured · I-052](../results/i052-2027-01-02/README.md).**
+At ten calls the two-sided quaternion prior uniquely recovered four
+representable pairs per layout but gave a wrong conditional answer
+on an indistinguishable impostor. Its completion sets matched the
+union of the relation and left-only sets on all tested prefixes.
+At fourteen calls 60 of 90 fits were eligible and all 60 exports
+passed exact checks.
+
+**[Measured · I-053](../results/i053-2027-01-02/README.md).**
+The finite census found 1,982 correct conditional singletons in
+2,072 logs. All 1,222 gains over the union came from the 23 extra
+classes. Short-cycle checks matched the two-sided sets here but
+admit an outside counterexample. Signed pairing is exact throughout
+this eight-state family.
+
+**[Measured · I-054](../results/i054-2027-01-02/README.md).**
+With two merged state pairs the two-sided rule constraint uniquely
+recovered 6,840 of 7,770 in-family rules versus 6,588 for the joint
+cycle fingerprint. The fitted reader preserved every tied label set.
+Identical observations admitted outside twins. At four merges the
+two-sided fit gave two unique wrong answers on the outside control.
+
+**[Measured · I-055](../results/i055-2027-01-02/README.md).**
+Action sequences certified 23,879 of 29,032 named rules and disproved
+both I-054 outside errors. The 5,153 refusals retained alternatives
+indistinguishable under every word. At two merges the adaptive optimum
+saved 2.574% of calls over the best fixed order and 1.083% over
+greedy to identify the observable class.
+
+**[Measured · I-056](../results/i056-2027-01-02/README.md).**
+Frozen least squares and classical differences both certified
+48/48 at 17 transitions. Independent target fitting needed 18 or 20.
+The saving was 6.17% at equal reset and transition prices across
+the batch. A single target cost more with source calibration.
+
+**[Measured · I-057](../results/i057-2027-01-02/README.md).**
+Pooling earlier targets gave the lowest unit cost in every stratum
+and order. Source calibration saved 43 repeats across 80 streams,
+all in first episodes, at a cost of 1,280 resets per calibrated
+reader. The fitted and classical readers tied.
+
+**Recommendation.** Keep these finite [intervention controls](../plan/as2-twins.md)
+as a classical baseline. The [square fixture](../plan/reset-ranking.md)
+remains retired. Independent acquisition evidence remains a prerequisite
+for P1 X2 × X5.
+
+**P0 · Research questions.** [Diagnose RD-J1](../plan/rd-j1-causal-analysis.md)
+and compare known invertible through unknown nonlinear sensors on the
+[representation ladder](../plan/active-structure.md#representation-ladder).
+Test [AS-1 observation efficiency](../plan/active-structure.md#as-1--observation-efficiency),
+[AS-2 intervention](../plan/active-structure.md#as-2--discovery-through-intervention),
+[AS-3 transfer](../plan/active-structure.md#as-3--representation-transfer)
+and [AS-4 analytical extraction](../plan/active-structure.md#as-4--analytical-model-extraction).
+Establish capability independently of speed. Charge the complete cost
+of any claimed savings.
+
+**P1 · Conditional.** After independent acquisition, combine [X2 memory](ideas/r-011.md)
+and [X5 extraction](ideas/r-014.md) for editable, witnessed reasoning.
+For [R-018](ideas/r-018.md) require later Transformer layers to use a
+new rule to derive conclusions. Noun copying and final-answer changes
+alone are insufficient.
+
 ## Research steering directive — capability first
 
 **Owner direction, 2026-12-28.** This is the overarching research objective and priority policy, not a new experiment authorization, budget, or additional review gate. It applies to future experimental choices and does not invalidate already registered protocols or alter historical evidence.
@@ -92,6 +208,113 @@ Review latest E-A/B/C evidence and identify the principal bottleneck. Recommend 
 
 **Ultimate criterion:** discover whether intelligence can be decomposed into reusable reasoning mechanisms, independently acquired knowledge and autonomous latent computation. Optimize for discoveries, not benchmark increments.
 
+## Recovery priorities — 2026-12-31
+
+**Owner steering, documentation only.** Review of negative, mixed and parked work at `c028823` identified three high-information priorities:
+(1) recover the late-to-early LLM bridge ([R-018](ideas/r-018.md), I-006–I-008);
+(2) resolve first-layer evidence interference on both X4-R checkpoint families (I-034c–f / [R-030](ideas/r-030.md));
+(3) extract and benchmark learned L-orth generators (I-035o / [R-014](ideas/r-014.md), [R-005](ideas/r-005.md)).
+See the [current frontier and recovery dispositions](FRONTIER.md#current-priorities-owner-steering-2026-12-31).
+This order is a recommendation for selecting the next work within authorized resources, not a change to any registered protocol,
+historical result, hypothesis-card metadata, pending RFC authorization or compute allocation.
+
+An experiment may reject a specific mechanism, implementation or recipe; it may instead be optimization/budget limited, readout limited,
+task mismatched, or deliberately parked. Record these distinctions in the narrative beside the original result, not by retrospectively
+changing its verdict. Require a materially different, falsifiable intervention for any reopening; preserve negative controls and held-out splits.
+The eventual capability gate is an existing LLM with internal latent computation that improves end-to-end capability or cost against the
+unchanged LLM, ordinary retrieval/tools and matched learned adapters. Component gains are necessary diagnostics, not that gate.
+
+### What failed and what remains open · 2026-12-31
+
+The [recovery plan](../plan/recovery-2026-12-31.md) ranks follow-ups and separates the R-018 user decision from standing work.
+
+| Finding | Evidence and limit |
+|---|---|
+| X4-R · [I-034g](../results/i034g-2026-12-31/README.md) | Joint selection and residual exchange rescued more than either alone on I-034c. The path is unresolved. A binding-pair miss alone cannot distinguish failed binding from failed composition. |
+| X4-R · [I-034h](../results/i034h-2026-12-31/README.md) | On I-034d, identical records scored differently by layout. Endpoint, span and spacing remain confounded. Separate forced readout from abstention and wrong commitments. No safe suppression emerged. |
+| X4-R · [I-034i](../results/i034i-2026-12-31/README.md) | Slot 20 was unnecessary. Gap placement mattered on 891815. Record swaps carried most of the effect there, query swaps on 891816. Neither layout pair passed the cross-fit screen. |
+| X4-R · [I-034j](../results/i034j-2026-12-31/README.md) | Fixed spacing reached 27 and 31.75 of 32 offq W3 pairs. All four fits lost one-hop successes. Hold X4-R until the capability question changes. |
+| T1 · [I-035c](../results/i035c-2026-12-31/README.md) | Drift persists in fp32. Transported learned dynamics dominate the error accounting. The role of off-plane motion remains open. |
+| T1 · [I-035f](../results/i035f-2026-12-31/README.md) | Stable latent norms coexist with increased decoder visibility. Coupling and phase effects differ across reliable fits. T1 remains a negative control. |
+| T2 · [I-035e](../results/i035e-2026-12-31/README.md) and [I-035d](../results/i035d-2026-12-31/README.md) | The compact fit reduced d64 validation error against truth but failed native parity. Structured execution passed parity and saved wall time on measured traces. Neither establishes new capability. |
+| X5-G0 · [I-035g](../results/x5g0-2026-12-31/README.md) | HARNESS_PASS separates truth from fidelity on one synthetic world. This releases only a G1 design for one nonorthogonal challenger. No induction claim. |
+| X5-G1 · [I-035h](../results/x5g1-2026-12-31/README.md) | COMPARISON_OPEN. C and three classical controls passed all eight packets. Faster full fits used more storage and arithmetic. No SLRN-specific advantage established. |
+| X5 operator replacement · [I-035i](../results/x5op-2026-12-31/README.md) | UNRESOLVED. Native passed 8/8. Of 56 replacement decisions, 46 abstained and 10 failed after submission. All seven distinct submissions missed d1 fidelity. Pause X5-G pending a different capability question. |
+| R-018 · [I-008s](../results/i008s-2026-12-31/README.md) | The same bridge lost ground on fresh nouns. Fewer noun repeats at epoch 12 coincided with worse forced category discrimination. Close selection for this recipe. |
+| R-018 · [I-040](../results/i040-2027-01-01/README.md) | Measured CLOSE_BOTH. Typed K/V reads failed validation. Receiver LoRA gained 13 quartets over the bridge but trailed text by 31 and missed the category gate. Exclude both defective mixed-read swaps. |
+
+Keep S32, unchanged M1, Coherence Capital and frozen additive/delta splitting closed.
+
+### X5 priority refinement — generalisation before kernel optimisation (2026-12-31)
+
+**Owner steering, documentation only.** [I-035e](../results/i035e-2026-12-31/README.md) extracted a compact approximate T2 operation map; [I-035d](../results/i035d-2026-12-31/README.md) measured faithful structured execution on GB10. Neither establishes extraction beyond the supplied SU(2) family. Prioritise [X5-G / R-014](ideas/r-014.md#x5-g--generalisation-and-blind-structure-discovery-before-kernel-optimisation-e0-owner-steering-2026-12-31): frozen blind harness, materially different teacher/operation families and independent truth/counterfactual tests against direct system identification, symbolic and low-rank baselines. **Defer custom kernel optimisation until generalisable extraction has evidence.** Do not alter the original X5 verdicts, reopen sealed panels, or authorize training/compute. The bridge and X4-R priorities are unchanged.
+
+### Joint X5-X2 capability direction — representation discovery (2027-01-01)
+
+**Owner steering, proposal only.** [I-035h](../results/x5g1-2026-12-31/README.md) and [I-035i](../results/x5op-2026-12-31/README.md) leave X5-G paused; [I-034j](../results/i034j-2026-12-31/README.md) leaves X4-R on hold. The materially different shared question is whether a learner discovers a task-sufficient representation from observations, extracts an executable rule and uses that rule on a previously unseen goal. See [R-030 / RD-J0–J2](ideas/r-030.md#joint-x5-x2-representation-discovery-e0-2027-01-01), linked from [R-014](ideas/r-014.md) and existing RD-1–3. Begin with a CPU identifiability harness, then hidden nonlinear coordinates with strong classical/learned controls, then conditional X2 witnessed planning, verified cartridge transfer and protected edits. This is a capability-first proposal across G1/G3, not a new experiment or a change to the LLM bridge, X4-R hold, I-035 verdicts, allocation or existing X2-A protocol.
+
+**[Measured, I-036 / RD-J0](../results/rd-j0-2027-01-01/README.md).** The CPU
+harness passed oracle, deterministic refusal and targeted leakage checks on
+one paired fixture. With the renderer class disclosed, independent fits per
+cell matched 96/96 goal sets each. Blind discovery and transfer remain open.
+
+**[Measured, I-037 / RD-J1](../results/rd-j1-2027-01-01/README.md).** The
+blind CPU comparison closed **UNRESOLVED**. No pipeline passed all gates
+even in one cell at either budget. Sparse extraction improved fresh d64
+accuracy on the same E2 map but missed the all-panel margin and 2× total
+cost target. No native SLRN runtime participated. Stop J1. Revisit G3 only
+with independent evidence of rule acquisition before testing new goals.
+
+**[Measured, I-038 / ORL-1](../results/orl-1-2027-01-01/README.md).**
+Only exact enumeration passed under the announced finite prior, solving
+40,608/40,608 ordered-64 words on original labels across eight supported
+blocks. The selected GRU, HAE and kernel ridge abstained throughout the
+scored list. Ordered returns improved on shuffled counts in only four
+twin blocks. Outcome B stops this acquisition claim. S2 stays closed.
+The owner approved a separate transfer-only S3.
+
+**[Measured, I-039 / ORL-3](../results/orl-3-2027-01-01/README.md).**
+Frozen execution passed correctness, swaps, retention and refusal on
+exact-certified rules. Direct CPU and CUDA interpreters beat native on
+total and job cost in all 96 cells each. Zero of eight blocks cleared
+the cost gate. TRANSFER_ONLY ends S3. The 36 deferred external settings
+remain unmeasured. S4 stays closed pending a new owner decision.
+
+**[Measured, I-041 / G3 stage 0](../results/i041-2027-01-01/README.md).**
+Direct recovery was fastest on 48/48 development worlds. The optimistic
+proxy took 1.31–1.55× direct across cell medians against a 0.50× ceiling.
+Both cost screens failed on every block at order 64. STOP retires this
+learned proposer before fitting. Keep direct recovery as the reference
+under these prices.
+
+### PhaseAttn — post-hoc shared KV subspaces, portable memory and causal routing (2027-01-01)
+
+**E0 candidate, E2 external reports/static source review, not reproduced.** [RFC #167 — PA-1–PA-5](https://github.com/jschmied/slrn/issues/167), [PhaseAttn pinned source](https://github.com/jacksonjp0311-gif/phase-attn/tree/de8fdf29553c64b7e152aabf3e66c40d7a77299a) (MIT). [v13 receipt](https://github.com/jacksonjp0311-gif/phase-attn/blob/de8fdf29553c64b7e152aabf3e66c40d7a77299a/benchmarks/phaseattn_v13_criticality_mla_and_hypersphere_receipt.json): rank-512 joint V_nope SVD retained 10/10 facts vs 0/10 independent per-head on one 9,045-token vault, but reconstructed full FP16 slots. [v14 receipt](https://github.com/jacksonjp0311-gif/phase-attn/blob/de8fdf29553c64b7e152aabf3e66c40d7a77299a/benchmarks/phaseattn_v14_live_vulkan_mla_receipt.json) reports actual latent allocation 0.951 GiB cache at 256K (55 MiB basis excluded) and separate 14K 9/10 case-sensitive and 5/5 traps. Extreme E8 degrades to 3/10 + 3/5; code 19/24 vs historical FP16 22/24. HF materializes O(T) full cache every decode. Neither compression nor variance establishes reasoning or constant state. Pre-speech threshold calibration uses the evaluated suite; not independent confirmation. Prior art: [RoFormer](https://doi.org/10.1016/j.neucom.2023.127063), [KVQuant](https://arxiv.org/abs/2401.18079), [KIVI](https://proceedings.mlr.press/v235/liu24bz.html), [Palu](https://arxiv.org/abs/2407.21118), [Eigen Attention](https://arxiv.org/abs/2408.05646), [DeepSeek MLA](https://arxiv.org/abs/2405.04434), [QuIP#](https://arxiv.org/abs/2402.04396), [StreamingLLM](https://arxiv.org/abs/2309.17453), [CacheBlend](https://arxiv.org/abs/2405.16444), [semantic entropy](https://doi.org/10.1038/s41586-024-07421-0). Full code anchors, caveats, matched controls and provisional gates in #167.
+
+| Candidate | Existing direction | Decision |
+|---|---|---|
+| PA-1 | [X4-R / R-030](ideas/r-030.md), [X5 L-orth / R-014](ideas/r-014.md), [L-orth recommendation](../plan/x5-lorth-recommendation.md) | Joint vs per-head and rank-allocated/group PCA, budget matched, held-out task truth and one-hop guards. X4-R HOLD and X5-G PAUSE remain. |
+| PA-2 | [R-005](ideas/r-005.md), [R-014](ideas/r-014.md) | Relative phase checks vs explicit timestamps/full re-encoding; distinguish position from content; no H2-T rerun. |
+| PA-3 | [X2-A / R-030](ideas/r-030.md), [swappable latent memory / R-011](ideas/r-011.md), [protected edits / R-012](ideas/r-012.md) | Independently acquired typed records, order/conflict controls, exact slots and witnessed novel goals; fold into X2-A only. |
+| PA-4 | [R-018](ideas/r-018.md) | I-040 closed the tested typed K/V carrier and receiver rank budget. Keep the text and category gates for any new mechanism. |
+| PA-5 | [E-B / FRONTIER](FRONTIER.md), [X1 / R-029](ideas/r-029.md) | Pre-decision calibrated signals vs margin/semantic stop, stable wrong attractors, matched compute; no clean-ceiling rerun. |
+
+Park E0; prefer capability-first integration, not kernel optimization. Keep existing hypotheses, verdicts and authorization unchanged. No I-record until a separately approved experiment is registered. No run, allocation or status change.
+
+### Kronecker–Bierman fast state — covariance-aware writes and online acquisition (2027-01-01)
+
+**E0 candidate; external report E1, inspectable research note E2 provenance, not replicated.** [RFC #168 — KB-1–KB-5](https://github.com/jschmied/slrn/issues/168); [ecto / Muni Research Note 01](https://gist.github.com/ecto/f66928e4934c6f4043ca6e3cc9f8bdf7) (2026-12-27). Claimed implementation `muni-works/mu` returned 404; no source-code verification, license verification or import. Reported: 512/512 cold anchors after ~470k idle steps, 100% raw four-hop vs 14.71% chunkwise Kronecker DeltaNet at 1,589,760 B, CPU f64 88 vs 187 µs/step token-wise. Long hidden linear-rule verifier task ungated 100/100/79/67% solved under clean/random30/adversarial30/random50, while capped windows and DeltaNet scored zero; uncapped exact buffer outperformed it. Cold-start outlier rejection failed, short exact window won, and unstructured lookup failed under fixed state. Factored late-shift and ungated corruption gates missed. Directional RLS precision is not automatically functional payload protection; exact chunk parity is relative to token-wise factored recursion, not dense RLS. Prior art: Bierman (1977), Kulhavý (1987), [K-FAC](https://proceedings.mlr.press/v37/martens15.html), [Benna–Fusi](https://doi.org/10.1038/nn.4401), [Fast Weight Programmers](https://proceedings.mlr.press/v139/schlag21a.html), [chunkwise DeltaNet](https://arxiv.org/abs/2406.06484). Full source scope, mathematical caveats, controls and provisional gates in #168.
+
+| Candidate | Existing direction | Decision |
+|---|---|---|
+| KB-1 | [Swappable latent memory / R-011](ideas/r-011.md), [R-012](ideas/r-012.md), [E-C #134](https://github.com/jschmied/slrn/issues/134) | Narrow test: correlated-key online RLS vs delta, slots, M8b, ridge and exact dense solve at matched byte/compute tiers; no clean lookup rerun. |
+| KB-2 | [E-B / I-029](../results/eb-selector-2026-12-28/README.md), [X2-A / R-030](ideas/r-030.md), [X1 / R-029](ideas/r-029.md) | Raw h=1,4,8,16,32 composition, matched one-hop strength, route vs selector and semantic STOP; exact interpreter and cleanup controls. I-033 ceiling unchanged. |
+| KB-3 | [R-012](ideas/r-012.md), [protected writes #153](https://github.com/jschmied/slrn/issues/153) | Selective forgetting and retention under correlated nonstationary streams; one-bank vs three-bank, warm vs cold rejection, transport of precision and payload. |
+| KB-4 | [X2-A / R-030](ideas/r-030.md), [E-D #135](https://github.com/jschmied/slrn/issues/135) | Typed observations, frozen executor, identifiable unseen rule and witnessed derived goals; exact constraint solver/buffer, batch ridge, kernel regression and noise controls. I-034/I-037 verdicts stand. Fold into existing X2-A/E-D only if relevant. |
+| KB-5 | [X5 / R-014](ideas/r-014.md), [X5 L-orth](../plan/x5-lorth-recommendation.md), [X2 / R-030](ideas/r-030.md) | Full vs diagonal/block/Kronecker/low-rank precision, separable vs entangled keys, held-out learned coordinates and real frozen activations; truth first, causal parity and costs second. X5-G remains paused. |
+
+P2 conditional; no I-record, no change to current priorities, registered protocols, verdicts or allocations. KB-1 is the narrowest prospective discriminator; KB-4 is a conditional existing-line arm only, KB-2/3/5 depend on an isolated capability bottleneck. Do not equate higher memory fidelity, linear-class fitting or synthetic pointer chains with general reasoning or autonomous law discovery. No experiment started.
+
 ## Current capability review — 2026-12-28
 
 > **Status note (2026-12-28, post-review update):** The review below was added in `83605d1` and describes `main` at `19bb50d` (preserved verbatim). Subsequent merged evidence: `I-032` Stage 2 (G1 forced-start confirmation on 8 fresh seeds, `slot-factored`) was independently recounted and merged `scoped-pass` at `64fc6da` (`docs/results/ec4-phaseB-2026-12-28/README.md`), and `I-033` (Phase C / X1 semantic HALT readout on frozen `I-032` cores) is recorded as `scoped-pass` (`docs/results/ec5-x1-2026-12-28/README.md`, preserving the caveat that `H-sem == decoded-sym` is a `33p` similarity readout on an already exact near-simplex state code, not new multi-step search/recovery).
@@ -147,9 +370,14 @@ Snapshot of main `19bb50d` (I-001–I-031) and the [#134 I-032 development repor
 | #136 E-E, #140 E-G1–5, #141 E-H, #143 E-J; open #139 | Mostly enabling mechanisms | Defer pending explicit functional bottleneck (capacity, reliability, archive scale, nuisance noise, topology). No experiments from documentation-only proposals. |
 | #146 E-M, #147 E-N, #151 E-R (triaged 2026-12-29) | G2/G3 ideas, E0 | Parked, no separate lines. #146: EM-4a's description-cost (MDL) arm merges into X2-A; EM-0–2 wait behind X5; EM-3/EM-4b parked ([triage](https://github.com/jschmied/slrn/issues/146#issuecomment-8190461255)). #147: causal peeling only as an optional post-hoc screen on an X2-A learned arm that passes its gate (frozen blind split, identity replay, one change at a time, equal-norm and spectrum-preserving controls, per-item decision, value and exact-execution checks, predeclared tolerances, real serialized cost incl. adapter bytes); an independent audit found the source's contraction figures are not bounds and its structured replacement not lossless ([triage](https://github.com/jschmied/slrn/issues/147#issuecomment-8200546258), [audit](https://github.com/jschmied/slrn/issues/147#issuecomment-8202077046)). #151: low priority, depth bottleneck not demonstrated; inner residual only as one HALT feature in #144, key-dependent survival only as one control arm in #148 ([triage](https://github.com/jschmied/slrn/issues/151#issuecomment-8202477168)). Sources of #147/#151 are ideas only: no code, text or derived artifacts. |
 | #152 E-S (triaged 2026-12-31) | E0 external mechanism audit | Parked, no run. A1–A3 audit external code defects that change no SLRN decision. A4 settled analytically: two order-8 XOR worlds with identical pairwise role co-occurrence but different ternary maps, so pairwise role counts alone cannot recover the observed triple bindings. **X2-A design rules:** memory for rule acquisition stores typed (state, action, successor) records; only committed observations enter memory, provisional-rule inference does not mutate it, and query labels never enter it ([triage](https://github.com/jschmied/slrn/issues/152#issuecomment-8252814138)). Source: ideas only, no code, text or derived artifacts (access notice unclear at the pinned commit). |
-| #158 Arbiter1 (triaged 2026-12-31) | E0, author-reported evidence | Parked, no run, no new line. Upstream numbers are source-reported only (screenshots; no code, configurations, commits or seeds) and never enter validated results. To resolve first: 8,186 tok/s above a 5,723 tok/s roofline (possibly L2-resident; residency not measured), +58.5 pp BAOAB vs Cayley, a 50 % (chance) S³ routing baseline, and HellaSwag falling while memory fired on 72.8 % of tokens. Folded: AR-6 → #134/#157; AR-7 stable-wrong-attractor control → #144/E-B/X1; AR-8 randomized-K as at most one matched control arm in X4-R Stage B (prior art: recurrent-depth training with sampled iteration counts); AR-9 matching checklist → X5 L-orth; AR-10 supplied-program / goal-only / swapped-cartridge conditions → X2-A; AR-11 → #135; AR-12 dropped (kernel/cache engineering, out of scope) ([triage](https://github.com/jschmied/slrn/issues/158#issuecomment-8253902212)). Author follow-up (issue body addendum, 2026-12-31, E1): composition chains are supplied by the harness (execution, not discovery); extra ticks cut the equilibrium residual 23.5× while fluent-text loss rose 42.5 %; cartridge memory affects only the readout; source unpublished. This answers the four source questions in the RFC; the four triage concerns above (roofline, BAOAB baseline, routing baseline, HellaSwag) remain unanswered. Decision unchanged. The linked evaccorp/spinorflow carries MITNC-1.0 and is not used. |
+| #158 Arbiter1 (triaged 2026-12-31) | E0, author-reported evidence | Parked, no run, no new line. Upstream numbers are source-reported only (screenshots; no code, configurations, commits or seeds) and never enter validated results. To resolve first: 8,186 tok/s above a 5,723 tok/s roofline (possibly L2-resident; residency not measured), +58.5 pp BAOAB vs Cayley, a 50 % (chance) S³ routing baseline, and HellaSwag falling while memory fired on 72.8 % of tokens. Folded: AR-6 → #134/#157; AR-7 stable-wrong-attractor control → #144/E-B/X1; AR-8 randomized-K as at most one matched control arm in X4-R Stage B (prior art: recurrent-depth training with sampled iteration counts); AR-9 matching checklist → X5 L-orth; AR-10 supplied-program / goal-only / swapped-cartridge conditions → X2-A; AR-11 → #135; AR-12 dropped (kernel/cache engineering, out of scope) ([triage](https://github.com/jschmied/slrn/issues/158#issuecomment-8253902212)). Author follow-up (issue body addendum, 2026-12-31, E1): composition chains are supplied by the harness (execution, not discovery); extra ticks cut the equilibrium residual 23.5× while fluent-text loss rose 42.5 %; cartridge memory affects only the readout; source unpublished. This answers the four source questions in the RFC; the four triage concerns above (roofline, BAOAB baseline, routing baseline, HellaSwag) remain unanswered. Decision unchanged. The linked evaccorp/spinorflow carries MITNC-1.0 and is not used. Capacity follow-up (E1, [S-003](sources/s-003.md#arbiter1-capacity-follow-up--2026-12-31), [#158](https://github.com/jschmied/slrn/issues/158)): effective rank 260.8 → 232.8 → 226.1 of D=960, projected synthetic headroom increased (orthogonal 598.0 → 707.9; manifold 379.5 → 440.3), yet WT2 K=3× loss 2.63 → 3.68. Rank complement is not unused functional capacity. Link to [E-E #136](https://github.com/jschmied/slrn/issues/136) and [protected writes #153 / R-031](https://github.com/jschmied/slrn/issues/153): validate if rank/headroom predicts new-skill acquisition and prior-skill retention before using it as a growth trigger, only within an explicitly selected existing line. No new run or allocation. |
 | #159 Active latent interrogation (triaged 2026-12-31) | E0 | Parked, no run. The collision and deletion identities check out; single and pair probe contrasts are ablation and interaction contrasts (activation patching, interchange interventions), and I-034e already measured the single-mask form (reported as masked minus unmasked). Into the X4-R Stage B design: (1) a linear probe on frozen checkpoints as a first screen for whether the failed distinction is still decodable from state; failure leaves nonlinear decodability open, and only identical states under the same available query/context are indistinguishable by state-only probes; (2) joint-mask interaction contrasts, e.g. word slots × fillers, to test whether the word-slot mask effect depends on filler access (filler count and content still vary jointly). HALT point → #144. CR-1–CR-5 deferred until (1) shows a retained but unused distinction ([triage](https://github.com/jschmied/slrn/issues/159#issuecomment-8253902491)). |
-| [#161 CliffordNet × SLRN](https://github.com/jschmied/slrn/issues/161) | E0 conditional proposal; E2 source [S-030](sources/s-030.md) | [R-033](ideas/r-033.md), CG-1–CG-5: grouped bivector interactions, state-dependent skew rotation, compact gFFN, causal cartridge reads and held-out composition. CG-1 only after X4-R diagnostics; CG-2 after X5 L-orth disposition; CG-4 linked to X2-A / R-011. No triage override, no run. |
+| [#161 CliffordNet × SLRN](https://github.com/jschmied/slrn/issues/161) | E0 conditional proposal; E2 source [S-031](sources/s-031.md) | [R-034](ideas/r-034.md), CG-1–CG-5: grouped bivector interactions, state-dependent skew rotation, compact gFFN, causal cartridge reads and held-out composition. CG-1 only after X4-R diagnostics; CG-2 after X5 L-orth disposition; CG-4 linked to X2-A / R-011. No triage override, no run. (Identifiers renumbered from R-033/S-030 on 2027-01-02, which went to the reset records.) |
+| #148 E-O (triaged 2026-12-31) | E0, E1 source (private screenshots) | Parked, no run. O0 would confirm textbook CRT and redundant-residue decoding (Fiete et al. 2008; Goldreich, Ron & Sudan 2000), and the RFC itself keeps CRT if it ties. The measured SLRN bottleneck is payload write/read (I-004 H2-T, I-002/I-003 A-K), not address range. **Design rule:** a temporal or spectral memory proposal passes single-write full-label payload retrieval before any address or capacity claim ([triage](https://github.com/jschmied/slrn/issues/148#issuecomment-8255829327)). |
+| #149 E-P (triaged 2026-12-31) | E0 | Parked as a line. P0 restates established algebra (Hurwitz, sedenion zero divisors, C/H order and bracket collisions); I-032 already executes supplied associative and nonassociative tables, so the open question is acquisition (X2-A / R-030). **Into X2-A:** order twins (AB vs BA) and bracket twins ((AB)C vs A(BC), nonzero associator) as counterfactual pairs, law-equal pairs as consistency checks, abstention on nonidentifiable queries. P2 needs #136 and a P1 bottleneck ([triage](https://github.com/jschmied/slrn/issues/149#issuecomment-8255829597)). |
+| #150 E-Q (triaged 2026-12-31) | E0 | Parked, no run. CGL-0 restates frame and fusion-frame theory (ker T = ∩ ker T_i); no current failure points to a missing complementary view (I-015: copies of a blind representation keep its kernel). CGL-1 may later be one R-030 arm. **Design rule:** a complementarity claim must vanish when the second view is replaced by a duplicate at equal width; test redundant-capacity controls before adding capacity. RH/GLn references are motivation only ([triage](https://github.com/jschmied/slrn/issues/150#issuecomment-8255829961)). |
+| #157 Beast Box (triaged 2026-12-31) | E0, static source review | Parked, no run. BB-1/BB-2 wait for native-LM coupling after the latent-computation milestone; BB-3 overlaps A-K retention; BB-4 is arithmetic bias, not X2-A; BB-5 waits for an isolated recurrent-state failure. **Design rules:** (1) future native-LM coupling: a recurrent read must beat prefill-only and a repeated identical residual on full-answer exactness; (2) cartridge swaps pin exact bytes, record count and unchanged unrelated records, with byte identity reported separately from recall ([triage](https://github.com/jschmied/slrn/issues/157#issuecomment-8255830314)). Source: ideas only (access notice reserves AI/ML evaluation use). |
+| #161 CliffordNet (triaged 2026-12-31) | E0, E2 external (not replicated) | Parked, no run. CG-1 waits on X4-R (I-034f UNRESOLVED; layer-1 interventions planned first); CG-2 waits on the X5 L-orth follow-ups; a single wedge generator has rank ≤ 2 and is not a drop-in for L-orth's learned skew. **Design rule:** an oriented or bilinear interaction claim beats a generic learned bilinear term and an elementwise-product + MLP control at equal parameters and MACs. Source: CAN has no LICENSE file; ideas only ([triage](https://github.com/jschmied/slrn/issues/161#issuecomment-8255829014)). |
 
 ### Ranked next decisions (at most three; not new protocols or approvals)
 

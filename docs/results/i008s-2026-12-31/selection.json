@@ -1,0 +1,355 @@
+{
+  "semantic_selection": [
+    {
+      "epoch": 1,
+      "guard": {
+        "copy": {
+          "hits": 158,
+          "total": 160,
+          "rate": 0.9875,
+          "minimum": 0.5,
+          "passed": true
+        },
+        "mean_ce": 0.08825992941856384,
+        "wrong_q": {
+          "reorder_identity_passed": true,
+          "stored_reorder_equal": true,
+          "reordered_logits_equal": true,
+          "old_gold": {
+            "hits": 0,
+            "total": 160,
+            "rate": 0.0,
+            "maximum": 0.1,
+            "passed": true
+          }
+        },
+        "gate_passed": true,
+        "integrity_passed": true
+      },
+      "val_sem_kl": 0.6652368545532227,
+      "val_sem_cos": 0.0184739850461483
+    },
+    {
+      "epoch": 2,
+      "guard": {
+        "copy": {
+          "hits": 159,
+          "total": 160,
+          "rate": 0.99375,
+          "minimum": 0.5,
+          "passed": true
+        },
+        "mean_ce": 0.08724228143692017,
+        "wrong_q": {
+          "reorder_identity_passed": true,
+          "stored_reorder_equal": true,
+          "reordered_logits_equal": true,
+          "old_gold": {
+            "hits": 0,
+            "total": 160,
+            "rate": 0.0,
+            "maximum": 0.1,
+            "passed": true
+          }
+        },
+        "gate_passed": true,
+        "integrity_passed": true
+      },
+      "val_sem_kl": 0.6747559070587158,
+      "val_sem_cos": 0.018244808167219163
+    },
+    {
+      "epoch": 3,
+      "guard": {
+        "copy": {
+          "hits": 159,
+          "total": 160,
+          "rate": 0.99375,
+          "minimum": 0.5,
+          "passed": true
+        },
+        "mean_ce": 0.09737093448638916,
+        "wrong_q": {
+          "reorder_identity_passed": true,
+          "stored_reorder_equal": true,
+          "reordered_logits_equal": true,
+          "old_gold": {
+            "hits": 0,
+            "total": 160,
+            "rate": 0.0,
+            "maximum": 0.1,
+            "passed": true
+          }
+        },
+        "gate_passed": true,
+        "integrity_passed": true
+      },
+      "val_sem_kl": 0.6436198472976684,
+      "val_sem_cos": 0.01709403395652771
+    },
+    {
+      "epoch": 4,
+      "guard": {
+        "copy": {
+          "hits": 159,
+          "total": 160,
+          "rate": 0.99375,
+          "minimum": 0.5,
+          "passed": true
+        },
+        "mean_ce": 0.11042165756225586,
+        "wrong_q": {
+          "reorder_identity_passed": true,
+          "stored_reorder_equal": true,
+          "reordered_logits_equal": true,
+          "old_gold": {
+            "hits": 0,
+            "total": 160,
+            "rate": 0.0,
+            "maximum": 0.1,
+            "passed": true
+          }
+        },
+        "gate_passed": true,
+        "integrity_passed": true
+      },
+      "val_sem_kl": 0.6162542581558228,
+      "val_sem_cos": 0.01661459617316723
+    },
+    {
+      "epoch": 5,
+      "guard": {
+        "copy": {
+          "hits": 158,
+          "total": 160,
+          "rate": 0.9875,
+          "minimum": 0.5,
+          "passed": true
+        },
+        "mean_ce": 0.11101505756378174,
+        "wrong_q": {
+          "reorder_identity_passed": true,
+          "stored_reorder_equal": true,
+          "reordered_logits_equal": true,
+          "old_gold": {
+            "hits": 0,
+            "total": 160,
+            "rate": 0.0,
+            "maximum": 0.1,
+            "passed": true
+          }
+        },
+        "gate_passed": true,
+        "integrity_passed": true
+      },
+      "val_sem_kl": 0.5813171863555908,
+      "val_sem_cos": 0.015683531761169434
+    },
+    {
+      "epoch": 6,
+      "guard": {
+        "copy": {
+          "hits": 158,
+          "total": 160,
+          "rate": 0.9875,
+          "minimum": 0.5,
+          "passed": true
+        },
+        "mean_ce": 0.11850107908248901,
+        "wrong_q": {
+          "reorder_identity_passed": true,
+          "stored_reorder_equal": true,
+          "reordered_logits_equal": true,
+          "old_gold": {
+            "hits": 0,
+            "total": 160,
+            "rate": 0.0,
+            "maximum": 0.1,
+            "passed": true
+          }
+        },
+        "gate_passed": true,
+        "integrity_passed": true
+      },
+      "val_sem_kl": 0.6306849002838135,
+      "val_sem_cos": 0.016389715671539306
+    },
+    {
+      "epoch": 7,
+      "guard": {
+        "copy": {
+          "hits": 158,
+          "total": 160,
+          "rate": 0.9875,
+          "minimum": 0.5,
+          "passed": true
+        },
+        "mean_ce": 0.10356774926185608,
+        "wrong_q": {
+          "reorder_identity_passed": true,
+          "stored_reorder_equal": true,
+          "reordered_logits_equal": true,
+          "old_gold": {
+            "hits": 0,
+            "total": 160,
+            "rate": 0.0,
+            "maximum": 0.1,
+            "passed": true
+          }
+        },
+        "gate_passed": true,
+        "integrity_passed": true
+      },
+      "val_sem_kl": 0.5571841716766357,
+      "val_sem_cos": 0.015628924965858458
+    },
+    {
+      "epoch": 8,
+      "guard": {
+        "copy": {
+          "hits": 158,
+          "total": 160,
+          "rate": 0.9875,
+          "minimum": 0.5,
+          "passed": true
+        },
+        "mean_ce": 0.11292868256568908,
+        "wrong_q": {
+          "reorder_identity_passed": true,
+          "stored_reorder_equal": true,
+          "reordered_logits_equal": true,
+          "old_gold": {
+            "hits": 0,
+            "total": 160,
+            "rate": 0.0,
+            "maximum": 0.1,
+            "passed": true
+          }
+        },
+        "gate_passed": true,
+        "integrity_passed": true
+      },
+      "val_sem_kl": 0.5634976387023926,
+      "val_sem_cos": 0.015487992390990257
+    },
+    {
+      "epoch": 9,
+      "guard": {
+        "copy": {
+          "hits": 158,
+          "total": 160,
+          "rate": 0.9875,
+          "minimum": 0.5,
+          "passed": true
+        },
+        "mean_ce": 0.10882574319839478,
+        "wrong_q": {
+          "reorder_identity_passed": true,
+          "stored_reorder_equal": true,
+          "reordered_logits_equal": true,
+          "old_gold": {
+            "hits": 0,
+            "total": 160,
+            "rate": 0.0,
+            "maximum": 0.1,
+            "passed": true
+          }
+        },
+        "gate_passed": true,
+        "integrity_passed": true
+      },
+      "val_sem_kl": 0.5698734045028686,
+      "val_sem_cos": 0.015687961503863333
+    },
+    {
+      "epoch": 10,
+      "guard": {
+        "copy": {
+          "hits": 158,
+          "total": 160,
+          "rate": 0.9875,
+          "minimum": 0.5,
+          "passed": true
+        },
+        "mean_ce": 0.1084697425365448,
+        "wrong_q": {
+          "reorder_identity_passed": true,
+          "stored_reorder_equal": true,
+          "reordered_logits_equal": true,
+          "old_gold": {
+            "hits": 0,
+            "total": 160,
+            "rate": 0.0,
+            "maximum": 0.1,
+            "passed": true
+          }
+        },
+        "gate_passed": true,
+        "integrity_passed": true
+      },
+      "val_sem_kl": 0.5551088690757752,
+      "val_sem_cos": 0.015141434967517853
+    },
+    {
+      "epoch": 11,
+      "guard": {
+        "copy": {
+          "hits": 159,
+          "total": 160,
+          "rate": 0.99375,
+          "minimum": 0.5,
+          "passed": true
+        },
+        "mean_ce": 0.10862458348274232,
+        "wrong_q": {
+          "reorder_identity_passed": true,
+          "stored_reorder_equal": true,
+          "reordered_logits_equal": true,
+          "old_gold": {
+            "hits": 0,
+            "total": 160,
+            "rate": 0.0,
+            "maximum": 0.1,
+            "passed": true
+          }
+        },
+        "gate_passed": true,
+        "integrity_passed": true
+      },
+      "val_sem_kl": 0.5582422256469727,
+      "val_sem_cos": 0.015342337638139724
+    },
+    {
+      "epoch": 12,
+      "guard": {
+        "copy": {
+          "hits": 158,
+          "total": 160,
+          "rate": 0.9875,
+          "minimum": 0.5,
+          "passed": true
+        },
+        "mean_ce": 0.1084405779838562,
+        "wrong_q": {
+          "reorder_identity_passed": true,
+          "stored_reorder_equal": true,
+          "reordered_logits_equal": true,
+          "old_gold": {
+            "hits": 0,
+            "total": 160,
+            "rate": 0.0,
+            "maximum": 0.1,
+            "passed": true
+          }
+        },
+        "gate_passed": true,
+        "integrity_passed": true
+      },
+      "val_sem_kl": 0.5547972440719604,
+      "val_sem_cos": 0.015215659886598587
+    }
+  ],
+  "selected_epoch": 12,
+  "legacy_copy_winner": 1,
+  "selected_sha256": "bad769f2703d0d34afb38877349985f1b75cd8946068eeb65ee02aa1f30a74b6"
+}

@@ -1,20 +1,282 @@
 # Research frontier and cross-research synthesis
 
-As of 2026-12-31. Sections dated 2026-12-28 and earlier are kept below as written; the [history](HISTORY_INDEX.md) preserves earlier decisions.
+As of 2027-01-02. Sections dated 2026-12-28 and earlier are kept below as written; the [history](HISTORY_INDEX.md) preserves earlier decisions.
 
 Evidence classes used below: **[measured]** controlled SLRN result (E4, with record ID); **[guarantee]** mathematical
 property; **[reported]** external claim (E1-E3, source ID); **[speculation]** untested idea.
 
+## Representation discovery first · 2027-01-02
+
+[Owner steering](../plan/steering-2027-01-02.md) sets the current
+priorities. Earlier rankings below are historical. The evidence and
+experimental dispositions stand. [R-033](ideas/r-033.md) links all four
+directions to their internal studies, external memory work and RFCs.
+
+**Measured · CPU diagnostics.** [I-042](../results/i042-2027-01-02/README.md)
+found an optimization gap on all five open ladder cells. Decoder refits
+recovered initial observations on seven of eight hidden linear maps.
+[I-043](../results/i043-2027-01-02/README.md) measured 8.397% fewer
+calls for optimal adaptation at full recovery, below 20%.
+[I-044](../results/i044-2027-01-02/README.md) replayed the original
+I-037 development split. All four frozen maps missed the reconstruction
+gate after refitting. Encoder information loss remains unresolved.
+
+**Measured · [Follow-up design](../plan/reset-next.md).**
+[I-045](../results/i045-2027-01-02/README.md) met the training target
+only on the hidden linear frame. A polynomial reader recovered both
+hybrid square-sensor maps. Neither blind recipe passed the full task.
+[I-046](../results/i046-2027-01-02/README.md) found two-step planning
+used 889 noisy calls versus 879 for greedy information gain at full
+free-C sample recovery.
+
+**[Measured · I-047](../results/i047-2027-01-02/README.md).**
+Hybrid polynomial readouts recovered freshly encoded observations on
+all 20 square-sensor panels. One local transition missed the gate on
+every panel. The hiddenD hybrid passed with a privileged scalar radius
+correction under both readers.
+
+**[Measured · I-048](../results/i048-2027-01-02/README.md).**
+A quadratic metric fitted to calibration observation pairs plus one
+stored scalar recovered the full hiddenD hybrid task with both readers.
+The first-order expansion already missed all 1,305 new hybrid failures
+on square sensors. A bilinear refit recovered 0/20 restart panels.
+
+**[Measured · I-049](../results/i049-2027-01-02/README.md).**
+The restricted square metric recovered calibration radius and improved
+hybrid polynomial restart hits to 1,584/2,560. Even target-optimal
+nonnegative output scaling passed 0/20 restart panels. Decoder cycling
+also failed every restart panel.
+
+**[Measured · I-050](../results/i050-2027-01-02/README.md).**
+A direct bilinear fit in the recovered coordinates passed both full
+square tasks. Even with observed radius the projected hybrid passed
+0/20 restart panels. The comparison leaves the component responsible
+for the direction error unresolved.
+
+**[Measured · I-051](../results/i051-2027-01-02/README.md).**
+Greedy information gain, EC² and minimax qualified on all four AS-2
+layouts. Two adaptive calls identified all four contingent rules
+versus two for a fixed pair. The selected fixed order reached full
+recovery at three calls. Its paired edit rate depended on ID order.
+
+**[Measured · I-052](../results/i052-2027-01-02/README.md).**
+At ten calls the two-sided quaternion prior uniquely recovered four
+representable pairs per layout but gave a wrong conditional answer
+on an indistinguishable impostor. Its completion sets matched the
+union of the relation and left-only sets on all tested prefixes.
+At fourteen calls 60 of 90 fits were eligible and all 60 exports
+passed exact checks.
+
+**[Measured · I-053](../results/i053-2027-01-02/README.md).**
+The finite census found 1,982 correct conditional singletons in
+2,072 logs. All 1,222 gains over the union came from the 23 extra
+classes. Short-cycle checks matched the two-sided sets here but
+admit an outside counterexample. Signed pairing is exact throughout
+this eight-state family.
+
+**[Measured · I-054](../results/i054-2027-01-02/README.md).**
+With two merged state pairs the two-sided rule constraint uniquely
+recovered 6,840 of 7,770 in-family rules versus 6,588 for the joint
+cycle fingerprint. The fitted reader preserved every tied label set.
+Identical observations admitted outside twins. At four merges the
+two-sided fit gave two unique wrong answers on the outside control.
+
+**[Measured · I-055](../results/i055-2027-01-02/README.md).**
+Action sequences certified 23,879 of 29,032 named rules and disproved
+both I-054 outside errors. The 5,153 refusals retained alternatives
+indistinguishable under every word. At two merges the adaptive optimum
+saved 2.574% of calls over the best fixed order and 1.083% over
+greedy to identify the observable class.
+
+**[Measured · I-056](../results/i056-2027-01-02/README.md).**
+Frozen least squares and classical differences both certified
+48/48 at 17 transitions. Independent target fitting needed 18 or 20.
+The saving was 6.17% at equal reset and transition prices across
+the batch. A single target cost more with source calibration.
+
+**[Measured · I-057](../results/i057-2027-01-02/README.md).**
+Pooling earlier targets gave the lowest unit cost in every stratum
+and order. Source calibration saved 43 repeats across 80 streams,
+all in first episodes, at a cost of 1,280 resets per calibrated
+reader. The fitted and classical readers tied.
+
+**Recommendation.** Keep these finite [intervention controls](../plan/as2-twins.md)
+as a classical baseline. The [square fixture](../plan/reset-ranking.md)
+remains retired. Independent acquisition evidence remains a prerequisite
+for P1 X2 × X5.
+
+**P0 · Research questions.** [Diagnose RD-J1](../plan/rd-j1-causal-analysis.md)
+and compare known invertible through unknown nonlinear sensors on the
+[representation ladder](../plan/active-structure.md#representation-ladder).
+Test [AS-1 observation efficiency](../plan/active-structure.md#as-1--observation-efficiency),
+[AS-2 intervention](../plan/active-structure.md#as-2--discovery-through-intervention),
+[AS-3 transfer](../plan/active-structure.md#as-3--representation-transfer)
+and [AS-4 analytical extraction](../plan/active-structure.md#as-4--analytical-model-extraction).
+Establish capability independently of speed. Charge the complete cost
+of any claimed savings.
+
+**P1 · Conditional.** After independent acquisition, combine [X2 memory](ideas/r-011.md)
+and [X5 extraction](ideas/r-014.md) for editable, witnessed reasoning.
+For [R-018](ideas/r-018.md) require later Transformer layers to use a
+new rule to derive conclusions. Noun copying and final-answer changes
+alone are insufficient.
+
+**Evidence boundary.** [I-036](../results/rd-j0-2027-01-01/README.md)
+passed the disclosed controls and [I-037](../results/rd-j1-2027-01-01/README.md)
+remains unresolved. Preserve [R-030](ideas/r-030.md), the X4-R hold
+and X5's scoped SU(2) engineering asset. Keep the tested ORL recipes
+([I-038](../results/orl-1-2027-01-01/README.md),
+[I-039](../results/orl-3-2027-01-01/README.md)), the
+[I-040 receivers](../results/i040-2027-01-01/README.md) and
+[I-041 proposer](../results/i041-2027-01-01/README.md) closed.
+No kernel work ahead of a capability advantage.
+
 ## Current priorities (owner steering 2026-12-31)
 
-1. **X4-R (I-034 follow-up, train families).** Stage A frozen diagnostics are done (I-034e). Next: a minimal Stage B design
-   informed by word-slot access sensitivity. Its first screen is a linear probe on frozen checkpoints (from #159), and
-   joint-mask interaction contrasts. Randomized-depth training enters at most as one matched control arm (from #158).
-2. **X5 L-orth.** The frozen audit is done (I-035o). The fixed-budget competence screen for U and D-best (I-035t, V_val
-   only) is running; a recommendation on L-orth as the primary core follows it.
-3. **X2-A** keeps its own protocol. Memory design rules carried in from #152 are listed below.
+Recovery audit at `c028823`. These are priorities for investigation, not new I-records, registrations, training or run authorization.
+Keep X2-A's separate protocol and all existing registered verdicts; existing card priorities/statuses are not rewritten.
+Start with available sealed artifacts and frozen diagnostics. Any fresh training, confirmation panel or GPU reservation follows the existing review and budget workflow.
 
-Consistency is not correctness: cheap frozen diagnostics come before new training.
+1. **P0 — R-018: recover the native late-to-early LLM bridge (I-006–I-008).**
+   [Measured, supported in the project history](../history.md?plain=1#L3555-L3616): frozen Qwen2.5-1.5B-Instruct,
+   `tfb2f` (dual-tap, ~5.9M parameters) copied 480/480 held-out noun rows, classified 420/480, and achieved
+   181/240 joint quartets (75.4%, lower bound 68.3%; original 70% lower-bound gate missed; other gates missed as well);
+   text-chain 230/240 (95.8%). All 59 failed quartets involved category misses. Original rank-64 `tfb1` was 15/240.
+   Copy-CE checkpoint selection chose epoch 1 although semantic validation KL continued falling through epoch 9.
+   This is a parked PARTIAL, not an established pass and not proof that later checkpoints fix it.
+   **Measured, [I-008s](../results/i008s-2026-12-31/README.md).** Only epoch 1 had been saved.
+   The replay reproduced its weights bitwise. On fresh nouns it scored 152/240, down 29, while
+   TEXT-CHAIN fell from 230 to 216. Independent semantic validation chose epoch 12. It scored 160/240
+   (+3.33 pp versus fresh epoch 1, paired 95% interval −0.83 to +7.92). Category errors affected
+   77 of 80 missed quartets. Legacy PARTIAL, with joint, category, PERM-H1 and noninferiority misses.
+   **P0.1 decision.** The selection-only test failed. Stop for review. No reroll or rescue.
+   **Measured, [I-040](../results/i040-2027-01-01/README.md).** CLOSE_BOTH. The typed carrier failed
+   copy validation (20/160). Receiver LoRA reached 188/240 against the bridge's 175 and text's 219.
+   The paired lower bound against text and persistent category errors ruled out delivery. Retire
+   both tested recipes. The two mixed-read swaps reused the same donor and are uninterpretable.
+   [R-018](ideas/r-018.md) remains conditional. Any receiver or carrier change needs separate review,
+   a fresh panel and matched parameter and compute controls. Compare the frozen LM, text-chain and retrieval,
+   absent and swapped carriers and head-only injection. The four-book prose check passed. General reasoning, broad
+   retention, distractor robustness and end-to-end costs remain open.
+
+2. **X4-R on hold · Evidence selection on both checkpoint families (I-034c–j / R-030).**
+   [Measured, I-034e/f](../results/i034f-2026-12-31/README.md): blocking direct first-layer query access to the three word
+   slots gave the largest single-layer rescue. At 13 records the post-mask totals were 31/32 and 28.25/32.
+   Layer-2-only gains were 0 and +7.5 pairs.
+   B1 remains UNRESOLVED; no B2. [Measured, I-034d](../results/i034d-2026-12-31/README.md): off-query-trained W3
+   gives 1/32 and 0/32 at 13 records but 29.25/32 and 32/32 at 20. Training contexts are 14 or 20 records, never 13;
+   count, filler facts and slot permutation covary. I-034e/f examined I-034c weights, not the I-034d weights.
+   **Done on I-034c (2026-12-31):** [I-034g](../results/i034g-2026-12-31/README.md) found no single carrying path: rescue
+   needs layer-2 selection and the residual together (S+R +19.25 to +27.75 of 32, either alone at most +9.75 for S and
+   +5.75 for R), one layer-1 head per seed dominates, relay-only effects are small and the sparsemax precondition fails.
+   **Measured on I-034d.** [I-034h](../results/i034h-2026-12-31/README.md) completed the
+   [frozen extension](../exp-i034h.md). Moving one filler from slot 14 to 20 at fixed count and content
+   raised offq W3 by 20.25 and 31 pairs. Spacing 13 records over 20 slots without fillers gave 30.75
+   and 31.75. Path effects differed by checkpoint and 0/23 masks preserved all relevant successes.
+   [Measured, I-034i](../results/i034i-2026-12-31/README.md). Slot 20 was unnecessary. Moving only
+   the filler to slot 19 collapsed 891816 while translated patterns ending there scored 30.75/32 W3.
+   Gap placement at fixed endpoints mattered on 891815. Record-only swaps carried most of the effect
+   on 891815 and joint query swaps on 891816. Neither layout pair passed the cross-fit query screen.
+   [Measured, I-034j](../results/i034j-2026-12-31/README.md). Spacing alone reached 27 and
+   31.75 of 32 offq W3 pairs. Both fits passed W0, but 891815 missed the W3 floor of 28.
+   Every guard row moved. All four fits lost one-hop successes and both offq fits lost
+   changed-query successes. Hold X4-R until the capability question changes.
+   No B2 nomination or change to the I-034b hold.
+
+3. **P0 — X5: generalise learned-law extraction before kernel optimisation (I-035o/e/d / R-005 / R-014).**
+   [Measured, frozen I-035o](../results/i035o-2026-12-31/README.md): all 8 T2_SU2 seeds carry a conjugated SU(2)
+   left action on sampled validation families, with 64-step p95 truth error 2.0–3.4 degrees. Seven of eight T1_SO2 seeds
+   exceed 5 degrees at depth 64; drift persists in fp32. I-035 remains inconclusive, and [I-035t](../results/i035t-2026-12-31/README.md)
+   excludes competence only in its tested U/D grid. Do not expand that grid without a distinct hypothesis.
+   **Done (2026-12-31):** [I-035e](../results/i035e-2026-12-31/README.md): across eight T2 fits, one of the two commuting
+   factors of so(4) dominates (0.08–0.12 % outside the recovered su(2)). The two-factor closed form with the MLP passes the
+   registered reproduction screen on all eight. The 18-coefficient approximation of the 646-parameter operation MLP
+   improves V_val truth accuracy (d64 SU(2) 2.0–3.4 to 0.5–0.7 deg) but misses native parity.
+   [I-035c](../results/i035c-2026-12-31/README.md): re-encoded single T1 steps are accurate while rollouts drift; plane
+   contrasts mixed.
+   [Measured, I-035f](../results/i035f-2026-12-31/README.md). The first defect became more visible
+   with little latent amplification. Decoupling helped on three of six reliable planes and correcting
+   phase on two, with one overlap. Keep T1 as a negative control.
+   **Measured, [I-035d](../results/i035d-2026-12-31/README.md).** Both faithful T2 paths passed parity
+   and beat native in 120/120 comparisons each. Structured fresh speedups on GB10 were 1.86×, 1.79×
+   and 1.75× for batches 1, 16 and 128 over 64 steps. [Compact approximations](ideas/r-014.md) missed
+   native parity. Cache beat native only on T2 cold B16/B128 and mixed B1. The warm accuracy failure
+   leaves stable break-even unmeasured. Keep T1 native on these traces.
+   **Next decision (owner steering, 2026-12-31):** [X5-G / R-014](ideas/r-014.md#x5-g--generalisation-and-blind-structure-discovery-before-kernel-optimisation-e0-owner-steering-2026-12-31).
+   [Measured, X5-G0 / I-035g](../results/x5g0-2026-12-31/README.md). The blind harness passed on
+   one synthetic world with two gauges. No induction claim.
+   [Measured, X5-G1 / I-035h](../results/x5g1-2026-12-31/README.md). C, untruncated C, joint affine
+   and joint SVD passed all eight packets across rotation and the affine challenger. Both full fits
+   were faster but larger. COMPARISON_OPEN. The shared affine state assumption leaves the contribution
+   of SLRN unestablished. Retain classical identification as the baseline. Require an identifiable
+   capability gain under matched information and cost before downstream transfer.
+   [Measured, I-035i](../results/x5op-2026-12-31/README.md). Native passed 8/8 T2 fits.
+   All seven distinct submissions missed first-step fidelity. Frozen abstained on all eight,
+   leaving no paired held comparison with adapted features. UNRESOLVED.
+   **Recommendation.** Pause X5-G pending a materially different capability question with
+   a competent matched comparator. Keep the existing confirmation requirements conditional.
+   G2: require independent truth, composition and counterfactual correctness, calibrated abstention and total resource
+   accounting; only then consider X2/LLM transfer or further kernel optimisation. I-035d is sufficient as the current
+   execution reference; defer fusion/cache/precision tuning. Keep I-035 inconclusive and the L-orth candidate
+   [recommendation](../plan/x5-lorth-recommendation.md) scoped to T2. No run or budget authorized.
+
+### Joint representation-discovery direction — 2027-01-01 (E0)
+
+[R-030 / RD-J0–J2](ideas/r-030.md#joint-x5-x2-representation-discovery-e0-2027-01-01) and [R-014](ideas/r-014.md) propose a single next capability question spanning X5 and X2, rather than reopening X5-G or X4-R. J0 checks hidden observation maps, ambiguity and leakage (CPU); J1 tests learned coordinates × extracted vs generic transition on unseen actions/compositions with matched EDMD/Koopman/SINDy/HAE/direct-system controls; J2 reuses RD-1–3/X2 on independently certified rules to solve unseen goals with actual witnesses, exact graph/constraint/symbolic references and optional frozen I-032 cartridge transfer and retention checks. Distinguish representation acquisition, compilation, planning and execution. This is documentation/priority guidance only; no new run, budget or gate changes. Standalone X5-G and X4-R remain held. Use existing X2-A protocol for any equivalent test, and leave the R-018 decision distinct.
+
+**[Measured, I-036 / RD-J0](../results/rd-j0-2027-01-01/README.md).** The CPU
+harness passed oracle, deterministic refusal and targeted leakage checks on
+one paired fixture. With the renderer class disclosed, independent fits per
+cell matched 96/96 goal sets each. Blind discovery and transfer remain open.
+
+**[Measured, I-037 / RD-J1](../results/rd-j1-2027-01-01/README.md).** The
+blind CPU comparison closed **UNRESOLVED**. No pipeline passed all gates
+even in one cell at either budget. Sparse extraction improved fresh d64
+accuracy on the same E2 map but missed the all-panel margin and 2× total
+cost target. No native SLRN runtime participated. Stop J1. Revisit G3 only
+with independent evidence of rule acquisition before testing new goals.
+
+**[Measured, I-038 / ORL-1](../results/orl-1-2027-01-01/README.md).**
+Only exact enumeration passed under the announced finite prior, solving
+40,608/40,608 ordered-64 words on original labels across eight supported
+blocks. The selected GRU, HAE and kernel ridge abstained throughout the
+scored list. Ordered returns improved on shuffled counts in only four
+twin blocks. Outcome B stops this acquisition claim. S2 stays closed.
+[I-039](../results/orl-3-2027-01-01/README.md) subsequently closed S3
+with TRANSFER_ONLY. Direct interpreters won the cost comparison.
+
+**[Measured, I-041 / G3 stage 0](../results/i041-2027-01-01/README.md).**
+STOP retires the [learned proposer](../plan/g3-learned-proposer.md)
+under this cost model. Menu construction and serialization alone took
+76.83–80.98% of direct full cost. Even exempting the optimistic proxy
+from that charge, it missed the 50% ceiling in all 48 development worlds.
+Training projected from one dry batch independently exhausted the budget
+at 1,024 acquisitions. No training, selection or sealed study follows.
+Keep 891862–891864 unused. The broader [R-030](ideas/r-030.md) question
+remains open.
+
+**Capability integration gate (proposal, not run).** Once these components work, compare a frozen pretrained LM with an internal SLRN
+side channel against the unchanged LM, standard retrieval/text or symbolic tools and a matched adapter on novel multi-step tasks.
+A valid gain is better capability at matched cost or equivalent capability at substantially lower measured total cost; require
+counterfactual dependence on the memory, no unrelated regressions and subsequent native layers using the latent result. No integrated
+architecture or competence claim yet. Consistency is not correctness.
+
+### Recovery audit — parked and rejected directions
+
+These dispositions explain what a *new* test would need; they do not reopen run queues or relabel historical outcomes.
+The three P0 lines above take precedence over these conditional opportunities.
+
+| Direction and evidence | Disposition and material change required |
+|---|---|
+| I-004 H2-T ([crossed read](../results/at-h2t-crossed-2026-12-19/README.md)) | Readout-limited candidate, P2: at 256x, D1-L P1/P2 win 183/870 and 59/870 pairwise quartets versus D0-L 0, but zero complete full-vocabulary quartets and near harm. Only isolated, full-payload single-write decoding with matched Legendre/Fourier/matrix references before interference or lag claims; no broad gain sweep. |
+| I-014 M6 ([M6](../m6.md)) | Inconclusive, P2: all bracket arms near chance in distribution. Only revisit after a competent matched Euclidean executor with identical stack/routing and a branching/depth question; not a claim that curvature failed. |
+| I-015 M7 / I-015c ([Stage B](../results/i015c-stageB-2026-12-31/README.md)) | Recipe/budget-limited original experiment: parity-supplied O4 passes both reps at 47x exposure plus stretched cosine schedule. No unprivileged arm passed. Already revisited; do not infer general geometry superiority or repeat without a particular capability question. |
+| I-009 SO3x4 ([lane history](../history.md?plain=1#L3964-L4027)) | Scoped conditional: group results match SO4x3, but one S3 cyclic Z6 control failed and Q8 separates the representations. Repair phase/anchor drift only for relevant cyclic tasks; cannot repair intrinsic representation limitations by longer training. |
+| I-024/I-026 ([static speed test](../results/exp6-lookup-2026-12-28/README.md), R-012/R-031) | Static slot speed result stands. P1 conditional within X2-A: compare protected writes vs strong mutable slots on independently acquired rules, matched record/code capacity, online in-place edits, near-duplicate keys, retention and measured latency, build/update costs. No separate M8b speed sweep or RFC launch. |
+| I-013 M5 ([M5 history](../history.md?plain=1#L4205-L4225)) | No promotion in tested regime; group challenger controls failed and counter at held-out higher counts failed for every arm. Park except a distinct reversible/action-dynamics or extrapolating counter question with competent controls and explicit invariants. |
+| I-005 S32 ([functional isolation](../results/functional-isolation-2026-12-19/README.md)) | Keep tested comparison closed: 245-step proxy was suspect but later separate 977-step fit passed isolated recall then lost 15.03/21.66 pp at 16/32 writes. No reopening unchanged sharing design. |
+| I-011 M1 ([write rule](../m1.md)), I-020 coherence capital, I-003 frozen split | Keep closed for tested mechanisms. M1 can erase prior associations with repeated payload directions; simpler Procrustes/indexing beat/tied tested CC; frozen 8+8 split lost overall to uniform half. Only new independently motivated mechanism, not more seeds on the same recipe. |
+| I-030 / I-034 / I-027 / I-032n | Keep budget- and recipe-specific verdicts. I-032 recovered transfer with a forced-start prior; X4-R later escaped the 4k plateau on train families; I-027a leaves saturation unknown but I-032n verified none of the eight selected stopped cells qualified at later endpoints. Do not generalize failure or assume training longer always helps. |
 
 ## What changed since 2026-12-28
 
@@ -40,7 +302,8 @@ Consistency is not correctness: cheap frozen diagnostics come before new trainin
 - [measured, [I-035s](../results/ec7s-i035s-2026-12-31/README.md)] At equal 128-bit state, the built-in product composes on
   both views; its SU(2) k16 law-consistency margin over the learned bilinear law is 2.7/3.5 deg (< 5, unresolved), SO(3)
   separates. U and D-best missed seen-d4 competence, leaving all their comparisons unresolved. I-035t screens for competent
-  settings across update budgets, learning rates and d0 supervision.
+  settings across update budgets, learning rates and d0 supervision; [I-035t](../results/i035t-2026-12-31/README.md) found none
+  in its grid (best worst-seed SU(2) p95 134.2 deg U, 126.0 deg D-best; bar 25 deg).
 - [measured, [I-035o](../results/i035o-2026-12-31/README.md)] On T2_SU2 all 8/8 L-orth seeds carry an SU(2) left action on
   the sampled V_val families with correct decoding (d64 p95 2.0-3.4 deg). On T1_SO2, 6/8 carry an approximate frequency-1
   plane; short-depth evidence only (64-step error > 5 deg on 7/8 seeds, cause not isolated).
@@ -60,8 +323,19 @@ Consistency is not correctness: cheap frozen diagnostics come before new trainin
 - [reported, #158] Numerical convergence is not semantic correctness. The author reports extra ticks cutting the equilibrium
   residual 23.5x while fluent-text loss rose 42.5 %. Any HALT gate keeps a stable-wrong-attractor control.
 
-**RFC triage.** #146, #147, #151, #152, #158 and #159 are parked with no separate lines; see the
-[Atlas RFC table](ATLAS.md). #153 and #155 are catalogued as conditional ideas [R-031](ideas/r-031.md) and [R-032](ideas/r-032.md); #148-#150 and #157 are not yet triaged. No RFC authorizes a run.
+- [rule, #148] A temporal or spectral memory proposal passes single-write full-label payload retrieval before any address
+  or capacity claim. Address range is not record capacity.
+- [rule, #149] X2-A panels include order twins and bracket twins as counterfactual pairs, with abstention on
+  nonidentifiable queries.
+- [rule, #150] A complementarity claim must vanish when the second view is replaced by a duplicate at equal width.
+- [rule, #157] Cartridge swaps pin exact bytes, record count and unchanged unrelated records; a future native-LM recurrent
+  read must beat prefill-only and a repeated identical residual on full answers.
+- [rule, #161] An oriented or bilinear interaction claim beats a generic bilinear term and a product + MLP control at
+  equal parameters and MACs.
+
+**RFC triage.** #146-#152, #157-#159 and #161 are parked with no separate lines; see the [Atlas RFC table](ATLAS.md).
+#153 and #155 are catalogued as conditional ideas [R-031](ideas/r-031.md) and [R-032](ideas/r-032.md). Every open RFC
+is now triaged. No RFC authorizes a run.
 
 ## Where the evidence stood on 2026-12-28
 

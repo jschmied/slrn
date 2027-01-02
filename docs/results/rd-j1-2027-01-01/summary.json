@@ -1,0 +1,516 @@
+{
+  "1024": {
+    "adequate": true,
+    "ceilings": {
+      "0/affine": {
+        "class": {
+          "fresh64_p95": 1.8192099154653313e-07,
+          "passed": true
+        },
+        "exact": {
+          "fresh64_p95": 2.008969812867317e-15,
+          "passed": true
+        },
+        "inverse": {
+          "fresh64_p95": 1.819209952545883e-07,
+          "passed": true
+        },
+        "random_frame": {
+          "fresh64_p95": 7.500021406129955e-08,
+          "passed": true
+        }
+      },
+      "0/rotation": {
+        "class": {
+          "fresh64_p95": 0.0001555763861336933,
+          "passed": true
+        },
+        "exact": {
+          "fresh64_p95": 1.8349219279154058e-15,
+          "passed": true
+        },
+        "inverse": {
+          "fresh64_p95": 0.00015557638613324776,
+          "passed": true
+        },
+        "random_frame": {
+          "fresh64_p95": 0.0001556704588813749,
+          "passed": true
+        }
+      },
+      "1/affine": {
+        "class": {
+          "fresh64_p95": 2.1430366982310594e-07,
+          "passed": true
+        },
+        "exact": {
+          "fresh64_p95": 2.121057607394751e-15,
+          "passed": true
+        },
+        "inverse": {
+          "fresh64_p95": 2.143036639734956e-07,
+          "passed": true
+        },
+        "random_frame": {
+          "fresh64_p95": 1.4560281254059743e-07,
+          "passed": true
+        }
+      },
+      "1/rotation": {
+        "class": {
+          "fresh64_p95": 0.00016995503669260963,
+          "passed": true
+        },
+        "exact": {
+          "fresh64_p95": 2.0913253776194644e-15,
+          "passed": true
+        },
+        "inverse": {
+          "fresh64_p95": 0.00016995503667054768,
+          "passed": true
+        },
+        "random_frame": {
+          "fresh64_p95": 0.00016976666885142795,
+          "passed": true
+        }
+      }
+    },
+    "cells": {
+      "0/affine/original": {
+        "competent": [],
+        "gates": {
+          "clean": false,
+          "compilation": false,
+          "external": false,
+          "pass_all": false,
+          "representation": false,
+          "runtime": false
+        }
+      },
+      "0/affine/relabel": {
+        "competent": [],
+        "gates": {
+          "clean": false,
+          "compilation": false,
+          "external": false,
+          "pass_all": false,
+          "representation": false,
+          "runtime": false
+        }
+      },
+      "0/rotation/original": {
+        "competent": [],
+        "gates": {
+          "clean": false,
+          "compilation": true,
+          "external": false,
+          "pass_all": false,
+          "representation": false,
+          "runtime": false
+        }
+      },
+      "0/rotation/relabel": {
+        "competent": [],
+        "gates": {
+          "clean": false,
+          "compilation": false,
+          "external": false,
+          "pass_all": false,
+          "representation": false,
+          "runtime": false
+        }
+      },
+      "1/affine/original": {
+        "competent": [],
+        "gates": {
+          "clean": false,
+          "compilation": false,
+          "external": false,
+          "pass_all": false,
+          "representation": false,
+          "runtime": false
+        }
+      },
+      "1/affine/relabel": {
+        "competent": [],
+        "gates": {
+          "clean": false,
+          "compilation": false,
+          "external": false,
+          "pass_all": false,
+          "representation": false,
+          "runtime": false
+        }
+      },
+      "1/rotation/original": {
+        "competent": [],
+        "gates": {
+          "clean": false,
+          "compilation": false,
+          "external": false,
+          "pass_all": false,
+          "representation": false,
+          "runtime": false
+        }
+      },
+      "1/rotation/relabel": {
+        "competent": [],
+        "gates": {
+          "clean": false,
+          "compilation": true,
+          "external": false,
+          "pass_all": false,
+          "representation": false,
+          "runtime": false
+        }
+      }
+    },
+    "dev_without_finite_score": {
+      "A": 8,
+      "B_completed": 21
+    },
+    "external": [
+      "kernel",
+      2
+    ],
+    "failures": [
+      {
+        "arm": "e1.8.sparse",
+        "bytes": 17971,
+        "cell": "0/affine",
+        "index": 2,
+        "status": "ByteBudget",
+        "table": "trials"
+      },
+      {
+        "arm": "e2.8.sparse",
+        "bytes": 17983,
+        "cell": "0/affine",
+        "index": 2,
+        "status": "ByteBudget",
+        "table": "trials"
+      },
+      {
+        "arm": "e1.8.sparse",
+        "bytes": 17899,
+        "cell": "0/rotation",
+        "index": 2,
+        "status": "ByteBudget",
+        "table": "trials"
+      },
+      {
+        "arm": "e2.8.sparse",
+        "bytes": 17943,
+        "cell": "0/rotation",
+        "index": 2,
+        "status": "ByteBudget",
+        "table": "trials"
+      },
+      {
+        "arm": "e1.8.sparse",
+        "bytes": 17959,
+        "cell": "1/affine",
+        "index": 2,
+        "status": "ByteBudget",
+        "table": "trials"
+      },
+      {
+        "arm": "e2.8.sparse",
+        "bytes": 17959,
+        "cell": "1/affine",
+        "index": 2,
+        "status": "ByteBudget",
+        "table": "trials"
+      },
+      {
+        "arm": "e1.8.sparse",
+        "bytes": 17943,
+        "cell": "1/rotation",
+        "index": 2,
+        "status": "ByteBudget",
+        "table": "trials"
+      },
+      {
+        "arm": "e2.8.sparse",
+        "bytes": 17875,
+        "cell": "1/rotation",
+        "index": 2,
+        "status": "ByteBudget",
+        "table": "trials"
+      }
+    ],
+    "joint_passes": [],
+    "signal": false,
+    "stage_a_champion": "kernel"
+  },
+  "256": {
+    "adequate": true,
+    "ceilings": {
+      "0/affine": {
+        "class": {
+          "fresh64_p95": 1.284652308552493e-06,
+          "passed": true
+        },
+        "exact": {
+          "fresh64_p95": 1.864565626274132e-15,
+          "passed": true
+        },
+        "inverse": {
+          "fresh64_p95": 1.2846523254761425e-06,
+          "passed": true
+        },
+        "random_frame": {
+          "fresh64_p95": 3.705028263233258e-07,
+          "passed": true
+        }
+      },
+      "0/rotation": {
+        "class": {
+          "fresh64_p95": 0.00015257340189005493,
+          "passed": true
+        },
+        "exact": {
+          "fresh64_p95": 1.7187899912069835e-15,
+          "passed": true
+        },
+        "inverse": {
+          "fresh64_p95": 0.00015257340189169205,
+          "passed": true
+        },
+        "random_frame": {
+          "fresh64_p95": 0.0001525114441744612,
+          "passed": true
+        }
+      },
+      "1/affine": {
+        "class": {
+          "fresh64_p95": 1.5917119477860097e-06,
+          "passed": true
+        },
+        "exact": {
+          "fresh64_p95": 2.002574219175402e-15,
+          "passed": true
+        },
+        "inverse": {
+          "fresh64_p95": 1.591711928911616e-06,
+          "passed": true
+        },
+        "random_frame": {
+          "fresh64_p95": 1.3793304169006695e-06,
+          "passed": true
+        }
+      },
+      "1/rotation": {
+        "class": {
+          "fresh64_p95": 0.0001657400766366317,
+          "passed": true
+        },
+        "exact": {
+          "fresh64_p95": 2.0176214236350103e-15,
+          "passed": true
+        },
+        "inverse": {
+          "fresh64_p95": 0.00016574007666339487,
+          "passed": true
+        },
+        "random_frame": {
+          "fresh64_p95": 0.00016538081628047758,
+          "passed": true
+        }
+      }
+    },
+    "cells": {
+      "0/affine/original": {
+        "competent": [],
+        "gates": {
+          "clean": false,
+          "compilation": false,
+          "external": false,
+          "pass_all": false,
+          "representation": false,
+          "runtime": false
+        }
+      },
+      "0/affine/relabel": {
+        "competent": [],
+        "gates": {
+          "clean": false,
+          "compilation": false,
+          "external": false,
+          "pass_all": false,
+          "representation": false,
+          "runtime": false
+        }
+      },
+      "0/rotation/original": {
+        "competent": [],
+        "gates": {
+          "clean": false,
+          "compilation": false,
+          "external": false,
+          "pass_all": false,
+          "representation": false,
+          "runtime": false
+        }
+      },
+      "0/rotation/relabel": {
+        "competent": [],
+        "gates": {
+          "clean": false,
+          "compilation": false,
+          "external": false,
+          "pass_all": false,
+          "representation": false,
+          "runtime": false
+        }
+      },
+      "1/affine/original": {
+        "competent": [],
+        "gates": {
+          "clean": false,
+          "compilation": true,
+          "external": false,
+          "pass_all": false,
+          "representation": false,
+          "runtime": false
+        }
+      },
+      "1/affine/relabel": {
+        "competent": [],
+        "gates": {
+          "clean": false,
+          "compilation": false,
+          "external": false,
+          "pass_all": false,
+          "representation": false,
+          "runtime": false
+        }
+      },
+      "1/rotation/original": {
+        "competent": [],
+        "gates": {
+          "clean": false,
+          "compilation": true,
+          "external": false,
+          "pass_all": false,
+          "representation": false,
+          "runtime": false
+        }
+      },
+      "1/rotation/relabel": {
+        "competent": [],
+        "gates": {
+          "clean": false,
+          "compilation": false,
+          "external": false,
+          "pass_all": false,
+          "representation": false,
+          "runtime": false
+        }
+      }
+    },
+    "dev_without_finite_score": {
+      "A": 5,
+      "B_completed": 20
+    },
+    "external": [
+      "kernel",
+      2
+    ],
+    "failures": [
+      {
+        "arm": "e1.8.sparse",
+        "bytes": 18031,
+        "cell": "0/affine",
+        "index": 2,
+        "status": "ByteBudget",
+        "table": "trials"
+      },
+      {
+        "arm": "e2.8.sparse",
+        "bytes": 18055,
+        "cell": "0/affine",
+        "index": 2,
+        "status": "ByteBudget",
+        "table": "trials"
+      },
+      {
+        "arm": "e1.8.sparse",
+        "bytes": 18011,
+        "cell": "0/rotation",
+        "index": 2,
+        "status": "ByteBudget",
+        "table": "trials"
+      },
+      {
+        "arm": "e1.8.sparse",
+        "bytes": 16399,
+        "cell": "0/rotation",
+        "index": 3,
+        "status": "ByteBudget",
+        "table": "trials"
+      },
+      {
+        "arm": "e2.8.sparse",
+        "bytes": 18043,
+        "cell": "0/rotation",
+        "index": 2,
+        "status": "ByteBudget",
+        "table": "trials"
+      },
+      {
+        "arm": "e1.8.sparse",
+        "bytes": 18071,
+        "cell": "1/affine",
+        "index": 2,
+        "status": "ByteBudget",
+        "table": "trials"
+      },
+      {
+        "arm": "e2.8.sparse",
+        "bytes": 18047,
+        "cell": "1/affine",
+        "index": 2,
+        "status": "ByteBudget",
+        "table": "trials"
+      },
+      {
+        "arm": "e1.8.sparse",
+        "bytes": 18027,
+        "cell": "1/rotation",
+        "index": 2,
+        "status": "ByteBudget",
+        "table": "trials"
+      },
+      {
+        "arm": "e2.8.sparse",
+        "bytes": 18031,
+        "cell": "1/rotation",
+        "index": 2,
+        "status": "ByteBudget",
+        "table": "trials"
+      }
+    ],
+    "joint_passes": [],
+    "signal": false,
+    "stage_a_champion": "kernel"
+  },
+  "archive_sha256": "c214587899f3c8a56456a4249c91bbf9c913d30e672a1f098d4dbcb1b66d263f",
+  "close_peak_host_bytes": 898863104,
+  "close_wall_s": 23.982913826126605,
+  "comparison_sha256": "71b2b22d36f140aa15aa6213e2264a124535e62e91f4f8c490adc4b2e75c791a",
+  "interface": {
+    "eligible": false,
+    "fp32_rejections": {
+      "affine": "invalid coefficient",
+      "factor": "invalid coefficient"
+    },
+    "native_runtime": false,
+    "unsupported_widths": [
+      4,
+      8
+    ]
+  },
+  "outcome": "UNRESOLVED",
+  "study": "I-037"
+}
