@@ -3711,7 +3711,14 @@
       "title": "2027-01-02 · I-047 · Decoder replacement and radial drift",
       "level": 2,
       "first_line": 4481,
-      "last_line": 4487,
+      "last_line": 4488,
+      "date": "2027-01-02"
+    },
+    {
+      "title": "2027-01-02 · Prepare local transition and blind metric checks",
+      "level": 2,
+      "first_line": 4489,
+      "last_line": 4494,
       "date": "2027-01-02"
     }
   ],
