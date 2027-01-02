@@ -207,4 +207,5 @@ All level-2 and level-3 headings in [the canonical project history](../history.m
 - [2027-01-02 · I-057 · AS-3 pooling under persistent sensor shifts](../history.md?plain=1#L4621-L4629)
 - [2027-01-02 · I-058 · Joint acquisition with composed sensors](../history.md?plain=1#L4630-L4635)
 - [2027-01-02 · I-059 · Verified finite rules in frozen X2 memory](../history.md?plain=1#L4636-L4641)
-- [2027-01-02 · I-060 · Multistart acquisition comparison](../history.md?plain=1#L4642-L4646)
+- [2027-01-02 · I-060 · Multistart acquisition comparison](../history.md?plain=1#L4642-L4647)
+- [2027-01-02 · Proposed integrated reasoning program](../history.md?plain=1#L4648-L4654)

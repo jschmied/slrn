@@ -5,6 +5,10 @@ representations, computes iteratively in them, acquires and retains rules, and d
 it is done. This page orders the work. Designs, baselines and prices live in the IG
 documents (R-035 onward); this page links them as they land and never overrides them.
 
+[Cell, depth screen and prices](integrated-reasoning.md) ·
+[Mechanism tests and extraction](integrated-mechanisms.md) ·
+[Frozen receiver protocol](integrated-bridge.md) · [Atlas](../research/ATLAS.md)
+
 ## Where the reset left us
 
 | Line | Outcome | What it means for IG |
