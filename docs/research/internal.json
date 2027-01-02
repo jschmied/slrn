@@ -1238,5 +1238,21 @@
       "docs/plan/joint-confirmation.md",
       "docs/results/i060-2027-01-02/README.md"
     ]
+  },
+  {
+    "id": "I-061",
+    "title": "IG task difficulty before learning",
+    "tracks": [
+      "routing",
+      "learning",
+      "representation",
+      "dynamics"
+    ],
+    "status": "completed",
+    "summary": "Measured SHALLOW_REVIEW. Structured solved 120/128 hidden queries at depth 5–8 and 386/412 changed hits. It retained 122/122 initially correct untouched cases. Two systems account for all original structured misses. No eligible arm reached the ceiling.",
+    "paths": [
+      "docs/plan/ig-task-check.md",
+      "docs/results/i061-2027-01-02/README.md"
+    ]
   }
 ]

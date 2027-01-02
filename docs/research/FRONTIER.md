@@ -19,6 +19,8 @@ before confirmation. [I-059](../results/i059-2027-01-02/README.md)
 verified the finite interface. Neither demonstrates productive depth.
 The earlier priorities below retain their original scope.
 
+**[Measured · I-061](../results/i061-2027-01-02/README.md).** Structured solved 120/128 hidden queries at depth 5–8 and 386/412 changed hits. It retained 122/122 initially correct untouched cases. Two systems account for all original structured misses. No eligible arm reached the ceiling.
+
 ## Representation discovery first · 2027-01-02
 
 [Owner steering](../plan/steering-2027-01-02.md) set the morning

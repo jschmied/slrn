@@ -1,5 +1,7 @@
 # IG-2 · CPU task check before learning
 
+**[I-061 · SHALLOW_REVIEW](../results/i061-2027-01-02/README.md)**. The hidden-view ceiling was missed on two systems.
+
 **Open diagnostic lock** for [IG-1/IG-2](integrated-reasoning.md),
 [R-035](../research/ideas/r-035.md) and [R-036](../research/ideas/r-036.md).
 [Generator and solvers](../../slrn/ig_task.py) · [Runner](../../slrn/ig_check.py).
