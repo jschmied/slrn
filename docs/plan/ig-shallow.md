@@ -1,5 +1,9 @@
 # IG-1 / IG-2 · Paired shallow feasibility screen
 
+**[I-062 · STOP](../results/i062-2027-01-02/README.md).** The watchdog interrupted
+891894 before any scored checkpoint. The replacement used 891897 once.
+Both receipts are preserved. The original lock follows.
+
 **Development lock after [I-061](../results/i061-2027-01-02/README.md).**
 [Design](integrated-reasoning.md) · [Task](ig-task-check.md) ·
 [Data](../../slrn/ig_shallow_data.py) · [Models](../../slrn/ig_cells.py) ·
