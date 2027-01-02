@@ -73,6 +73,7 @@
 - [S-025](sources/s-025.md) BSD, arithmetic tensor geometry and learned representation discovery —  E2
 - [S-026](sources/s-026.md) In-Context Algebra, certified identifiability and neural constraint/executor prior art —  E2
 - [S-029](sources/s-029.md) Geometrical Theory of Communication: Cayley–Dickson folding, tight frames and observer irreducibility —  E2
+- [S-032](sources/s-032.md) Integrated recurrence, conditional operators, extraction and frozen-receiver controls —  E2
 
 ## Binding, retrieval and external memory
 
@@ -155,6 +156,7 @@
 - [S-028](sources/s-028.md) High-mode spectral writes and null-space editing prior art —  E2
 - [S-029](sources/s-029.md) Geometrical Theory of Communication: Cayley–Dickson folding, tight frames and observer irreducibility —  E2
 - [S-031](sources/s-031.md) CliffordNet and Subspace Clifford Networks: grouped bivector interactions —  E2
+- [S-032](sources/s-032.md) Integrated recurrence, conditional operators, extraction and frozen-receiver controls —  E2
 
 ## Spectral, spinor and manifold dynamics
 
@@ -253,6 +255,7 @@
 - [S-029](sources/s-029.md) Geometrical Theory of Communication: Cayley–Dickson folding, tight frames and observer irreducibility —  E2
 - [S-030](sources/s-030.md) Active system identification and representation discovery: prior art for AS-1 to AS-4 —  E2
 - [S-031](sources/s-031.md) CliffordNet and Subspace Clifford Networks: grouped bivector interactions —  E2
+- [S-032](sources/s-032.md) Integrated recurrence, conditional operators, extraction and frozen-receiver controls —  E2
 
 ## Latent representations and positional structure
 
@@ -342,6 +345,7 @@
 - [S-029](sources/s-029.md) Geometrical Theory of Communication: Cayley–Dickson folding, tight frames and observer irreducibility —  E2
 - [S-030](sources/s-030.md) Active system identification and representation discovery: prior art for AS-1 to AS-4 —  E2
 - [S-031](sources/s-031.md) CliffordNet and Subspace Clifford Networks: grouped bivector interactions —  E2
+- [S-032](sources/s-032.md) Integrated recurrence, conditional operators, extraction and frozen-receiver controls —  E2
 
 ## Learning, adaptation and optimization
 
@@ -433,6 +437,7 @@
 - [S-029](sources/s-029.md) Geometrical Theory of Communication: Cayley–Dickson folding, tight frames and observer irreducibility —  E2
 - [S-030](sources/s-030.md) Active system identification and representation discovery: prior art for AS-1 to AS-4 —  E2
 - [S-031](sources/s-031.md) CliffordNet and Subspace Clifford Networks: grouped bivector interactions —  E2
+- [S-032](sources/s-032.md) Integrated recurrence, conditional operators, extraction and frozen-receiver controls —  E2
 
 ## Compression, quantization and execution
 
@@ -516,6 +521,7 @@
 - [S-029](sources/s-029.md) Geometrical Theory of Communication: Cayley–Dickson folding, tight frames and observer irreducibility —  E2
 - [S-030](sources/s-030.md) Active system identification and representation discovery: prior art for AS-1 to AS-4 —  E2
 - [S-031](sources/s-031.md) CliffordNet and Subspace Clifford Networks: grouped bivector interactions —  E2
+- [S-032](sources/s-032.md) Integrated recurrence, conditional operators, extraction and frozen-receiver controls —  E2
 
 ## Language modeling and downstream capability
 
@@ -549,4 +555,5 @@
 - [S-021](sources/s-021.md) S-BIC — spherical byte induction cache (unverified diagram) —  E0
 - [S-022](sources/s-022.md) Neural caches, induction, calibration and learned stopping — prior art —  E2
 - [S-024](sources/s-024.md) Spinor-Muon — on-manifold unitary/orthogonal PEFT and optimizer —  E2
+- [S-032](sources/s-032.md) Integrated recurrence, conditional operators, extraction and frozen-receiver controls —  E2
 

@@ -2706,6 +2706,22 @@
         "efficiency"
       ],
       "file": "sources/s-031.md"
+    },
+    {
+      "as_of": "2027-01-02",
+      "evidence": "E2",
+      "id": "S-032",
+      "title": "Integrated recurrence, conditional operators, extraction and frozen-receiver controls",
+      "tracks": [
+        "routing",
+        "dynamics",
+        "learning",
+        "representation",
+        "memory",
+        "efficiency",
+        "language"
+      ],
+      "file": "sources/s-032.md"
     }
   ],
   "history": [
