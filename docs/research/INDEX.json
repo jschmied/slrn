@@ -1361,6 +1361,22 @@
         "docs/plan/ig-polynomial.md",
         "docs/results/i067-2027-01-02/README.md"
       ]
+    },
+    {
+      "id": "I-068",
+      "title": "Visible execution beyond four ticks",
+      "tracks": [
+        "routing",
+        "learning",
+        "representation",
+        "dynamics"
+      ],
+      "status": "completed",
+      "summary": "Measured DIAGNOSTIC. On 446 visible first hits beyond four ticks, unpacked indexed solved 446, packed indexed 319 and GRU 122 versus 108 with hidden state frozen. No arm recovered the strict perturbed path at cap 64. Prior joint STOPs stand.",
+      "paths": [
+        "docs/plan/ig-visible.md",
+        "docs/results/i068-2027-01-02/README.md"
+      ]
     }
   ],
   "ideas": [
@@ -2430,7 +2446,8 @@
         "I-064",
         "I-065",
         "I-066",
-        "I-067"
+        "I-067",
+        "I-068"
       ],
       "priority": "P0",
       "sources": [
@@ -2466,7 +2483,8 @@
         "I-064",
         "I-065",
         "I-066",
-        "I-067"
+        "I-067",
+        "I-068"
       ],
       "priority": "P0",
       "sources": [
@@ -2566,6 +2584,148 @@
       ],
       "updated": "2027-01-02",
       "file": "ideas/r-039.md"
+    },
+    {
+      "id": "R-040",
+      "internal": [
+        "I-032",
+        "I-040",
+        "I-047",
+        "I-048",
+        "I-049",
+        "I-050",
+        "I-058",
+        "I-059",
+        "I-060",
+        "I-062",
+        "I-063",
+        "I-064",
+        "I-065",
+        "I-066",
+        "I-067"
+      ],
+      "priority": "P0",
+      "sources": [
+        "S-027",
+        "S-030",
+        "S-032"
+      ],
+      "status": "existing",
+      "title": "IG-4S · Support and approximation limits",
+      "tracks": [
+        "representation",
+        "efficiency",
+        "learning"
+      ],
+      "updated": "2027-01-02",
+      "file": "ideas/r-040.md"
+    },
+    {
+      "id": "R-041",
+      "internal": [
+        "I-032",
+        "I-040",
+        "I-047",
+        "I-048",
+        "I-049",
+        "I-050",
+        "I-058",
+        "I-059",
+        "I-060",
+        "I-062",
+        "I-063",
+        "I-064",
+        "I-065",
+        "I-066",
+        "I-067",
+        "I-068"
+      ],
+      "priority": "P0",
+      "sources": [
+        "S-027",
+        "S-030",
+        "S-032"
+      ],
+      "status": "existing",
+      "title": "IG-2V · Visible execution beyond four ticks",
+      "tracks": [
+        "routing",
+        "dynamics",
+        "learning"
+      ],
+      "updated": "2027-01-02",
+      "file": "ideas/r-041.md"
+    },
+    {
+      "id": "R-042",
+      "internal": [
+        "I-032",
+        "I-040",
+        "I-047",
+        "I-048",
+        "I-049",
+        "I-050",
+        "I-058",
+        "I-059",
+        "I-060",
+        "I-062",
+        "I-063",
+        "I-064",
+        "I-065",
+        "I-066",
+        "I-067"
+      ],
+      "priority": "P0",
+      "sources": [
+        "S-027",
+        "S-030",
+        "S-032"
+      ],
+      "status": "candidate",
+      "title": "IG-4F · Factorised representation discovery",
+      "tracks": [
+        "representation",
+        "learning",
+        "memory",
+        "efficiency"
+      ],
+      "updated": "2027-01-02",
+      "file": "ideas/r-042.md"
+    },
+    {
+      "id": "R-043",
+      "internal": [
+        "I-032",
+        "I-040",
+        "I-047",
+        "I-048",
+        "I-049",
+        "I-050",
+        "I-058",
+        "I-059",
+        "I-060",
+        "I-062",
+        "I-063",
+        "I-064",
+        "I-065",
+        "I-066",
+        "I-067"
+      ],
+      "priority": "P1",
+      "sources": [
+        "S-027",
+        "S-030",
+        "S-032"
+      ],
+      "status": "candidate",
+      "title": "IG-C · Selective residual correction and editable operators",
+      "tracks": [
+        "memory",
+        "dynamics",
+        "learning"
+      ],
+      "updated": "2027-01-02",
+      "file": "ideas/r-043.md"
     }
   ],
   "sources": [
@@ -4475,7 +4635,14 @@
       "title": "2027-01-02 · I-067 · IG-4S support and approximation audit",
       "level": 2,
       "first_line": 4680,
-      "last_line": 4682,
+      "last_line": 4683,
+      "date": "2027-01-02"
+    },
+    {
+      "title": "2027-01-02 · I-068 · Visible execution beyond four ticks",
+      "level": 2,
+      "first_line": 4684,
+      "last_line": 4686,
       "date": "2027-01-02"
     }
   ],
@@ -6891,6 +7058,11 @@
       "relation": "internal"
     },
     {
+      "source": "R-035",
+      "target": "I-068",
+      "relation": "internal"
+    },
+    {
       "source": "R-036",
       "target": "S-020",
       "relation": "sources"
@@ -6978,6 +7150,11 @@
     {
       "source": "R-036",
       "target": "I-067",
+      "relation": "internal"
+    },
+    {
+      "source": "R-036",
+      "target": "I-068",
       "relation": "internal"
     },
     {
@@ -7118,6 +7295,371 @@
     {
       "source": "R-039",
       "target": "I-059",
+      "relation": "internal"
+    },
+    {
+      "source": "R-040",
+      "target": "S-027",
+      "relation": "sources"
+    },
+    {
+      "source": "R-040",
+      "target": "S-030",
+      "relation": "sources"
+    },
+    {
+      "source": "R-040",
+      "target": "S-032",
+      "relation": "sources"
+    },
+    {
+      "source": "R-040",
+      "target": "I-032",
+      "relation": "internal"
+    },
+    {
+      "source": "R-040",
+      "target": "I-040",
+      "relation": "internal"
+    },
+    {
+      "source": "R-040",
+      "target": "I-047",
+      "relation": "internal"
+    },
+    {
+      "source": "R-040",
+      "target": "I-048",
+      "relation": "internal"
+    },
+    {
+      "source": "R-040",
+      "target": "I-049",
+      "relation": "internal"
+    },
+    {
+      "source": "R-040",
+      "target": "I-050",
+      "relation": "internal"
+    },
+    {
+      "source": "R-040",
+      "target": "I-058",
+      "relation": "internal"
+    },
+    {
+      "source": "R-040",
+      "target": "I-059",
+      "relation": "internal"
+    },
+    {
+      "source": "R-040",
+      "target": "I-060",
+      "relation": "internal"
+    },
+    {
+      "source": "R-040",
+      "target": "I-062",
+      "relation": "internal"
+    },
+    {
+      "source": "R-040",
+      "target": "I-063",
+      "relation": "internal"
+    },
+    {
+      "source": "R-040",
+      "target": "I-064",
+      "relation": "internal"
+    },
+    {
+      "source": "R-040",
+      "target": "I-065",
+      "relation": "internal"
+    },
+    {
+      "source": "R-040",
+      "target": "I-066",
+      "relation": "internal"
+    },
+    {
+      "source": "R-040",
+      "target": "I-067",
+      "relation": "internal"
+    },
+    {
+      "source": "R-041",
+      "target": "S-027",
+      "relation": "sources"
+    },
+    {
+      "source": "R-041",
+      "target": "S-030",
+      "relation": "sources"
+    },
+    {
+      "source": "R-041",
+      "target": "S-032",
+      "relation": "sources"
+    },
+    {
+      "source": "R-041",
+      "target": "I-032",
+      "relation": "internal"
+    },
+    {
+      "source": "R-041",
+      "target": "I-040",
+      "relation": "internal"
+    },
+    {
+      "source": "R-041",
+      "target": "I-047",
+      "relation": "internal"
+    },
+    {
+      "source": "R-041",
+      "target": "I-048",
+      "relation": "internal"
+    },
+    {
+      "source": "R-041",
+      "target": "I-049",
+      "relation": "internal"
+    },
+    {
+      "source": "R-041",
+      "target": "I-050",
+      "relation": "internal"
+    },
+    {
+      "source": "R-041",
+      "target": "I-058",
+      "relation": "internal"
+    },
+    {
+      "source": "R-041",
+      "target": "I-059",
+      "relation": "internal"
+    },
+    {
+      "source": "R-041",
+      "target": "I-060",
+      "relation": "internal"
+    },
+    {
+      "source": "R-041",
+      "target": "I-062",
+      "relation": "internal"
+    },
+    {
+      "source": "R-041",
+      "target": "I-063",
+      "relation": "internal"
+    },
+    {
+      "source": "R-041",
+      "target": "I-064",
+      "relation": "internal"
+    },
+    {
+      "source": "R-041",
+      "target": "I-065",
+      "relation": "internal"
+    },
+    {
+      "source": "R-041",
+      "target": "I-066",
+      "relation": "internal"
+    },
+    {
+      "source": "R-041",
+      "target": "I-067",
+      "relation": "internal"
+    },
+    {
+      "source": "R-041",
+      "target": "I-068",
+      "relation": "internal"
+    },
+    {
+      "source": "R-042",
+      "target": "S-027",
+      "relation": "sources"
+    },
+    {
+      "source": "R-042",
+      "target": "S-030",
+      "relation": "sources"
+    },
+    {
+      "source": "R-042",
+      "target": "S-032",
+      "relation": "sources"
+    },
+    {
+      "source": "R-042",
+      "target": "I-032",
+      "relation": "internal"
+    },
+    {
+      "source": "R-042",
+      "target": "I-040",
+      "relation": "internal"
+    },
+    {
+      "source": "R-042",
+      "target": "I-047",
+      "relation": "internal"
+    },
+    {
+      "source": "R-042",
+      "target": "I-048",
+      "relation": "internal"
+    },
+    {
+      "source": "R-042",
+      "target": "I-049",
+      "relation": "internal"
+    },
+    {
+      "source": "R-042",
+      "target": "I-050",
+      "relation": "internal"
+    },
+    {
+      "source": "R-042",
+      "target": "I-058",
+      "relation": "internal"
+    },
+    {
+      "source": "R-042",
+      "target": "I-059",
+      "relation": "internal"
+    },
+    {
+      "source": "R-042",
+      "target": "I-060",
+      "relation": "internal"
+    },
+    {
+      "source": "R-042",
+      "target": "I-062",
+      "relation": "internal"
+    },
+    {
+      "source": "R-042",
+      "target": "I-063",
+      "relation": "internal"
+    },
+    {
+      "source": "R-042",
+      "target": "I-064",
+      "relation": "internal"
+    },
+    {
+      "source": "R-042",
+      "target": "I-065",
+      "relation": "internal"
+    },
+    {
+      "source": "R-042",
+      "target": "I-066",
+      "relation": "internal"
+    },
+    {
+      "source": "R-042",
+      "target": "I-067",
+      "relation": "internal"
+    },
+    {
+      "source": "R-043",
+      "target": "S-027",
+      "relation": "sources"
+    },
+    {
+      "source": "R-043",
+      "target": "S-030",
+      "relation": "sources"
+    },
+    {
+      "source": "R-043",
+      "target": "S-032",
+      "relation": "sources"
+    },
+    {
+      "source": "R-043",
+      "target": "I-032",
+      "relation": "internal"
+    },
+    {
+      "source": "R-043",
+      "target": "I-040",
+      "relation": "internal"
+    },
+    {
+      "source": "R-043",
+      "target": "I-047",
+      "relation": "internal"
+    },
+    {
+      "source": "R-043",
+      "target": "I-048",
+      "relation": "internal"
+    },
+    {
+      "source": "R-043",
+      "target": "I-049",
+      "relation": "internal"
+    },
+    {
+      "source": "R-043",
+      "target": "I-050",
+      "relation": "internal"
+    },
+    {
+      "source": "R-043",
+      "target": "I-058",
+      "relation": "internal"
+    },
+    {
+      "source": "R-043",
+      "target": "I-059",
+      "relation": "internal"
+    },
+    {
+      "source": "R-043",
+      "target": "I-060",
+      "relation": "internal"
+    },
+    {
+      "source": "R-043",
+      "target": "I-062",
+      "relation": "internal"
+    },
+    {
+      "source": "R-043",
+      "target": "I-063",
+      "relation": "internal"
+    },
+    {
+      "source": "R-043",
+      "target": "I-064",
+      "relation": "internal"
+    },
+    {
+      "source": "R-043",
+      "target": "I-065",
+      "relation": "internal"
+    },
+    {
+      "source": "R-043",
+      "target": "I-066",
+      "relation": "internal"
+    },
+    {
+      "source": "R-043",
+      "target": "I-067",
       "relation": "internal"
     }
   ]

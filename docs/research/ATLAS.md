@@ -10,9 +10,32 @@ One map of the evidence, failed directions, external research and next experimen
 - [Machine-readable index](INDEX.json) — stable IDs and graph edges for Claude, Codex and Neon.
 - [Collected cirnosad technical posts](sources/cirnosad-research-2026-12-14-to-27.md) — partial two-week archive, public links and recovered media references.
 
+## After I-067
+
+**Current priority.** [IG-4S](ideas/r-040.md) measured the support
+plateau and packing cost. [IG-2V](ideas/r-041.md) measured visible
+depth in [I-068](../results/i068-2027-01-02/README.md). Next test
+[IG-4F](ideas/r-042.md) on shared coordinates at P0. [IG-C](ideas/r-043.md) tests selective
+correction and editable records at P1. The [Option D](../plan/integrated-bridge.md)
+wiring check can proceed independently. See the [compute proposal and
+smoke limits](../plan/ig-priorities.md). Prior STOPs stand.
+
+**Evidence chain.** [I-047](DASHBOARD.md#i-047), [I-048](DASHBOARD.md#i-048),
+[I-049](DASHBOARD.md#i-049) and [I-050](DASHBOARD.md#i-050) separate decoder,
+calibration, coordinate and action errors. [I-058](DASHBOARD.md#i-058)
+and [I-060](DASHBOARD.md#i-060) require matched multistart.
+[I-059](DASHBOARD.md#i-059) links [X2](DASHBOARD.md#i-032) to edits.
+[X5](../exp-ec7.md) motivates geometric controls. [I-062](DASHBOARD.md#i-062),
+[I-063](DASHBOARD.md#i-063), [I-064](DASHBOARD.md#i-064),
+[I-065](DASHBOARD.md#i-065), [I-066](DASHBOARD.md#i-066) and
+[I-067](DASHBOARD.md#i-067) motivate separating acquisition, execution
+and stopping. [R-035](ideas/r-035.md) and [R-036](ideas/r-036.md)
+supply the cell and task. [R-037](ideas/r-037.md), [R-038](ideas/r-038.md)
+and [R-039](ideas/r-039.md) stay conditional.
+
 ## Integrated reasoning · 2027-01-02 afternoon
 
-**Proposed, E0.** [Current roadmap](../plan/roadmap-ig.md).
+**Earlier proposal, E0.** [Original roadmap](../plan/roadmap-ig.md).
 First test [IG-2 productive depth](ideas/r-036.md) in the minimal
 [IG-1 cell](ideas/r-035.md). [IG-3 spectral computation](ideas/r-037.md),
 [IG-4 operator selection](ideas/r-038.md), [IG-5 extraction](ideas/r-039.md)
@@ -37,6 +60,8 @@ The earlier priorities below retain their original scope.
 **[Measured · I-066 · STOP](../results/i066-2027-01-02/README.md).** Indexed hidden hits rose from 162 to 212 to 211 at 32, 64 and 128 pairs. At 128, unpacked degree ten solved 255/256 versus 212/256 for unpacked degree six. No learned arm passed. Stop escalating support.
 
 **[Measured · I-067 · IG-4S](../results/i067-2027-01-02/README.md).** At 128 pairs, degree ten reached 97.51% inside the hidden calibration disk and 48.17% outside. Identity through 64 fixed operations fell from 1024/1024 to 775/1024 after degree-six coefficient packing. No new training.
+
+**[Measured · I-068 · IG-2V](../results/i068-2027-01-02/README.md).** On 446 visible first hits beyond four ticks, unpacked indexed solved 446, packed indexed 319 and GRU 122 versus 108 with hidden state frozen. No arm recovered the strict perturbed path at cap 64. Prior joint STOPs stand.
 
 ## Representation discovery first · 2027-01-02
 
