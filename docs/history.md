@@ -4539,3 +4539,10 @@ specifies 32 pairs across four layouts. It separates temporary
 ambiguity from permanent indistinguishability, component recovery
 and contradiction. It compares six policies and checks updates on
 paired logs. No pilot, training or held evaluation has run.
+
+## 2027-01-02 · AS-2 · Exact CPU runner
+
+**Prepared · E0.** The [intervention runner](plan/as2-twins.md#running-the-e0-screen)
+adds table and independent Boolean checks, exact policy trees and
+paired edit controls. The smoke covers one layout. A complete
+four-layout open receipt is required for a measured record.

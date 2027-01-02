@@ -3811,7 +3811,14 @@
       "title": "2027-01-02 · AS-2 · Intervention twins",
       "level": 2,
       "first_line": 4535,
-      "last_line": 4541,
+      "last_line": 4542,
+      "date": "2027-01-02"
+    },
+    {
+      "title": "2027-01-02 · AS-2 · Exact CPU runner",
+      "level": 2,
+      "first_line": 4543,
+      "last_line": 4548,
       "date": "2027-01-02"
     }
   ],
