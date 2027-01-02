@@ -1,6 +1,6 @@
 # Research priorities after I-057
 
-[Owner steering](steering-2027-01-02.md) · [D1 analysis](rd-j1-causal-analysis.md)
+[Owner decision memo](owner-decision-2027-01-02.md) · [Owner steering](steering-2027-01-02.md) · [D1 analysis](rd-j1-causal-analysis.md)
 · [S-030](../research/sources/s-030.md) · [Active structure plan](active-structure.md)
 · [R-030](../research/ideas/r-030.md) · [R-033](../research/ideas/r-033.md)
 
