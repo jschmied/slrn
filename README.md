@@ -70,6 +70,9 @@ over the best fixed order at two merges.
 [Reusing sensor calibration](docs/results/i056-2027-01-02/README.md)
 cut mean transitions from 19 to 17. A classical difference reader
 matched the fitted reader. A single target cost more after calibration.
+[Pooling earlier targets](docs/results/i057-2027-01-02/README.md)
+gave the lowest unit cost under persistent sensor shifts. The source
+readers saved repeats only on the first episode of some streams.
 
 | Status | Finding |
 | --- | --- |

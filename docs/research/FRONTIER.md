@@ -94,6 +94,12 @@ Frozen least squares and classical differences both certified
 The saving was 6.17% at equal reset and transition prices across
 the batch. A single target cost more with source calibration.
 
+**[Measured · I-057](../results/i057-2027-01-02/README.md).**
+Pooling earlier targets gave the lowest unit cost in every stratum
+and order. Source calibration saved 43 repeats across 80 streams,
+all in first episodes, at a cost of 1,280 resets per calibrated
+reader. The fitted and classical readers tied.
+
 **Recommendation.** Keep these finite [intervention controls](../plan/as2-twins.md)
 as a classical baseline. The [square fixture](../plan/reset-ranking.md)
 remains retired. Independent acquisition evidence remains a prerequisite

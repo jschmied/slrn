@@ -1,10 +1,10 @@
-# Research priorities after I-056
+# Research priorities after I-057
 
 [Owner steering](steering-2027-01-02.md) · [D1 analysis](rd-j1-causal-analysis.md)
 · [S-030](../research/sources/s-030.md) · [Active structure plan](active-structure.md)
 · [R-030](../research/ideas/r-030.md) · [R-033](../research/ideas/r-033.md)
 
-## January 2 steering · I-042 through I-056
+## January 2 steering · I-042 through I-057
 
 **What did we acquire?** I-042 separated realizability (5/5) from
 optimization (0/40 learned fits). I-044 improved all 1,024 paired
@@ -32,7 +32,11 @@ reused a calibrated sensor. Frozen least squares and classical
 differences both needed one synchronized repeat. Target-only fitting
 needed two or four. Including calibration at equal prices saved 6.17%
 across 48 paired worlds and cost more on a single target. The reader
-saw no source dynamics. Generalization to unfamiliar laws remains open.
+saw no source dynamics. [I-057](../results/i057-2027-01-02/README.md)
+let target identification retain history under sensor shifts. Pooling
+cost 32,160 units versus 33,397 for either calibrated reader. Their
+43 saved repeats all came in first episodes. Generalization to
+unfamiliar laws remains open.
 
 **When should policy choice matter?** Hard caps exposed two gains over
 fixed orders. At three calls [I-043](../results/i043-2027-01-02/policies.csv)
@@ -74,11 +78,17 @@ work. Preserve the closed recipes.
 
 ## D4 · Current order
 
-**Recommendation · change the observation map.** Retain a known
-identifiable control and the indistinguishable channel pair. Compare
-against both frozen differences and a solver allowed to pool earlier
-target observations. A static calibration tie gives no reason to train
-a policy. Keep the six-state holdout sealed and the square fixture retired.
+**Recommendation · retain pooled target identification.** Under
+these schedules one repeat already reaches the information limit
+after episode one. Additional policy training cannot reduce that
+cost. Look for an identifiable sensor regime where the strongest
+equal-access baseline still has room to improve. Keep the six-state
+holdout sealed and the square fixture retired.
+
+**Completed · [AS-3 pooling under sensor shift](as3-shift.md).**
+On two-site shifts the sparse bound saved 27 repeats in order 1
+and none in order 0. The stale reader made 152 wrong guesses across
+all strata. Preserve exact refusal checks under changed observations.
 
 **Completed · [AS-3 calibrated reader and rule edits](as3-reader.md).**
 The strongest calibrated methods tied at every cap. A commuting-only
