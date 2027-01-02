@@ -4,48 +4,55 @@
 · [S-030](../research/sources/s-030.md) · [Active structure plan](active-structure.md)
 · [R-030](../research/ideas/r-030.md) · [R-033](../research/ideas/r-033.md)
 
-**Measured · [I-050](../results/i050-2027-01-02/README.md).**
-The direct bilinear fit in the I-049 coordinates passed both full
-tasks. With the same final reader, the projected hybrid missed every
-restart panel even with observed radius. Direction errors persist.
-The failed component within the hybrid remains unresolved.
+## January 2 steering · I-042 through I-055
 
-**Measured · [I-051](../results/i051-2027-01-02/README.md).**
-Three classical policies qualified on AS-2 intervention twins.
-A fixed pair could identify only two of four contingent rules.
-The selected fixed order recovered all four by call three, with
-paired edit success dependent on public numbering.
+**What did we acquire?** I-042 separated realizability (5/5) from
+optimization (0/40 learned fits). I-044 improved all 1,024 paired
+readouts on the original I-037 maps, yet none of four maps passed.
+Encoder loss remains unresolved. I-045 and I-047–049 separated better
+fresh decoding and recovered radius from one-step directional errors.
+In [I-050](../results/i050-2027-01-02/README.md) direct bilinear dynamics
+in the recovered coordinates passed both square tasks. The projected
+hybrid missed every restart panel. The supplied invariant and coordinate
+families mattered. General discovery and joint versus separate fitting
+remain open.
 
-**Measured · [I-052](../results/i052-2027-01-02/README.md).**
-The two-sided prior identified the four representable pairs per layout
-at ten calls but chose the wrong impostor pair. All 60 eligible
-classical exports passed at fourteen calls. The tested completion
-sets matched the union of two simpler baselines.
+**Where does acquisition stop?** [I-052](../results/i052-2027-01-02/README.md)
+verified all 60 eligible classical exports at fourteen calls.
+[I-053](../results/i053-2027-01-02/README.md) found an exact signed-pair
+control. In [I-054](../results/i054-2027-01-02/README.md) the fitted
+reader preserved ties. A shared rule constraint added 252 correct unique
+answers over the fingerprint at two merges but gave two false unique
+answers outside the family at four. [I-055](../results/i055-2027-01-02/README.md)
+disproved both, certified 23,879/29,032 and left 5,153 with alternatives
+that agree under every word. Those cases need new information.
 
-**[Measured · I-053](../results/i053-2027-01-02/README.md).**
-The finite census found 1,982 correct conditional singletons in
-2,072 logs. All 1,222 gains over the union came from the 23 extra
-classes. Short-cycle checks matched the two-sided sets here but
-admit an outside counterexample. Signed pairing is exact throughout
-this eight-state family.
+**When should policy choice matter?** Hard caps exposed two gains over
+fixed orders. At three calls [I-043](../results/i043-2027-01-02/policies.csv)
+reached 51/72 adaptive, 38/72 greedy and 30/72 fixed. That leaves
+13 additional recoveries available to classical planning over greedy.
+[I-051](../results/i051-2027-01-02/README.md) reached 4/4 versus 2/4
+at two, where greedy already sufficed and fixed caught up at three.
+At full recovery I-043 saved 8.397% over fixed and 4% over greedy.
+I-046 two-step planning trailed greedy under noise, with the optimum
+unknown. I-055 saved 2.574% over fixed and 1.083% over greedy across
+127,680 two-merge instances for observable recovery. No tested regime
+establishes a 20% matched saving over the strongest baseline.
 
-**[Measured · I-054](../results/i054-2027-01-02/README.md).**
-With two merged state pairs the two-sided rule constraint uniquely
-recovered 6,840 of 7,770 in-family rules versus 6,588 for the joint
-cycle fingerprint. The fitted reader preserved every tied label set.
-Identical observations admitted outside twins. At four merges the
-two-sided fit gave two unique wrong answers on the outside control.
-
-**[Measured · I-055](../results/i055-2027-01-02/README.md).**
-Action sequences certified 23,879 of 29,032 named rules and disproved
-both I-054 outside errors. The 5,153 refusals retained alternatives
-indistinguishable under every word. At two merges the adaptive optimum
-saved 2.574% of calls over the best fixed order and 1.083% over
-greedy to identify the observable class.
-
-**Recommendation · 2027-01-02.** Keep the square fixture retired
-and AS-2 twins as engineering controls. Preserve conditional and
-certified outcomes separately in future extraction comparisons.
+**What would justify learning?** First find informative observations
+where strong feasible methods leave a measurable gap, for example
+under nonlinear sensor shifts or costly repeated fitting. Compare
+direct identification, aligned retrieval, a library with refusal and
+the strongest classical solver at matched access. Isolate extraction
+with the same learned encoder and generic execution, then compare native
+SLRN. Require reliable refusal, new operators and edits that preserve
+unrelated answers. Lock an AS-3 advantage of ≥5 points at the intermediate
+cap or ≥20% fewer observations at matched success before held testing.
+Keep the [full gates](active-structure.md) for ≥95% discrete recovery,
+witnesses and edits in ≥7/8 held blocks per stratum, zero false certificates
+and paired uncertainty. A speed claim separately needs ≥2× lower measured
+total cost within one quality point. Defer policy training and kernel
+work. Preserve the closed recipes.
 
 ## What changed the ranking
 
@@ -59,6 +66,13 @@ certified outcomes separately in future extraction comparisons.
 | [I-043](../results/i043-2027-01-02/README.md) found 240 versus 262 calls at full recovery on the clean coupled prior, an 8.397% saving for optimal adaptation over the best fixed order. [I-046](../results/i046-2027-01-02/README.md) used 889 calls for two-step planning versus 879 for greedy information gain at 128/128 noisy free-C recovery. Noisy coupled totals were 602 versus 595. | Neither screen cleared 20%. Only the clean comparison gives an exact adaptive ceiling on its objective. The noisy sample shows little observed headroom and leaves the optimum unknown. Keep greedy information gain as a baseline. Require a materially different observation regime before policy training. |
 
 ## D4 · Current order
+
+**Next · [AS-3 calibrated reader and rule edits](as3-reader.md).**
+Measure how much calibration reuse saves when a commuting and an
+inverting rule produce identical passive readings. Charge a synchronized
+repeat and compare exact target-only recovery with two frozen readers.
+This open control can isolate what transferred before risking the held
+families. Keep the square fixture retired.
 
 **Completed · [AS-2 separating words](as2-suffix.md).**
 Retain greedy as the practical baseline for the two-merge menu.
