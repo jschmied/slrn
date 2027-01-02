@@ -1,4 +1,4 @@
-# Research priorities after I-054
+# Research priorities after I-055
 
 [Owner steering](steering-2027-01-02.md) · [D1 analysis](rd-j1-causal-analysis.md)
 · [S-030](../research/sources/s-030.md) · [Active structure plan](active-structure.md)
@@ -36,6 +36,13 @@ cycle fingerprint. The fitted reader preserved every tied label set.
 Identical observations admitted outside twins. At four merges the
 two-sided fit gave two unique wrong answers on the outside control.
 
+**[Measured · I-055](../results/i055-2027-01-02/README.md).**
+Action sequences certified 23,879 of 29,032 named rules and disproved
+both I-054 outside errors. The 5,153 refusals retained alternatives
+indistinguishable under every word. At two merges the adaptive optimum
+saved 2.574% of calls over the best fixed order and 1.083% over
+greedy to identify the observable class.
+
 **Recommendation · 2027-01-02.** Keep the square fixture retired
 and AS-2 twins as engineering controls. Preserve conditional and
 certified outcomes separately in future extraction comparisons.
@@ -52,6 +59,13 @@ certified outcomes separately in future extraction comparisons.
 | [I-043](../results/i043-2027-01-02/README.md) found 240 versus 262 calls at full recovery on the clean coupled prior, an 8.397% saving for optimal adaptation over the best fixed order. [I-046](../results/i046-2027-01-02/README.md) used 889 calls for two-step planning versus 879 for greedy information gain at 128/128 noisy free-C recovery. Noisy coupled totals were 602 versus 595. | Neither screen cleared 20%. Only the clean comparison gives an exact adaptive ceiling on its objective. The noisy sample shows little observed headroom and leaves the optimum unknown. Keep greedy information gain as a baseline. Require a materially different observation regime before policy training. |
 
 ## D4 · Current order
+
+**Completed · [AS-2 separating words](as2-suffix.md).**
+Retain greedy as the practical baseline for the two-merge menu.
+The small gap to the exact optimum leaves little scope for policy
+training on this objective. More words under the same sensor cannot
+resolve the remaining named ambiguities. A different observation
+would be necessary for those cases.
 
 **Completed · [AS-4 ambiguous sensors](as4-alias.md).**
 Preserve the exact linear reader and projection checks as controls.

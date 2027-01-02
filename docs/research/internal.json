@@ -1144,5 +1144,21 @@
       "docs/plan/as4-alias.md",
       "docs/results/i054-2027-01-02/README.md"
     ]
+  },
+  {
+    "id": "I-055",
+    "title": "AS-2 separating words and policy costs",
+    "tracks": [
+      "representation",
+      "dynamics",
+      "learning",
+      "efficiency"
+    ],
+    "status": "completed",
+    "summary": "Measured DIAGNOSTIC. Terminal readings after action sequences certified 23,879 of 29,032 named tables and justified 5,153 refusals. Both I-054 outside errors were disproved. At two merges the adaptive optimum saved 2.574% of calls over the best fixed order and 1.083% over greedy to identify the observable class.",
+    "paths": [
+      "docs/plan/as2-suffix.md",
+      "docs/results/i055-2027-01-02/README.md"
+    ]
   }
 ]
