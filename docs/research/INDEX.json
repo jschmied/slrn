@@ -1329,6 +1329,22 @@
         "docs/plan/ig-blind.md",
         "docs/results/i065-2027-01-02/README.md"
       ]
+    },
+    {
+      "id": "I-066",
+      "title": "Nested support and polynomial approximation",
+      "tracks": [
+        "routing",
+        "learning",
+        "representation",
+        "dynamics"
+      ],
+      "status": "completed",
+      "summary": "Measured DIAGNOSTIC. STOP. Indexed hidden hits rose from 162 to 212 to 211 at 32, 64 and 128 pairs. At 128, unpacked degree ten solved 255/256 versus 212/256 for unpacked degree six. No learned arm passed. Stop escalating support.",
+      "paths": [
+        "docs/plan/ig-support.md",
+        "docs/results/i066-2027-01-02/README.md"
+      ]
     }
   ],
   "ideas": [
@@ -2396,7 +2412,8 @@
         "I-062",
         "I-063",
         "I-064",
-        "I-065"
+        "I-065",
+        "I-066"
       ],
       "priority": "P0",
       "sources": [
@@ -2430,7 +2447,8 @@
         "I-062",
         "I-063",
         "I-064",
-        "I-065"
+        "I-065",
+        "I-066"
       ],
       "priority": "P0",
       "sources": [
@@ -4425,7 +4443,14 @@
       "title": "2027-01-02 · I-065 · Blind acquisition from visible pairs",
       "level": 2,
       "first_line": 4672,
-      "last_line": 4674,
+      "last_line": 4675,
+      "date": "2027-01-02"
+    },
+    {
+      "title": "2027-01-02 · I-066 · Nested support and polynomial approximation",
+      "level": 2,
+      "first_line": 4676,
+      "last_line": 4678,
       "date": "2027-01-02"
     }
   ],
@@ -6831,6 +6856,11 @@
       "relation": "internal"
     },
     {
+      "source": "R-035",
+      "target": "I-066",
+      "relation": "internal"
+    },
+    {
       "source": "R-036",
       "target": "S-020",
       "relation": "sources"
@@ -6908,6 +6938,11 @@
     {
       "source": "R-036",
       "target": "I-065",
+      "relation": "internal"
+    },
+    {
+      "source": "R-036",
+      "target": "I-066",
       "relation": "internal"
     },
     {

@@ -1318,5 +1318,21 @@
       "docs/plan/ig-blind.md",
       "docs/results/i065-2027-01-02/README.md"
     ]
+  },
+  {
+    "id": "I-066",
+    "title": "Nested support and polynomial approximation",
+    "tracks": [
+      "routing",
+      "learning",
+      "representation",
+      "dynamics"
+    ],
+    "status": "completed",
+    "summary": "Measured DIAGNOSTIC. STOP. Indexed hidden hits rose from 162 to 212 to 211 at 32, 64 and 128 pairs. At 128, unpacked degree ten solved 255/256 versus 212/256 for unpacked degree six. No learned arm passed. Stop escalating support.",
+    "paths": [
+      "docs/plan/ig-support.md",
+      "docs/results/i066-2027-01-02/README.md"
+    ]
   }
 ]
