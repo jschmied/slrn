@@ -220,4 +220,5 @@ All level-2 and level-3 headings in [the canonical project history](../history.m
 - [2027-01-02 · I-069 · Factorised representation discovery](../history.md?plain=1#L4688-L4691)
 - [2027-01-02 · I-070 · Selective residual correction and protected stopping](../history.md?plain=1#L4692-L4695)
 - [2027-01-02 · I-071 · Matched restarts on fresh systems](../history.md?plain=1#L4696-L4699)
-- [2027-01-02 · I-072 · Paired sensor transfer](../history.md?plain=1#L4700-L4702)
+- [2027-01-02 · I-072 · Paired sensor transfer](../history.md?plain=1#L4700-L4703)
+- [2027-01-02 · I-073 · Direct supervision of the neural chart](../history.md?plain=1#L4704-L4706)

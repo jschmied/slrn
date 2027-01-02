@@ -79,3 +79,24 @@ comparison at roughly four times the neural cost would take **18–25 CPU s,
 one thread, 4 GiB, 120 s wall** with separate routing. Check one
 disposable fixture before either run. Keep incomplete runs and stop at
 the cap. No GPU, automatic escalation or new formal draw.
+
+## Disposable runner
+
+Run `python -B -m slrn.ig_chart_fit --smoke --out "$NEW"` for index 0,
+then `python -B -m slrn.ig_chart_fit --panel --out "$PANEL"` for indices
+0 through 7. Both use the smoke seed and record `SMOKE`. Use fresh paths
+and the external limits above. There is no ledger or seed argument.
+Only for case 3, add `--wide` to each command with new output paths.
+The wide run uses six evenly spaced axes per initial chart, the same
+three angular offsets, and six evenly spaced slopes and biases spanning
+the original ranges. All nine perturbation indices and bounds are shared
+within each size. The runner never starts a follow-up automatically.
+
+Read `scores["twisted/supervised"]["latent"]["support"]` as hits and
+total over 1024 labelled endpoints for the capacity decision. The separate
+`train` count scores 512 visible transitions. The two objectives use
+the same observed inputs. Each label is a float32 latent point before
+rendering. Both fits estimate the two slots from the encoded observations.
+Only the supervised chart loss receives the labels. Solver rows record
+loss, evaluations, iterations, status, convergence and CPU seconds.
+All per-system probes and curves remain under `parents`.

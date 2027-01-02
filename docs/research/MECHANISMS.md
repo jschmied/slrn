@@ -154,6 +154,7 @@
 - [I-070](DASHBOARD.md#i-070) Selective residual correction and protected stopping —  completed
 - [I-071](DASHBOARD.md#i-071) Matched restarts on fresh systems —  completed
 - [I-072](DASHBOARD.md#i-072) Paired sensor transfer —  completed
+- [I-073](DASHBOARD.md#i-073) Direct supervision of the neural chart —  completed
 
 **External sources**
 
@@ -376,6 +377,7 @@
 - [I-069](DASHBOARD.md#i-069) Factorised representation discovery —  completed
 - [I-071](DASHBOARD.md#i-071) Matched restarts on fresh systems —  completed
 - [I-072](DASHBOARD.md#i-072) Paired sensor transfer —  completed
+- [I-073](DASHBOARD.md#i-073) Direct supervision of the neural chart —  completed
 
 **External sources**
 
@@ -482,6 +484,7 @@
 - [I-070](DASHBOARD.md#i-070) Selective residual correction and protected stopping —  completed
 - [I-071](DASHBOARD.md#i-071) Matched restarts on fresh systems —  completed
 - [I-072](DASHBOARD.md#i-072) Paired sensor transfer —  completed
+- [I-073](DASHBOARD.md#i-073) Direct supervision of the neural chart —  completed
 
 **External sources**
 
@@ -575,6 +578,7 @@
 - [I-069](DASHBOARD.md#i-069) Factorised representation discovery —  completed
 - [I-071](DASHBOARD.md#i-071) Matched restarts on fresh systems —  completed
 - [I-072](DASHBOARD.md#i-072) Paired sensor transfer —  completed
+- [I-073](DASHBOARD.md#i-073) Direct supervision of the neural chart —  completed
 
 **External sources**
 
