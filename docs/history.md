@@ -4556,3 +4556,10 @@ rules versus two for a common pair. The selected fixed order used
 nine calls across four worlds and passed one or zero paired edits
 depending on numbering. A separate exact check found a ten-call
 fixed order passing both. Keep these fixtures as classical controls.
+
+## 2027-01-02 · Ranking after I-051
+
+**Proposed · E0.** [Finite generator extraction](plan/reset-ranking.md#d4--current-order)
+comes next. Compare missing transitions under several priors, then
+separate export fidelity from acquisition. Keep AS-2 twins as controls
+and reserve independent families for a locked transfer procedure.
