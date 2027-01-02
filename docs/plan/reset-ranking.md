@@ -39,6 +39,20 @@ certified outcomes separately in future extraction comparisons.
 
 ## D4 · Current order
 
+**Next CPU screen · [AS-4 finite prior census](as4-census.md).**
+I-052 left a tie on selected worlds. Test all two-sided classes
+up to relabeling and every shared five-source mask. Separate added
+coverage from new ambiguity, compare short cycle constraints and
+count indistinguishable alternatives outside the family. An exact
+signed-pairing baseline tests whether quaternion arithmetic is
+necessary here. One core, 4 GiB, 720 s, no seed.
+
+**Why first.** A learner trained on the original fixtures could
+match the structured model by recognizing a simpler family.
+Resolve the scope of that shortcut before selecting a learned
+extraction comparison. Keep AS-3 behind a locked acquisition
+procedure and AS-2 policy training behind evidence of headroom.
+
 **Completed · [AS-4 E0, finite generator extraction](as4-finite.md).**
 The fixed-log control covers classical arms 1 and 5. Retain the
 stronger priors and the indistinguishable impostor as controls.
