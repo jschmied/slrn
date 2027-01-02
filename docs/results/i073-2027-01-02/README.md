@@ -3,7 +3,7 @@
 **Exploratory smoke · 2027-01-02.** Pause blind IG-4F expansion.
 Even with true coordinate labels the tested neural charts missed nearly
 all twisted support points. Increasing depth and width together gave no
-practical recovery. **All 64 selected fits hit the 80-iteration cap.**
+practical recovery. **All 64 initial selections hit the 80-iteration cap.**
 Only 2 of 576 starts converged. These data leave capacity and optimisation
 confounded. They also leave open whether the blind loss adds difficulty.
 
@@ -26,24 +26,29 @@ targets one coordinate choice. A blind fit could use another basis.
 [In-class qualification](../i071-2027-01-02/README.md) and the
 [transfer failure](../i072-2027-01-02/README.md) stand.
 
-## One optional check before changing families
+## Addendum · 800 supervised iterations
 
-Hold the small supervised chart, both views, all starts, data and tolerances
-fixed. Change only the iteration ceiling from 80 to 800. Compare the same
-eight systems against the archived baseline. Report convergence, loss,
-latent support and held-out hits, and all eight observable gates.
-If twisted support reaches 95%, the earlier cap mattered. Check held-out
-errors separately. Revisit blind fitting only if the supervised chart also
-passes the eight pooled gates on both views. Otherwise keep IG-4F paused.
-Failure still leaves representability unresolved.
+**IG-4F stays paused.** The [effort check](effort.json.gz) at `53a8595`
+reused the small chart, same eight systems, both views and nine starts.
+Only the iteration ceiling changed. Both privileged controls passed
+perfectly. Every supervised system missed at least one observable gate.
 
-Estimated 12–20 CPU s from .974 s measured small supervised fitting across
-both views at 80 iterations, scaled tenfold plus overhead. Cap at one CPU,
-4 GiB and 45 s wall. No new seed or automatic run.
+| Sensor | Latent support / inside / outside of 1024 | Visible train /512 | Outside /2048 | 64-step original / refit / edit of 256 | Converged starts / winners |
+| --- | --- | ---: | ---: | --- | --- |
+| Original | 1015 / 993 / 319 | 494 | 345 | 200 / 196 / 203 | 40/72 · 5/8 |
+| Twisted | 44 / 31 / 4 | 24 | 1 | 0 / 0 / 0 | 62/72 · 7/8 |
+
+Median selected loss fell from 5.00e−4 to 1.42e−5 on the original sensor
+and from .0276 to .0142 on the twist. More iterations recovered original
+support accuracy but left extrapolation weak. Twisted support rose from
+17 to 44 hits despite seven converged winners. The earlier iteration cap
+alone cannot explain the failure. Local minima and limited expressivity
+remain possible. A full two-dimensional flow is a future candidate only.
 
 ## Verification
 
 [Small](panel.json.gz) and [wide](wide.json.gz) receipts from `cefdb3d`
-used 4.40 and 6.37 CPU s. Both used smoke seed 891823 without a ledger.
+used 4.40 and 6.37 CPU s. The addendum used 8.35 CPU s.
+All three used smoke seed 891823 without a ledger.
 Run `python -B docs/results/i073-2027-01-02/verify.py` to check raw
 hashes, source pins, pairing, solver selections, counts and curves.

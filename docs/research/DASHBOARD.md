@@ -818,7 +818,7 @@ Primary records: [ig-restarts.md](../../docs/plan/ig-restarts.md) · [i072-2027-
 
 **Direct supervision of the neural chart** — `completed`
 
-Exploratory smoke. On eight disposable systems, supervised twisted support reached 17/1024 then 22/1024 with a wider, deeper chart. All 64 selected neural fits exhausted 80 iterations. Pause blind expansion. Capacity remains unresolved.
+Exploratory smoke. With 800 supervised iterations the small chart fit 1015/1024 original and 44/1024 twisted support points. Neither view passed. Seven of eight twisted winners converged. Keep blind IG-4F paused.
 
 Primary records: [ig-chart-fit.md](../../docs/plan/ig-chart-fit.md) · [i073-2027-01-02/README.md](../../docs/results/i073-2027-01-02/README.md).
 

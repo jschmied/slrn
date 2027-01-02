@@ -75,7 +75,7 @@ The earlier priorities below retain their original scope.
 
 **[Measured · I-072 · IG-4F](../results/i072-2027-01-02/README.md).** At 32 pairs cubic fell from 16384/16384 outside on the original sensor to 36/16384 on the twist. Every blind arm failed on every twisted system at all three sizes. Factorisation helps in class. Blind chart discovery remains unsolved.
 
-**[Exploratory · I-073 · IG-4F](../results/i073-2027-01-02/README.md).** On eight disposable systems, supervised twisted support reached 17/1024 then 22/1024 with a wider, deeper chart. All 64 selected neural fits exhausted 80 iterations. Pause blind expansion. Capacity remains unresolved.
+**[Exploratory · I-073 · IG-4F](../results/i073-2027-01-02/README.md).** With 800 supervised iterations the small chart fit 1015/1024 original and 44/1024 twisted support points. Neither view passed. Seven of eight twisted winners converged. Keep blind IG-4F paused.
 
 ## Representation discovery first · 2027-01-02
 
