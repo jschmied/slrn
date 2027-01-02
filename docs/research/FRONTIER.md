@@ -27,6 +27,8 @@ The earlier priorities below retain their original scope.
 
 **[Measured · I-064 · STOP](../results/i064-2027-01-02/README.md).** Assisted execution with the chart family supplied. Indexed solved 256/242 identity and hidden hits. IG solved 243/227. No learned arm passed both views. The post hoc public goal test would pass four arms. Prefer blind acquisition next.
 
+**[Measured · I-065 · STOP](../results/i065-2027-01-02/README.md).** All six recurrent arms passed identity but failed hidden. Indexed solved 174/256 hidden hits and unpacked indexed 172/256. IG solved 155/256, rising to 175/256 with correction disabled. Depth stays closed.
+
 ## Representation discovery first · 2027-01-02
 
 [Owner steering](../plan/steering-2027-01-02.md) set the morning

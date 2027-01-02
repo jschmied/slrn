@@ -59,6 +59,7 @@
 - [I-062](DASHBOARD.md#i-062) IG shallow feasibility across seven paired cells —  completed
 - [I-063](DASHBOARD.md#i-063) IG supervised routing and prefix curriculum —  completed
 - [I-064](DASHBOARD.md#i-064) IG assisted execution with a supplied chart family —  completed
+- [I-065](DASHBOARD.md#i-065) Blind shallow acquisition from 32 visible pairs —  completed
 
 **External sources**
 
@@ -252,6 +253,7 @@
 - [I-062](DASHBOARD.md#i-062) IG shallow feasibility across seven paired cells —  completed
 - [I-063](DASHBOARD.md#i-063) IG supervised routing and prefix curriculum —  completed
 - [I-064](DASHBOARD.md#i-064) IG assisted execution with a supplied chart family —  completed
+- [I-065](DASHBOARD.md#i-065) Blind shallow acquisition from 32 visible pairs —  completed
 
 **External sources**
 
@@ -348,6 +350,7 @@
 - [I-062](DASHBOARD.md#i-062) IG shallow feasibility across seven paired cells —  completed
 - [I-063](DASHBOARD.md#i-063) IG supervised routing and prefix curriculum —  completed
 - [I-064](DASHBOARD.md#i-064) IG assisted execution with a supplied chart family —  completed
+- [I-065](DASHBOARD.md#i-065) Blind shallow acquisition from 32 visible pairs —  completed
 
 **External sources**
 
@@ -442,6 +445,7 @@
 - [I-062](DASHBOARD.md#i-062) IG shallow feasibility across seven paired cells —  completed
 - [I-063](DASHBOARD.md#i-063) IG supervised routing and prefix curriculum —  completed
 - [I-064](DASHBOARD.md#i-064) IG assisted execution with a supplied chart family —  completed
+- [I-065](DASHBOARD.md#i-065) Blind shallow acquisition from 32 visible pairs —  completed
 
 **External sources**
 
