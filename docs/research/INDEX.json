@@ -3680,7 +3680,14 @@
       "title": "2027-01-02 · I-045 and I-046 · Matched training and noisy observations",
       "level": 2,
       "first_line": 4465,
-      "last_line": 4472,
+      "last_line": 4473,
+      "date": "2027-01-02"
+    },
+    {
+      "title": "2027-01-02 · Prepare frozen rollout checks after I-045",
+      "level": 2,
+      "first_line": 4474,
+      "last_line": 4479,
       "date": "2027-01-02"
     }
   ],
