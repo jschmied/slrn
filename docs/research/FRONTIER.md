@@ -21,9 +21,17 @@ calls for optimal adaptation at full recovery, below 20%.
 I-037 development split. All four frozen maps missed the reconstruction
 gate after refitting. Encoder information loss remains unresolved.
 
-**Recommendation.** Check optimization and decoder adequacy before
-training an active learner. Require headroom against feasible classical
-policies on a different observation model. Ranks 4 and above remain pending.
+**Measured · [Follow-up design](../plan/reset-next.md).**
+[I-045](../results/i045-2027-01-02/README.md) met the training target
+only on the hidden linear frame. A polynomial reader recovered both
+hybrid square-sensor maps. Neither blind recipe passed the full task.
+[I-046](../results/i046-2027-01-02/README.md) found two-step planning
+used 889 noisy calls versus 879 for greedy information gain at full
+free-C sample recovery.
+
+**Recommendation.** Separate decoder replacement from rollout drift.
+Keep greedy information gain as a baseline. No learner expansion follows
+from these screens. Ranks 4 and above remain pending.
 
 **P0 · Research questions.** [Diagnose RD-J1](../plan/rd-j1-causal-analysis.md)
 and compare known invertible through unknown nonlinear sensors on the
