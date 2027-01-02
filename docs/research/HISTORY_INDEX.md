@@ -198,4 +198,5 @@ All level-2 and level-3 headings in [the canonical project history](../history.m
 - [2027-01-02 · AS-2 · Exact CPU runner](../history.md?plain=1#L4543-L4549)
 - [2027-01-02 · I-051 · AS-2 intervention twins](../history.md?plain=1#L4550-L4559)
 - [2027-01-02 · Ranking after I-051](../history.md?plain=1#L4560-L4566)
-- [2027-01-02 · AS-4 · Finite generator runner](../history.md?plain=1#L4567-L4573)
+- [2027-01-02 · AS-4 · Finite generator runner](../history.md?plain=1#L4567-L4574)
+- [2027-01-02 · I-052 · AS-4 finite generator extraction](../history.md?plain=1#L4575-L4582)

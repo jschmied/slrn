@@ -1,4 +1,4 @@
-# Research priorities after I-051
+# Research priorities after I-052
 
 [Owner steering](steering-2027-01-02.md) · [D1 analysis](rd-j1-causal-analysis.md)
 · [S-030](../research/sources/s-030.md) · [Active structure plan](active-structure.md)
@@ -16,9 +16,15 @@ A fixed pair could identify only two of four contingent rules.
 The selected fixed order recovered all four by call three, with
 paired edit success dependent on public numbering.
 
+**Measured · [I-052](../results/i052-2027-01-02/README.md).**
+The two-sided prior identified the four representable pairs per layout
+at ten calls but chose the wrong impostor pair. All 60 eligible
+classical exports passed at fourteen calls. The tested completion
+sets matched the union of two simpler baselines.
+
 **Recommendation · 2027-01-02.** Keep the square fixture retired
-and AS-2 twins as engineering controls. Preserve the existing
-prerequisites for extraction and transfer.
+and AS-2 twins as engineering controls. Preserve conditional and
+certified outcomes separately in future extraction comparisons.
 
 ## What changed the ranking
 
@@ -33,35 +39,13 @@ prerequisites for extraction and transfer.
 
 ## D4 · Current order
 
-**Next CPU screen · [AS-4 E0, finite generator extraction](as4-finite.md).** Test
-whether a structured export predicts missing transitions better than
-a simpler prior, then verify fidelity after serialization. [I-035e](../results/i035e-2026-12-31/README.md)
-separated two-factor fidelity from approximate replacement.
-[I-035h](../results/x5g1-2026-12-31/README.md) found classical ties.
-Start with classical arms 1 and 5 of the [AS-4 plan](active-structure.md#as-4--analytical-model-extraction).
-Use the finite quaternion subgroup as an X5 control. This leaves
-learned extraction, the S-030 comparisons and native SLRN open.
-
-- Give every solver the same 5, 6 or 7 paid source rows per action
-  for two unknown permutations of eight opaque states. Count distinct
-  completions under unrestricted permutations, even permutations,
-  symbolic relations and one-sided or two-sided quaternion products
-  in an unknown chart. Separate uniqueness under a prior from a
-  certificate valid for arbitrary permutations.
-- Use commuting and noncommuting positives, an incompatible pair
-  with matched cycle types and an impostor agreeing through row six.
-  Require ambiguity witnesses, rejection of malformed and incorrect
-  exports, exact full-domain parity and shortest goal witnesses after
-  acquisition. Count calls, chart bytes and all search and execution
-  costs. A tie favors the simpler prior. Open, deterministic, one
-  CPU core, 4 GiB, 720 s. No held inputs or training.
-
-**Why now.** I-051 already saturates the contingent two-call ceiling
-with greedy selection. Keep the twins as refusal and edit controls.
-A learned AS-2 policy needs a materially different regime. AS-3
-requires a locked acquisition procedure and independent families.
-A failure to export even a certified finite input would isolate a
-problem before either investment.
+**Completed · [AS-4 E0, finite generator extraction](as4-finite.md).**
+The fixed-log control covers classical arms 1 and 5. Retain the
+stronger priors and the indistinguishable impostor as controls.
+Exact fidelity on eligible pairs leaves learned extraction, the
+[S-030 comparisons](../research/sources/s-030.md) and native SLRN
+open. A transfer claim requires a locked acquisition procedure and
+independent families.
 
 **Deferred.** P1 X2 × X5 needs independently verified acquisition of
 an unknown rule. Neither a supplied feature class nor executing a

@@ -1,5 +1,8 @@
 # AS-4 E0 · Finite generator extraction
 
+**Completed · [I-052 open result](../results/i052-2027-01-02/README.md).**
+The original engineering protocol follows.
+
 **Prepared · 2027-01-02.** [Ranking](reset-ranking.md) · [AS-4](active-structure.md#as-4--analytical-model-extraction)
 · [R-033](../research/ideas/r-033.md) · [R-014](../research/ideas/r-014.md)
 · [S-030](../research/sources/s-030.md) · [Runner](../../slrn/reset_as4.py)

@@ -59,6 +59,14 @@ layouts. Two adaptive calls identified all four contingent rules
 versus two for a fixed pair. The selected fixed order reached full
 recovery at three calls. Its paired edit rate depended on ID order.
 
+**[Measured · I-052](../results/i052-2027-01-02/README.md).**
+At ten calls the two-sided quaternion prior uniquely recovered four
+representable pairs per layout but gave a wrong conditional answer
+on an indistinguishable impostor. Its completion sets matched the
+union of the relation and left-only sets on all tested prefixes.
+At fourteen calls 60 of 90 fits were eligible and all 60 exports
+passed exact checks.
+
 **Recommendation.** Keep these finite [intervention controls](../plan/as2-twins.md)
 as a classical baseline. The [square fixture](../plan/reset-ranking.md)
 remains retired. Independent acquisition evidence remains a prerequisite

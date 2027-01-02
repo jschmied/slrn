@@ -4571,3 +4571,12 @@ compares permutation, parity, symbolic and quaternion completions.
 A shared-prefix impostor tests conditional predictions. After unrestricted
 certification the runner verifies exports and shortest goal witnesses.
 The smoke uses a separate identity layout.
+
+## 2027-01-02 · I-052 · AS-4 finite generator extraction
+
+**Measured.** The [open screen](results/i052-2027-01-02/README.md)
+(2ecf2ae) verified every eligible classical export at fourteen calls.
+The two-sided prior recovered four action pairs per layout at ten
+calls but gave a unique wrong answer on the impostor. Its completion
+sets matched the union of two simpler baselines on this panel.
+Retain the distinction between conditional prediction and certification.
