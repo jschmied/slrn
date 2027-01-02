@@ -53,6 +53,18 @@ certified outcomes separately in future extraction comparisons.
 
 ## D4 · Current order
 
+**Next CPU screen · [AS-2 separating words](as2-suffix.md).**
+Keep the I-054 sensor and allow sequences before the terminal read.
+Determine which named tables can be certified without an action
+family prior and which twins agree on every word. Compare fixed,
+adaptive and greedy calls at two merged pairs. One core, 4 GiB,
+720 s, no seed.
+
+**Why first.** I-054 already recovered the visible sets. A more
+accurate reader cannot split identical readings. Test whether a
+change in the observed action sequence supplies the missing evidence
+before spending on policy training or changing the sensor.
+
 **Completed · [AS-4 ambiguous sensors](as4-alias.md).**
 Preserve the exact linear reader and projection checks as controls.
 The shared-class union gained 252 unique answers over the two-sided
