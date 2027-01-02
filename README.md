@@ -53,6 +53,10 @@ On [AS-2 intervention twins](docs/results/i051-2027-01-02/README.md),
 greedy information gain, EC² and minimax qualified in all four layouts.
 Two adaptive calls identified all four contingent rules versus two
 for a fixed pair.
+[Finite AS-4 extraction](docs/results/i052-2027-01-02/README.md)
+verified all 60 eligible classical exports at fourteen calls.
+At ten calls the two-sided prior made a unique wrong prediction
+on an impostor with the same observations.
 
 | Status | Finding |
 | --- | --- |

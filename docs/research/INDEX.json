@@ -1109,6 +1109,22 @@
         "docs/plan/as2-twins.md",
         "docs/results/i051-2027-01-02/README.md"
       ]
+    },
+    {
+      "id": "I-052",
+      "title": "AS-4 finite generator extraction",
+      "tracks": [
+        "representation",
+        "dynamics",
+        "learning",
+        "efficiency"
+      ],
+      "status": "completed",
+      "summary": "Measured DIAGNOSTIC. At ten calls the two-sided quaternion prior uniquely recovered four representable pairs per layout and made a wrong conditional prediction on the impostor. Its completion sets matched the union of relation and left-only sets on all 54 prefixes. At fourteen calls all 60 eligible exports passed across 90 attempted fits.",
+      "paths": [
+        "docs/plan/as4-finite.md",
+        "docs/results/i052-2027-01-02/README.md"
+      ]
     }
   ],
   "ideas": [
@@ -1471,7 +1487,8 @@
         "I-035d",
         "I-035g",
         "I-035h",
-        "I-035i"
+        "I-035i",
+        "I-052"
       ],
       "priority": "P2",
       "sources": [
@@ -1489,7 +1506,7 @@
         "dynamics",
         "efficiency"
       ],
-      "updated": "2026-12-31",
+      "updated": "2027-01-02",
       "file": "ideas/r-014.md"
     },
     {
@@ -1948,7 +1965,8 @@
         "I-048",
         "I-049",
         "I-050",
-        "I-051"
+        "I-051",
+        "I-052"
       ],
       "priority": "P1",
       "sources": [
@@ -2077,7 +2095,8 @@
         "I-048",
         "I-049",
         "I-050",
-        "I-051"
+        "I-051",
+        "I-052"
       ],
       "priority": "P0",
       "sources": [
@@ -3850,7 +3869,21 @@
       "title": "2027-01-02 · Ranking after I-051",
       "level": 2,
       "first_line": 4560,
-      "last_line": 4565,
+      "last_line": 4566,
+      "date": "2027-01-02"
+    },
+    {
+      "title": "2027-01-02 · AS-4 · Finite generator runner",
+      "level": 2,
+      "first_line": 4567,
+      "last_line": 4574,
+      "date": "2027-01-02"
+    },
+    {
+      "title": "2027-01-02 · I-052 · AS-4 finite generator extraction",
+      "level": 2,
+      "first_line": 4575,
+      "last_line": 4582,
       "date": "2027-01-02"
     }
   ],
@@ -4593,6 +4626,11 @@
     {
       "source": "R-014",
       "target": "I-035i",
+      "relation": "internal"
+    },
+    {
+      "source": "R-014",
+      "target": "I-052",
       "relation": "internal"
     },
     {
@@ -5611,6 +5649,11 @@
       "relation": "internal"
     },
     {
+      "source": "R-030",
+      "target": "I-052",
+      "relation": "internal"
+    },
+    {
       "source": "R-031",
       "target": "S-004",
       "relation": "sources"
@@ -5948,6 +5991,11 @@
     {
       "source": "R-033",
       "target": "I-051",
+      "relation": "internal"
+    },
+    {
+      "source": "R-033",
+      "target": "I-052",
       "relation": "internal"
     }
   ]

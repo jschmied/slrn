@@ -1098,5 +1098,21 @@
       "docs/plan/as2-twins.md",
       "docs/results/i051-2027-01-02/README.md"
     ]
+  },
+  {
+    "id": "I-052",
+    "title": "AS-4 finite generator extraction",
+    "tracks": [
+      "representation",
+      "dynamics",
+      "learning",
+      "efficiency"
+    ],
+    "status": "completed",
+    "summary": "Measured DIAGNOSTIC. At ten calls the two-sided quaternion prior uniquely recovered four representable pairs per layout and made a wrong conditional prediction on the impostor. Its completion sets matched the union of relation and left-only sets on all 54 prefixes. At fourteen calls all 60 eligible exports passed across 90 attempted fits.",
+    "paths": [
+      "docs/plan/as4-finite.md",
+      "docs/results/i052-2027-01-02/README.md"
+    ]
   }
 ]

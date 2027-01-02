@@ -219,6 +219,7 @@
 - [I-048](DASHBOARD.md#i-048) Calibration metric and local transition errors —  completed
 - [I-049](DASHBOARD.md#i-049) Square sensor cycles and output scaling —  completed
 - [I-050](DASHBOARD.md#i-050) Action prediction in recovered square coordinates —  completed
+- [I-052](DASHBOARD.md#i-052) AS-4 finite generator extraction —  completed
 
 **External sources**
 
@@ -298,6 +299,7 @@
 - [I-049](DASHBOARD.md#i-049) Square sensor cycles and output scaling —  completed
 - [I-050](DASHBOARD.md#i-050) Action prediction in recovered square coordinates —  completed
 - [I-051](DASHBOARD.md#i-051) AS-2 intervention twins —  completed
+- [I-052](DASHBOARD.md#i-052) AS-4 finite generator extraction —  completed
 
 **External sources**
 
@@ -374,6 +376,7 @@
 - [I-049](DASHBOARD.md#i-049) Square sensor cycles and output scaling —  completed
 - [I-050](DASHBOARD.md#i-050) Action prediction in recovered square coordinates —  completed
 - [I-051](DASHBOARD.md#i-051) AS-2 intervention twins —  completed
+- [I-052](DASHBOARD.md#i-052) AS-4 finite generator extraction —  completed
 
 **External sources**
 
@@ -449,6 +452,7 @@
 - [I-043](DASHBOARD.md#i-043) Classical AS-1 adaptive identification —  completed
 - [I-046](DASHBOARD.md#i-046) Noisy AS-1 classical identification with exact refusals —  completed
 - [I-051](DASHBOARD.md#i-051) AS-2 intervention twins —  completed
+- [I-052](DASHBOARD.md#i-052) AS-4 finite generator extraction —  completed
 
 **External sources**
 
