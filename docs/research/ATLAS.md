@@ -93,6 +93,12 @@ indistinguishable under every word. At two merges the adaptive optimum
 saved 2.574% of calls over the best fixed order and 1.083% over
 greedy to identify the observable class.
 
+**[Measured · I-056](../results/i056-2027-01-02/README.md).**
+Frozen least squares and classical differences both certified
+48/48 at 17 transitions. Independent target fitting needed 18 or 20.
+The saving was 6.17% at equal reset and transition prices across
+the batch. A single target cost more with source calibration.
+
 **Recommendation.** Keep these finite [intervention controls](../plan/as2-twins.md)
 as a classical baseline. The [square fixture](../plan/reset-ranking.md)
 remains retired. Independent acquisition evidence remains a prerequisite
