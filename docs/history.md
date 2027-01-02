@@ -4485,3 +4485,18 @@ identity. Synthetic checks only. The original task verdict stands.
 accurate fresh readout. A privileged one-scalar correction recovered
 the full hiddenD hybrid task. Investigate local updates and blind metric
 estimation. No change to the original blind result.
+
+## 2027-01-02 · Prepare local transition and blind metric checks
+
+**Proposed.** [Two I-047 follow-ups](plan/reset-local.md) decompose
+last-step residuals on the square sensors and test a quadratic form
+estimated from observed hiddenD pairs. The latter preserves the scalar
+budget and removes the known frame from inference. Synthetic checks only.
+
+## 2027-01-02 · I-048 · Calibration metric and local transition errors
+
+**Measured.** The [open replay](results/i048-2027-01-02/README.md)
+(16b6487) recovered the full hiddenD hybrid task using a quadratic
+metric from calibration observations and one stored scalar. On squares
+the first-order decoder expansion already crossed tolerance on all
+1,305 new hybrid misses. A bilinear refit passed 0/20 restart panels.

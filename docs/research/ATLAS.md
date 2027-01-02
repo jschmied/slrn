@@ -38,10 +38,17 @@ free-C sample recovery.
 Hybrid polynomial readouts recovered freshly encoded observations on
 all 20 square-sensor panels. One local transition missed the gate on
 every panel. The hiddenD hybrid passed with a privileged scalar radius
-correction under both readers. The blind verdict stands.
+correction under both readers.
 
-**Recommendation.** Isolate local update error and test whether calibration
-pairs reveal the radius metric. Keep greedy information gain as a baseline.
+**[Measured · I-048](../results/i048-2027-01-02/README.md).**
+A quadratic metric fitted to calibration observation pairs plus one
+stored scalar recovered the full hiddenD hybrid task with both readers.
+The first-order expansion already missed all 1,305 new hybrid failures
+on square sensors. A bilinear refit recovered 0/20 restart panels.
+
+**Recommendation.** Keep the hiddenD result scoped to the open linear
+frame and supplied invariant family. Separate encoder distortion from
+transition error on squares. Keep greedy information gain as a baseline.
 Ranks 4 and above remain pending.
 
 **P0 · Research questions.** [Diagnose RD-J1](../plan/rd-j1-causal-analysis.md)

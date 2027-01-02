@@ -1048,6 +1048,21 @@
         "docs/plan/reset-rollout.md",
         "docs/results/i047-2027-01-02/README.md"
       ]
+    },
+    {
+      "id": "I-048",
+      "title": "Calibration metric and local transition errors",
+      "tracks": [
+        "representation",
+        "dynamics",
+        "learning"
+      ],
+      "status": "completed",
+      "summary": "Measured DIAGNOSTIC. On open hiddenD both hybrid readers passed the full task with a quadratic metric fitted from calibration observation pairs and one stored scalar. Euclidean, whitening, plain and all Adam controls failed. On squares the first-order expansion already missed all 1,305 new hybrid failures. Learned and refitted steps each passed 0/20 restart panels.",
+      "paths": [
+        "docs/plan/reset-local.md",
+        "docs/results/i048-2027-01-02/README.md"
+      ]
     }
   ],
   "ideas": [
@@ -1883,7 +1898,8 @@
         "I-044",
         "I-045",
         "I-046",
-        "I-047"
+        "I-047",
+        "I-048"
       ],
       "priority": "P1",
       "sources": [
@@ -2008,7 +2024,8 @@
         "I-044",
         "I-045",
         "I-046",
-        "I-047"
+        "I-047",
+        "I-048"
       ],
       "priority": "P0",
       "sources": [
@@ -3711,7 +3728,21 @@
       "title": "2027-01-02 · I-047 · Decoder replacement and radial drift",
       "level": 2,
       "first_line": 4481,
-      "last_line": 4487,
+      "last_line": 4488,
+      "date": "2027-01-02"
+    },
+    {
+      "title": "2027-01-02 · Prepare local transition and blind metric checks",
+      "level": 2,
+      "first_line": 4489,
+      "last_line": 4495,
+      "date": "2027-01-02"
+    },
+    {
+      "title": "2027-01-02 · I-048 · Calibration metric and local transition errors",
+      "level": 2,
+      "first_line": 4496,
+      "last_line": 4502,
       "date": "2027-01-02"
     }
   ],
@@ -5452,6 +5483,11 @@
       "relation": "internal"
     },
     {
+      "source": "R-030",
+      "target": "I-048",
+      "relation": "internal"
+    },
+    {
       "source": "R-031",
       "target": "S-004",
       "relation": "sources"
@@ -5769,6 +5805,11 @@
     {
       "source": "R-033",
       "target": "I-047",
+      "relation": "internal"
+    },
+    {
+      "source": "R-033",
+      "target": "I-048",
       "relation": "internal"
     }
   ]

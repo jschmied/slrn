@@ -215,6 +215,7 @@
 - [I-044](DASHBOARD.md#i-044) Frozen I-037 E2 maps on the original development split —  completed
 - [I-045](DASHBOARD.md#i-045) Open ladder optimization and probe adequacy —  completed
 - [I-047](DASHBOARD.md#i-047) Frozen decoder replacement and radius drift —  completed
+- [I-048](DASHBOARD.md#i-048) Calibration metric and local transition errors —  completed
 
 **External sources**
 
@@ -290,6 +291,7 @@
 - [I-045](DASHBOARD.md#i-045) Open ladder optimization and probe adequacy —  completed
 - [I-046](DASHBOARD.md#i-046) Noisy AS-1 classical identification with exact refusals —  completed
 - [I-047](DASHBOARD.md#i-047) Frozen decoder replacement and radius drift —  completed
+- [I-048](DASHBOARD.md#i-048) Calibration metric and local transition errors —  completed
 
 **External sources**
 
@@ -362,6 +364,7 @@
 - [I-045](DASHBOARD.md#i-045) Open ladder optimization and probe adequacy —  completed
 - [I-046](DASHBOARD.md#i-046) Noisy AS-1 classical identification with exact refusals —  completed
 - [I-047](DASHBOARD.md#i-047) Frozen decoder replacement and radius drift —  completed
+- [I-048](DASHBOARD.md#i-048) Calibration metric and local transition errors —  completed
 
 **External sources**
 
