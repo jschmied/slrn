@@ -33,7 +33,7 @@ prerequisites for extraction and transfer.
 
 ## D4 · Current order
 
-**Next CPU screen · AS-4 E0, finite generator extraction.** Test
+**Next CPU screen · [AS-4 E0, finite generator extraction](as4-finite.md).** Test
 whether a structured export predicts missing transitions better than
 a simpler prior, then verify fidelity after serialization. [I-035e](../results/i035e-2026-12-31/README.md)
 separated two-factor fidelity from approximate replacement.

@@ -4563,3 +4563,11 @@ fixed order passing both. Keep these fixtures as classical controls.
 comes next. Compare missing transitions under several priors, then
 separate export fidelity from acquisition. Keep AS-2 twins as controls
 and reserve independent families for a locked transfer procedure.
+
+## 2027-01-02 · AS-4 · Finite generator runner
+
+**Prepared · E0.** The [fixed-log classical screen](plan/as4-finite.md)
+compares permutation, parity, symbolic and quaternion completions.
+A shared-prefix impostor tests conditional predictions. After unrestricted
+certification the runner verifies exports and shortest goal witnesses.
+The smoke uses a separate identity layout.
