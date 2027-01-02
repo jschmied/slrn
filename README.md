@@ -57,6 +57,9 @@ for a fixed pair.
 verified all 60 eligible classical exports at fourteen calls.
 At ten calls the two-sided prior made a unique wrong prediction
 on an impostor with the same observations.
+The [finite census](docs/results/i053-2027-01-02/README.md)
+found that short-cycle checks matched the two-sided model on all
+2,072 ten-call logs. The tie fails on an outside example.
 
 | Status | Finding |
 | --- | --- |

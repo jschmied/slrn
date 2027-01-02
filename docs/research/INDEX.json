@@ -1125,6 +1125,21 @@
         "docs/plan/as4-finite.md",
         "docs/results/i052-2027-01-02/README.md"
       ]
+    },
+    {
+      "id": "I-053",
+      "title": "AS-4 finite prior census",
+      "tracks": [
+        "representation",
+        "dynamics",
+        "learning"
+      ],
+      "status": "completed",
+      "summary": "Measured DIAGNOSTIC. The two-sided model gave 1,982 correct conditional singletons on 2,072 logs. All 1,222 gains over the union came from extra classes. Both short-cycle filters and the exact signed-pairing prior matched the full two-sided sets on all tested logs. The cycle tie fails on an outside counterexample.",
+      "paths": [
+        "docs/plan/as4-census.md",
+        "docs/results/i053-2027-01-02/README.md"
+      ]
     }
   ],
   "ideas": [
@@ -1488,7 +1503,8 @@
         "I-035g",
         "I-035h",
         "I-035i",
-        "I-052"
+        "I-052",
+        "I-053"
       ],
       "priority": "P2",
       "sources": [
@@ -1966,7 +1982,8 @@
         "I-049",
         "I-050",
         "I-051",
-        "I-052"
+        "I-052",
+        "I-053"
       ],
       "priority": "P1",
       "sources": [
@@ -2096,7 +2113,8 @@
         "I-049",
         "I-050",
         "I-051",
-        "I-052"
+        "I-052",
+        "I-053"
       ],
       "priority": "P0",
       "sources": [
@@ -3883,7 +3901,14 @@
       "title": "2027-01-02 · I-052 · AS-4 finite generator extraction",
       "level": 2,
       "first_line": 4575,
-      "last_line": 4582,
+      "last_line": 4583,
+      "date": "2027-01-02"
+    },
+    {
+      "title": "2027-01-02 · I-053 · AS-4 finite prior census",
+      "level": 2,
+      "first_line": 4584,
+      "last_line": 4591,
       "date": "2027-01-02"
     }
   ],
@@ -4631,6 +4656,11 @@
     {
       "source": "R-014",
       "target": "I-052",
+      "relation": "internal"
+    },
+    {
+      "source": "R-014",
+      "target": "I-053",
       "relation": "internal"
     },
     {
@@ -5654,6 +5684,11 @@
       "relation": "internal"
     },
     {
+      "source": "R-030",
+      "target": "I-053",
+      "relation": "internal"
+    },
+    {
       "source": "R-031",
       "target": "S-004",
       "relation": "sources"
@@ -5996,6 +6031,11 @@
     {
       "source": "R-033",
       "target": "I-052",
+      "relation": "internal"
+    },
+    {
+      "source": "R-033",
+      "target": "I-053",
       "relation": "internal"
     }
   ]

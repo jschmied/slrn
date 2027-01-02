@@ -220,6 +220,7 @@
 - [I-049](DASHBOARD.md#i-049) Square sensor cycles and output scaling —  completed
 - [I-050](DASHBOARD.md#i-050) Action prediction in recovered square coordinates —  completed
 - [I-052](DASHBOARD.md#i-052) AS-4 finite generator extraction —  completed
+- [I-053](DASHBOARD.md#i-053) AS-4 finite prior census —  completed
 
 **External sources**
 
@@ -300,6 +301,7 @@
 - [I-050](DASHBOARD.md#i-050) Action prediction in recovered square coordinates —  completed
 - [I-051](DASHBOARD.md#i-051) AS-2 intervention twins —  completed
 - [I-052](DASHBOARD.md#i-052) AS-4 finite generator extraction —  completed
+- [I-053](DASHBOARD.md#i-053) AS-4 finite prior census —  completed
 
 **External sources**
 
@@ -377,6 +379,7 @@
 - [I-050](DASHBOARD.md#i-050) Action prediction in recovered square coordinates —  completed
 - [I-051](DASHBOARD.md#i-051) AS-2 intervention twins —  completed
 - [I-052](DASHBOARD.md#i-052) AS-4 finite generator extraction —  completed
+- [I-053](DASHBOARD.md#i-053) AS-4 finite prior census —  completed
 
 **External sources**
 

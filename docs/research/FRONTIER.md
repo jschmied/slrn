@@ -67,6 +67,13 @@ union of the relation and left-only sets on all tested prefixes.
 At fourteen calls 60 of 90 fits were eligible and all 60 exports
 passed exact checks.
 
+**[Measured · I-053](../results/i053-2027-01-02/README.md).**
+The finite census found 1,982 correct conditional singletons in
+2,072 logs. All 1,222 gains over the union came from the 23 extra
+classes. Short-cycle checks matched the two-sided sets here but
+admit an outside counterexample. Signed pairing is exact throughout
+this eight-state family.
+
 **Recommendation.** Keep these finite [intervention controls](../plan/as2-twins.md)
 as a classical baseline. The [square fixture](../plan/reset-ranking.md)
 remains retired. Independent acquisition evidence remains a prerequisite

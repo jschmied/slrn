@@ -1,0 +1,13 @@
+group,pool,outside,wrong_conditional
+all,cycles,0,0
+all,direct,72400,69370
+all,even,16456,15856
+all,fingerprint,0,0
+extra,cycles,0,0
+extra,direct,44984,42770
+extra,even,10208,9776
+extra,fingerprint,0,0
+shared,cycles,0,0
+shared,direct,27416,26600
+shared,even,6248,6080
+shared,fingerprint,0,0

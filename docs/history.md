@@ -4580,3 +4580,12 @@ The two-sided prior recovered four action pairs per layout at ten
 calls but gave a unique wrong answer on the impostor. Its completion
 sets matched the union of two simpler baselines on this panel.
 Retain the distinction between conditional prediction and certification.
+
+## 2027-01-02 · I-053 · AS-4 finite prior census
+
+**Measured.** The [ten-call census](results/i053-2027-01-02/README.md)
+(d91fa75) covered all 37 two-sided classes under all 56 shared
+five-source masks. All 1,222 additional unique answers over the
+union came from extra classes. Short-cycle checks matched all
+2,072 two-sided sets. The audit gives a counterexample to extending
+that cycle tie beyond these logs.
