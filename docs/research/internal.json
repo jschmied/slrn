@@ -1129,5 +1129,20 @@
       "docs/plan/as4-census.md",
       "docs/results/i053-2027-01-02/README.md"
     ]
+  },
+  {
+    "id": "I-054",
+    "title": "AS-4 ambiguous sensor readings",
+    "tracks": [
+      "representation",
+      "dynamics",
+      "learning"
+    ],
+    "status": "completed",
+    "summary": "Measured DIAGNOSTIC. With two merged pairs the two-sided prior uniquely recovered 6,840 of 7,770 in-family rules versus 6,588 for the joint cycle fingerprint. The narrower union won on shared classes but gave 42 wrong singletons on extra classes at this level. The two-sided model gave two wrong singletons on the outside control at four merges. Twins preclude unconditional identification.",
+    "paths": [
+      "docs/plan/as4-alias.md",
+      "docs/results/i054-2027-01-02/README.md"
+    ]
   }
 ]

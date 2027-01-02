@@ -79,6 +79,13 @@ classes. Short-cycle checks matched the two-sided sets here but
 admit an outside counterexample. Signed pairing is exact throughout
 this eight-state family.
 
+**[Measured · I-054](../results/i054-2027-01-02/README.md).**
+With two merged state pairs the two-sided rule constraint uniquely
+recovered 6,840 of 7,770 in-family rules versus 6,588 for the joint
+cycle fingerprint. The fitted reader preserved every tied label set.
+Identical observations admitted outside twins. At four merges the
+two-sided fit gave two unique wrong answers on the outside control.
+
 **Recommendation.** Keep these finite [intervention controls](../plan/as2-twins.md)
 as a classical baseline. The [square fixture](../plan/reset-ranking.md)
 remains retired. Independent acquisition evidence remains a prerequisite

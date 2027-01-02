@@ -60,6 +60,9 @@ on an impostor with the same observations.
 The [finite census](docs/results/i053-2027-01-02/README.md)
 found that short-cycle checks matched the two-sided model on all
 2,072 ten-call logs. The tie fails on an outside example.
+With [two merged state pairs](docs/results/i054-2027-01-02/README.md)
+the two-sided model recovered 252 more in-family rules than the
+joint cycle fingerprint. These predictions depend on the prior.
 
 | Status | Finding |
 | --- | --- |

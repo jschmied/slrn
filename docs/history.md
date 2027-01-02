@@ -4589,3 +4589,12 @@ five-source masks. All 1,222 additional unique answers over the
 union came from extra classes. Short-cycle checks matched all
 2,072 two-sided sets. The audit gives a counterexample to extending
 that cycle tie beyond these logs.
+
+## 2027-01-02 · I-054 · AS-4 ambiguous sensor readings
+
+**Measured.** The [sensor comparison](results/i054-2027-01-02/README.md)
+(264dadb) found 252 more unique in-family answers under the two-sided
+constraint than the joint cycle fingerprint at two merges. The union
+won on shared classes but gave 42 wrong answers on extra classes at
+this level. The exact reader preserved ties. Twin errors show that
+the rule predictions still depend on the assumed family.

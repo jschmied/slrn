@@ -1140,6 +1140,21 @@
         "docs/plan/as4-census.md",
         "docs/results/i053-2027-01-02/README.md"
       ]
+    },
+    {
+      "id": "I-054",
+      "title": "AS-4 ambiguous sensor readings",
+      "tracks": [
+        "representation",
+        "dynamics",
+        "learning"
+      ],
+      "status": "completed",
+      "summary": "Measured DIAGNOSTIC. With two merged pairs the two-sided prior uniquely recovered 6,840 of 7,770 in-family rules versus 6,588 for the joint cycle fingerprint. The narrower union won on shared classes but gave 42 wrong singletons on extra classes at this level. The two-sided model gave two wrong singletons on the outside control at four merges. Twins preclude unconditional identification.",
+      "paths": [
+        "docs/plan/as4-alias.md",
+        "docs/results/i054-2027-01-02/README.md"
+      ]
     }
   ],
   "ideas": [
@@ -1504,7 +1519,8 @@
         "I-035h",
         "I-035i",
         "I-052",
-        "I-053"
+        "I-053",
+        "I-054"
       ],
       "priority": "P2",
       "sources": [
@@ -1983,7 +1999,8 @@
         "I-050",
         "I-051",
         "I-052",
-        "I-053"
+        "I-053",
+        "I-054"
       ],
       "priority": "P1",
       "sources": [
@@ -2114,7 +2131,8 @@
         "I-050",
         "I-051",
         "I-052",
-        "I-053"
+        "I-053",
+        "I-054"
       ],
       "priority": "P0",
       "sources": [
@@ -3908,7 +3926,14 @@
       "title": "2027-01-02 · I-053 · AS-4 finite prior census",
       "level": 2,
       "first_line": 4584,
-      "last_line": 4591,
+      "last_line": 4592,
+      "date": "2027-01-02"
+    },
+    {
+      "title": "2027-01-02 · I-054 · AS-4 ambiguous sensor readings",
+      "level": 2,
+      "first_line": 4593,
+      "last_line": 4600,
       "date": "2027-01-02"
     }
   ],
@@ -4661,6 +4686,11 @@
     {
       "source": "R-014",
       "target": "I-053",
+      "relation": "internal"
+    },
+    {
+      "source": "R-014",
+      "target": "I-054",
       "relation": "internal"
     },
     {
@@ -5689,6 +5719,11 @@
       "relation": "internal"
     },
     {
+      "source": "R-030",
+      "target": "I-054",
+      "relation": "internal"
+    },
+    {
       "source": "R-031",
       "target": "S-004",
       "relation": "sources"
@@ -6036,6 +6071,11 @@
     {
       "source": "R-033",
       "target": "I-053",
+      "relation": "internal"
+    },
+    {
+      "source": "R-033",
+      "target": "I-054",
       "relation": "internal"
     }
   ]

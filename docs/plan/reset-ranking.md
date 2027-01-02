@@ -1,4 +1,4 @@
-# Research priorities after I-053
+# Research priorities after I-054
 
 [Owner steering](steering-2027-01-02.md) · [D1 analysis](rd-j1-causal-analysis.md)
 · [S-030](../research/sources/s-030.md) · [Active structure plan](active-structure.md)
@@ -29,6 +29,13 @@ classes. Short-cycle checks matched the two-sided sets here but
 admit an outside counterexample. Signed pairing is exact throughout
 this eight-state family.
 
+**[Measured · I-054](../results/i054-2027-01-02/README.md).**
+With two merged state pairs the two-sided rule constraint uniquely
+recovered 6,840 of 7,770 in-family rules versus 6,588 for the joint
+cycle fingerprint. The fitted reader preserved every tied label set.
+Identical observations admitted outside twins. At four merges the
+two-sided fit gave two unique wrong answers on the outside control.
+
 **Recommendation · 2027-01-02.** Keep the square fixture retired
 and AS-2 twins as engineering controls. Preserve conditional and
 certified outcomes separately in future extraction comparisons.
@@ -45,6 +52,13 @@ certified outcomes separately in future extraction comparisons.
 | [I-043](../results/i043-2027-01-02/README.md) found 240 versus 262 calls at full recovery on the clean coupled prior, an 8.397% saving for optimal adaptation over the best fixed order. [I-046](../results/i046-2027-01-02/README.md) used 889 calls for two-step planning versus 879 for greedy information gain at 128/128 noisy free-C recovery. Noisy coupled totals were 602 versus 595. | Neither screen cleared 20%. Only the clean comparison gives an exact adaptive ceiling on its objective. The noisy sample shows little observed headroom and leaves the optimum unknown. Keep greedy information gain as a baseline. Require a materially different observation regime before policy training. |
 
 ## D4 · Current order
+
+**Completed · [AS-4 ambiguous sensors](as4-alias.md).**
+Preserve the exact linear reader and projection checks as controls.
+The shared-class union gained 252 unique answers over the two-sided
+fit at two merges but made 42 unique errors on extra classes at that
+level. Keep coverage and prior errors visible. A new measurement
+that distinguishes twins is necessary for unrestricted recovery.
 
 **Completed · [AS-4 finite prior census](as4-census.md).**
 Retain short cycles and signed pairing as baselines for this domain.
