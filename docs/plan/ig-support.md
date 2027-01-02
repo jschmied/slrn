@@ -1,5 +1,7 @@
 # IG · Does the blind fit need more support?
 
+**[I-066 · STOP](../results/i066-2027-01-02/README.md).** See the paired support audit. The original lock follows.
+
 **Development lock after [I-065](../results/i065-2027-01-02/README.md).**
 One new paired shallow draw 891901. Separate the effect of more visible
 support on the same polynomial estimator from the effect of a richer

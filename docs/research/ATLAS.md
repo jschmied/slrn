@@ -34,6 +34,8 @@ The earlier priorities below retain their original scope.
 
 **[Measured · I-065 · STOP](../results/i065-2027-01-02/README.md).** All six recurrent arms passed identity but failed hidden. Indexed solved 174/256 hidden hits and unpacked indexed 172/256. IG solved 155/256, rising to 175/256 with correction disabled. Depth stays closed.
 
+**[Measured · I-066 · STOP](../results/i066-2027-01-02/README.md).** Indexed hidden hits rose from 162 to 212 to 211 at 32, 64 and 128 pairs. At 128, unpacked degree ten solved 255/256 versus 212/256 for unpacked degree six. No learned arm passed. Stop escalating support.
+
 ## Representation discovery first · 2027-01-02
 
 [Owner steering](../plan/steering-2027-01-02.md) set the morning

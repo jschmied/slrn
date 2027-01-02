@@ -4672,3 +4672,7 @@ conditional tests. See [roadmap](plan/roadmap-ig.md) and
 ## 2027-01-02 · I-065 · Blind acquisition from visible pairs
 
 **[Measured STOP](results/i065-2027-01-02/README.md).** All six recurrent arms passed identity but failed hidden. Indexed solved 174/256 hidden hits and unpacked indexed 172/256. IG solved 155/256, rising to 175/256 with correction disabled. Depth stays closed.
+
+## 2027-01-02 · I-066 · Nested support and polynomial approximation
+
+**[Measured STOP](results/i066-2027-01-02/README.md).** Indexed hidden hits rose from 162 to 212 to 211 at 32, 64 and 128 pairs. At 128, unpacked degree ten solved 255/256 versus 212/256 for unpacked degree six. No learned arm passed. Stop escalating support.
