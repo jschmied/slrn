@@ -49,6 +49,10 @@ all 20 hybrid restart gates.
 the recovered coordinates passed both full square tasks. Projecting
 the hybrid predictions into those coordinates still missed every
 restart gate.
+On [AS-2 intervention twins](docs/results/i051-2027-01-02/README.md),
+greedy information gain, EC² and minimax qualified in all four layouts.
+Two adaptive calls identified all four contingent rules versus two
+for a fixed pair.
 
 | Status | Finding |
 | --- | --- |

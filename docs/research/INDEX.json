@@ -1093,6 +1093,22 @@
         "docs/plan/reset-ranking.md",
         "docs/results/i050-2027-01-02/README.md"
       ]
+    },
+    {
+      "id": "I-051",
+      "title": "AS-2 intervention twins",
+      "tracks": [
+        "representation",
+        "learning",
+        "memory",
+        "efficiency"
+      ],
+      "status": "completed",
+      "summary": "Measured DIAGNOSTIC. Greedy information gain, EC² and minimax qualified in all four layouts. Two adaptive calls identified 4/4 contingent rules versus 2/4 for a fixed pair. The selected fixed order reached full recovery at three calls but passed 1/2 or 0/2 paired edits depending on public IDs. Permanent ambiguity and conflict checks passed.",
+      "paths": [
+        "docs/plan/as2-twins.md",
+        "docs/results/i051-2027-01-02/README.md"
+      ]
     }
   ],
   "ideas": [
@@ -1931,7 +1947,8 @@
         "I-047",
         "I-048",
         "I-049",
-        "I-050"
+        "I-050",
+        "I-051"
       ],
       "priority": "P1",
       "sources": [
@@ -2059,7 +2076,8 @@
         "I-047",
         "I-048",
         "I-049",
-        "I-050"
+        "I-050",
+        "I-051"
       ],
       "priority": "P0",
       "sources": [
@@ -3818,7 +3836,14 @@
       "title": "2027-01-02 · AS-2 · Exact CPU runner",
       "level": 2,
       "first_line": 4543,
-      "last_line": 4548,
+      "last_line": 4549,
+      "date": "2027-01-02"
+    },
+    {
+      "title": "2027-01-02 · I-051 · AS-2 intervention twins",
+      "level": 2,
+      "first_line": 4550,
+      "last_line": 4558,
       "date": "2027-01-02"
     }
   ],
@@ -5574,6 +5599,11 @@
       "relation": "internal"
     },
     {
+      "source": "R-030",
+      "target": "I-051",
+      "relation": "internal"
+    },
+    {
       "source": "R-031",
       "target": "S-004",
       "relation": "sources"
@@ -5906,6 +5936,11 @@
     {
       "source": "R-033",
       "target": "I-050",
+      "relation": "internal"
+    },
+    {
+      "source": "R-033",
+      "target": "I-051",
       "relation": "internal"
     }
   ]

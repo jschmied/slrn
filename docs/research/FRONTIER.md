@@ -53,10 +53,16 @@ square tasks. Even with observed radius the projected hybrid passed
 0/20 restart panels. The comparison leaves the component responsible
 for the direction error unresolved.
 
-**Recommendation.** [Retire the open square fixture](../plan/reset-ranking.md).
-Move to [AS-2 intervention twins](../plan/as2-twins.md).
-Keep greedy information gain as the AS-1 baseline. Independent
-acquisition evidence remains a prerequisite for P1 X2 × X5.
+**[Measured · I-051](../results/i051-2027-01-02/README.md).**
+Greedy information gain, EC² and minimax qualified on all four AS-2
+layouts. Two adaptive calls identified all four contingent rules
+versus two for a fixed pair. The selected fixed order reached full
+recovery at three calls. Its paired edit rate depended on ID order.
+
+**Recommendation.** Keep these finite [intervention controls](../plan/as2-twins.md)
+as a classical baseline. The [square fixture](../plan/reset-ranking.md)
+remains retired. Independent acquisition evidence remains a prerequisite
+for P1 X2 × X5.
 
 **P0 · Research questions.** [Diagnose RD-J1](../plan/rd-j1-causal-analysis.md)
 and compare known invertible through unknown nonlinear sensors on the

@@ -1,4 +1,4 @@
-# Research priorities after I-050
+# Research priorities after I-051
 
 [Owner steering](steering-2027-01-02.md) · [D1 analysis](rd-j1-causal-analysis.md)
 · [S-030](../research/sources/s-030.md) · [Active structure plan](active-structure.md)
@@ -10,9 +10,15 @@ tasks. With the same final reader, the projected hybrid missed every
 restart panel even with observed radius. Direction errors persist.
 The failed component within the hybrid remains unresolved.
 
-**Recommendation · 2027-01-02.** Retire this open fixture and move
-to **AS-2**. Stop tuning output scales, decoder cycles and AS-1 policies
-on the current families.
+**Measured · [I-051](../results/i051-2027-01-02/README.md).**
+Three classical policies qualified on AS-2 intervention twins.
+A fixed pair could identify only two of four contingent rules.
+The selected fixed order recovered all four by call three, with
+paired edit success dependent on public numbering.
+
+**Recommendation · 2027-01-02.** Keep the square fixture retired
+and AS-2 twins as engineering controls. Preserve the existing
+prerequisites for extraction and transfer.
 
 ## What changed the ranking
 
@@ -27,16 +33,14 @@ on the current families.
 
 ## D4 · Current order
 
-1. **[AS-2 intervention twins](as2-twins.md).**
-   Next independent P0 question. Check whether a paid observation
-   resolves a consequential ambiguity, whether unrelated answers
-   survive an edit, and whether the solver refuses impossible cases.
-   Exact separation sets and EC² set the classical bar. This question
-   survives the small AS-1 savings.
-2. **AS-4, then AS-3.** Extraction needs a verified input chart and
-   matched direct and symbolic baselines. Transfer needs a locked
-   acquisition procedure and independent families. A single open
-   success cannot meet either evidence requirement.
+**Classical screen completed.** The [AS-2 design](as2-twins.md)
+has exact baselines for selection, edits and refusal. A learned
+advantage on other observation regimes remains an open question.
+
+**AS-4, then AS-3.** Extraction needs a verified input chart and
+matched direct and symbolic baselines. Transfer needs a locked
+acquisition procedure and independent families. A single open
+success cannot meet either evidence requirement.
 
 **Deferred.** P1 X2 × X5 needs independently verified acquisition of
 an unknown rule. Neither a supplied feature class nor executing a

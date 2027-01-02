@@ -4546,3 +4546,13 @@ paired logs. No pilot, training or held evaluation has run.
 adds table and independent Boolean checks, exact policy trees and
 paired edit controls. The smoke covers one layout. A complete
 four-layout open receipt is required for a measured record.
+
+## 2027-01-02 · I-051 · AS-2 intervention twins
+
+**Measured.** The [open screen](results/i051-2027-01-02/README.md)
+(0138a2d) qualified greedy information gain, EC² and minimax in
+all four layouts. Two adaptive calls identified four contingent
+rules versus two for a common pair. The selected fixed order used
+nine calls across four worlds and passed one or zero paired edits
+depending on numbering. A separate exact check found a ten-call
+fixed order passing both. Keep these fixtures as classical controls.

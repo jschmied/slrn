@@ -1,5 +1,8 @@
 # AS-2 · Intervention twins and verifiable refusals
 
+**Completed · [I-051 open result](../results/i051-2027-01-02/README.md).**
+The original design and decision criteria follow.
+
 **Proposed · E0 · 2027-01-02.** [Owner priorities](steering-2027-01-02.md)
 · [AS-2 hypothesis and gates](active-structure.md#as-2--discovery-through-intervention)
 · [R-033](../research/ideas/r-033.md) · [R-030](../research/ideas/r-030.md)
