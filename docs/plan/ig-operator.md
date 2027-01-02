@@ -1,5 +1,7 @@
 # IG · Shallow execution with support-fitted operators
 
+**[I-064 · STOP](../results/i064-2027-01-02/README.md).** See the assisted execution audit and STOP diagnostics. The original lock follows.
+
 **Development lock after [I-063](../results/i063-2027-01-02/README.md).**
 One new paired run, 891899. Test whether a precise transition from public
 support lets the cells route, revise and stop on shallow tasks. The fit

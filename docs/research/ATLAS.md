@@ -30,6 +30,8 @@ The earlier priorities below retain their original scope.
 
 **[Measured · I-063](../results/i063-2027-01-02/README.md).** No arm passed. IG got the first route right on 251/256 identity and 252/256 hidden hits. Median first-state errors of .131 and .185 exceeded .020. All arms scored zero at depths 3–4 in both views. Depth stays closed.
 
+**[Measured · I-064 · STOP](../results/i064-2027-01-02/README.md).** Assisted execution with the chart family supplied. Indexed solved 256/242 identity and hidden hits. IG solved 243/227. No learned arm passed both views. The post hoc public goal test would pass four arms. Prefer blind acquisition next.
+
 ## Representation discovery first · 2027-01-02
 
 [Owner steering](../plan/steering-2027-01-02.md) set the morning
