@@ -1,20 +1,18 @@
-# Research priorities after I-049
+# Research priorities after I-050
 
 [Owner steering](steering-2027-01-02.md) · [D1 analysis](rd-j1-causal-analysis.md)
 · [S-030](../research/sources/s-030.md) · [Active structure plan](active-structure.md)
 · [R-030](../research/ideas/r-030.md) · [R-033](../research/ideas/r-033.md)
 
-**Recommendation · 2027-01-02.** Run one final square-sensor diagnostic.
-Use the two coordinates already estimated in I-049 to predict the next
-observation. Compare the direction supplied by the frozen hybrid with
-a transition fitted directly in those coordinates. Give both the same
-decoder. This can tell us whether the observation contains a usable
-action representation even where the hybrid rollout fails.
+**Measured · [I-050](../results/i050-2027-01-02/README.md).**
+The direct bilinear fit in the I-049 coordinates passed both full
+tasks. With the same final reader, the projected hybrid missed every
+restart panel even with observed radius. Direction errors persist.
+The failed component within the hybrid remains unresolved.
 
-Then retire this open fixture and move to **AS-2**. Stop tuning output
-scales, decoder cycles and AS-1 policies on the current families.
-The proposal below is a design for a future runner. No new run or
-seed is allocated here.
+**Recommendation · 2027-01-02.** Retire this open fixture and move
+to **AS-2**. Stop tuning output scales, decoder cycles and AS-1 policies
+on the current families.
 
 ## What changed the ranking
 
@@ -29,16 +27,13 @@ seed is allocated here.
 
 ## D4 · Current order
 
-1. **Square coordinates.** One paired replay can distinguish a bad
-   feature readout from a bad predicted direction and test a direct
-   classical alternative. It needs no new observations.
-2. **[AS-2 intervention twins](active-structure.md#as-2--discovery-through-intervention).**
+1. **[AS-2 intervention twins](active-structure.md#as-2--discovery-through-intervention).**
    Next independent P0 question. Check whether a paid observation
    resolves a consequential ambiguity, whether unrelated answers
    survive an edit, and whether the solver refuses impossible cases.
    Exact separation sets and EC² set the classical bar. This question
    survives the small AS-1 savings.
-3. **AS-4, then AS-3.** Extraction needs a verified input chart and
+2. **AS-4, then AS-3.** Extraction needs a verified input chart and
    matched direct and symbolic baselines. Transfer needs a locked
    acquisition procedure and independent families. A single open
    success cannot meet either evidence requirement.
@@ -51,6 +46,9 @@ separate design question. The [closed decisions](../research/CLOSED.md)
 and [I-041](../results/i041-2027-01-01/README.md) cost verdict stand.
 
 ## D6 · One final diagnostic on squareD and squareC
+
+**Completed.** The following protocol predates the
+[measured result](../results/i050-2027-01-02/README.md).
 
 **Question.** Does the two-column factor that supplied I-049's scalar
 also support a full rollout? I-048 refitted a transition on the learned
@@ -129,6 +127,35 @@ predictions.
 After this comparison, move to AS-2 regardless of the square outcome.
 Archive partial results by law. No additional square sweep, AS-4 claim
 or automatic move to P1 follows.
+
+### Reproduce the comparison
+
+Use the original environment and fresh output paths. Supply uncompressed
+I-042, I-045 and **corrected** I-049 square metric receipts. The last
+input has SHA-256 `8cce2bf95061f46dfe793935870643568b7d2f37ec9a7e48a438bdc63d205110`.
+The runner checks its pins and compares the re-estimated metric with it.
+No stored factor or prior score enters fitting.
+
+```sh
+python -m slrn.reset_coordinates --smoke --out coords-smoke.json
+python -m slrn.reset_coordinates --ladder "$I042_JSON" --opt "$I045_JSON" --metric "$I049_METRIC_JSON" --out coords.json
+```
+
+The synthetic 891823 smoke exercises the interfaces only. Require exit
+zero and a complete DIAGNOSTIC for open replay. Under each cell's
+`hybrid` entry, read `fresh_passes`, `local_passes` and `scores`
+separately. The primary method is `direct`. The three common-reader
+hybrid paths are `projected` (no anchor), `observed` (observed start)
+and `decoded` (decoded start). The two original paths are `plain` and
+`restricted`. Keep `shifted` and the separate `oracle` as controls.
+
+`comparisons` gives per-panel restart and endpoint scores, per-row
+normalized errors, paired changes and coordinate errors before the
+common reader. The unit-direction distance is a chord length. Radial
+errors use B's training normalization. Fresh control scores always use
+.005. Null errors count as misses. Read coverage alongside quantiles.
+The standard replay reproduces both optimizers for parity. Only the
+hybrid enters this comparison.
 
 ---
 
