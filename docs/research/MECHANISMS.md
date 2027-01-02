@@ -61,6 +61,7 @@
 - [I-064](DASHBOARD.md#i-064) IG assisted execution with a supplied chart family —  completed
 - [I-065](DASHBOARD.md#i-065) Blind shallow acquisition from 32 visible pairs —  completed
 - [I-066](DASHBOARD.md#i-066) Nested support and polynomial approximation —  completed
+- [I-067](DASHBOARD.md#i-067) IG-4S support and approximation audit —  completed
 
 **External sources**
 
@@ -256,6 +257,7 @@
 - [I-064](DASHBOARD.md#i-064) IG assisted execution with a supplied chart family —  completed
 - [I-065](DASHBOARD.md#i-065) Blind shallow acquisition from 32 visible pairs —  completed
 - [I-066](DASHBOARD.md#i-066) Nested support and polynomial approximation —  completed
+- [I-067](DASHBOARD.md#i-067) IG-4S support and approximation audit —  completed
 
 **External sources**
 
@@ -354,6 +356,7 @@
 - [I-064](DASHBOARD.md#i-064) IG assisted execution with a supplied chart family —  completed
 - [I-065](DASHBOARD.md#i-065) Blind shallow acquisition from 32 visible pairs —  completed
 - [I-066](DASHBOARD.md#i-066) Nested support and polynomial approximation —  completed
+- [I-067](DASHBOARD.md#i-067) IG-4S support and approximation audit —  completed
 
 **External sources**
 
@@ -450,6 +453,7 @@
 - [I-064](DASHBOARD.md#i-064) IG assisted execution with a supplied chart family —  completed
 - [I-065](DASHBOARD.md#i-065) Blind shallow acquisition from 32 visible pairs —  completed
 - [I-066](DASHBOARD.md#i-066) Nested support and polynomial approximation —  completed
+- [I-067](DASHBOARD.md#i-067) IG-4S support and approximation audit —  completed
 
 **External sources**
 

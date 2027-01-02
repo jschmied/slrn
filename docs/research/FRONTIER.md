@@ -31,6 +31,8 @@ The earlier priorities below retain their original scope.
 
 **[Measured · I-066 · STOP](../results/i066-2027-01-02/README.md).** Indexed hidden hits rose from 162 to 212 to 211 at 32, 64 and 128 pairs. At 128, unpacked degree ten solved 255/256 versus 212/256 for unpacked degree six. No learned arm passed. Stop escalating support.
 
+**[Measured · I-067 · IG-4S](../results/i067-2027-01-02/README.md).** At 128 pairs, degree ten reached 97.51% inside the hidden calibration disk and 48.17% outside. Identity through 64 fixed operations fell from 1024/1024 to 775/1024 after degree-six coefficient packing. No new training.
+
 ## Representation discovery first · 2027-01-02
 
 [Owner steering](../plan/steering-2027-01-02.md) set the morning
