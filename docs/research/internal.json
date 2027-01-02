@@ -1334,5 +1334,21 @@
       "docs/plan/ig-support.md",
       "docs/results/i066-2027-01-02/README.md"
     ]
+  },
+  {
+    "id": "I-067",
+    "title": "IG-4S support and approximation audit",
+    "tracks": [
+      "routing",
+      "learning",
+      "representation",
+      "dynamics"
+    ],
+    "status": "completed",
+    "summary": "Measured CPU diagnostic. At 128 pairs, degree ten reached 97.51% inside the hidden calibration disk and 48.17% outside. Identity through 64 fixed operations fell from 1024/1024 to 775/1024 after degree-six coefficient packing. No new training.",
+    "paths": [
+      "docs/plan/ig-polynomial.md",
+      "docs/results/i067-2027-01-02/README.md"
+    ]
   }
 ]
