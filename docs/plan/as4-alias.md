@@ -1,5 +1,8 @@
 # AS-4 · Inferring rules from ambiguous sensor readings
 
+**Completed · [I-054 open result](../results/i054-2027-01-02/README.md).**
+The original engineering protocol follows.
+
 **Prepared · 2027-01-02.** [Ranking](reset-ranking.md) · [R-030](../research/ideas/r-030.md)
 · [R-033](../research/ideas/r-033.md) · [S-030](../research/sources/s-030.md)
 · [Sensor](../../slrn/reset_as4_sensor.py) · [Runner](../../slrn/reset_as4_alias.py)
