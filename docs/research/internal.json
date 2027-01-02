@@ -992,5 +992,35 @@
       "docs/plan/reset-d1-run.md",
       "docs/results/i044-2027-01-02/README.md"
     ]
+  },
+  {
+    "id": "I-045",
+    "title": "Open ladder optimization and probe adequacy",
+    "tracks": [
+      "learning",
+      "representation",
+      "dynamics"
+    ],
+    "status": "completed",
+    "summary": "Measured DIAGNOSTIC. Only hiddenD met the training target under the matched hybrid optimizer. Neither blind recipe passed any full cell. All five privileged local fits passed. Degree-five probes cleared both readout gates on both hybrid square sensors. Information loss remains open on the fifth-power sensors.",
+    "paths": [
+      "docs/plan/reset-next.md",
+      "docs/results/i045-2027-01-02/README.md"
+    ]
+  },
+  {
+    "id": "I-046",
+    "title": "Noisy AS-1 classical identification with exact refusals",
+    "tracks": [
+      "representation",
+      "learning",
+      "efficiency"
+    ],
+    "status": "completed",
+    "summary": "Measured DIAGNOSTIC. At cap 16 on free-C both two-step planning and greedy information gain certified 128/128 worlds. Two-step used 889 calls versus 879, missing the 20% savings gate. All 26 refusals across both priors were valid. No demonstrated case for deeper planning or an active learner.",
+    "paths": [
+      "docs/plan/reset-next.md",
+      "docs/results/i046-2027-01-02/README.md"
+    ]
   }
 ]

@@ -4461,3 +4461,12 @@ I-044. Compare optimization at a shared gradient budget, check readout
 adequacy on known frames, and measure classical planning under partial
 endpoint observations with independently verifiable refusals. Synthetic
 checks only. No new measured study, held data or learner decision.
+
+## 2027-01-02 · I-045 and I-046 · Matched training and noisy observations
+
+**Measured.** The [optimizer comparison](results/i045-2027-01-02/README.md)
+and [noisy classical screen](results/i046-2027-01-02/README.md) used
+fa44e6e. Only hiddenD met the training target. Polynomial probes found
+usable information in both hybrid square-sensor maps. Two-step planning
+used ten more calls than greedy information gain on free-C at full sample
+recovery. Separate readout and rollout effects before expanding the learner.

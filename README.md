@@ -32,6 +32,10 @@ The [ladder](docs/results/i042-2027-01-02/README.md) found training gaps.
 [Classical AS-1](docs/results/i043-2027-01-02/README.md) saved 8.4% of calls
 at full recovery. [Development replay](docs/results/i044-2027-01-02/README.md)
 found partial readout gains on all four frozen RD-J1 maps.
+[Matched training](docs/results/i045-2027-01-02/README.md) met the training
+target only on the hidden linear frame. In [noisy AS-1](docs/results/i046-2027-01-02/README.md),
+greedy information gain used fewer calls than two-step planning at full
+sample recovery on the free-C prior.
 
 | Status | Finding |
 | --- | --- |

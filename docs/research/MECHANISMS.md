@@ -213,6 +213,7 @@
 - [I-038](DASHBOARD.md#i-038) ORL-1 passive rule acquisition under a finite prior —  closed-negative
 - [I-042](DASHBOARD.md#i-042) Open representation ladder, rungs 0–2 —  completed
 - [I-044](DASHBOARD.md#i-044) Frozen I-037 E2 maps on the original development split —  completed
+- [I-045](DASHBOARD.md#i-045) Open ladder optimization and probe adequacy —  completed
 
 **External sources**
 
@@ -285,6 +286,8 @@
 - [I-042](DASHBOARD.md#i-042) Open representation ladder, rungs 0–2 —  completed
 - [I-043](DASHBOARD.md#i-043) Classical AS-1 adaptive identification —  completed
 - [I-044](DASHBOARD.md#i-044) Frozen I-037 E2 maps on the original development split —  completed
+- [I-045](DASHBOARD.md#i-045) Open ladder optimization and probe adequacy —  completed
+- [I-046](DASHBOARD.md#i-046) Noisy AS-1 classical identification with exact refusals —  completed
 
 **External sources**
 
@@ -354,6 +357,8 @@
 - [I-042](DASHBOARD.md#i-042) Open representation ladder, rungs 0–2 —  completed
 - [I-043](DASHBOARD.md#i-043) Classical AS-1 adaptive identification —  completed
 - [I-044](DASHBOARD.md#i-044) Frozen I-037 E2 maps on the original development split —  completed
+- [I-045](DASHBOARD.md#i-045) Open ladder optimization and probe adequacy —  completed
+- [I-046](DASHBOARD.md#i-046) Noisy AS-1 classical identification with exact refusals —  completed
 
 **External sources**
 
@@ -427,6 +432,7 @@
 - [I-040](DASHBOARD.md#i-040) Typed K/V carrier and matched receiver LoRA in Qwen —  closed-negative
 - [I-041](DASHBOARD.md#i-041) G3 learned proposer for certified rule acquisition, stage 0 —  closed-negative
 - [I-043](DASHBOARD.md#i-043) Classical AS-1 adaptive identification —  completed
+- [I-046](DASHBOARD.md#i-046) Noisy AS-1 classical identification with exact refusals —  completed
 
 **External sources**
 
