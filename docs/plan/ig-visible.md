@@ -58,3 +58,7 @@ separately. This tests recovery toward the unperturbed answer.
 
 Small or empty late bins are inconclusive. No promotion or automatic training
 follows any outcome.
+
+For each recurrent model also recompute without residual correction (off)
+and rescore both trajectories with the public goal margin (goal). Both
+are paired diagnostics. Goal timing covers only reuse of saved predictions.

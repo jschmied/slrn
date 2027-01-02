@@ -107,14 +107,13 @@ def rollout(model, data, mode="live", shock=0):
             ) / (8**0.5)
             z = cat(h, b.pick(values, logits), q[:, 2:], planes(h))
             state = h + model.core(z) if model.name == "mlp" else model.core(h, z)
-            pred = (
-                b.fitted(visible, b.pick(ops, logits))
-                + 0.1 * model.decode(cat(state, planes(state))).tanh()
-            )
+            pred = b.fitted(visible, b.pick(ops, logits))
+            if mode != "off":
+                pred = pred + 0.1 * model.decode(cat(state, planes(state))).tanh()
             stop = model.stop(
                 cat(state, 8 * b.goal_margin(pred, q)[:, None], q[:, 3:], pred, logits.softmax(1))
             ).squeeze(-1)
-            if mode == "live":
+            if mode in ("live", "off"):
                 h = state
         if mode != "reset":
             visible = pred
@@ -244,7 +243,9 @@ def work(report, save):
             if n == "direct":
                 log(n, partial(direct, m, data))
                 continue
-            for mode in ["live", "full"] if n == "indexed" else ["live", "identity", "reset"]:
+            for mode in (
+                ["live", "full"] if n == "indexed" else ["live", "identity", "reset", "off"]
+            ):
                 name = n if mode == "live" else n + "-" + mode
                 out, clean = log(name, partial(rollout, m, data, mode))
                 if mode == "live":
@@ -258,6 +259,13 @@ def work(report, save):
                     log(
                         n + "-repeat",
                         lambda out=out: (out[0], out[1], out[2][:, :1].expand_as(out[2]), out[3]),
+                    )
+                if n != "indexed" and mode in ("live", "off"):
+                    q = data[1]
+                    margin = (out[0] * q[:, None, 5:7]).sum(2) - q[:, 7:8]
+                    log(
+                        name + "-goal",
+                        lambda out=out, margin=margin: (out[0], out[1], margin, out[3]),
                     )
                 if mode in ("live", "full"):
                     for sign in (-1, 1):
