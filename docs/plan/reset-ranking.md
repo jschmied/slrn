@@ -74,11 +74,13 @@ work. Preserve the closed recipes.
 
 ## D4 · Current order
 
-**Recommendation · change the observation map.** Retain a known
-identifiable control and the indistinguishable channel pair. Compare
-against both frozen differences and a solver allowed to pool earlier
-target observations. A static calibration tie gives no reason to train
-a policy. Keep the six-state holdout sealed and the square fixture retired.
+**Next · [AS-3 pooling under sensor shift](as3-shift.md).**
+Allow target-only identification to retain earlier evidence. Compare
+it to two readers with identical source access when the sensor changes
+but its diagonal anchors stay fixed. Separate the first episode from
+later episodes and charge source resets per stream. The channel choice
+still requires a paid measurement. Keep the six-state holdout sealed
+and the square fixture retired.
 
 **Completed · [AS-3 calibrated reader and rule edits](as3-reader.md).**
 The strongest calibrated methods tied at every cap. A commuting-only
