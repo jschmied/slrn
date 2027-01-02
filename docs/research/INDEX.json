@@ -1377,6 +1377,22 @@
         "docs/plan/ig-visible.md",
         "docs/results/i068-2027-01-02/README.md"
       ]
+    },
+    {
+      "id": "I-069",
+      "title": "Factorised representation discovery",
+      "tracks": [
+        "representation",
+        "learning",
+        "memory",
+        "efficiency"
+      ],
+      "status": "completed",
+      "summary": "Measured DIAGNOSTIC. Cubic at 32 pairs reached 3842/4096 outside and 480/512 on each long test. No blind fit passed every 95% threshold. More starts resolved one failed system post hoc. Replication remains open.",
+      "paths": [
+        "docs/plan/ig-factor.md",
+        "docs/results/i069-2027-01-02/README.md"
+      ]
     }
   ],
   "ideas": [
@@ -2447,7 +2463,8 @@
         "I-065",
         "I-066",
         "I-067",
-        "I-068"
+        "I-068",
+        "I-069"
       ],
       "priority": "P0",
       "sources": [
@@ -2484,7 +2501,8 @@
         "I-065",
         "I-066",
         "I-067",
-        "I-068"
+        "I-068",
+        "I-069"
       ],
       "priority": "P0",
       "sources": [
@@ -2673,7 +2691,8 @@
         "I-064",
         "I-065",
         "I-066",
-        "I-067"
+        "I-067",
+        "I-069"
       ],
       "priority": "P0",
       "sources": [
@@ -2681,7 +2700,7 @@
         "S-030",
         "S-032"
       ],
-      "status": "candidate",
+      "status": "existing",
       "title": "IG-4F · Factorised representation discovery",
       "tracks": [
         "representation",
@@ -4642,7 +4661,14 @@
       "title": "2027-01-02 · I-068 · Visible execution beyond four ticks",
       "level": 2,
       "first_line": 4684,
-      "last_line": 4686,
+      "last_line": 4687,
+      "date": "2027-01-02"
+    },
+    {
+      "title": "2027-01-02 · I-069 · Factorised representation discovery",
+      "level": 2,
+      "first_line": 4688,
+      "last_line": 4690,
       "date": "2027-01-02"
     }
   ],
@@ -7063,6 +7089,11 @@
       "relation": "internal"
     },
     {
+      "source": "R-035",
+      "target": "I-069",
+      "relation": "internal"
+    },
+    {
       "source": "R-036",
       "target": "S-020",
       "relation": "sources"
@@ -7155,6 +7186,11 @@
     {
       "source": "R-036",
       "target": "I-068",
+      "relation": "internal"
+    },
+    {
+      "source": "R-036",
+      "target": "I-069",
       "relation": "internal"
     },
     {
@@ -7570,6 +7606,11 @@
     {
       "source": "R-042",
       "target": "I-067",
+      "relation": "internal"
+    },
+    {
+      "source": "R-042",
+      "target": "I-069",
       "relation": "internal"
     },
     {
