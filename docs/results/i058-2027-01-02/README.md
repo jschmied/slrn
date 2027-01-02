@@ -1,5 +1,9 @@
 # I-058 · Joint acquisition after replacing the action head
 
+**Later evidence · [I-060](../i060-2027-01-02/README.md).** The acquisition
+advantage is superseded. Multistart conservation matched joint at
+128/128 on development. STOP before confirmation.
+
 **Measured · DIAGNOSTIC.** [Protocol B](../../plan/reset-joint.md) passed its
 open screen at [3dad503](../../../slrn/reset_joint.py). On the same 16
 worlds, joint fitting solved three more than the strongest single

@@ -1,10 +1,10 @@
-# Research priorities after I-059
+# Research priorities after I-060
 
 [Owner decision memo](owner-decision-2027-01-02.md) · [Owner steering](steering-2027-01-02.md) · [D1 analysis](rd-j1-causal-analysis.md)
 · [S-030](../research/sources/s-030.md) · [Active structure plan](active-structure.md)
 · [R-030](../research/ideas/r-030.md) · [R-033](../research/ideas/r-033.md)
 
-## January 2 steering · I-042 through I-059
+## January 2 steering · I-042 through I-060
 
 **What did we acquire?** I-042 separated realizability (5/5) from
 optimization (0/40 learned fits). I-044 improved all 1,024 paired
@@ -76,6 +76,10 @@ work. Preserve the closed recipes.
 | [I-043](../results/i043-2027-01-02/README.md) found 240 versus 262 calls at full recovery on the clean coupled prior, an 8.397% saving for optimal adaptation over the best fixed order. [I-046](../results/i046-2027-01-02/README.md) used 889 calls for two-step planning versus 879 for greedy information gain at 128/128 noisy free-C recovery. Noisy coupled totals were 602 versus 595. | Neither screen cleared 20%. Only the clean comparison gives an exact adaptive ceiling on its objective. The noisy sample shows little observed headroom and leaves the optimum unknown. Keep greedy information gain as a baseline. Require a materially different observation regime before policy training. |
 
 ## D4 · Current order
+
+**[Completed · I-060](../results/i060-2027-01-02/README.md).** Joint and multistart conservation each solved 128/128.
+All ten single-start conservation misses were recovered. The apparent
+I-058 advantage disappears with multistart. STOP before confirmation.
 
 **[Completed · I-059](../results/i059-2027-01-02/README.md).** The frozen core matched direct execution on 36,720 programs.
 Editing B changed 900 answers per layout and preserved every unrelated

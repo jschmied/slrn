@@ -115,6 +115,11 @@ The frozen core matched direct execution on 36,720 programs.
 Editing B changed 900 answers per layout and preserved every unrelated
 answer. Search was external and the program supplied stop flags.
 
+**[Measured · I-060](../results/i060-2027-01-02/README.md).**
+Joint and multistart conservation each solved 128/128.
+All ten single-start conservation misses were recovered. The apparent
+I-058 advantage disappears with multistart. STOP before confirmation.
+
 **Recommendation.** Keep these finite [intervention controls](../plan/as2-twins.md)
 as a classical baseline. The [square fixture](../plan/reset-ranking.md)
 remains retired. Independent acquisition evidence remains a prerequisite
