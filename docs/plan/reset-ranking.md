@@ -27,7 +27,7 @@ on the current families.
 
 ## D4 · Current order
 
-1. **[AS-2 intervention twins](active-structure.md#as-2--discovery-through-intervention).**
+1. **[AS-2 intervention twins](as2-twins.md).**
    Next independent P0 question. Check whether a paid observation
    resolves a consequential ambiguity, whether unrelated answers
    survive an edit, and whether the solver refuses impossible cases.

@@ -3804,7 +3804,14 @@
       "title": "2027-01-02 · I-050 · Action prediction in recovered square coordinates",
       "level": 2,
       "first_line": 4526,
-      "last_line": 4533,
+      "last_line": 4534,
+      "date": "2027-01-02"
+    },
+    {
+      "title": "2027-01-02 · AS-2 · Intervention twins",
+      "level": 2,
+      "first_line": 4535,
+      "last_line": 4541,
       "date": "2027-01-02"
     }
   ],
